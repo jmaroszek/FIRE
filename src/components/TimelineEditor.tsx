@@ -45,6 +45,17 @@ export default function TimelineEditor(props: Props) {
     PAD_L + ((age - minAge) / span) * (W - PAD_L - PAD_R);
   const eventAge = (ev: FireEvent) =>
     ev.age ?? (ev.year ?? props.startYear) - props.birthYear;
+  const recurringAges = (ev: FireEvent): number[] => {
+    if (ev.kind !== "recurring_flow") return [];
+    const first = eventAge(ev);
+    const interval = Math.max(Math.round(ev.interval_years ?? 1), 1);
+    const last = ev.end_age ?? props.horizonAge;
+    const ages: number[] = [];
+    for (let age = first + interval; age <= last && age <= maxAge; age += interval) {
+      if (age >= minAge) ages.push(age);
+    }
+    return ages;
+  };
   const labelFor = (age: number) =>
     props.axisMode === "age" ? age : props.birthYear + age;
 
@@ -159,6 +170,25 @@ export default function TimelineEditor(props: Props) {
               opacity={0.45} />
           </g>
         );
+      })}
+
+      {/* recurring event occurrences after the first one */}
+      {props.events.flatMap((ev, i) => {
+        const kind = displayKindOf(ev);
+        const color = KIND_META[kind].color;
+        const y = rowY(kind);
+        return recurringAges(ev).map((age) => {
+          const x = ageToX(age);
+          return (
+            <g key={`rec-${i}-${age}`} opacity={0.72}>
+              <title>{`${ev.name || KIND_META[kind].label} recurs at ${props.axisMode === "age" ? "age " : ""}${labelFor(age)}`}</title>
+              <rect x={x - 5} y={y - 5} width={10} height={10} fill={color}
+                transform={`rotate(45 ${x} ${y})`} />
+              <line x1={x} y1={y + 7} x2={x} y2={axisY} stroke={color} strokeWidth={0.5}
+                opacity={0.35} />
+            </g>
+          );
+        });
       })}
 
       {/* derived (read-only) markers — hollow diamonds, owned by another tab */}
