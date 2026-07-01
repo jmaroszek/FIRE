@@ -102,6 +102,6 @@ describe("validateScenario", () => {
     s.expense_streams = [
       { name: "Travel", annual: 5000, start_age: 60, end_age: 50 } as Scenario["expense_streams"][number],
     ];
-    expect(fields(s)).toContain("expense_streams[Travel]");
+    expect(fields(s)).toContain("expense_streams[0]");
   });
 });

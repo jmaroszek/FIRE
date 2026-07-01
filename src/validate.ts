@@ -62,14 +62,15 @@ function checkCustomBracket(top: string | undefined, custom: number | undefined,
   }
 }
 
-function checkStreamWindow(s: IncomeStream | ExpenseStream, kind: string,
+function checkStreamWindow(s: IncomeStream | ExpenseStream, kind: string, index: number,
                           out: ValidationIssue[]): void {
+  const row = "id" in s && s.id ? s.id : String(index);
   if (s.start_age != null && s.end_age != null && s.end_age < s.start_age) {
-    out.push({ level: "warning", field: `${kind}[${s.name}]`,
+    out.push({ level: "warning", field: `${kind}[${row}]`,
       message: `Ends (age ${s.end_age}) before it starts (age ${s.start_age}).` });
   }
   if (s.annual < 0) {
-    out.push({ level: "warning", field: `${kind}[${s.name}].annual`,
+    out.push({ level: "warning", field: `${kind}[${row}].annual`,
       message: `Negative annual amount (${s.annual}).` });
   }
 }
@@ -165,9 +166,9 @@ export function validateScenario(s: Scenario): ValidationIssue[] {
       out.push({ level: "warning", field: `accounts[${i}].balance`,
         message: `${a.type} balance is negative (${a.balance}).` });
   });
-  s.income_streams.forEach((st) => checkStreamWindow(st, "income_streams", out));
-  s.expense_streams.forEach((st) => checkStreamWindow(st, "expense_streams", out));
-  s.medical_streams.forEach((st) => checkStreamWindow(st, "medical_streams", out));
+  s.income_streams.forEach((st, i) => checkStreamWindow(st, "income_streams", i, out));
+  s.expense_streams.forEach((st, i) => checkStreamWindow(st, "expense_streams", i, out));
+  s.medical_streams.forEach((st, i) => checkStreamWindow(st, "medical_streams", i, out));
 
   // --- Housing ------------------------------------------------------------
   const h = s.housing;

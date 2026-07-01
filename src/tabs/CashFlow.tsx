@@ -13,6 +13,19 @@ import { housingDerived } from "../housing";
 import { useShallow } from "zustand/react/shallow";
 import { HSA_PENALTY_FREE_AGE, PENALTY_FREE_AGE } from "../constants";
 import { api } from "../api";
+import {
+  activeAt as expenseActiveAt,
+  expenseEssentialAt,
+  expenseGroups,
+  expenseTotalAt,
+  moveExpenseSection,
+  moveExpenseWithinSection,
+  newExpenseSection,
+  newExpenseStream,
+  removeExpenseSection,
+  sortExpensesWithinSections,
+  type ExpenseGroup,
+} from "../expenseSections";
 import { useStore } from "../store";
 import type {
   AccountType, ExpenseStream, FireEvent, IncomeStream, Scenario, StressEarliestResult,
@@ -145,6 +158,148 @@ function EventRow({ ev, index }: { ev: FireEvent; index: number }) {
   );
 }
 
+function ExpenseGroupBlock(props: {
+  group: ExpenseGroup;
+  sectionIndex: number;
+  sectionCount: number;
+  startAge: number;
+  horizonAge: number;
+  previewAge: number;
+  onSectionName: (sectionId: string, name: string) => void;
+  onSectionCollapsed: (sectionId: string, collapsed: boolean) => void;
+  onSectionMove: (sectionId: string, dir: -1 | 1) => void;
+  onSectionRemove: (sectionId: string) => void;
+  onAddStream: (sectionId: string | null) => void;
+  onStreamPatch: (streamId: string, patch: Partial<ExpenseStream>) => void;
+  onStreamMove: (streamId: string, dir: -1 | 1) => void;
+  onStreamRemove: (streamId: string) => void;
+}) {
+  const {
+    group, sectionIndex, sectionCount, startAge, horizonAge, previewAge,
+    onSectionName, onSectionCollapsed, onSectionMove, onSectionRemove,
+    onAddStream, onStreamPatch, onStreamMove, onStreamRemove,
+  } = props;
+  const mixAge = Math.min(...group.streams.map((e) => e.start_age ?? startAge));
+  const mixStreams = group.streams.filter((e) => expenseActiveAt(mixAge, e.start_age, e.end_age));
+  const sectionMixTotal = mixStreams.reduce((total, e) => total + e.annual, 0);
+  const expMax = Math.max(0, ...mixStreams.map((e) => e.annual));
+  const expTotal = expenseTotalAt(group.streams, startAge);
+  const previewTotal = expenseTotalAt(group.streams, previewAge);
+  const expEssential = expenseEssentialAt(group.streams, startAge);
+  const collapsed = group.manual && group.collapsed;
+
+  return (
+    <div className="expense-section">
+      <div className="expense-section-head">
+        {group.manual ? (
+          <button className="ghost expense-section-toggle"
+            title={collapsed ? "Expand section" : "Collapse section"}
+            onClick={() => onSectionCollapsed(group.id!, !collapsed)}>
+            {collapsed ? "▸" : "▾"}
+          </button>
+        ) : (
+          <span className="expense-section-spacer" />
+        )}
+        {group.manual ? (
+          <input className="expense-section-name" value={group.name}
+            onChange={(e) => onSectionName(group.id!, e.target.value)} />
+        ) : (
+          <span className="expense-section-title">{group.name}</span>
+        )}
+        <span className="expense-section-summary">
+          {group.streams.length} stream{group.streams.length === 1 ? "" : "s"} · {fmtMoney(expTotal)}/yr now · {fmtMoney(previewTotal)}/yr at age {previewAge}
+        </span>
+        <span className="expense-section-actions">
+          {group.manual && (
+            <>
+              <span className="pair expense-section-move">
+                <button className="ghost" disabled={sectionIndex === 0}
+                  title="Move section up" onClick={() => onSectionMove(group.id!, -1)}>↑</button>
+                <button className="ghost" disabled={sectionIndex === sectionCount - 1}
+                  title="Move section down" onClick={() => onSectionMove(group.id!, 1)}>↓</button>
+              </span>
+              <button className="ghost" title="Move streams to Unsectioned and remove this section"
+                onClick={() => onSectionRemove(group.id!)}>✕</button>
+            </>
+          )}
+        </span>
+      </div>
+      {!collapsed && (
+        <>
+          {group.streams.length > 0 ? (
+            <table className="table expense-table">
+              <thead>
+                <tr>
+                  <th>Name</th><th>$ / Yr</th><th>Ages<InfoTip text={ageRangeTip} /></th>
+                  <th className="essential-col">Essential<InfoTip text="Essential streams are exempt from guardrail spending cuts." /></th>
+                  <th className="mixcol">Spending Mix<InfoTip text="Each stream's share of this section's spending at the earliest start age in the section. Streams that begin later show their start age instead of joining that baseline mix." /></th>
+                  <th /><th />
+                </tr>
+              </thead>
+              <tbody>
+                {group.streams.map((e, i) => (
+                  <tr key={e.id ?? i}>
+                    <td className="namecell"><input value={e.name}
+                      onChange={(ev) => onStreamPatch(e.id!, { name: ev.target.value })} /></td>
+                    <td><NumberInput value={e.annual} step={500}
+                      onChange={(v) => onStreamPatch(e.id!, { annual: v })} /></td>
+                    <td className="agecell">
+                      <NumberInput value={e.start_age ?? startAge} step={1}
+                        onChange={(v) => onStreamPatch(e.id!, { start_age: v })} />
+                      –
+                      <NumberInput value={e.end_age ?? horizonAge} step={1}
+                        onChange={(v) => onStreamPatch(e.id!, { end_age: v })} />
+                    </td>
+                    <td className="essential-col"><input type="checkbox" checked={e.essential}
+                      onChange={(ev) => onStreamPatch(e.id!, { essential: ev.target.checked })} /></td>
+                    <td className="mixcell">
+                      {e.annual > 0 && expenseActiveAt(mixAge, e.start_age, e.end_age) && (
+                        <span className="mixbar-inline">
+                          <span className="mixbar-track">
+                            <span className="mixbar-fill" style={{
+                              width: `${expMax > 0 ? (e.annual / expMax) * 100 : 0}%`,
+                              background: "#58a6ff", opacity: e.essential ? 1 : 0.5 }} />
+                          </span>
+                          <span className="mixbar-val">{fmtPct(sectionMixTotal > 0 ? e.annual / sectionMixTotal : 0, 0)}</span>
+                        </span>
+                      )}
+                      {e.annual > 0 && !expenseActiveAt(mixAge, e.start_age, e.end_age) && (
+                        <span className="mix-future">
+                          {(e.start_age ?? startAge) > mixAge
+                            ? `starts age ${e.start_age}` : `ended age ${e.end_age}`}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      <span className="pair">
+                        <button className="ghost" disabled={i === 0}
+                          onClick={() => onStreamMove(e.id!, -1)}>↑</button>
+                        <button className="ghost" disabled={i === group.streams.length - 1}
+                          onClick={() => onStreamMove(e.id!, 1)}>↓</button>
+                      </span>
+                    </td>
+                    <td><button className="ghost" onClick={() => onStreamRemove(e.id!)}>✕</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="hint expense-empty">No streams in this section yet.</p>
+          )}
+          <div className="expense-section-add">
+            <button className="ghost" onClick={() => onAddStream(group.id)}>+ Add Stream</button>
+          </div>
+        </>
+      )}
+      {!collapsed && expTotal > 0 && (
+        <div className="expense-section-foot">
+          {fmtMoney(expTotal)}/yr active now · {fmtPct(expEssential / expTotal, 0)} essential
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function CashFlow() {
   const { scenario, result, axisMode, categories, snapshots,
           maxspend, runMaxSpend, maxspendLoading,
@@ -156,10 +311,14 @@ export default function CashFlow() {
   })));
   const setScenario = useStore((s) => s.setScenario);
   const [addKind, setAddKind] = useState<DisplayKind>("expense");
+  const [expensePreviewAge, setExpensePreviewAge] = useState<number | null>(null);
   if (!scenario) return null;
   const s = scenario;
   const up = (patch: Partial<Scenario>) => setScenario({ ...s, ...patch });
   const startAge = s.sim.start_year - s.profile.birth_year;
+  const previewAge = expensePreviewAge ?? s.retirement_age;
+  const groupedExpenses = expenseGroups(s);
+  const canSortExpenses = groupedExpenses.some((group) => group.streams.length > 1);
   // Read-only primitives the Housing config generates (mortgage, purchase/sale,
   // carrying costs), surfaced here so the home shows up where users expect it.
   const derivedHousing = s.housing ? housingDerived(s.housing, startAge, s.profile.horizon_age) : null;
@@ -188,22 +347,23 @@ export default function CashFlow() {
     if (scenario && !stress && !stressLoading) void runStress(shockAge, shockDur);
   }, [scenario, stress]);
 
-  const upStream = (i: number, patch: Partial<ExpenseStream>) =>
-    up({ expense_streams: s.expense_streams.map((e, j) => (j === i ? { ...e, ...patch } : e)) });
-  const moveStream = (i: number, dir: -1 | 1) => {
-    const j = i + dir;
-    if (j < 0 || j >= s.expense_streams.length) return;
-    const expense_streams = [...s.expense_streams];
-    [expense_streams[i], expense_streams[j]] = [expense_streams[j], expense_streams[i]];
-    up({ expense_streams });
-  };
+  const upStream = (id: string, patch: Partial<ExpenseStream>) =>
+    up({ expense_streams: s.expense_streams.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
+  const upExpenseSection = (id: string, patch: Partial<Scenario["expense_sections"][number]>) =>
+    up({ expense_sections: (s.expense_sections ?? []).map((section) =>
+      section.id === id ? { ...section, ...patch } : section) });
+  const addExpenseStream = (sectionId: string | null) =>
+    up({ expense_streams: [...s.expense_streams, newExpenseStream(sectionId, s.expense_streams)] });
   const sortExpensesByAmount = () =>
-    up({ expense_streams: [...s.expense_streams].sort((a, b) => b.annual - a.annual) });
+    setScenario(sortExpensesWithinSections(s, (a, b) => b.annual - a.annual));
   // Order by when each stream comes online (largest-first within the same start
   // age), so staggered expenses read top-to-bottom in the order they begin.
   const sortExpensesByAge = () =>
-    up({ expense_streams: [...s.expense_streams].sort((a, b) =>
-      (a.start_age ?? startAge) - (b.start_age ?? startAge) || b.annual - a.annual) });
+    setScenario(sortExpensesWithinSections(s, (a, b) =>
+      (a.start_age ?? startAge) - (b.start_age ?? startAge) || b.annual - a.annual));
+  const sortExpensesByEssential = () =>
+    setScenario(sortExpensesWithinSections(s, (a, b) =>
+      Number(b.essential) - Number(a.essential) || b.annual - a.annual));
   const upIncome = (i: number, patch: Partial<IncomeStream>) =>
     up({ income_streams: (s.income_streams ?? []).map((e, j) => (j === i ? { ...e, ...patch } : e)) });
   const ss = s.spending_strategy;
@@ -246,11 +406,15 @@ export default function CashFlow() {
   // stream (e.g. a mortgage that starts at 40) doesn't draw a bar that distorts today's
   // mix — it gets a "from age X" note instead. Sized/summed over the active subset.
   const activeExpenses = s.expense_streams.filter((e) => activeNow(e.start_age, e.end_age));
-  const expMax = Math.max(0, ...activeExpenses.map((e) => e.annual));
   const expTotal = activeExpenses.reduce((a, e) => a + e.annual, 0);
   const expEssential = activeExpenses.filter((e) => e.essential).reduce((a, e) => a + e.annual, 0);
+  const expPreviewTotal = expenseTotalAt(s.expense_streams, previewAge);
+  const expPreviewEssential = expenseEssentialAt(s.expense_streams, previewAge);
+  const expPreviewDelta = expPreviewTotal - expTotal;
   const upcomingExpenses = s.expense_streams
     .filter((e) => e.annual > 0 && !activeNow(e.start_age, e.end_age)).length;
+  const previewInactiveExpenses = s.expense_streams
+    .filter((e) => e.annual > 0 && !expenseActiveAt(previewAge, e.start_age, e.end_age)).length;
 
   const retIdx = result ? result.ages.findIndex((a) => a >= s.retirement_age) : -1;
   const healthCostAtRet = result && retIdx >= 0 ? (result.healthcare?.net_cost_real?.[retIdx] ?? 0) : 0;
@@ -380,96 +544,92 @@ export default function CashFlow() {
         info="Baseline living costs in today's dollars. Medical spending goes in its own section below; loan payments belong under Debt & Liabilities on the Accounts tab."
         actions={
           <span className="pair">
-            <button className="ghost" disabled={s.expense_streams.length < 2}
-              title="Reorder the streams largest-first (you can still nudge them with ↑ ↓ after)"
-              onClick={sortExpensesByAmount}>Sort By Amount</button>
-            <button className="ghost" disabled={s.expense_streams.length < 2}
-              title="Reorder the streams by the age each comes online (you can still nudge them with ↑ ↓ after)"
-              onClick={sortExpensesByAge}>Sort By Age</button>
+            <select className="expense-sort" value="" disabled={!canSortExpenses}
+              title="Sort streams inside each section"
+              onChange={(e) => {
+                const kind = e.target.value;
+                if (kind === "amount") sortExpensesByAmount();
+                if (kind === "age") sortExpensesByAge();
+                if (kind === "essential") sortExpensesByEssential();
+              }}>
+              <option value="">Sort...</option>
+              <option value="amount">By Amount</option>
+              <option value="age">By Age</option>
+              <option value="essential">By Essential</option>
+            </select>
             <button className="ghost" onClick={() =>
-              up({ expense_streams: [...s.expense_streams, {
-                name: "New Stream", annual: 0, inflates: true, extra_inflation: 0,
-                is_medical: false, essential: false,
-              }] })}>+ Add Stream</button>
+              up({ expense_sections: [...(s.expense_sections ?? []), newExpenseSection(s.expense_sections ?? [])] })}>
+              + Section
+            </button>
           </span>
         }>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Name</th><th>$ / Yr</th><th>Ages<InfoTip text={ageRangeTip} /></th>
-              <th className="essential-col">Essential<InfoTip text="Essential streams are exempt from guardrail spending cuts." /></th>
-              <th className="mixcol">Spending Mix<InfoTip text="Each stream's share of spending active at your current age, in the order you list them. Solid = essential, faded = discretionary." /></th>
-              <th /><th />
-            </tr>
-          </thead>
-          <tbody>
-            {s.expense_streams.map((e, i) => (
-              <tr key={i}>
-                <td className="namecell"><input value={e.name} onChange={(ev) => upStream(i, { name: ev.target.value })} /></td>
-                <td><NumberInput value={e.annual} step={500} onChange={(v) => upStream(i, { annual: v })} /></td>
-                <td className="agecell">
-                  <NumberInput value={e.start_age ?? startAge} step={1}
-                    onChange={(v) => upStream(i, { start_age: v })} />
-                  –
-                  <NumberInput value={e.end_age ?? s.profile.horizon_age} step={1}
-                    onChange={(v) => upStream(i, { end_age: v })} />
-                </td>
-                <td className="essential-col"><input type="checkbox" checked={e.essential}
-                  onChange={(ev) => upStream(i, { essential: ev.target.checked })} /></td>
-                <td className="mixcell">
-                  {activeNow(e.start_age, e.end_age)
-                    ? e.annual > 0 && (
-                      <span className="mixbar-inline">
-                        <span className="mixbar-track">
-                          <span className="mixbar-fill" style={{
-                            width: `${expMax > 0 ? (e.annual / expMax) * 100 : 0}%`,
-                            background: "#58a6ff", opacity: e.essential ? 1 : 0.5 }} />
-                        </span>
-                        <span className="mixbar-val">{fmtPct(expTotal > 0 ? e.annual / expTotal : 0, 0)}</span>
-                      </span>
-                    )
-                    : e.annual > 0 && (
-                      <span className="mix-future">
-                        {(e.start_age ?? startAge) > startAge
-                          ? `from age ${e.start_age}` : `ended age ${e.end_age}`}
-                      </span>
-                    )}
-                </td>
-                <td>
-                  <span className="pair">
-                    <button className="ghost" disabled={i === 0} onClick={() => moveStream(i, -1)}>↑</button>
-                    <button className="ghost" disabled={i === s.expense_streams.length - 1} onClick={() => moveStream(i, 1)}>↓</button>
-                  </span>
-                </td>
-                <td><button className="ghost" onClick={() =>
-                  up({ expense_streams: s.expense_streams.filter((_, j) => j !== i) })}>✕</button></td>
-              </tr>
-            ))}
-            {(derivedHousing?.expenses ?? []).map((e, i) => (
-              <tr key={`dh-${i}`} title="Generated from your Housing config — edit it on the Housing tab"
-                style={{ opacity: 0.75 }}>
-                <td className="namecell">🏠 {e.name}</td>
-                <td style={{ color: "#8b949e" }}>{fmtMoney(e.annualToday)}</td>
-                <td style={{ color: "#8b949e" }}>{e.startAge}–{e.endAge}</td>
-                <td className="essential-col" style={{ color: "#8b949e" }}>Yes</td>
-                <td /><td /><td />
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="expense-toolbar">
+          <Field label="Compare Age" info="Shows what this same expense plan totals at another age in the section headers and bottom summary. This is just a readout; it does not set section defaults.">
+            <NumberInput value={previewAge} step={1} min={startAge} max={s.profile.horizon_age}
+              onChange={(v) => setExpensePreviewAge(v)} />
+          </Field>
+        </div>
+        <div className="expense-sections">
+          {groupedExpenses.length > 0 ? groupedExpenses.map((group) => (
+            <ExpenseGroupBlock key={group.id ?? "unsectioned"}
+              group={group}
+              sectionIndex={group.id ? (s.expense_sections ?? []).findIndex((section) => section.id === group.id) : -1}
+              sectionCount={(s.expense_sections ?? []).length}
+              startAge={startAge}
+              horizonAge={s.profile.horizon_age}
+              previewAge={previewAge}
+              onSectionName={(id, name) => upExpenseSection(id, { name })}
+              onSectionCollapsed={(id, collapsed) => upExpenseSection(id, { collapsed })}
+              onSectionMove={(id, dir) => setScenario(moveExpenseSection(s, id, dir))}
+              onSectionRemove={(id) => setScenario(removeExpenseSection(s, id))}
+              onAddStream={addExpenseStream}
+              onStreamPatch={upStream}
+              onStreamMove={(id, dir) => setScenario(moveExpenseWithinSection(s, id, dir))}
+              onStreamRemove={(id) => up({ expense_streams: s.expense_streams.filter((stream) => stream.id !== id) })}
+            />
+          )) : (
+            <p className="hint">No expense streams yet. Add a stream or create a section to start organizing the plan.</p>
+          )}
+          {(derivedHousing?.expenses ?? []).length > 0 && (
+            <div className="expense-section expense-section-derived">
+              <div className="expense-section-head">
+                <span className="expense-section-spacer" />
+                <span className="expense-section-title">Housing Generated Costs</span>
+                <span className="expense-section-summary">Edit these on the Housing tab</span>
+              </div>
+              <table className="table expense-table">
+                <tbody>
+                  {(derivedHousing?.expenses ?? []).map((e, i) => (
+                    <tr key={`dh-${i}`} title="Generated from your Housing config — edit it on the Housing tab">
+                      <td className="namecell">{e.name}</td>
+                      <td style={{ color: "#8b949e" }}>{fmtMoney(e.annualToday)}</td>
+                      <td style={{ color: "#8b949e" }}>{e.startAge}–{e.endAge}</td>
+                      <td className="essential-col" style={{ color: "#8b949e" }}>Yes</td>
+                      <td /><td /><td />
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
         {derivedHousing && (
           <p className="hint">
-            🏠 Property tax, insurance, and maintenance are added automatically from
+            Property tax, insurance, and maintenance are added automatically from
             your <strong>Housing</strong> config — don't re-enter them here, or
             they'll double-count. Edit them on the Housing tab.
           </p>
         )}
-        {expTotal > 0 && (
-          <div className="table-summary">
-            {fmtMoney(expTotal)}/yr active now · {fmtPct(expEssential / expTotal, 0)} essential
-            {upcomingExpenses > 0 && ` · ${upcomingExpenses} not active at age ${startAge}`}
-          </div>
-        )}
+        <div className="table-summary">
+          Age {startAge}: {fmtMoney(expTotal)}/yr active
+          {expTotal > 0 && ` · ${fmtPct(expEssential / expTotal, 0)} essential`}
+          {upcomingExpenses > 0 && ` · ${upcomingExpenses} not active`}
+          <br />
+          Age {previewAge}: {fmtMoney(expPreviewTotal)}/yr active
+          {expPreviewTotal > 0 && ` · ${fmtPct(expPreviewEssential / expPreviewTotal, 0)} essential`}
+          {` · ${expPreviewDelta >= 0 ? "+" : ""}${fmtMoney(expPreviewDelta)}/yr vs age ${startAge}`}
+          {previewInactiveExpenses > 0 && ` · ${previewInactiveExpenses} not active`}
+        </div>
       </Section>
 
       <Section

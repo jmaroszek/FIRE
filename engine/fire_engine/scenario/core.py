@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, model_validator
 from .enums import SCHEMA_VERSION, AccountType
 from .market import Account, Allocation, AllocationSegment, InflationModel, MarketModel
 from .income import Income, IncomeStream
-from .expenses import ExpenseStream, Liability
+from .expenses import ExpenseSection, ExpenseStream, Liability
 from .spending import (
     ConversionRule, GuardrailRule, SpendingStrategy, WaterfallSegment, WaterfallStep,
     WithdrawalPolicy, default_waterfall,
@@ -56,6 +56,9 @@ class Scenario(BaseModel):
     income_streams: list[IncomeStream] = Field(default_factory=list)
     retirement_age: int = 65
     expense_streams: list[ExpenseStream] = Field(default_factory=list)
+    # Manual UI grouping for expense_streams. Sections are visual only; they do
+    # not imply age ranges or change simulation math.
+    expense_sections: list[ExpenseSection] = Field(default_factory=list)
     # HSA-eligible out-of-pocket medical spending, kept in its own section rather
     # than mixed into the general expense table with a per-row checkbox. Always
     # essential medical; drives HSA utilization. The per-stream is_medical flag on

@@ -1,4 +1,4 @@
-// TypeScript mirror of engine/fire_engine/scenario.py (SCHEMA_VERSION 8)
+// TypeScript mirror of engine/fire_engine/scenario.py (SCHEMA_VERSION 9)
 
 export type AccountType =
   | "taxable" | "trad_401k" | "trad_ira" | "roth_ira" | "roth_401k" | "hsa" | "cash";
@@ -64,6 +64,10 @@ export interface IncomeStream {
 }
 
 export interface ExpenseStream {
+  /** Stable UI identity. Names are display text and may be duplicated. */
+  id?: string | null;
+  /** Optional visual grouping only; has no effect on engine math. */
+  section_id?: string | null;
   name: string;
   annual: number;
   start_age?: number | null;
@@ -72,6 +76,12 @@ export interface ExpenseStream {
   extra_inflation: number;
   is_medical: boolean;
   essential: boolean;
+}
+
+export interface ExpenseSection {
+  id: string;
+  name: string;
+  collapsed: boolean;
 }
 
 export interface Liability {
@@ -302,6 +312,8 @@ export interface Scenario {
   income_streams: IncomeStream[];
   retirement_age: number;
   expense_streams: ExpenseStream[];
+  /** Manual visual groups for expense_streams. Sections do not imply ages. */
+  expense_sections: ExpenseSection[];
   /** HSA-eligible out-of-pocket medical spending, kept out of the expense table.
    *  Always essential medical; drives HSA utilization. */
   medical_streams: ExpenseStream[];

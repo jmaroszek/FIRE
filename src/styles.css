@@ -614,6 +614,96 @@ input:focus, select:focus { outline: 1px solid var(--accent); }
 .table-summary { margin-top: 10px; color: var(--muted); font-size: 12px; }
 .mix-future { color: var(--muted); font-size: 12px; font-style: italic; opacity: .85; }
 .table th.essential-col, .table td.essential-col { text-align: center; }
+.expense-toolbar { margin: 0 0 10px; }
+.expense-sections { display: flex; flex-direction: column; gap: 12px; }
+.expense-section {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #0f141b;
+  overflow: hidden;
+}
+.expense-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  min-height: 42px;
+  flex-wrap: wrap;
+}
+.expense-section-toggle {
+  width: 28px;
+  padding: 4px 0;
+  text-align: center;
+  flex: 0 0 auto;
+}
+.expense-section-spacer { width: 28px; flex: 0 0 auto; }
+.expense-section-name {
+  width: 210px;
+  max-width: min(260px, 100%);
+  font-weight: 600;
+}
+.expense-section-title {
+  font-weight: 600;
+  padding: 2px 0;
+}
+.expense-section-summary {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.expense-section-actions {
+  display: grid;
+  grid-template-columns: 82px 36px;
+  align-items: center;
+  justify-items: center;
+  gap: 0;
+  margin-left: auto;
+  width: 118px;
+  flex: 0 0 118px;
+}
+.expense-section-move {
+  justify-self: start;
+  padding-left: 8px;
+  transform: translateX(-12px);
+}
+.expense-section-actions > button:last-child {
+  width: 36px;
+  padding-left: 0;
+  padding-right: 0;
+}
+.expense-table th:nth-last-child(2),
+.expense-table td:nth-last-child(2) {
+  width: 82px;
+  text-align: left;
+}
+.expense-table th:last-child,
+.expense-table td:last-child {
+  width: 36px;
+  text-align: center;
+}
+.expense-table th,
+.expense-table td { border-bottom-color: #1d2630; }
+.expense-table tr:last-child td { border-bottom: none; }
+.expense-section-foot {
+  padding: 7px 10px 9px;
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid #1d2630;
+}
+.expense-section-add {
+  padding: 7px 8px;
+  border-top: 1px solid #1d2630;
+}
+.expense-section-add .ghost {
+  padding-left: 0;
+  padding-right: 0;
+}
+.expense-empty { margin: 10px; }
+.expense-section-derived {
+  opacity: 0.78;
+  background: transparent;
+}
 
 /* hints wrap instead of stretching their card wide */
 .hint { color: var(--muted); font-size: 13px; max-width: 440px; }

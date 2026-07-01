@@ -22,6 +22,7 @@ from .income import (
     IncomeStream,
 )
 from .expenses import (
+    ExpenseSection,
     ExpenseStream,
     Liability,
 )

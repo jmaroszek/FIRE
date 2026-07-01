@@ -8,6 +8,7 @@ import {
   writeTaxReminderDismissedYear,
   writeTaxReminderEnabled,
 } from "./taxMaintenance";
+import { normalizeExpenseOrganization, scenarioForEngine } from "./expenseSections";
 import type {
   BridgeCrashResult, Category, FreedomResult, LadderSavingsResult, MaxSpendResult,
   Scenario, SensitivityResult, SimulateResult, Snapshot, StressResult,
@@ -25,16 +26,17 @@ export type Tab =
  * old saved scenarios and engine requests consistent without surfacing the fields.
  * (Medical streams keep their own CPI+ control, so they're left untouched.) */
 export function normalizeScenario(s: Scenario): Scenario {
-  const expensesOk = !s.expense_streams?.some((e) => !e.inflates || e.extra_inflation);
-  const housingOk = s.housing != null;  // backfill so older saves load with a config
-  const acaOk = s.aca?.coverage_start_age != null;
-  if (expensesOk && housingOk && acaOk) return s;
+  const organized = normalizeExpenseOrganization(s);
+  const expensesOk = !organized.expense_streams?.some((e) => !e.inflates || e.extra_inflation);
+  const housingOk = organized.housing != null;  // backfill so older saves load with a config
+  const acaOk = organized.aca?.coverage_start_age != null;
+  if (expensesOk && housingOk && acaOk) return organized;
   return {
-    ...s,
-    expense_streams: expensesOk ? s.expense_streams : s.expense_streams.map((e) =>
+    ...organized,
+    expense_streams: expensesOk ? organized.expense_streams : organized.expense_streams.map((e) =>
       e.inflates && !e.extra_inflation ? e : { ...e, inflates: true, extra_inflation: 0 }),
-    housing: s.housing ?? DEFAULT_HOUSING,
-    aca: acaOk ? s.aca : { ...s.aca, coverage_start_age: 0 },
+    housing: organized.housing ?? DEFAULT_HOUSING,
+    aca: acaOk ? organized.aca : { ...organized.aca, coverage_start_age: 0 },
   };
 }
 
@@ -170,7 +172,8 @@ const writeLastProfile = (name: string): void => {
 };
 // the sweep depends on the whole scenario except the planned retirement age,
 // which only moves the selected point along the curve, not the curve itself
-export const sweepKey = (s: Scenario) => JSON.stringify({ ...s, retirement_age: 0 });
+export const sweepKey = (s: Scenario) =>
+  JSON.stringify({ ...scenarioForEngine(s), retirement_age: 0 });
 
 export const useStore = create<AppState>((set, get) => {
   const scheduleSimulate = () => {
@@ -301,7 +304,7 @@ export const useStore = create<AppState>((set, get) => {
       // scheduleSimulate() below revalidates against the same cache (a hit, so a
       // no-op repaint); it only recomputes when the inputs actually changed.
       const cachedResult = getCached<SimulateResult>(
-        "simulate", withRecordedEarnings(scenario, snapshots));
+        "simulate", scenarioForEngine(withRecordedEarnings(scenario, snapshots)));
       set({ savedScenarios: names, snapshots, categories,
             scenario, savedAs, dirty: false, result: cachedResult });
       scheduleSimulate();

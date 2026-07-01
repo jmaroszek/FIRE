@@ -3,6 +3,7 @@
 import importlib
 import os
 import sys
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -161,6 +162,34 @@ def test_scenario_crud(client):
     assert client.get("/scenarios/My Plan").status_code == 404
 
 
+def test_scenario_roundtrips_expense_sections(client):
+    s = small_scenario(client)
+    s["expense_sections"] = [{"id": "later", "name": "Later Travel", "collapsed": True}]
+    s["expense_streams"][0]["id"] = "expense-1"
+    s["expense_streams"][0]["section_id"] = "later"
+    client.put("/scenarios/Sections", json=s)
+    loaded = client.get("/scenarios/Sections").json()
+    assert loaded["expense_sections"] == [{"id": "later", "name": "Later Travel", "collapsed": True}]
+    assert loaded["expense_streams"][0]["id"] == "expense-1"
+    assert loaded["expense_streams"][0]["section_id"] == "later"
+
+
+def test_expense_section_metadata_does_not_change_simulation(client):
+    base = small_scenario(client)
+    with_sections = deepcopy(base)
+    with_sections["expense_sections"] = [
+        {"id": "base", "name": "Baseline", "collapsed": False},
+        {"id": "later", "name": "Later", "collapsed": True},
+    ]
+    for i, stream in enumerate(with_sections["expense_streams"]):
+        stream["id"] = f"expense-{i}"
+        stream["section_id"] = "base" if i % 2 == 0 else "later"
+    a = client.post("/simulate", json=base).json()
+    b = client.post("/simulate", json=with_sections).json()
+    assert b["success_rate"] == pytest.approx(a["success_rate"])
+    assert b["expenses_median_real"] == pytest.approx(a["expenses_median_real"])
+
+
 def test_snapshots_upsert_by_date(client):
     client.post("/snapshots", json={"date": "2026-06-11", "balances": {"taxable": 30000}})
     client.post("/snapshots", json={"date": "2026-06-11", "balances": {"taxable": 31000}})
@@ -200,4 +229,3 @@ def test_snapshot_v2_spending_and_liabilities(client):
     client.post("/snapshots", json={"date": "2026-06-13", "balances": {"cash": 5.0}})
     back = client.get("/snapshots").json()
     assert back[1]["spending"] == {} and back[1]["liabilities"] == {}
-

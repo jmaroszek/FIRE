@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class ExpenseStream(BaseModel):
+    id: Optional[str] = None  # stable frontend identity; not used by engine math
+    section_id: Optional[str] = None  # manual frontend grouping only
     name: str
     annual: float
     start_age: Optional[int] = None  # None = from simulation start
@@ -16,6 +18,12 @@ class ExpenseStream(BaseModel):
     extra_inflation: float = 0.0  # e.g. healthcare +1.5% over CPI
     is_medical: bool = False  # eligible for HSA utilization
     essential: bool = False  # essential streams are exempt from guardrail cuts
+
+
+class ExpenseSection(BaseModel):
+    id: str
+    name: str
+    collapsed: bool = False
 
 
 class Liability(BaseModel):

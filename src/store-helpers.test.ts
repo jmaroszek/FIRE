@@ -11,6 +11,7 @@ describe("normalizeScenario", () => {
   const withStreams = (expense_streams: unknown[], medical_streams: unknown[] = []) =>
     ({
       expense_streams,
+      expense_sections: [],
       medical_streams,
       housing: { enabled: false },
       aca: { coverage_start_age: 0 },
@@ -24,7 +25,10 @@ describe("normalizeScenario", () => {
   });
 
   it("returns the same reference when nothing needs changing", () => {
-    const s = withStreams([{ name: "Rent", annual: 20000, inflates: true, extra_inflation: 0 }]);
+    const s = {
+      ...withStreams([{ id: "expense-1", section_id: "section-1", name: "Rent", annual: 20000, inflates: true, extra_inflation: 0 }]),
+      expense_sections: [{ id: "section-1", name: "Expenses", collapsed: false }],
+    } as Scenario;
     expect(normalizeScenario(s)).toBe(s);
   });
 
@@ -38,8 +42,26 @@ describe("normalizeScenario", () => {
   });
 
   it("backfills ACA coverage_start_age on older scenarios", () => {
-    const s = { expense_streams: [], medical_streams: [], housing: { enabled: false }, aca: {} } as unknown as Scenario;
+    const s = { expense_streams: [], expense_sections: [], medical_streams: [], housing: { enabled: false }, aca: {} } as unknown as Scenario;
     expect(normalizeScenario(s).aca.coverage_start_age).toBe(0);
+  });
+
+  it("backfills expense sections and stable row ids on older scenarios", () => {
+    const s = {
+      expense_streams: [
+        { name: "Travel", annual: 4000, inflates: true, extra_inflation: 0 },
+        { name: "Travel", annual: 8000, inflates: true, extra_inflation: 0 },
+      ],
+      medical_streams: [],
+      housing: { enabled: false },
+      aca: { coverage_start_age: 0 },
+    } as unknown as Scenario;
+    const out = normalizeScenario(s);
+    expect(out.expense_sections).toEqual([
+      { id: "expense-section-1", name: "Expenses", collapsed: false },
+    ]);
+    expect(out.expense_streams[0].id).not.toBe(out.expense_streams[1].id);
+    expect(out.expense_streams[0].section_id).toBe("expense-section-1");
   });
 });
 

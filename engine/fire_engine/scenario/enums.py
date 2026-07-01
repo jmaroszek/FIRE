@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import Enum
 
 
-SCHEMA_VERSION = 8  # v8: ACA coverage_start_age for delayed marketplace coverage
+SCHEMA_VERSION = 9  # v9: manual expense sections and stable expense-row ids
 
 
 class AccountType(str, Enum):

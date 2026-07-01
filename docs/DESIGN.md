@@ -61,7 +61,7 @@ warnings (see [Frontend](#frontend-src)).
 
 ### Schema versioning
 
-`SCHEMA_VERSION` (currently **8**) tags every saved Scenario. New optional fields
+`SCHEMA_VERSION` (currently **9**) tags every saved Scenario. New optional fields
 default empty, so older scenarios load unchanged — the sidecar only rejects a
 file whose version is *newer* than it understands. History:
 - v2: `income_streams`, `waterfall_schedule`, `medical_streams`, `Liability.start_age`
@@ -70,6 +70,7 @@ file whose version is *newer* than it understands. History:
 - v6: tax-aware withdrawal policy (`mode`, `bracket_top`, `custom_top`)
 - v7: first-class `housing` config
 - v8: ACA `coverage_start_age`
+- v9: manual expense sections and stable expense-row ids
 
 The TypeScript types in `src/types.ts` mirror this schema and must be kept in sync.
 

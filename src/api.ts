@@ -4,6 +4,7 @@ import type {
   SurfaceResult, SweepResult, TaxRegimeResult,
 } from "./types";
 import { getCached, putCached } from "./simCache";
+import { scenarioForEngine } from "./expenseSections";
 
 // Tauri injects the sidecar port on `window`; fall back to the dev default.
 // Guard `window` so this module is importable outside the browser (e.g. tests).
@@ -40,37 +41,41 @@ export const api = {
   health: () => req<{ ok: boolean; schema_version: number }>("/health"),
   defaults: () => req<Scenario>("/defaults"),
   simulate: (scenario: Scenario) =>
-    cachedPost<SimulateResult>("simulate", "/simulate", scenario),
+    cachedPost<SimulateResult>("simulate", "/simulate", scenarioForEngine(scenario)),
   // Success-probability analyses default to the scenario's own path count so they
   // sample the SAME seeded paths as the main /simulate run — every success number
   // on the Freedom tab then agrees exactly (no 800-vs-2000 sampling-noise gaps).
   sweep: (scenario: Scenario, nPaths = scenario.sim.n_paths) =>
-    cachedPost<SweepResult>("sweep", "/simulate/sweep", { scenario, n_paths: nPaths }),
+    cachedPost<SweepResult>("sweep", "/simulate/sweep",
+      { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   freedom: (scenario: Scenario, nPaths = 800) =>
-    cachedPost<FreedomResult>("freedom", "/simulate/freedom", { scenario, n_paths: nPaths }),
+    cachedPost<FreedomResult>("freedom", "/simulate/freedom",
+      { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   maxSpend: (scenario: Scenario, nPaths = 1000) =>
-    cachedPost<MaxSpendResult>("max-spend", "/simulate/max-spend", { scenario, n_paths: nPaths }),
+    cachedPost<MaxSpendResult>("max-spend", "/simulate/max-spend",
+      { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   surface: (scenario: Scenario, nPaths = scenario.sim.n_paths) =>
-    cachedPost<SurfaceResult>("surface", "/simulate/surface", { scenario, n_paths: nPaths }),
+    cachedPost<SurfaceResult>("surface", "/simulate/surface",
+      { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   sensitivity: (scenario: Scenario, nPaths = scenario.sim.n_paths) =>
     cachedPost<SensitivityResult>("sensitivity", "/simulate/sensitivity",
-      { scenario, n_paths: nPaths }),
+      { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   stress: (scenario: Scenario, shockAge: number, duration = 1, nPaths = 2000) =>
     cachedPost<StressResult>("stress", "/simulate/stress",
-      { scenario, shock_age: shockAge, duration, n_paths: nPaths }),
+      { scenario: scenarioForEngine(scenario), shock_age: shockAge, duration, n_paths: nPaths }),
   stressEarliest: (scenario: Scenario, shockAge: number, duration = 1, nPaths = 800) =>
     cachedPost<StressEarliestResult>("stress-earliest", "/simulate/stress-earliest",
-      { scenario, shock_age: shockAge, duration, n_paths: nPaths }),
+      { scenario: scenarioForEngine(scenario), shock_age: shockAge, duration, n_paths: nPaths }),
   ladderSavings: (scenario: Scenario, nPaths = 1000) =>
     cachedPost<LadderSavingsResult>("ladder-savings", "/simulate/ladder-savings",
-      { scenario, n_paths: nPaths }),
+      { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   bridgeCrash: (scenario: Scenario, drop = 0.3, years = 2, nPaths = 2000) =>
     cachedPost<BridgeCrashResult>("bridge-crash", "/simulate/bridge-crash",
-      { scenario, drop, years, n_paths: nPaths }),
+      { scenario: scenarioForEngine(scenario), drop, years, n_paths: nPaths }),
   taxRegime: (scenario: Scenario, sunsetAge: number,
               bracketRateMult = 1.15, stdDeductionMult = 0.5, nPaths = 2000) =>
     cachedPost<TaxRegimeResult>("tax-regime", "/simulate/tax-regime", {
-      scenario, sunset_age: sunsetAge, bracket_rate_mult: bracketRateMult,
+      scenario: scenarioForEngine(scenario), sunset_age: sunsetAge, bracket_rate_mult: bracketRateMult,
       std_deduction_mult: stdDeductionMult, n_paths: nPaths,
     }),
   getWorkspace: () => req<Scenario>("/workspace"),
