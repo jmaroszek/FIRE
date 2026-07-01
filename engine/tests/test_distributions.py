@@ -2,6 +2,8 @@
 spending, age-at-ruin, max drawdown, sequence-of-returns scatter, and the
 Wilson success-rate interval. Closed-form / frozen-market checks."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -275,12 +277,32 @@ def test_ss_income_median_real_zero_when_no_benefit():
     assert all(x == 0 for x in ss)
 
 
-def test_withdrawal_source_medians_record_actual_draws():
+def test_withdrawal_source_means_record_actual_draws():
     """1M Roth / 40k yr / 0% -> spending is funded ~40k/yr from Roth contributions."""
     r = run(_spenddown_scenario(4))
-    w = m.withdrawal_source_medians_real(r)
+    w = m.withdrawal_source_means_real(r)
     assert "roth_basis" in w
     assert w["roth_basis"][0] == pytest.approx(40000, rel=1e-3)
+
+
+def test_withdrawal_source_means_stay_additive_when_sources_rotate():
+    """No source has a nonzero median, but expected source draws still sum."""
+    result = SimpleNamespace(
+        cum_inflation=np.ones((4, 3)),
+        withdrawals={
+            "cash": np.array([[100.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]]),
+            "taxable": np.array([[0.0, 0.0], [100.0, 0.0], [0.0, 0.0], [0.0, 0.0]]),
+            "trad": np.array([[0.0, 0.0], [0.0, 0.0], [100.0, 0.0], [0.0, 0.0]]),
+            "roth_earnings": np.array([[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [100.0, 0.0]]),
+        },
+    )
+
+    medians = m.withdrawal_source_medians_real(result)
+    means = m.withdrawal_source_means_real(result)
+
+    assert sum(series[0] for series in medians.values()) == pytest.approx(0.0)
+    assert sum(series[0] for series in means.values()) == pytest.approx(100.0)
+    assert all(series[0] == pytest.approx(25.0) for series in means.values())
 
 
 def test_summarize_carries_new_keys():

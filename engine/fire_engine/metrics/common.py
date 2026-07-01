@@ -20,6 +20,21 @@ def _flow_deflator(result: SimResult) -> np.ndarray:
     return result.cum_inflation[:, :-1]
 
 
+def expected_real_flows_by_source(
+    flows: dict[str, np.ndarray] | None,
+    deflate: np.ndarray,
+) -> dict[str, np.ndarray]:
+    """Mean real flow by source.
+
+    Use this for account-source breakdowns where sources are substitutable across
+    Monte Carlo paths. Per-source medians can all be zero when no single source is
+    used by a majority of paths, even if nearly every path has a real flow.
+    """
+    if not flows:
+        return {}
+    return {src: np.mean(amount / deflate, axis=0) for src, amount in flows.items()}
+
+
 def percentile_fan(result: SimResult,
                    percentiles=DEFAULT_PERCENTILES) -> dict[str, dict[str, list[float]]]:
     """Net-worth percentile bands over time, nominal and real (today's $)."""

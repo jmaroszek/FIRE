@@ -17,7 +17,7 @@ from .timeseries import (
     expenses_fan_real, funded_expenses_real, healthcare_medians_real, inflation_fan,
     investing_medians_real, marginal_rate_median, pool_medians_real, port_return_fan,
     spending_mult_fan, ss_income_median_real, survival_curve, wages_median_real,
-    withdrawal_source_medians_real,
+    withdrawal_source_means_real,
 )
 
 
@@ -73,7 +73,7 @@ def summarize(result: SimResult) -> dict:
         # bridge-failure signal the chart highlights.
         "accessibility_fan": accessibility_fan(result, percentiles=(10, 25, 50, 75, 90)),
         "bridge": bridge_analysis(result),
-        "withdrawals_real": withdrawal_source_medians_real(result),
+        "withdrawals_real": withdrawal_source_means_real(result),
         "ladder_schedule": ladder_schedule(result),
         "rmd_schedule": rmd_schedule(result),
         "rmds_median_real": (

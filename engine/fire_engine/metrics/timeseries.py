@@ -10,7 +10,12 @@ from ..constants import FIRE_MULTIPLE, PENALTY_FREE_AGE
 from ..engine import SimResult, run
 from ..sampling import MarketPaths, sample_paths
 from ..scenario import Event, EventKind, RegimeOverrides, Scenario, TaxRegimeShock
-from .common import DEFAULT_PERCENTILES, _flow_deflator, percentile_fan
+from .common import (
+    DEFAULT_PERCENTILES,
+    _flow_deflator,
+    expected_real_flows_by_source,
+    percentile_fan,
+)
 
 
 def pool_medians_real(result: SimResult) -> dict[str, list[float]]:
@@ -169,3 +174,18 @@ def withdrawal_source_medians_real(result: SimResult) -> dict[str, list[float]]:
     deflate = _flow_deflator(result)
     return {src: np.median(amt / deflate, axis=0).tolist()
             for src, amt in result.withdrawals.items()}
+
+
+def withdrawal_source_means_real(result: SimResult) -> dict[str, list[float]]:
+    """Expected amount withdrawn from each source per year, today's dollars.
+
+    These are means, not medians, so the per-source bars remain additive when
+    interchangeable accounts rotate across Monte Carlo paths. This matches the
+    chart question: "how much money can I expect to withdraw from each account?"
+    """
+    return {
+        src: amount.tolist()
+        for src, amount in expected_real_flows_by_source(
+            result.withdrawals, _flow_deflator(result)
+        ).items()
+    }

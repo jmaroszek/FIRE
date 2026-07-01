@@ -208,7 +208,7 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
   const hasWork = wages.some((v) => v > 1);
   const hasSS = ssInc.some((v) => v > 1);
   if (!cIn.length && !cOut.length && !hasWork && !hasSS)
-    return <p className="hint">No account flows on the median path yet.</p>;
+    return <p className="hint">No account flows yet.</p>;
 
   // With x-unified hover, plotly lists every trace at the hovered x — including
   // accounts sitting at $0 that year. Nulling those points (the bar is 0-height

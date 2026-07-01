@@ -2,6 +2,8 @@
 bequest floor, the retirement-only max-sustainable-spend, lifetime effective
 tax rate, the ladder tax-savings number, and the bridge funding plan."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -147,3 +149,41 @@ def test_bridge_funding_plan_present():
     assert b["bridge_funding_years"] >= 1
     assert b["bridge_funding_total_real"] >= 0.0
     assert set(b["bridge_funding_by_source"]) == {"cash", "taxable", "roth_basis"}
+
+
+def test_bridge_funding_by_source_uses_expected_draws_when_sources_rotate():
+    from fire_engine.metrics import bridge_analysis
+
+    P, T = 3, 6
+    ages = np.arange(55, 55 + T)
+    withdrawals = {
+        "cash": np.zeros((P, T)),
+        "taxable": np.zeros((P, T)),
+        "roth_basis": np.zeros((P, T)),
+    }
+    withdrawals["cash"][0, 0] = 100.0
+    withdrawals["taxable"][1, 0] = 100.0
+    withdrawals["roth_basis"][2, 0] = 100.0
+
+    result = SimpleNamespace(
+        ages=ages,
+        scenario=SimpleNamespace(retirement_age=55),
+        fail=np.zeros((P, T), dtype=bool),
+        shortfall=np.zeros((P, T)),
+        taxes_paid=np.zeros((P, T)),
+        penalty_paid=np.zeros((P, T)),
+        cum_inflation=np.ones((P, T + 1)),
+        accessible={"cash": np.full((P, T), 1_000.0)},
+        pools={"cash": np.full((P, T + 1), 1_000.0)},
+        spending_need=np.column_stack([np.full(P, 100.0), np.zeros((P, T - 1))]),
+        expenses=np.zeros((P, T)),
+        withdrawals=withdrawals,
+    )
+
+    b = bridge_analysis(result)
+    by_source = b["bridge_funding_by_source"]
+
+    assert by_source["cash"] == pytest.approx(100.0 / P)
+    assert by_source["taxable"] == pytest.approx(100.0 / P)
+    assert by_source["roth_basis"] == pytest.approx(100.0 / P)
+    assert sum(by_source.values()) == pytest.approx(b["bridge_funding_total_real"])

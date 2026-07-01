@@ -21,6 +21,7 @@ from .timeseries import (
     expenses_fan_real,
     healthcare_medians_real,
     withdrawal_source_medians_real,
+    withdrawal_source_means_real,
 )
 from .success import (
     retirement_sweep_full,

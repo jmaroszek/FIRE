@@ -10,7 +10,12 @@ from ..constants import FIRE_MULTIPLE, PENALTY_FREE_AGE
 from ..engine import SimResult, run
 from ..sampling import MarketPaths, sample_paths
 from ..scenario import Event, EventKind, RegimeOverrides, Scenario, TaxRegimeShock
-from .common import DEFAULT_PERCENTILES, _flow_deflator, percentile_fan
+from .common import (
+    DEFAULT_PERCENTILES,
+    _flow_deflator,
+    expected_real_flows_by_source,
+    percentile_fan,
+)
 
 
 def bridge_analysis(result: SimResult) -> dict:
@@ -108,12 +113,11 @@ def bridge_analysis(result: SimResult) -> dict:
     funding_tax = tax_real[:, fund_cols].sum(axis=1)
     funding_total = float(np.median(funding_spend + funding_tax))
     funding_tax_total = float(np.median(funding_tax))
+    expected_withdrawals = expected_real_flows_by_source(result.withdrawals, deflate)
     funding_by_source = {}
     for src in ("cash", "taxable", "roth_basis"):
-        arr = (result.withdrawals or {}).get(src)
-        funding_by_source[src] = (
-            float(np.median((arr / deflate)[:, fund_cols].sum(axis=1)))
-            if arr is not None else 0.0)
+        arr = expected_withdrawals.get(src)
+        funding_by_source[src] = float(arr[fund_cols].sum()) if arr is not None else 0.0
 
     out.update({
         "bridge_fail_rate": float(bridge_fail.mean()),

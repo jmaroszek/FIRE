@@ -14,7 +14,7 @@
 //     results until the user happened to edit the scenario.
 // Bump CACHE_VERSION whenever you change the engine in a way that alters outputs
 // for an unchanged scenario.
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 
 const PREFIX = "fire:sc:";
 const INDEX_KEY = "fire:sc:index";
