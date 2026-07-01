@@ -9,7 +9,7 @@ Order of operations within each simulated year (documented in docs/DESIGN.md):
        positive: contribution waterfall / negative: withdrawal policy ->
        Roth conversions to the bracket target -> repeat
   5. apply the converged plan (contributions, withdrawals, conversions, events)
-  6. end-of-year growth at the allocation-blended return; record state
+  6. end-of-year growth at each pool's allocation-blended return; record state
 
 All user inputs are in today's (start-year) dollars; brackets, limits, and
 flows scale with each path's simulated cumulative inflation.
@@ -73,12 +73,22 @@ def load_rmd_divisors() -> dict[int, float]:
     return _rmd_cache
 
 
+INVESTED_POOLS = ("taxable", "trad", "roth", "hsa")
+
+
 @dataclass
 class YearRegime:
     salary_real: float
     match_pct: float
-    weights: tuple[float, float, float]  # stocks, bonds, cash
+    weights: tuple[float, float, float]  # global stocks, bonds, cash
     bonus_real: float = 0.0  # annual bonus (today's $), zeroed once retired
+    # Asset location: per-pool (stocks, bonds, cash) weights. Pools without an
+    # explicit override carry the global `weights`, so with no pool_allocations
+    # configured every entry equals `weights` (pre-asset-location behavior).
+    pool_weights: dict[str, tuple[float, float, float]] | None = None
+
+    def weights_for(self, pool: str) -> tuple[float, float, float]:
+        return self.pool_weights[pool] if self.pool_weights else self.weights
 
 
 def _liability_schedule(scenario: Scenario, T: int) -> tuple[np.ndarray, np.ndarray]:
@@ -307,6 +317,9 @@ class SimResult:
     shortfall: np.ndarray | None = None  # (P, T) nominal unfunded spending need each year
     # (>1.0 is what trips `fail`); deflate with cum_inflation to size depth-of-ruin.
     withdrawals: dict[str, np.ndarray] | None = None  # source -> (P, T) nominal amount drawn
+    rebalance_gains: np.ndarray | None = None  # (P, T) nominal LTCG realized by shifting the
+    # brokerage pool's asset mix (glidepath steps, asset-location changes) — the tax cost of
+    # de-risking in taxable, absent before schema v10's per-pool allocation support.
     penalty_paid: np.ndarray | None = None  # (P, T) nominal 10% early-withdrawal penalty paid
     # (trad tapped before the penalty-free age). Relying on this is now itself a
     # failure (see the fail predicate below), so it no longer hides inside "success".
@@ -360,6 +373,12 @@ def _precompute_regimes(scenario: Scenario, retirement_age: int) -> list[YearReg
     # allocation regime-events still override within their year (applied below).
     alloc_segs = sorted(scenario.allocation_schedule, key=lambda s: s.start_age)
     seg_idx = 0
+    # Asset location: the active per-pool overrides, age-keyed like the
+    # glidepath. Each segment replaces the base wholesale; a pool left None
+    # follows the global `alloc` (including glidepath and event overrides).
+    active_pools = scenario.pool_allocations
+    pool_segs = sorted(scenario.pool_allocation_schedule, key=lambda s: s.start_age)
+    pool_idx = 0
     segment_start = 0
     salary_set_at = -1  # sim-year when salary was last explicitly set
 
@@ -368,6 +387,9 @@ def _precompute_regimes(scenario: Scenario, retirement_age: int) -> list[YearReg
         while seg_idx < len(alloc_segs) and alloc_segs[seg_idx].start_age <= age:
             alloc = alloc_segs[seg_idx].allocation
             seg_idx += 1
+        while pool_idx < len(pool_segs) and pool_segs[pool_idx].start_age <= age:
+            active_pools = pool_segs[pool_idx].pools
+            pool_idx += 1
         if t in regime_events:
             # salary compounds up to the event, then the overrides take effect.
             # the bonus rides the same raise, compounding up to the event too.
@@ -395,8 +417,13 @@ def _precompute_regimes(scenario: Scenario, retirement_age: int) -> list[YearReg
         # (barista-FIRE income is modeled through the salary override, not here).
         if retired:
             bonus_t = 0.0
+        global_w = (alloc.stocks, alloc.bonds, alloc.cash)
+        pool_w = {}
+        for pool in INVESTED_POOLS:
+            ov = getattr(active_pools, pool)
+            pool_w[pool] = (ov.stocks, ov.bonds, ov.cash) if ov is not None else global_w
         out.append(YearRegime(salary_real=salary_t, bonus_real=bonus_t, match_pct=match,
-                              weights=(alloc.stocks, alloc.bonds, alloc.cash)))
+                              weights=global_w, pool_weights=pool_w))
     return out
 
 
@@ -707,6 +734,7 @@ def run(
     net_health_cost_out = np.zeros((P, T))  # net ACA premium + IRMAA surcharge
     shortfall_out = np.zeros((P, T))  # nominal unfunded need each year (depth of ruin)
     penalty_out = np.zeros((P, T))  # nominal 10% early-withdrawal penalty paid each year
+    rebal_out = np.zeros((P, T))  # nominal LTCG realized by taxable-pool rebalancing
     need_out = np.zeros((P, T))  # nominal gross withdrawal need each year (bridge demand)
     gross_income_out = np.zeros((P, T))  # nominal gross income (wages, SS, investment, withdrawals)
     wages_out = np.zeros((P, T))  # nominal active (work) income: primary salary + secondary streams
@@ -865,8 +893,29 @@ def run(
             _acct, _amt = housing_windfall[t]
             windfalls.append((_acct, zeros + _amt))
 
+        # Rebalance realization: shifting the brokerage pool's asset mix
+        # year-over-year sells appreciated holdings. The sold fraction of the
+        # pool is the one-way turnover (the weight mass moving out of an asset);
+        # the realized gain — turnover x the pool-average gain fraction — is
+        # taxed as LTCG through the fixed point below, and the basis steps up
+        # by the same amount (sell-and-rebuy). Tax-advantaged pools rebalance
+        # free, so only taxable is charged. Year 0 assumes the starting
+        # portfolio already sits at its target mix. This also prices a global
+        # glidepath step whenever the brokerage follows the global allocation.
+        w_tax = regime.weights_for("taxable")
+        w_tax_prev = regimes[t - 1].weights_for("taxable") if t > 0 else w_tax
+        sell_frac = sum(max(p - c, 0.0) for p, c in zip(w_tax_prev, w_tax))
+        if sell_frac > 1e-12:
+            gain_frac = np.divide(
+                np.maximum(state.taxable - state.taxable_basis, 0.0),
+                state.taxable, out=np.zeros(P), where=state.taxable > 0)
+            rebal_gain = sell_frac * state.taxable * gain_frac
+            state.taxable_basis = state.taxable_basis + rebal_gain
+        else:
+            rebal_gain = zeros
+
         cash_interest = state.cash * paths.cash[:, t]
-        dividends = state.taxable * regime.weights[0] * div_yield
+        dividends = state.taxable * w_tax[0] * div_yield
 
         limits = _contribution_limits(age, infl, scenario.hsa.coverage)
         conv_active = (conv_rule.kind != "none") and (conv_start <= age <= conv_end)
@@ -926,7 +975,7 @@ def run(
             tax = taxmod.income_tax(
                 wages=wages, pretax=pretax, rmd=rmd, conversions=conv,
                 withdrawal_ordinary=w_ordinary, cash_interest=cash_interest,
-                dividends=dividends, withdrawal_ltcg=w_ltcg,
+                dividends=dividends, withdrawal_ltcg=w_ltcg + rebal_gain,
                 withdrawal_penalty_base=w_penalty, ss_benefits=ss_nom,
                 tables=tables, tables_eff=tables_eff, infl=infl,
                 state_rate=scenario.profile.state_tax_rate,
@@ -1021,6 +1070,7 @@ def run(
         # `need` holds the converged pre-withdrawal cash-flow gap (taxes included);
         # penalty_base is the early trad/HSA draw the 10% penalty falls on.
         need_out[:, t] = need
+        rebal_out[:, t] = rebal_gain
         penalty_out[:, t] = tables.early_penalty * wplan.penalty_base
         # gross income that hit the year: wages, SS, RMD, investment income, and the
         # taxable portion of withdrawals (trad = ordinary, taxable sale = the gain).
@@ -1028,7 +1078,7 @@ def run(
         # denominator for the lifetime effective tax rate.
         gross_income_out[:, t] = (
             wages + ss_nom + rmd + cash_interest + dividends
-            + wplan.ordinary_income + wplan.ltcg_income)
+            + wplan.ordinary_income + wplan.ltcg_income + rebal_gain)
         wages_out[:, t] = wages
         for _src, _amt in wplan.takes.items():
             withdrawals_out.setdefault(_src.value, np.zeros((P, T)))[:, t] = _amt
@@ -1110,15 +1160,26 @@ def run(
         state.taxable_basis = state.taxable_basis + dividends
 
         # ---- growth and recording
-        weights = regime.weights
-        blended = (weights[0] * paths.stock[:, t] + weights[1] * paths.bond[:, t]
-                   + weights[2] * paths.cash[:, t])
-        # Fund expense ratio drags the invested (stock + bond) portion only; the
-        # cash pool is held directly, not in a fund. Recorded into port_return so
-        # the realized-return fan reflects the net-of-fees return you actually earn.
-        blended = blended - expense_ratio * (weights[0] + weights[1])
-        port_return_out[:, t] = blended
-        state.grow(blended, paths.cash[:, t],
+        # Asset location: each invested pool earns its own blended return. The
+        # fund expense ratio drags only the invested (stock + bond) share of
+        # each pool; the cash pool is held directly, not in a fund. With no
+        # per-pool overrides every pool's return equals the global blend and
+        # the math reduces to the pre-asset-location behavior exactly.
+        def _blend(w: tuple[float, float, float]) -> np.ndarray:
+            return (w[0] * paths.stock[:, t] + w[1] * paths.bond[:, t]
+                    + w[2] * paths.cash[:, t]) - expense_ratio * (w[0] + w[1])
+
+        pool_returns = {p: _blend(regime.weights_for(p)) for p in INVESTED_POOLS}
+        # Recorded portfolio return: the balance-weighted realized return across
+        # the invested pools (net of fees) — what the portfolio actually earned.
+        # Equals the global blend when pools share one mix; zero-balance years
+        # fall back to the global blend so the fan chart has no holes.
+        invested_total = sum(getattr(state, p) for p in INVESTED_POOLS)
+        weighted_return = sum(getattr(state, p) * pool_returns[p] for p in INVESTED_POOLS)
+        port_return_out[:, t] = np.divide(
+            weighted_return, invested_total,
+            out=_blend(regime.weights), where=invested_total > 0)
+        state.grow(pool_returns, paths.cash[:, t],
                    hsa_cash_buffer=scenario.hsa.cash_buffer * infl)
 
         nw[:, t + 1] = state.total_net_worth() - liab_balance[t + 1]
@@ -1168,6 +1229,7 @@ def run(
         net_health_cost=net_health_cost_out,
         shortfall=shortfall_out,
         withdrawals=withdrawals_out,
+        rebalance_gains=rebal_out,
         penalty_paid=penalty_out,
         spending_need=need_out,
         gross_income=gross_income_out,

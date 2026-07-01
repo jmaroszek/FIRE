@@ -7,7 +7,10 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field, model_validator
 
 from .enums import SCHEMA_VERSION, AccountType
-from .market import Account, Allocation, AllocationSegment, InflationModel, MarketModel
+from .market import (
+    Account, Allocation, AllocationSegment, InflationModel, MarketModel,
+    PoolAllocationSegment, PoolAllocations,
+)
 from .income import Income, IncomeStream
 from .expenses import ExpenseSection, ExpenseStream, Liability
 from .spending import (
@@ -48,6 +51,13 @@ class Scenario(BaseModel):
     # Optional age-keyed glidepath overriding `allocation` from each start_age.
     # Empty (default) = one static allocation for all years (back-compatible).
     allocation_schedule: list[AllocationSegment] = Field(default_factory=list)
+    # Asset location: optional per-pool mixes overriding the global allocation
+    # (e.g. bonds in the brokerage for the bridge, stocks in the Roth). All-None
+    # (default) = every pool follows the global allocation (back-compatible).
+    pool_allocations: PoolAllocations = Field(default_factory=PoolAllocations)
+    # Age-keyed overrides of `pool_allocations` (each segment replaces the base
+    # wholesale from its start_age). Empty = the base applies for all years.
+    pool_allocation_schedule: list[PoolAllocationSegment] = Field(default_factory=list)
     market: MarketModel = MarketModel()
     inflation: InflationModel = InflationModel()
     income: Income = Income()

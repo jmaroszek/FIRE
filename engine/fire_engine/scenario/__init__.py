@@ -16,6 +16,8 @@ from .market import (
     MarketModel,
     InflationModel,
     AllocationSegment,
+    PoolAllocations,
+    PoolAllocationSegment,
 )
 from .income import (
     Income,

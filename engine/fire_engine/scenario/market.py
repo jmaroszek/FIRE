@@ -78,3 +78,37 @@ class AllocationSegment(BaseModel):
 
     start_age: int
     allocation: Allocation = Field(default_factory=Allocation)
+
+
+class PoolAllocations(BaseModel):
+    """Asset location: optional per-pool overrides of the global allocation.
+
+    Each invested tax pool (brokerage, traditional, Roth, HSA) may hold its own
+    stock/bond/cash mix — e.g. bonds in the liquid brokerage during the
+    early-retirement bridge while the Roth stays 100% stocks. A pool left None
+    follows the global allocation (base + glidepath + allocation events), so
+    the all-None default reproduces the single-allocation behavior exactly.
+
+    Rebalancing within tax-advantaged pools (traditional/Roth/HSA) is genuinely
+    free, so their mixes apply frictionlessly. Shifting the BROKERAGE pool's mix
+    year-over-year realizes capital gains on the turnover (see the engine's
+    rebalance-gain charge); the same charge prices the global glidepath when the
+    brokerage follows it.
+    """
+
+    taxable: Optional[Allocation] = None
+    trad: Optional[Allocation] = None
+    roth: Optional[Allocation] = None
+    hsa: Optional[Allocation] = None
+
+
+class PoolAllocationSegment(BaseModel):
+    """An age-keyed override of `pool_allocations`. From `start_age` onward
+    (until the next segment) the segment's `pools` replaces the base
+    PoolAllocations WHOLESALE — a pool set to None in the active segment
+    follows the global allocation, even if an earlier segment overrode it.
+    Mirrors AllocationSegment; an empty schedule means the base
+    `pool_allocations` applies for all years."""
+
+    start_age: int
+    pools: PoolAllocations = Field(default_factory=PoolAllocations)

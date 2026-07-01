@@ -10,7 +10,7 @@
 
 import type {
   Allocation, AllocationSegment, ConversionRule, ExpenseStream, IncomeStream,
-  Scenario, WaterfallSegment, WithdrawalPolicy,
+  PoolAllocations, Scenario, WaterfallSegment, WithdrawalPolicy,
 } from "./types";
 
 export type IssueLevel = "error" | "warning";
@@ -104,6 +104,16 @@ export function validateScenario(s: Scenario): ValidationIssue[] {
     checkAllocation(seg.allocation, `allocation_schedule[${i}].allocation`, out));
   checkAscendingAges((s.allocation_schedule ?? []).map((seg) => seg.start_age),
     "allocation_schedule", out);
+  const checkPools = (pools: PoolAllocations | null | undefined, field: string) => {
+    for (const pool of ["taxable", "trad", "roth", "hsa"] as const) {
+      checkAllocation(pools?.[pool], `${field}.${pool}`, out);
+    }
+  };
+  checkPools(s.pool_allocations, "pool_allocations");
+  (s.pool_allocation_schedule ?? []).forEach((seg, i) =>
+    checkPools(seg.pools, `pool_allocation_schedule[${i}].pools`));
+  checkAscendingAges((s.pool_allocation_schedule ?? []).map((seg) => seg.start_age),
+    "pool_allocation_schedule", out);
   (s.waterfall_schedule ?? []).forEach((seg: WaterfallSegment, i) => {
     if (seg.start_age < startAge)
       out.push({ level: "warning", field: `waterfall_schedule[${i}].start_age`,

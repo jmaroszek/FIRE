@@ -206,7 +206,9 @@ export default function Assumptions() {
                 value={`${fmtPct(s.market.stocks.real_cagr)} / ${fmtPct(s.market.bonds.real_cagr)} / ${fmtPct(s.market.cash.real_cagr)}`} />
               <Row label="Stocks / Bonds / Cash Allocation"
                 value={`${fmtPct(s.allocation.stocks, 0)} / ${fmtPct(s.allocation.bonds, 0)} / ${fmtPct(s.allocation.cash, 0)}${
-                  (s.allocation_schedule ?? []).length > 0 ? ` · ${(s.allocation_schedule ?? []).length}-phase glide` : ""}`} />
+                  (s.allocation_schedule ?? []).length > 0 ? ` · ${(s.allocation_schedule ?? []).length}-phase glide` : ""}${
+                  Object.values(s.pool_allocations ?? {}).some(Boolean) || (s.pool_allocation_schedule ?? []).length > 0
+                    ? " · per-pool mixes" : ""}`} />
               <Row label="Inflation Mean" value={fmtPct(s.inflation.mean)} />
             </tbody>
           </table>

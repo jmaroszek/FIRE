@@ -77,6 +77,37 @@ describe("validateScenario", () => {
     expect(fields(s)).toContain("allocation_schedule");
   });
 
+  it("flags a per-pool mix that does not sum to 100%", () => {
+    const s = clone(base());
+    s.pool_allocations = { taxable: { stocks: 0.5, bonds: 0.3, cash: 0.1 } };
+    const issues = validateScenario(s);
+    expect(hasErrors(issues)).toBe(true);
+    expect(fields(s)).toContain("pool_allocations.taxable");
+  });
+
+  it("accepts per-pool mixes left null (follow the global mix)", () => {
+    const s = clone(base());
+    s.pool_allocations = { taxable: null, roth: { stocks: 1, bonds: 0, cash: 0 } };
+    expect(validateScenario(s)).toEqual([]);
+  });
+
+  it("warns on a non-ascending pool-allocation schedule", () => {
+    const s = clone(base());
+    s.pool_allocation_schedule = [
+      { start_age: 50, pools: {} },
+      { start_age: 40, pools: {} },
+    ];
+    expect(fields(s)).toContain("pool_allocation_schedule");
+  });
+
+  it("flags a bad mix inside a pool-allocation phase", () => {
+    const s = clone(base());
+    s.pool_allocation_schedule = [
+      { start_age: 50, pools: { roth: { stocks: 0.9, bonds: 0.3, cash: 0 } } },
+    ];
+    expect(fields(s)).toContain("pool_allocation_schedule[0].pools.roth");
+  });
+
   it("errors on a custom bracket ceiling with no amount", () => {
     const s = clone(base());
     s.conversion_rule = { kind: "fill_bracket", bracket_top: "custom" } as Scenario["conversion_rule"];

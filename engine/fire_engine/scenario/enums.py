@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import Enum
 
 
-SCHEMA_VERSION = 9  # v9: manual expense sections and stable expense-row ids
+SCHEMA_VERSION = 10  # v10: per-pool asset allocation (asset location) + rebalance-gain charge
 
 
 class AccountType(str, Enum):

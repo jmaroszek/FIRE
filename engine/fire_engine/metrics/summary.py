@@ -82,6 +82,12 @@ def summarize(result: SimResult) -> dict:
         ),
         "taxes_median_real": np.median(
             result.taxes_paid / _flow_deflator(result), axis=0).tolist(),
+        # LTCG realized by shifting the brokerage pool's mix (glidepath steps /
+        # asset-location changes) — the tax cost of de-risking in taxable.
+        "rebalance_gains_median_real": (
+            np.median(result.rebalance_gains / _flow_deflator(result), axis=0).tolist()
+            if result.rebalance_gains is not None else []
+        ),
         "expenses_median_real": np.median(
             funded_expenses_real(result), axis=0).tolist(),
         "spending_mult_median": np.median(result.spending_mult, axis=0).tolist(),

@@ -15,7 +15,8 @@ import { housingDerived } from "../housing";
 import { PENALTY_FREE_AGE } from "../constants";
 import { useStore } from "../store";
 import type {
-  Account, AccountType, Liability, Scenario, WaterfallStep, WithdrawalSource,
+  Account, AccountType, Liability, PoolAllocations, Scenario, WaterfallStep,
+  WithdrawalSource,
 } from "../types";
 
 const POOLS = ["taxable", "trad", "roth", "hsa", "cash"] as const;
@@ -147,6 +148,43 @@ function AllocTable({ alloc, onChange, head, className }: {
           </tr>
         </tbody>
       </table>
+    </div>
+  );
+}
+
+const INVESTED_POOLS = ["taxable", "trad", "roth", "hsa"] as const;
+
+/** Asset-location editor: the four invested pools side by side, each either
+ * following the global mix or carrying its own override. Used for the base
+ * pool mixes and for each age-keyed phase. */
+function PoolMixRow({ pools, globalAlloc, onChange }: {
+  pools: PoolAllocations; globalAlloc: Alloc; onChange: (p: PoolAllocations) => void;
+}) {
+  return (
+    <div className="glide-tables">
+      {INVESTED_POOLS.map((pool) => {
+        const mix = pools[pool];
+        return mix ? (
+          <AllocTable key={pool} alloc={mix}
+            onChange={(a) => onChange({ ...pools, [pool]: a })}
+            head={
+              <span className="pair">
+                <span className="glide-tag">{POOL_LABELS[pool]}</span>
+                <button className="ghost" title="Follow The Global Mix Again"
+                  onClick={() => onChange({ ...pools, [pool]: null })}>✕</button>
+              </span>
+            } />
+        ) : (
+          <div key={pool} className="glide-col">
+            <div className="glide-col-head"><span className="glide-tag">{POOL_LABELS[pool]}</span></div>
+            <p className="hint" style={{ margin: "8px 0" }}>Follows the global mix.</p>
+            <button className="ghost"
+              onClick={() => onChange({ ...pools, [pool]: { ...globalAlloc } })}>
+              Set Own Mix
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -518,7 +556,7 @@ export default function Accounts() {
           info="The deepest real peak-to-trough fall on the median path, shown in today's dollars against your current net worth — how much wealth you'd watch evaporate at the bottom." />
       </HeroRow>
       <Collapsible title="Allocation & Glidepath"
-        info="Portfolio weights applied across all accounts. The base mix holds until the first glide phase; each phase re-sets the mix from its age onward — e.g. de-risk approaching retirement, or a rising-equity glide through it."
+        info="Portfolio weights applied across all accounts (unless a pool has its own mix under Asset Location below). The base mix holds until the first glide phase; each phase re-sets the mix from its age onward — e.g. de-risk approaching retirement, or a rising-equity glide through it. De-risking sells appreciated brokerage holdings, so glidepath steps realize capital gains on the brokerage pool's turnover."
         defaultOpen
         actions={
           <button className="ghost" onClick={() =>
@@ -546,6 +584,39 @@ export default function Accounts() {
               } />
           ))}
         </div>
+
+        {/* Asset location: per-pool overrides of the global mix */}
+        <div className="card-head" style={{ marginTop: 16 }}>
+          <h3 style={{ fontSize: 13, margin: 0 }}>
+            Asset Location (Per-Pool Mixes)
+            <InfoTip text="Give individual tax pools their own stock/bond/cash mix — e.g. hold bonds in the Brokerage for the pre-59½ bridge while the Roth stays all stocks. Pools left on 'Follows the global mix' use the global mix and glidepath above. Note: shifting the Brokerage pool's mix sells appreciated holdings, so the simulation realizes capital gains on the amount moved (visible as extra tax that year); rebalancing inside Traditional, Roth, or HSA is tax-free." />
+          </h3>
+          <button className="ghost" onClick={() =>
+            up({ pool_allocation_schedule: [...(s.pool_allocation_schedule ?? []),
+              { start_age: Math.min(s.retirement_age, s.profile.horizon_age),
+                pools: { ...(s.pool_allocations ?? {}) } }] })}>
+            + Add Phase
+          </button>
+        </div>
+        <PoolMixRow pools={s.pool_allocations ?? {}} globalAlloc={s.allocation}
+          onChange={(p) => up({ pool_allocations: p })} />
+        {(s.pool_allocation_schedule ?? []).map((seg, i) => (
+          <div key={i} style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+            <div className="pair" style={{ marginBottom: 6 }}>
+              <Field label="From Age">
+                <NumberInput value={seg.start_age} step={1} min={startAge} max={s.profile.horizon_age}
+                  onChange={(v) => up({ pool_allocation_schedule: (s.pool_allocation_schedule ?? []).map((x, j) => j === i ? { ...x, start_age: v } : x) })} />
+              </Field>
+              <InfoTip text="From this age the phase replaces the base per-pool mixes wholesale — a pool left on 'Follows the global mix' in this phase returns to the global mix, even if it has an override above." />
+              <button className="ghost" onClick={() =>
+                up({ pool_allocation_schedule: (s.pool_allocation_schedule ?? []).filter((_, j) => j !== i) })}>
+                ✕ Remove Phase
+              </button>
+            </div>
+            <PoolMixRow pools={seg.pools} globalAlloc={s.allocation}
+              onChange={(p) => up({ pool_allocation_schedule: (s.pool_allocation_schedule ?? []).map((x, j) => j === i ? { ...x, pools: p } : x) })} />
+          </div>
+        ))}
       </Collapsible>
 
       <Section className="full" title="Account Balances By Pool"

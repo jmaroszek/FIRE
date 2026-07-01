@@ -1,4 +1,4 @@
-// TypeScript mirror of engine/fire_engine/scenario.py (SCHEMA_VERSION 9)
+// TypeScript mirror of engine/fire_engine/scenario.py (SCHEMA_VERSION 10)
 
 export type AccountType =
   | "taxable" | "trad_401k" | "trad_ira" | "roth_ira" | "roth_401k" | "hsa" | "cash";
@@ -19,6 +19,25 @@ export interface AssetParams { real_cagr: number; vol: number }
 export interface AllocationSegment {
   start_age: number;
   allocation: Allocation;
+}
+
+/** Asset location: optional per-pool mixes overriding the global allocation.
+ *  A pool left null/absent follows the global allocation (base + glidepath +
+ *  allocation events). Rebalancing inside trad/roth/hsa is free; shifting the
+ *  taxable pool's mix realizes capital gains on the turnover in the engine. */
+export interface PoolAllocations {
+  taxable?: Allocation | null;
+  trad?: Allocation | null;
+  roth?: Allocation | null;
+  hsa?: Allocation | null;
+}
+
+/** An age-keyed override of pool_allocations. Each segment's `pools` replaces
+ *  the base WHOLESALE from its start_age — a pool set to null in the active
+ *  segment follows the global allocation even if an earlier segment overrode it. */
+export interface PoolAllocationSegment {
+  start_age: number;
+  pools: PoolAllocations;
 }
 
 export interface MarketModel {
@@ -305,6 +324,11 @@ export interface Scenario {
   /** Age-keyed overrides of `allocation` (a glidepath); empty/absent = the base
    *  allocation every year. */
   allocation_schedule?: AllocationSegment[];
+  /** Asset location: per-pool mixes overriding the global allocation. All
+   *  null/absent = every pool follows the global allocation (back-compatible). */
+  pool_allocations?: PoolAllocations;
+  /** Age-keyed wholesale overrides of `pool_allocations`; empty = base always. */
+  pool_allocation_schedule?: PoolAllocationSegment[];
   market: MarketModel;
   inflation: InflationModel;
   income: Income;

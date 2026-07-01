@@ -95,19 +95,23 @@ class PortfolioState:
     def total_net_worth(self) -> np.ndarray:
         return self.taxable + self.trad + self.roth + self.hsa + self.cash
 
-    def grow(self, blended_return: np.ndarray, cash_return: np.ndarray,
+    def grow(self, blended_return: np.ndarray | dict[str, np.ndarray],
+             cash_return: np.ndarray,
              hsa_cash_buffer: np.ndarray | float = 0.0) -> None:
-        """Apply end-of-year returns. Invested pools earn the allocation-blended
-        return; the cash pool earns the cash return. The first `hsa_cash_buffer`
-        nominal dollars of the HSA stay uninvested at the cash return. Basis
-        amounts are nominal and do not grow."""
-        factor = 1.0 + blended_return
-        self.taxable *= factor
-        self.trad *= factor
-        self.roth *= factor
+        """Apply end-of-year returns. Each invested pool earns its own blended
+        return (asset location); the cash pool earns the cash return. A single
+        array applies one blended return to every invested pool (the pre-
+        asset-location behavior). The first `hsa_cash_buffer` nominal dollars
+        of the HSA stay uninvested at the cash return. Basis amounts are
+        nominal and do not grow."""
+        if not isinstance(blended_return, dict):
+            blended_return = {p: blended_return for p in ("taxable", "trad", "roth", "hsa")}
+        self.taxable *= 1.0 + blended_return["taxable"]
+        self.trad *= 1.0 + blended_return["trad"]
+        self.roth *= 1.0 + blended_return["roth"]
         hsa_invested = np.maximum(self.hsa - hsa_cash_buffer, 0.0)
         hsa_parked = self.hsa - hsa_invested
-        self.hsa = hsa_parked * (1.0 + cash_return) + hsa_invested * factor
+        self.hsa = hsa_parked * (1.0 + cash_return) + hsa_invested * (1.0 + blended_return["hsa"])
         self.cash *= 1.0 + cash_return
 
     def accessible(self, age: int) -> dict[str, np.ndarray]:

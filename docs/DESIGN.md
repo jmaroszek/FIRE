@@ -33,13 +33,15 @@ formatters, and the color/label system are defined once and imported everywhere
   — data-driven from `data/tax_data.json`
 - `engine.py` — the annual loop; per-year order of operations:
   1. validate invariants → resolve regime (events) + active allocation (base,
-     glidepath, or event override) → 2. RMD → 3. HSA pays medical →
+     glidepath, or event override) + per-pool mixes (asset location) →
+  2. RMD → 3. HSA pays medical → realize taxable rebalance gains (turnover on
+     the taxable pool's mix change; basis steps up, gain rides the LTCG stream) →
   4. **fixed-point iteration** (up to 6×, breaks early on convergence):
      income → taxes → free cash flow → waterfall (positive) / withdrawal policy
      (negative; `bracket_filled` mode caps the 59½+ traditional+HSA draw to a
      target bracket, spilling to Roth) → Roth conversion → ACA/IRMAA feedback
      (MAGI → subsidy/surcharge → cash flow) →
-  5. apply plan → 6. grow at the allocation-blended return → record
+  5. apply plan → 6. grow each pool at its own allocation-blended return → record
 - `metrics/` — results, split by concern (timeseries, success, bridge,
   distributions, surfaces, stress, summary) re-exported from the package root:
   percentile fans (real+nominal), survival curve, retirement sweep, FIRE numbers
