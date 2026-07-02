@@ -353,11 +353,26 @@ def test_two_phase_withdrawal_order_selects_by_age():
     assert p.order_for_age(45, PENALTY_FREE_AGE) is p.order
     assert p.order_for_age(60, PENALTY_FREE_AGE) is p.late_order
     # 59.5+ default taps traditional before Roth contributions; pre-59.5 is the
-    # reverse (traditional is penalty-locked, so Roth funds the bridge).
+    # penalty-free bridge sources only.
     assert p.late_order.index(WithdrawalSource.trad) < \
         p.late_order.index(WithdrawalSource.roth_basis)
-    assert p.order.index(WithdrawalSource.roth_basis) < \
-        p.order.index(WithdrawalSource.trad)
+    assert p.order == [
+        WithdrawalSource.cash,
+        WithdrawalSource.taxable,
+        WithdrawalSource.roth_basis,
+        WithdrawalSource.roth_matured_conversions,
+    ]
+    old_saved = WithdrawalPolicy(order=[
+        WithdrawalSource.cash,
+        WithdrawalSource.trad,
+        WithdrawalSource.hsa,
+        WithdrawalSource.roth_earnings,
+        WithdrawalSource.roth_basis,
+    ])
+    assert old_saved.order == [
+        WithdrawalSource.cash,
+        WithdrawalSource.roth_basis,
+    ]
 
 
 def test_late_order_trad_first_preserves_roth():

@@ -21,9 +21,19 @@ import type {
 
 const POOLS = ["taxable", "trad", "roth", "hsa", "cash"] as const;
 const DEFAULT_ORDER: WithdrawalSource[] =
-  ["cash", "taxable", "roth_basis", "roth_matured_conversions", "trad", "hsa", "roth_earnings"];
+  ["cash", "taxable", "roth_basis", "roth_matured_conversions"];
 const DEFAULT_LATE_ORDER: WithdrawalSource[] =
   ["cash", "taxable", "trad", "hsa", "roth_matured_conversions", "roth_basis", "roth_earnings"];
+const PRE_59_SOURCES = new Set<WithdrawalSource>(DEFAULT_ORDER);
+
+function withdrawalListFor(
+  policy: Scenario["withdrawal_policy"],
+  which: "order" | "late_order",
+): WithdrawalSource[] {
+  const fallback = which === "order" ? DEFAULT_ORDER : DEFAULT_LATE_ORDER;
+  const raw = policy[which] ?? fallback;
+  return which === "order" ? raw.filter((src) => PRE_59_SOURCES.has(src)) : raw;
+}
 
 function poolBalances(accounts: { type: string; balance: number }[]) {
   const out: Record<string, number> = { taxable: 0, trad: 0, roth: 0, hsa: 0, cash: 0 };
@@ -448,8 +458,7 @@ export default function Accounts() {
         <Section title="Withdrawal Policy" info={A.policy} className="strategy-policy">
           <div className="policy-row">
             {(["order", "late_order"] as const).map((which) => {
-              const list = s.withdrawal_policy[which]
-                ?? (which === "order" ? DEFAULT_ORDER : DEFAULT_LATE_ORDER);
+              const list = withdrawalListFor(s.withdrawal_policy, which);
               const move = (i: number, dir: -1 | 1) => {
                 const j = i + dir;
                 if (j < 0 || j >= list.length) return;

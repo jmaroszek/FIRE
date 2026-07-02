@@ -116,6 +116,16 @@ def test_early_trad_blocked_when_disallowed():
     assert plan.shortfall[0] == pytest.approx(10000.0)
 
 
+def test_early_trad_last_resort_does_not_need_order_entry():
+    state = make_state(trad=100000.0)
+    plan = plan_withdrawals(state, np.array([10000.0]), age=45,
+                            order=[],
+                            cash_buffer_nominal=np.array([0.0]), allow_early_trad=True)
+    assert plan.takes[WithdrawalSource.trad][0] == pytest.approx(10000.0)
+    assert plan.penalty_base[0] == pytest.approx(10000.0)
+    assert plan.shortfall[0] == 0.0
+
+
 def test_trad_unrestricted_at_60():
     state = make_state(trad=100000.0)
     plan = plan_withdrawals(state, np.array([10000.0]), age=60,

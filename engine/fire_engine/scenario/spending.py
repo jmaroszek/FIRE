@@ -9,6 +9,14 @@ from pydantic import BaseModel, Field, model_validator
 from .enums import AccountType, WithdrawalSource
 
 
+PRE_59_ORDER_SOURCES = {
+    WithdrawalSource.cash,
+    WithdrawalSource.taxable,
+    WithdrawalSource.roth_basis,
+    WithdrawalSource.roth_matured_conversions,
+}
+
+
 class GuardrailRule(BaseModel):
     """Guyton-Klinger-style withdrawal-rate guardrails, applied in retirement.
 
@@ -120,16 +128,14 @@ class WaterfallSegment(BaseModel):
 class WithdrawalPolicy(BaseModel):
     # Before 59.5: traditional and Roth earnings are locked (penalty), so the
     # bridge is funded from cash, taxable, Roth contributions, and matured
-    # conversions; trad sits last as a penalty-paying last resort.
+    # conversions. Optional penalty-paying early traditional draws are handled
+    # separately by allow_early_trad_with_penalty.
     order: list[WithdrawalSource] = Field(
         default_factory=lambda: [
             WithdrawalSource.cash,
             WithdrawalSource.taxable,
             WithdrawalSource.roth_basis,
             WithdrawalSource.roth_matured_conversions,
-            WithdrawalSource.trad,
-            WithdrawalSource.hsa,
-            WithdrawalSource.roth_earnings,
         ]
     )
     # 59.5 and after: tap traditional ahead of Roth so the Roth keeps compounding
@@ -162,6 +168,11 @@ class WithdrawalPolicy(BaseModel):
     # to the 12% bracket top, the same default the ladder uses.
     bracket_top: Literal["std_deduction", "10", "12", "22", "custom"] = "12"
     custom_top: float = 0.0  # today's $ taxable-income ceiling, bracket_top="custom"
+
+    @model_validator(mode="after")
+    def normalize_early_order(self):
+        self.order = [src for src in self.order if src in PRE_59_ORDER_SOURCES]
+        return self
 
     def order_for_age(self, age: int, penalty_free_age: int) -> list[WithdrawalSource]:
         """Pre-59.5 vs 59.5+ ordering. Availability is still age-gated downstream

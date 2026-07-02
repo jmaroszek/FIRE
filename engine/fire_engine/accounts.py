@@ -239,6 +239,16 @@ def plan_withdrawals(
             avail[src] -= take
             remaining -= take
 
+    # Pre-59.5 traditional withdrawals are not part of the normal bridge order:
+    # they are a separate penalty-paying fallback controlled by the Last Resort
+    # toggle. Older scenarios may still include trad in the early order, so this
+    # only draws whatever remains available.
+    if early and allow_early_trad:
+        take = np.minimum(remaining, avail[WithdrawalSource.trad])
+        takes[WithdrawalSource.trad] += take
+        avail[WithdrawalSource.trad] -= take
+        remaining -= take
+
     # Last resort: the cash buffer is an emergency reserve, not an untouchable
     # floor. If spending still isn't met after walking the full order, tap
     # whatever cash remains (the held-back buffer) before recording a shortfall
