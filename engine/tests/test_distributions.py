@@ -305,6 +305,24 @@ def test_withdrawal_source_means_stay_additive_when_sources_rotate():
     assert all(series[0] == pytest.approx(25.0) for series in means.values())
 
 
+def test_withdrawal_source_means_exclude_rmds_from_traditional():
+    """RMDs are intentionally left to the dedicated tax/RMD diagnostics."""
+    result = SimpleNamespace(
+        cum_inflation=np.ones((2, 3)),
+        withdrawals={
+            "trad": np.array([[10.0, 0.0], [30.0, 0.0]]),
+            "taxable": np.array([[0.0, 5.0], [0.0, 15.0]]),
+        },
+        rmds=np.array([[100.0, 40.0], [300.0, 80.0]]),
+    )
+
+    means = m.withdrawal_source_means_real(result)
+
+    assert means["trad"][0] == pytest.approx(20.0)
+    assert means["trad"][1] == pytest.approx(0.0)
+    assert means["taxable"][1] == pytest.approx(10.0)
+
+
 def test_summarize_carries_new_keys():
     r = run(_growth_scenario(8))
     s = m.summarize(r)

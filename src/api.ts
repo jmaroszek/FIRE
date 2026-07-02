@@ -38,7 +38,7 @@ async function cachedPost<T>(tag: string, path: string, body: unknown): Promise<
 }
 
 export const api = {
-  health: () => req<{ ok: boolean; schema_version: number }>("/health"),
+  health: () => req<{ ok: boolean; schema_version: number; result_cache_version?: number }>("/health"),
   defaults: () => req<Scenario>("/defaults"),
   simulate: (scenario: Scenario) =>
     cachedPost<SimulateResult>("simulate", "/simulate", scenarioForEngine(scenario)),

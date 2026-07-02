@@ -29,6 +29,7 @@ def small_scenario(client) -> dict:
 def test_health(client):
     body = client.get("/health").json()
     assert body["ok"] and body["schema_version"] >= 1
+    assert body["result_cache_version"] >= 1
 
 
 def test_simulate_returns_fan_and_metrics(client):

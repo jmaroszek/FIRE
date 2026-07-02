@@ -6,22 +6,23 @@
 // recomputing the whole Monte Carlo each time — an unchanged profile never hits
 // the server twice.
 //
-// Two version stamps fold into every key so cached numbers can never outlive the
+// Version stamps fold into every key so cached numbers can never outlive the
 // code that produced them:
-//   • SCHEMA_VERSION — set from /health at startup; guards scenario-shape changes.
+//   • SCHEMA_VERSION / RESULT_CACHE_VERSION — set from /health at startup;
+//     guards scenario-shape changes and server-side result-math changes.
 //   • CACHE_VERSION  — bumped BY HAND below whenever engine MATH changes without a
-//     schema bump. Without this, a logic-only change would keep serving stale
-//     results until the user happened to edit the scenario.
-// Bump CACHE_VERSION whenever you change the engine in a way that alters outputs
-// for an unchanged scenario.
-const CACHE_VERSION = 2;
+//     server result-cache bump. Without one of these, a logic-only change would
+//     keep serving stale results until the user happened to edit the scenario.
+// Bump CACHE_VERSION or server RESULT_CACHE_VERSION whenever you change the engine
+// in a way that alters outputs for an unchanged scenario.
+const CACHE_VERSION = 5;
 
 const PREFIX = "fire:sc:";
 const INDEX_KEY = "fire:sc:index";
 const MAX_ENTRIES = 24; // a handful of scenarios × the analyses each one runs
 
 let schemaVersion = 0;
-/** Fold the engine's schema version into every key (called once at startup). */
+/** Fold the engine/schema result-cache version into every key (called once at startup). */
 export const setCacheSchemaVersion = (v: number): void => { schemaVersion = v; };
 
 const hasStorage = (): boolean => {

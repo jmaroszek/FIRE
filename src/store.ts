@@ -266,8 +266,9 @@ export const useStore = create<AppState>((set, get) => {
       for (let i = 0; i < 15 && !up; i++) {
         try {
           // Fold the engine's schema version into every result-cache key so a
-          // schema bump can't serve stale cached numbers (see simCache.ts).
-          setCacheSchemaVersion((await api.health()).schema_version);
+          // schema or result-math bump can't serve stale cached numbers (see simCache.ts).
+          const health = await api.health();
+          setCacheSchemaVersion(health.schema_version * 1000 + (health.result_cache_version ?? 0));
           up = true;
         } catch {
           await new Promise((r) => setTimeout(r, 700));

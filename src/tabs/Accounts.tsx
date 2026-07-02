@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { A } from "../assumptions";
 import {
-  AccessibilityChart, HistogramChart, SeriesChart,
+  AccessibilityChart, AccountFlowsChart, HistogramChart, SeriesChart,
   SubsidyConversionChart, WealthFlowsChart,
 } from "../components/charts";
 import {
@@ -542,6 +542,12 @@ export default function Accounts() {
         </Section>
       </div>
 
+      <Section className="full" title="Projected Account Flows" info={A.accountFlows}>
+        {result ? <AccountFlowsChart result={result} axisMode={axisMode}
+          retirementAge={s.retirement_age} birthYear={s.profile.birth_year} />
+          : <p className="hint">Simulation pending…</p>}
+      </Section>
+
       {/* ───────────── GROWTH ───────────── */}
       <Head id="acc-growth">Growth</Head>
       <HeroRow>
@@ -620,7 +626,7 @@ export default function Accounts() {
       </Collapsible>
 
       <Section className="full" title="Account Balances By Pool"
-        info="Median balance of each tax pool over the plan, in today's dollars — the growth and composition story. (The contribution and withdrawal flows now live on the Cash Flow tab.)">
+        info="Median balance of each tax pool over the plan, in today's dollars — the growth and composition story. Projected contribution and withdrawal flows are shown above in Strategy.">
         {result ? <WealthFlowsChart result={result} axisMode={axisMode} />
           : <p className="hint">Simulation pending…</p>}
       </Section>

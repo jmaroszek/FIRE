@@ -168,7 +168,8 @@ def withdrawal_source_medians_real(result: SimResult) -> dict[str, list[float]]:
     """Median amount actually withdrawn from each source per year, today's dollars.
     Unlike `accessibility_real` (what was *available* penalty-free), this is what the
     withdrawal policy actually *drew* — so you can see the funding sequence the policy
-    order produces, and whether it behaves as configured."""
+    order produces, and whether it behaves as configured. Forced RMDs are excluded
+    because they have dedicated diagnostics on the Taxes tab."""
     if result.withdrawals is None:
         return {}
     deflate = _flow_deflator(result)
@@ -182,6 +183,7 @@ def withdrawal_source_means_real(result: SimResult) -> dict[str, list[float]]:
     These are means, not medians, so the per-source bars remain additive when
     interchangeable accounts rotate across Monte Carlo paths. This matches the
     chart question: "how much money can I expect to withdraw from each account?"
+    Forced RMDs are excluded because they have dedicated diagnostics on the Taxes tab.
     """
     return {
         src: amount.tolist()

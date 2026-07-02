@@ -273,6 +273,8 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
 
   const marks: LifeMark[] = [];
   if (props.retirementAge) marks.push({ age: props.retirementAge, label: "Retire", color: "#d29922" });
+  if (props.result.ages.some((age) => age >= 75))
+    marks.push({ age: 75, label: "RMDs", color: "#8b949e" });
   const lsm = lifeStageMarkers(props.axisMode, props.birthYear, marks);
 
   return (

@@ -48,6 +48,7 @@ DEFAULT_CATEGORIES = [
 ]
 
 app = FastAPI(title="fire-engine", version="0.1.0")
+RESULT_CACHE_VERSION = 2  # bump when /simulate output math changes without a schema bump
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:1420", "http://localhost:1430",
@@ -74,7 +75,11 @@ def _safe_name(name: str) -> str:
 
 @app.get("/health")
 def health() -> dict:
-    return {"ok": True, "schema_version": SCHEMA_VERSION}
+    return {
+        "ok": True,
+        "schema_version": SCHEMA_VERSION,
+        "result_cache_version": RESULT_CACHE_VERSION,
+    }
 
 
 @app.get("/defaults")

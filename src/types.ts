@@ -406,8 +406,9 @@ export interface SimulateResult {
   accessibility_real: Record<string, number[]>;
   accessibility_fan: FanSeries;
   bridge: BridgeAnalysis;
-  /** Expected real annual withdrawals by source; means are used so substitutable
-   * accounts remain additive across Monte Carlo paths. */
+  /** Expected real annual policy withdrawals by source; means are used so
+   * substitutable accounts remain additive across Monte Carlo paths. RMDs are
+   * intentionally excluded and reported in the Taxes tab. */
   withdrawals_real: Record<string, number[]>;
   ladder_schedule: {
     year: number; age: number; amount_real: number; matures: number;

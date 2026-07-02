@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { A } from "../assumptions";
 import {
-  AccountFlowsChart, SpendingActualsChart, SpendingPreviewChart,
+  SpendingActualsChart, SpendingPreviewChart,
 } from "../components/charts";
 import TimelineEditor from "../components/TimelineEditor";
 import {
@@ -444,7 +444,6 @@ export default function CashFlow() {
     <div className="stack">
       <SectionNav items={[
         { id: "cf-earn", label: "Earning & Saving" },
-        { id: "cf-flow", label: "Cash Flow Over Time" },
         { id: "cf-headroom", label: "Headroom & Resilience" },
         { id: "cf-retire", label: "Spending In Retirement" },
       ]} />
@@ -675,14 +674,6 @@ export default function CashFlow() {
         ) : (
           <p className="hint">No events yet. Add a house down payment, an inheritance, or a raise — then drag it along the timeline. Allocation glides live on the Accounts tab.</p>
         )}
-      </Section>
-
-      {/* ───────────── CASH FLOW OVER TIME ───────────── */}
-      <Head id="cf-flow">Cash Flow Over Time</Head>
-      <Section title="Account Cash Flow" info={A.accountFlows}>
-        {result ? <AccountFlowsChart result={result} axisMode={axisMode}
-          retirementAge={s.retirement_age} birthYear={s.profile.birth_year} />
-          : <p className="hint">Simulation pending…</p>}
       </Section>
 
       {/* Snapshot-driven, so the section only appears once a year has been recorded —
