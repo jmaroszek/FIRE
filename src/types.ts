@@ -599,3 +599,46 @@ export interface Category {
   name: string; // display name, freely editable
   essential: boolean;
 }
+
+export interface SavedCompareRun {
+  id: string;
+  name: string;
+  description: string;
+  color: string;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+  scenario: Scenario;
+  result: SimulateResult;
+  sweep: SweepResult | null;
+  mcNumber: number | null;
+  scenario_schema_version: number;
+  result_cache_version: number;
+  sim_n_paths: number;
+  seed: number;
+  source_scenario_name: string;
+}
+
+export interface CompareRunCreate {
+  name: string;
+  description: string;
+  color?: string;
+  active?: boolean;
+  scenario: Scenario;
+  result: SimulateResult;
+  sweep?: SweepResult | null;
+  mcNumber?: number | null;
+  source_scenario_name?: string;
+}
+
+export interface CompareRunPatch {
+  name?: string;
+  description?: string;
+  color?: string;
+  active?: boolean;
+  scenario?: Scenario;
+  result?: SimulateResult;
+  sweep?: SweepResult | null;
+  mcNumber?: number | null;
+  source_scenario_name?: string;
+}

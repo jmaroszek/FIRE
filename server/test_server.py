@@ -191,6 +191,67 @@ def test_expense_section_metadata_does_not_change_simulation(client):
     assert b["expenses_median_real"] == pytest.approx(a["expenses_median_real"])
 
 
+def test_compare_runs_default_empty(client):
+    assert client.get("/compare-runs").json() == []
+
+
+def test_compare_runs_create_patch_delete(client):
+    s = small_scenario(client)
+    result = {"success_rate": 0.91, "ages": [30, 31], "scenario_name": s["name"]}
+    sweep = {"sweep": {"40": 0.82}, "threshold": 0.9, "years_to_fi": None}
+    created = client.post("/compare-runs", json={
+        "name": "Locked 10k",
+        "description": "Higher trial-count run before changing assumptions.",
+        "color": "#58a6ff",
+        "active": True,
+        "scenario": s,
+        "result": result,
+        "sweep": sweep,
+        "mcNumber": 1250000,
+        "source_scenario_name": "Baseline",
+    }).json()
+
+    assert created["id"].startswith("run-")
+    assert created["name"] == "Locked 10k"
+    assert created["description"].startswith("Higher trial-count")
+    assert created["active"] is False  # new saved runs are library items first
+    assert created["scenario"]["sim"]["n_paths"] == 200
+    assert created["result"] == result
+    assert created["sweep"] == sweep
+    assert created["mcNumber"] == 1250000
+    assert created["sim_n_paths"] == 200
+    assert created["seed"] == s["sim"]["seed"]
+    assert created["source_scenario_name"] == "Baseline"
+    assert created["scenario_schema_version"] >= 1
+    assert created["result_cache_version"] >= 1
+    assert created["created_at"] and created["updated_at"]
+
+    listed = client.get("/compare-runs").json()
+    assert [r["id"] for r in listed] == [created["id"]]
+
+    patched = client.patch(f"/compare-runs/{created['id']}", json={
+        "active": True,
+        "description": "Now selected for comparison.",
+        "mcNumber": None,
+    }).json()
+    assert patched["active"] is True
+    assert patched["description"] == "Now selected for comparison."
+    assert patched["mcNumber"] is None
+
+    assert client.delete(f"/compare-runs/{created['id']}").json()["deleted"] == created["id"]
+    assert client.get("/compare-runs").json() == []
+    assert client.delete(f"/compare-runs/{created['id']}").status_code == 404
+
+
+def test_compare_run_rejects_invalid_scenario_payload(client):
+    resp = client.post("/compare-runs", json={
+        "name": "Bad",
+        "scenario": None,
+        "result": {"success_rate": 0.5},
+    })
+    assert resp.status_code == 422
+
+
 def test_snapshots_upsert_by_date(client):
     client.post("/snapshots", json={"date": "2026-06-11", "balances": {"taxable": 30000}})
     client.post("/snapshots", json={"date": "2026-06-11", "balances": {"taxable": 31000}})

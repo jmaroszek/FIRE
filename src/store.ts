@@ -10,9 +10,9 @@ import {
 } from "./taxMaintenance";
 import { normalizeExpenseOrganization, scenarioForEngine } from "./expenseSections";
 import type {
-  BridgeCrashResult, Category, FreedomResult, LadderSavingsResult, MaxSpendResult,
-  Scenario, SensitivityResult, SimulateResult, Snapshot, StressResult,
-  SurfaceResult, SweepResult, TaxRegimeResult,
+  BridgeCrashResult, Category, CompareRunPatch, FreedomResult, LadderSavingsResult,
+  MaxSpendResult, SavedCompareRun, Scenario, SensitivityResult, SimulateResult,
+  Snapshot, StressResult, SurfaceResult, SweepResult, TaxRegimeResult,
 } from "./types";
 import { DEFAULT_HOUSING } from "./types";
 
@@ -66,6 +66,15 @@ export interface CompareSlot {
   name: string;
   /** Line color, bound at pin time and kept for the slot's life (see COMPARE_PALETTE). */
   color: string;
+  description: string;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+  sim_n_paths: number;
+  seed: number;
+  source_scenario_name: string;
+  scenario_schema_version: number;
+  result_cache_version: number;
   scenario: Scenario;
   result: SimulateResult;
   sweep: SweepResult | null;
@@ -83,6 +92,7 @@ interface AppState {
   savedAs: string;
   dirty: boolean;
   result: SimulateResult | null;
+  resultKey: string | null;
   simulating: boolean;
   simError: string | null;
   sweep: SweepResult | null;
@@ -105,12 +115,15 @@ interface AppState {
   bridgecrash: BridgeCrashResult | null;
   bridgecrashLoading: boolean;
   savedScenarios: string[];
+  compareRuns: SavedCompareRun[];
   compare: CompareSlot[];
   snapshots: Snapshot[];
   categories: Category[];
   axisMode: "age" | "year";
   sidebarCollapsed: boolean;
   engineUp: boolean | null;
+  schemaVersion: number;
+  resultCacheVersion: number;
   taxReminderEnabled: boolean;
   taxReminderDismissedYear: number | null;
 
@@ -137,10 +150,16 @@ interface AppState {
   saveAs: (name: string) => Promise<void>;
   load: (name: string) => Promise<void>;
   remove: (name: string) => Promise<void>;
-  addToCompare: () => void;
-  removeFromCompare: (id: string) => void;
-  renameInCompare: (id: string, name: string) => void;
-  clearCompare: () => void;
+  canSaveCurrentRun: () => boolean;
+  saveCurrentRun: (name: string, description: string) => Promise<SavedCompareRun | null>;
+  activateCompareRun: (id: string) => Promise<void>;
+  deactivateCompareRun: (id: string) => Promise<void>;
+  updateCompareRun: (id: string, patch: CompareRunPatch) => Promise<void>;
+  deleteCompareRun: (id: string) => Promise<void>;
+  restoreCompareRun: (id: string) => Promise<void>;
+  removeFromCompare: (id: string) => Promise<void>;
+  renameInCompare: (id: string, name: string) => Promise<void>;
+  clearCompare: () => Promise<void>;
   refreshSnapshots: () => Promise<void>;
   setCategories: (categories: Category[]) => void;
   addSnapshot: (snap: Snapshot) => Promise<void>;
@@ -150,8 +169,6 @@ interface AppState {
 
 let simTimer: ReturnType<typeof setTimeout> | null = null;
 let simSeq = 0;
-// monotonic id source for pinned compare slots; identity that outlives renames
-let compareSeq = 0;
 let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
 // the scenario waiting to be autosaved to the workspace; set on every edit and
 // cleared once written. flushWorkspace() drains it immediately (on tab-hide /
@@ -175,12 +192,74 @@ const writeLastProfile = (name: string): void => {
 export const sweepKey = (s: Scenario) =>
   JSON.stringify({ ...scenarioForEngine(s), retirement_age: 0 });
 
+const resultInput = (s: Scenario, snapshots: Snapshot[]) =>
+  scenarioForEngine(withRecordedEarnings(s, snapshots));
+
+export const resultInputKey = (s: Scenario, snapshots: Snapshot[] = []) =>
+  JSON.stringify(resultInput(s, snapshots));
+
+const normalizeCompareRun = (run: SavedCompareRun): SavedCompareRun => ({
+  ...run,
+  scenario: normalizeScenario(run.scenario),
+  description: run.description ?? "",
+  color: run.color ?? "",
+  active: Boolean(run.active),
+  sweep: run.sweep ?? null,
+  mcNumber: run.mcNumber ?? null,
+  source_scenario_name: run.source_scenario_name || run.scenario?.name || "",
+  sim_n_paths: run.sim_n_paths ?? run.scenario?.sim?.n_paths ?? 0,
+  seed: run.seed ?? run.scenario?.sim?.seed ?? 0,
+});
+
+const compareSlotFromRun = (run: SavedCompareRun): CompareSlot => ({
+  id: run.id,
+  name: run.name,
+  color: run.color || COMPARE_PALETTE[0],
+  description: run.description,
+  active: run.active,
+  created_at: run.created_at,
+  updated_at: run.updated_at,
+  sim_n_paths: run.sim_n_paths,
+  seed: run.seed,
+  source_scenario_name: run.source_scenario_name,
+  scenario_schema_version: run.scenario_schema_version,
+  result_cache_version: run.result_cache_version,
+  scenario: run.scenario,
+  result: run.result,
+  sweep: run.sweep,
+  sweepPending: false,
+  mcNumber: run.mcNumber,
+  mcPending: false,
+});
+
+const activeCompareSlots = (runs: SavedCompareRun[]): CompareSlot[] =>
+  runs.filter((r) => r.active).map(compareSlotFromRun);
+
 export const useStore = create<AppState>((set, get) => {
+  const setCompareRuns = (runs: SavedCompareRun[]) => {
+    const normalized = runs.map(normalizeCompareRun);
+    set({ compareRuns: normalized, compare: activeCompareSlots(normalized) });
+  };
+
+  const replaceCompareRun = (run: SavedCompareRun) => {
+    const runs = get().compareRuns.map((r) => (r.id === run.id ? normalizeCompareRun(run) : r));
+    setCompareRuns(runs);
+  };
+
+  const activationColor = (id: string): string => {
+    const runs = get().compareRuns;
+    const run = runs.find((r) => r.id === id);
+    const used = new Set(runs.filter((r) => r.active && r.id !== id).map((r) => r.color));
+    if (run?.color && !used.has(run.color)) return run.color;
+    return COMPARE_PALETTE.find((c) => !used.has(c)) ?? COMPARE_PALETTE[runs.length % COMPARE_PALETTE.length];
+  };
+
   const scheduleSimulate = () => {
     if (simTimer) clearTimeout(simTimer);
     simTimer = setTimeout(async () => {
       const scenario = get().scenario;
       if (!scenario) return;
+      const key = resultInputKey(scenario, get().snapshots);
       const dropSweep = sweepInvalidated;
       sweepInvalidated = false;
       const seq = ++simSeq;
@@ -193,7 +272,7 @@ export const useStore = create<AppState>((set, get) => {
           // rows don't flicker out on every edit (they used to be nulled here).
           const hadFreedom = get().freedom != null;
           set({
-            result, simError: null,
+            result, resultKey: key, simError: null,
             maxspend: null, surface: null, sensitivity: null, stress: null,
             taxregime: null, laddersavings: null, bridgecrash: null,
             sweep: dropSweep ? null : get().sweep,
@@ -214,6 +293,7 @@ export const useStore = create<AppState>((set, get) => {
     savedAs: "",
     dirty: false,
     result: null,
+    resultKey: null,
     simulating: false,
     simError: null,
     sweep: null,
@@ -235,12 +315,15 @@ export const useStore = create<AppState>((set, get) => {
     bridgecrash: null,
     bridgecrashLoading: false,
     savedScenarios: [],
+    compareRuns: [],
     compare: [],
     snapshots: [],
     categories: [],
     axisMode: "age",
     sidebarCollapsed: false,
     engineUp: null,
+    schemaVersion: 0,
+    resultCacheVersion: 0,
     taxReminderEnabled: readTaxReminderEnabled(),
     taxReminderDismissedYear: readTaxReminderDismissedYear(),
 
@@ -263,23 +346,28 @@ export const useStore = create<AppState>((set, get) => {
       // the bundled engine exe takes a few seconds to unpack on cold start —
       // poll before declaring it down
       let up = false;
+      let schemaVersion = 0;
+      let resultCacheVersion = 0;
       for (let i = 0; i < 15 && !up; i++) {
         try {
           // Fold the engine's schema version into every result-cache key so a
           // schema or result-math bump can't serve stale cached numbers (see simCache.ts).
           const health = await api.health();
-          setCacheSchemaVersion(health.schema_version * 1000 + (health.result_cache_version ?? 0));
+          schemaVersion = health.schema_version;
+          resultCacheVersion = health.result_cache_version ?? 0;
+          setCacheSchemaVersion(schemaVersion * 1000 + resultCacheVersion);
           up = true;
         } catch {
           await new Promise((r) => setTimeout(r, 700));
         }
       }
-      set({ engineUp: up });
+      set({ engineUp: up, schemaVersion, resultCacheVersion });
       if (!up) return;
-      const [names, snapshots, categories] = await Promise.all([
+      const [names, snapshots, categories, compareRuns] = await Promise.all([
         api.listScenarios().then((l) => l.map((x) => x.name)).catch((): string[] => []),
         api.snapshots().catch(() => []),
         api.categories().catch(() => []),
+        api.compareRuns().catch((): SavedCompareRun[] => []),
       ]);
       // Reopen wherever the user last was: a named profile if it still exists,
       // otherwise the Workspace scratchpad (the persistent autosaved baseline).
@@ -304,10 +392,13 @@ export const useStore = create<AppState>((set, get) => {
       // profile was simulated before — no spinner, no waiting on the engine. The
       // scheduleSimulate() below revalidates against the same cache (a hit, so a
       // no-op repaint); it only recomputes when the inputs actually changed.
-      const cachedResult = getCached<SimulateResult>(
-        "simulate", scenarioForEngine(withRecordedEarnings(scenario, snapshots)));
+      const key = resultInputKey(scenario, snapshots);
+      const cachedResult = getCached<SimulateResult>("simulate", resultInput(scenario, snapshots));
+      const normalizedRuns = compareRuns.map(normalizeCompareRun);
       set({ savedScenarios: names, snapshots, categories,
-            scenario, savedAs, dirty: false, result: cachedResult });
+            compareRuns: normalizedRuns, compare: activeCompareSlots(normalizedRuns),
+            scenario, savedAs, dirty: false, result: cachedResult,
+            resultKey: cachedResult ? key : null });
       scheduleSimulate();
     },
 
@@ -487,7 +578,7 @@ export const useStore = create<AppState>((set, get) => {
       const scenario = normalizeScenario(
         name === "" ? await api.getWorkspace() : await api.loadScenario(name),
       );
-      set({ scenario, savedAs: name, dirty: false, result: null, sweep: null, freedom: null });
+      set({ scenario, savedAs: name, dirty: false, result: null, resultKey: null, sweep: null, freedom: null });
       writeLastProfile(name);
       scheduleSimulate();
     },
@@ -498,68 +589,111 @@ export const useStore = create<AppState>((set, get) => {
       set({ savedScenarios: names });
     },
 
-    addToCompare: () => {
-      const { scenario, result, compare, sweep } = get();
-      if (!scenario || !result) return;
-      let name = scenario.name + (get().dirty ? " (edited)" : "");
-      let n = 2;
-      while (compare.some((c) => c.name === name)) name = `${scenario.name} (${n++})`;
-      // First palette hue not already in use, so colors stay stable as slots come
-      // and go; fall back to cycling once every hue is taken.
-      const used = new Set(compare.map((c) => c.color));
-      const color = COMPARE_PALETTE.find((c) => !used.has(c))
-        ?? COMPARE_PALETTE[compare.length % COMPARE_PALETTE.length];
-      const id = `cmp-${++compareSeq}`;
+    canSaveCurrentRun: () => {
+      const { scenario, result, resultKey, simulating, snapshots } = get();
+      return Boolean(scenario && result && !simulating && resultKey === resultInputKey(scenario, snapshots));
+    },
+
+    saveCurrentRun: async (name, description) => {
+      const { scenario, result, sweep, savedAs } = get();
+      if (!scenario || !result || !get().canSaveCurrentRun()) return null;
       const snapshot = structuredClone(scenario);
-      const slot: CompareSlot = {
-        id, name, color, scenario: snapshot, result, sweep, sweepPending: !sweep,
-        mcNumber: get().freedom?.fire_number_mc ?? null, mcPending: true,
-      };
-      set({ compare: [...compare, slot] });
-      // The MC FIRE number lives on the freedom endpoint, not the simulate result;
-      // fetch it for this pinned scenario in the background, resolving back by id.
-      api.freedom(snapshot).then((f) => {
-        set({
-          compare: get().compare.map((c) =>
-            c.id === id ? { ...c, mcNumber: f.fire_number_mc, mcPending: false } : c),
-        });
-      }).catch(() => {
-        set({
-          compare: get().compare.map((c) =>
-            c.id === id ? { ...c, mcPending: false } : c),
-        });
-      });
-      if (!sweep) {
-        // compute the success curve for this pinned scenario in the background,
-        // resolving back into its slot by stable id (a rename can't lose it)
-        api.sweep(snapshot).then((computed) => {
-          set({
-            compare: get().compare.map((c) =>
-              c.id === id ? { ...c, sweep: computed, sweepPending: false } : c),
-          });
-        }).catch(() => {
-          set({
-            compare: get().compare.map((c) =>
-              c.id === id ? { ...c, sweepPending: false } : c),
-          });
-        });
-      }
-    },
-
-    removeFromCompare: (id) =>
-      set({ compare: get().compare.filter((c) => c.id !== id) }),
-
-    renameInCompare: (id, name) => {
-      const trimmed = name.trim();
-      if (!trimmed) return;
-      // keep names unique so they stay unambiguous in the legend and table
-      let unique = trimmed;
+      const base = name.trim() || snapshot.name || "Saved Run";
+      let unique = base;
       let n = 2;
-      while (get().compare.some((c) => c.id !== id && c.name === unique)) unique = `${trimmed} (${n++})`;
-      set({ compare: get().compare.map((c) => (c.id === id ? { ...c, name: unique } : c)) });
+      while (get().compareRuns.some((r) => r.name === unique)) unique = `${base} (${n++})`;
+      const created = normalizeCompareRun(await api.createCompareRun({
+        name: unique,
+        description,
+        color: "",
+        active: false,
+        scenario: snapshot,
+        result: structuredClone(result),
+        sweep: sweep ? structuredClone(sweep) : null,
+        mcNumber: null,
+        source_scenario_name: savedAs || snapshot.name,
+      }));
+      setCompareRuns([...get().compareRuns, created]);
+
+      api.freedom(snapshot).then((f) =>
+        api.patchCompareRun(created.id, { mcNumber: f.fire_number_mc }),
+      ).then(replaceCompareRun).catch(() => {});
+
+      if (!created.sweep) {
+        api.sweep(snapshot).then((computed) =>
+          api.patchCompareRun(created.id, { sweep: computed }),
+        ).then(replaceCompareRun).catch(() => {});
+      }
+      return created;
     },
 
-    clearCompare: () => set({ compare: [] }),
+    activateCompareRun: async (id) => {
+      const color = activationColor(id);
+      const patched = await api.patchCompareRun(id, { active: true, color });
+      replaceCompareRun(patched);
+    },
+
+    deactivateCompareRun: async (id) => {
+      const patched = await api.patchCompareRun(id, { active: false });
+      replaceCompareRun(patched);
+    },
+
+    updateCompareRun: async (id, patch) => {
+      const next = { ...patch };
+      if (next.name != null) {
+        const trimmed = next.name.trim();
+        if (!trimmed) return;
+        let unique = trimmed;
+        let n = 2;
+        while (get().compareRuns.some((r) => r.id !== id && r.name === unique)) unique = `${trimmed} (${n++})`;
+        next.name = unique;
+      }
+      const patched = await api.patchCompareRun(id, next);
+      replaceCompareRun(patched);
+    },
+
+    deleteCompareRun: async (id) => {
+      await api.deleteCompareRun(id);
+      setCompareRuns(get().compareRuns.filter((r) => r.id !== id));
+    },
+
+    restoreCompareRun: async (id) => {
+      const run = get().compareRuns.find((r) => r.id === id);
+      if (!run) return;
+      const scenario = normalizeScenario(structuredClone(run.scenario));
+      const versionsMatch = run.scenario_schema_version === get().schemaVersion
+        && run.result_cache_version === get().resultCacheVersion;
+      const key = resultInputKey(scenario, get().snapshots);
+      set({
+        scenario,
+        savedAs: "",
+        dirty: true,
+        result: versionsMatch ? run.result : null,
+        resultKey: versionsMatch ? key : null,
+        sweep: versionsMatch ? run.sweep : null,
+        freedom: null,
+      });
+      writeLastProfile("");
+      pendingWorkspace = scenario;
+      void api.saveWorkspace(scenario).catch(() => {});
+      scheduleSimulate();
+    },
+
+    removeFromCompare: async (id) => {
+      await get().deactivateCompareRun(id);
+    },
+
+    renameInCompare: async (id, name) => {
+      await get().updateCompareRun(id, { name });
+    },
+
+    clearCompare: async () => {
+      const active = get().compareRuns.filter((r) => r.active);
+      if (!active.length) return;
+      const patched = await Promise.all(active.map((r) => api.patchCompareRun(r.id, { active: false })));
+      const byId = new Map(patched.map((r) => [r.id, normalizeCompareRun(r)]));
+      setCompareRuns(get().compareRuns.map((r) => byId.get(r.id) ?? r));
+    },
 
     refreshSnapshots: async () => set({ snapshots: await api.snapshots() }),
 

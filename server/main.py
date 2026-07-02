@@ -9,9 +9,10 @@ from __future__ import annotations
 import json
 import os
 import re
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,6 +29,7 @@ SCENARIO_DIR = APP_DATA / "scenarios"
 SNAPSHOT_FILE = APP_DATA / "snapshots.json"
 WORKSPACE_FILE = APP_DATA / "workspace.json"
 CATEGORY_FILE = APP_DATA / "categories.json"
+COMPARE_RUNS_FILE = APP_DATA / "compare_runs.json"
 
 # Spending categories are add-only by policy: slugs are permanent identifiers
 # referenced by snapshots forever; display names and order are free to change.
@@ -237,6 +239,119 @@ class LadderSavingsRequest(BaseModel):
 @app.post("/simulate/ladder-savings")
 def ladder_savings(req: LadderSavingsRequest) -> dict:
     return m.ladder_tax_savings(req.scenario, n_paths=req.n_paths)
+
+
+# ---------------------------------------------------------------- compare runs
+# A saved compare run is a durable, user-curated simulation artifact: inputs,
+# outputs, notes, and version metadata. It is intentionally separate from the
+# Scenario schema, which stays as pure editable inputs.
+
+class CompareRunCreate(BaseModel):
+    name: str
+    description: str = ""
+    color: str = ""
+    active: bool = False
+    scenario: Scenario
+    result: dict[str, Any]
+    sweep: Optional[dict[str, Any]] = None
+    mcNumber: Optional[float] = None
+    source_scenario_name: str = ""
+
+
+class CompareRunPatch(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    color: Optional[str] = None
+    active: Optional[bool] = None
+    scenario: Optional[Scenario] = None
+    result: Optional[dict[str, Any]] = None
+    sweep: Optional[dict[str, Any]] = None
+    mcNumber: Optional[float] = None
+    source_scenario_name: Optional[str] = None
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _load_compare_runs() -> list[dict]:
+    if not COMPARE_RUNS_FILE.exists():
+        return []
+    try:
+        runs = json.loads(COMPARE_RUNS_FILE.read_text())
+    except (json.JSONDecodeError, OSError):
+        return []
+    return runs if isinstance(runs, list) else []
+
+
+def _save_compare_runs(runs: list[dict]) -> None:
+    APP_DATA.mkdir(parents=True, exist_ok=True)
+    COMPARE_RUNS_FILE.write_text(json.dumps(runs, indent=2))
+
+
+@app.get("/compare-runs")
+def list_compare_runs() -> list[dict]:
+    return _load_compare_runs()
+
+
+@app.post("/compare-runs")
+def create_compare_run(req: CompareRunCreate) -> dict:
+    runs = _load_compare_runs()
+    now = _now_iso()
+    scenario_json = json.loads(req.scenario.model_dump_json())
+    run = {
+        "id": f"run-{uuid4().hex}",
+        "name": req.name.strip() or req.scenario.name,
+        "description": req.description,
+        "color": req.color,
+        "active": False,
+        "created_at": now,
+        "updated_at": now,
+        "scenario": scenario_json,
+        "result": req.result,
+        "sweep": req.sweep,
+        "mcNumber": req.mcNumber,
+        "scenario_schema_version": SCHEMA_VERSION,
+        "result_cache_version": RESULT_CACHE_VERSION,
+        "sim_n_paths": req.scenario.sim.n_paths,
+        "seed": req.scenario.sim.seed,
+        "source_scenario_name": req.source_scenario_name or req.scenario.name,
+    }
+    runs.append(run)
+    _save_compare_runs(runs)
+    return run
+
+
+@app.patch("/compare-runs/{run_id}")
+def patch_compare_run(run_id: str, req: CompareRunPatch) -> dict:
+    runs = _load_compare_runs()
+    for i, run in enumerate(runs):
+        if run.get("id") != run_id:
+            continue
+        patch = req.model_dump(exclude_unset=True)
+        if "scenario" in patch and req.scenario is not None:
+            patch["scenario"] = json.loads(req.scenario.model_dump_json())
+            patch["scenario_schema_version"] = SCHEMA_VERSION
+            patch["sim_n_paths"] = req.scenario.sim.n_paths
+            patch["seed"] = req.scenario.sim.seed
+        if "result" in patch:
+            patch["result_cache_version"] = RESULT_CACHE_VERSION
+        run.update(patch)
+        run["updated_at"] = _now_iso()
+        runs[i] = run
+        _save_compare_runs(runs)
+        return run
+    raise HTTPException(404, f"compare run {run_id!r} not found")
+
+
+@app.delete("/compare-runs/{run_id}")
+def delete_compare_run(run_id: str) -> dict:
+    runs = _load_compare_runs()
+    kept = [r for r in runs if r.get("id") != run_id]
+    if len(kept) == len(runs):
+        raise HTTPException(404, f"compare run {run_id!r} not found")
+    _save_compare_runs(kept)
+    return {"deleted": run_id}
 
 
 # ---------------------------------------------------------------- workspace

@@ -94,13 +94,15 @@ FastAPI on localhost (dev default port 8765). Endpoints:
 - `POST /simulate/tax-regime` — TCJA-sunset reversion stress
 - `POST /simulate/ladder-savings` — lifetime-tax saved by the conversion ladder
 - `GET /defaults` · `GET/PUT /workspace` · `GET/PUT/DELETE /scenarios/{name}` · `GET /scenarios`
+- `GET/POST/PATCH/DELETE /compare-runs` — durable saved simulation outputs for the Compare tab
 - `GET/PUT /categories` · `GET/POST/DELETE /snapshots` — recorded actuals
 
 A scenario the engine rejects returns `400` (via a `ValueError` handler) rather
 than an opaque `500`.
 
 Persistence: `%APPDATA%/fire-app/` — `workspace.json` (the live autosaved
-scenario), `scenarios/*.json` (named saves), `snapshots.json`, `categories.json`.
+scenario), `scenarios/*.json` (named saves), `compare_runs.json`,
+`snapshots.json`, `categories.json`.
 
 ## Frontend (`src/`)
 
@@ -142,7 +144,8 @@ Tabs, organized around the question each answers (`src/tabs/`):
 - **Freedom** — success + CI, FIRE/Coast, the when-can-I-retire sweep, success
   surface, sensitivity tornado; survival, ruin, failure severity; over-saving
   frontier, headroom, ending-net-worth distribution.
-- **Compare** — overlaid saved scenarios. **Settings** — spending categories.
+- **Compare** — overlaid saved simulation runs, with a durable library and notes.
+  **Settings** — spending categories.
 
 **Input model.** Inputs are *edited in context* on the tab whose charts they
 drive, while cross-cutting engine assumptions live on Assumptions. Because it's

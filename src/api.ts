@@ -1,7 +1,8 @@
 import type {
-  BridgeCrashResult, Category, FreedomResult, LadderSavingsResult, MaxSpendResult,
-  Scenario, SensitivityResult, SimulateResult, Snapshot, StressEarliestResult, StressResult,
-  SurfaceResult, SweepResult, TaxRegimeResult,
+  BridgeCrashResult, Category, CompareRunCreate, CompareRunPatch, FreedomResult,
+  LadderSavingsResult, MaxSpendResult, SavedCompareRun, Scenario, SensitivityResult,
+  SimulateResult, Snapshot, StressEarliestResult, StressResult, SurfaceResult,
+  SweepResult, TaxRegimeResult,
 } from "./types";
 import { getCached, putCached } from "./simCache";
 import { scenarioForEngine } from "./expenseSections";
@@ -104,6 +105,16 @@ export const api = {
     }),
   deleteScenario: (name: string) =>
     req<{ deleted: string }>(`/scenarios/${encodeURIComponent(name)}`, { method: "DELETE" }),
+  compareRuns: () => req<SavedCompareRun[]>("/compare-runs"),
+  createCompareRun: (run: CompareRunCreate) =>
+    req<SavedCompareRun>("/compare-runs", { method: "POST", body: JSON.stringify(run) }),
+  patchCompareRun: (id: string, patch: CompareRunPatch) =>
+    req<SavedCompareRun>(`/compare-runs/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
+  deleteCompareRun: (id: string) =>
+    req<{ deleted: string }>(`/compare-runs/${encodeURIComponent(id)}`, { method: "DELETE" }),
   categories: () => req<Category[]>("/categories"),
   saveCategories: (categories: Category[]) =>
     req<{ saved: number }>("/categories", { method: "PUT", body: JSON.stringify(categories) }),

@@ -8,6 +8,7 @@ import { useShallow } from "zustand/react/shallow";
 import { Section, SectionNav, fmtMoney, fmtPct } from "../components/ui";
 import { median } from "../math";
 import { useStore, type CompareSlot } from "../store";
+import type { SavedCompareRun } from "../types";
 
 /** Section heading that doubles as a scroll anchor for the in-page sub-nav. */
 function Head({ id, children }: { id: string; children: React.ReactNode }) {
@@ -29,15 +30,15 @@ function fiAge(slot: CompareSlot): string {
 /** A pinned-scenario chip: color swatch (matches its chart line), the name as a
  *  click-to-rename field, and a remove ✕. Clicking the chip toggles focus, which
  *  spotlights that scenario across every chart on the tab. */
-function ScenarioChip({ slot, focused, onFocus }: {
-  slot: CompareSlot; focused: boolean; onFocus: () => void;
+function ScenarioChip({ slot, focused, onFocus, onNotes }: {
+  slot: CompareSlot; focused: boolean; onFocus: () => void; onNotes: () => void;
 }) {
   const { renameInCompare, removeFromCompare } = useStore(useShallow((s) => ({
     renameInCompare: s.renameInCompare, removeFromCompare: s.removeFromCompare,
   })));
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(slot.name);
-  const commit = () => { renameInCompare(slot.id, draft); setEditing(false); };
+  const commit = () => { void renameInCompare(slot.id, draft); setEditing(false); };
   return (
     <span className={`scenario-chip${focused ? " is-focused" : ""}`}
       title="Click to focus across all charts" onClick={() => !editing && onFocus()}
@@ -54,8 +55,41 @@ function ScenarioChip({ slot, focused, onFocus }: {
           onDoubleClick={(e) => { e.stopPropagation(); setDraft(slot.name); setEditing(true); }}>{slot.name}</span>
       )}
       <button className="scenario-chip-x ghost" title="Remove from comparison"
-        onClick={(e) => { e.stopPropagation(); removeFromCompare(slot.id); }}>✕</button>
+        onClick={(e) => { e.stopPropagation(); void removeFromCompare(slot.id); }}>✕</button>
+      <button className="scenario-chip-note ghost" title="Show description"
+        onClick={(e) => { e.stopPropagation(); onNotes(); }}>Notes</button>
     </span>
+  );
+}
+
+const preview = (text: string): string => {
+  const trimmed = text.trim();
+  if (!trimmed) return "No description yet.";
+  return trimmed.length > 180 ? `${trimmed.slice(0, 180).trim()}...` : trimmed;
+};
+
+const fmtDate = (iso: string): string => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "Unknown date" : d.toLocaleString();
+};
+
+function RunNotesModal({ run, onClose }: { run: CompareSlot | SavedCompareRun; onClose: () => void }) {
+  return (
+    <div className="modal-scrim" role="dialog" aria-modal="true" aria-label="Run Description">
+      <div className="modal-card run-notes-modal">
+        <div className="modal-head">
+          <h3>{run.name}</h3>
+          <button className="ghost" onClick={onClose}>✕</button>
+        </div>
+        <div className="run-meta">
+          <span>{fmtDate(run.created_at)}</span>
+          <span>{run.sim_n_paths.toLocaleString()} trials</span>
+          <span>Seed {run.seed}</span>
+          {run.source_scenario_name && <span>{run.source_scenario_name}</span>}
+        </div>
+        <p className="run-description-full">{run.description.trim() || "No description yet."}</p>
+      </div>
+    </div>
   );
 }
 
@@ -278,30 +312,132 @@ function SummaryTable({ slots, focusId }: { slots: CompareSlot[]; focusId: strin
   );
 }
 
+function SavedRunLibrary() {
+  const {
+    runs, activate, deactivate, update, deleteRun, restore, schemaVersion, resultCacheVersion,
+  } = useStore(useShallow((s) => ({
+    runs: s.compareRuns,
+    activate: s.activateCompareRun,
+    deactivate: s.deactivateCompareRun,
+    update: s.updateCompareRun,
+    deleteRun: s.deleteCompareRun,
+    restore: s.restoreCompareRun,
+    schemaVersion: s.schemaVersion,
+    resultCacheVersion: s.resultCacheVersion,
+  })));
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftName, setDraftName] = useState("");
+  const [draftDescription, setDraftDescription] = useState("");
+  const sorted = useMemo(() => [...runs].sort((a, b) =>
+    Date.parse(b.created_at) - Date.parse(a.created_at)), [runs]);
+
+  const beginEdit = (run: SavedCompareRun) => {
+    setEditingId(run.id);
+    setDraftName(run.name);
+    setDraftDescription(run.description);
+  };
+  const commitEdit = async (id: string) => {
+    await update(id, { name: draftName, description: draftDescription });
+    setEditingId(null);
+  };
+
+  return (
+    <Section
+      title="Saved Runs"
+      info="Saved simulation outputs are durable. Activate only the runs you want to compare now; saving a run does not automatically add it here.">
+      {sorted.length === 0 ? (
+        <p className="hint">
+          No saved runs yet. Use Save Run from the profile menu after a simulation finishes.
+        </p>
+      ) : (
+        <div className="saved-run-list">
+          {sorted.map((run) => {
+            const stale = run.scenario_schema_version !== schemaVersion
+              || run.result_cache_version !== resultCacheVersion;
+            const editing = editingId === run.id;
+            return (
+              <details className={`saved-run${run.active ? " is-active" : ""}`} key={run.id}>
+                <summary>
+                  <span className="scenario-chip-dot" style={{ background: run.color || "#8b949e" }} />
+                  <span className="saved-run-main">
+                    <span className="saved-run-title">
+                      {run.name}
+                      {stale && <span className="badge">Older Engine</span>}
+                    </span>
+                    <span className="saved-run-preview">{preview(run.description)}</span>
+                  </span>
+                  <span className="saved-run-meta">
+                    {run.sim_n_paths.toLocaleString()} trials · seed {run.seed}
+                  </span>
+                </summary>
+                <div className="saved-run-body">
+                  {editing ? (
+                    <div className="saved-run-edit">
+                      <label className="field">
+                        <span className="field-label">Name</span>
+                        <input value={draftName} onChange={(e) => setDraftName(e.target.value)} />
+                      </label>
+                      <label className="field">
+                        <span className="field-label">Description</span>
+                        <textarea rows={5} value={draftDescription}
+                          onChange={(e) => setDraftDescription(e.target.value)} />
+                      </label>
+                      <div className="pair">
+                        <button onClick={() => void commitEdit(run.id)}>Save</button>
+                        <button className="ghost" onClick={() => setEditingId(null)}>Cancel</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="run-description-full">{run.description.trim() || "No description yet."}</p>
+                      <div className="run-meta">
+                        <span>Saved {fmtDate(run.created_at)}</span>
+                        <span>Source {run.source_scenario_name || "Workspace"}</span>
+                        <span>{fmtPct(run.result.success_rate)} success</span>
+                      </div>
+                      <div className="saved-run-actions">
+                        <button onClick={() => void (run.active ? deactivate(run.id) : activate(run.id))}>
+                          {run.active ? "Remove From Compare" : "Add To Compare"}
+                        </button>
+                        <button className="ghost" onClick={() => beginEdit(run)}>Edit Notes</button>
+                        <button className="ghost" onClick={() => {
+                          if (confirm(`Restore inputs from "${run.name}" into the Workspace?`)) void restore(run.id);
+                        }}>Restore Inputs</button>
+                        <button className="ghost" onClick={() => {
+                          if (confirm(`Delete saved run "${run.name}"?`)) void deleteRun(run.id);
+                        }}>Delete</button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      )}
+    </Section>
+  );
+}
+
 export default function Compare() {
-  const { compare, addToCompare, clearCompare, result, axisMode } = useStore(useShallow((s) => ({
-    compare: s.compare, addToCompare: s.addToCompare, clearCompare: s.clearCompare,
-    result: s.result, axisMode: s.axisMode,
+  const { compare, compareRuns, clearCompare, axisMode } = useStore(useShallow((s) => ({
+    compare: s.compare, compareRuns: s.compareRuns, clearCompare: s.clearCompare,
+    axisMode: s.axisMode,
   })));
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [notesId, setNotesId] = useState<string | null>(null);
   const anySweep = compare.some((c) => c.sweep);
   const anyBridge = compare.some((c) => c.result.bridge?.has_bridge);
   // a focus on a since-removed scenario should fall away
   const focus = compare.some((c) => c.id === focusId) ? focusId : null;
+  const notesRun = compare.find((c) => c.id === notesId) ?? compareRuns.find((r) => r.id === notesId) ?? null;
   const toggleFocus = (id: string) => setFocusId((f) => (f === id ? null : id));
 
   if (compare.length === 0) {
     return (
       <div className="stack">
-        <Section
-          title="Scenario Comparison"
-          info="Pin the current scenario's results, tweak inputs, pin again — overlay as many as you like."
-          actions={<button onClick={addToCompare} disabled={!result}>+ Pin Current Scenario</button>}>
-          <p className="hint">
-            Nothing pinned yet. Run a simulation, pin it, change something (allocation,
-            retirement age, an event, guardrails), and pin again to compare futures side by side.
-          </p>
-        </Section>
+        <SavedRunLibrary />
+        {notesRun && <RunNotesModal run={notesRun} onClose={() => setNotesId(null)} />}
       </div>
     );
   }
@@ -309,27 +445,31 @@ export default function Compare() {
   return (
     <div className="stack">
       <SectionNav items={[
+        { id: "cmp-library", label: "Saved Runs" },
         { id: "cmp-scenarios", label: "Scenarios" },
         { id: "cmp-success", label: "Success" },
         ...(anyBridge ? [{ id: "cmp-bridge", label: "Retirement Bridge" }] : []),
         { id: "cmp-outcomes", label: "Outcomes" },
       ]} />
 
+      <Head id="cmp-library">Saved Runs</Head>
+      <SavedRunLibrary />
+
       {/* ───────────── SCENARIOS ───────────── */}
       <Head id="cmp-scenarios">Scenarios</Head>
       <Section
         title="Scenario Details"
-        info="The defining parameters and headline outcomes of each pinned scenario, side by side — so the comparison doesn't have to live in the scenario name. Click a chip to focus that scenario across every chart; double-click its name to rename; ✕ removes it."
+        info="The defining parameters and headline outcomes of each active saved run, side by side. Click a chip to focus that run across every chart; double-click its name to rename; ✕ removes it from this comparison."
         actions={
           <span className="pair">
-            <button className="ghost" onClick={clearCompare}>Clear All</button>
-            <button onClick={addToCompare} disabled={!result}>+ Pin Current Scenario</button>
+            <button className="ghost" onClick={() => void clearCompare()}>Clear All</button>
           </span>
         }>
         <div className="scenario-chips">
           {compare.map((slot) => (
             <ScenarioChip key={slot.id} slot={slot}
-              focused={focus === slot.id} onFocus={() => toggleFocus(slot.id)} />
+              focused={focus === slot.id} onFocus={() => toggleFocus(slot.id)}
+              onNotes={() => setNotesId(slot.id)} />
           ))}
         </div>
         <SummaryTable slots={compare} focusId={focus} />
@@ -423,6 +563,7 @@ export default function Compare() {
           early-spending-versus-oversaver trade-off, scenario by scenario.
         </p>
       </Section>
+      {notesRun && <RunNotesModal run={notesRun} onClose={() => setNotesId(null)} />}
     </div>
   );
 }

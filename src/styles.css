@@ -165,6 +165,52 @@ body {
 }
 .overflow-menu button { text-align: left; white-space: nowrap; }
 
+.modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(1, 4, 9, 0.72);
+}
+.modal-card {
+  width: min(620px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 18px 60px rgba(0,0,0,0.55);
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.modal-head h3 { margin: 0; font-size: 16px; }
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.save-run-modal input,
+.save-run-modal textarea { max-width: none; width: 100%; }
+.run-summary,
+.run-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.run-summary strong { color: var(--fg); }
+
 main { padding: 18px; max-width: 1500px; width: 100%; margin: 0 auto; }
 
 .maintenance-banner {
@@ -523,7 +569,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 button.ghost { background: none; border-color: transparent; color: var(--muted); }
 button.ghost:hover:not(:disabled) { color: var(--fg); border-color: var(--border); }
 
-input, select {
+input, select, textarea {
   background: #0d1117;
   border: 1px solid var(--border);
   color: var(--fg);
@@ -531,12 +577,14 @@ input, select {
   padding: 5px 8px;
   font-size: 13px;
   max-width: 140px;
+  font-family: inherit;
 }
+textarea { resize: vertical; min-height: 70px; line-height: 1.45; }
 /* selects size to their longest option — never truncate a choice */
 select { max-width: none; width: auto; }
 input[type="checkbox"] { max-width: none; }
 input[type="range"] { max-width: 220px; accent-color: var(--accent); padding: 0; }
-input:focus, select:focus { outline: 1px solid var(--accent); }
+input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
 
 .fields { display: flex; flex-wrap: wrap; gap: 12px 26px; align-items: flex-end; }
 .field { display: flex; flex-direction: column; gap: 3px; }
@@ -979,10 +1027,85 @@ line.spikeline:not([stroke-dasharray]) { display: none !important; }
 }
 .scenario-chip-input { max-width: 180px; padding: 2px 6px; font-size: 13px; }
 .scenario-chip-x { padding: 1px 6px; font-size: 12px; line-height: 1.2; border-radius: 10px; }
+.scenario-chip-note { padding: 1px 6px; font-size: 12px; line-height: 1.2; border-radius: 10px; }
 /* the same swatch, reused as a leading marker in the comparison tables */
 .table .scenario-chip-dot { margin-right: 7px; }
 /* non-focused rows / columns fade while a scenario is focused */
 .is-dimmed { opacity: 0.4; }
+
+.saved-run-list { display: flex; flex-direction: column; gap: 8px; }
+.saved-run {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #1c2128;
+  overflow: hidden;
+}
+.saved-run.is-active { border-color: #3b6ea8; background: #162231; }
+.saved-run > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.saved-run > summary::-webkit-details-marker { display: none; }
+.saved-run-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.saved-run-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg);
+  font-weight: 600;
+  min-width: 0;
+}
+.saved-run-preview {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.saved-run-meta {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.saved-run-body {
+  border-top: 1px solid var(--border);
+  padding: 12px;
+}
+.saved-run-edit {
+  display: grid;
+  gap: 10px;
+  max-width: 720px;
+}
+.saved-run-edit input,
+.saved-run-edit textarea { max-width: none; width: 100%; }
+.saved-run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #765b1f;
+  color: var(--amber);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.run-description-full {
+  margin: 0 0 10px;
+  color: var(--fg);
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.run-notes-modal .run-description-full { margin-top: 14px; }
 
 .compare-scorecard {
   display: grid;

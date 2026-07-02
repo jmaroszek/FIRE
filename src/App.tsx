@@ -51,16 +51,44 @@ function DisplayControls() {
 /** Slim scenario control: a switcher that shows the current name, a dirty dot,
  *  a Save button (prominent only when dirty), and Save As… / Delete in overflow. */
 function ScenarioBar() {
-  const { scenario, savedAs, dirty, savedScenarios, saveAs, load, remove } = useStore(useShallow((s) => ({
+  const {
+    scenario, savedAs, dirty, savedScenarios, result, resultKey, simulating,
+    saveAs, load, remove, saveCurrentRun, canSaveCurrentRun,
+  } = useStore(useShallow((s) => ({
     scenario: s.scenario, savedAs: s.savedAs, dirty: s.dirty, savedScenarios: s.savedScenarios,
+    result: s.result, resultKey: s.resultKey, simulating: s.simulating,
     saveAs: s.saveAs, load: s.load, remove: s.remove,
+    saveCurrentRun: s.saveCurrentRun, canSaveCurrentRun: s.canSaveCurrentRun,
   })));
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [savingRun, setSavingRun] = useState(false);
+  const [runName, setRunName] = useState("");
+  const [runDescription, setRunDescription] = useState("");
+  const [runSaving, setRunSaving] = useState(false);
   if (!scenario) return null;
 
   const commit = () => { if (name) { void saveAs(name); setNaming(false); setName(""); } };
+  const canSaveRun = Boolean(result && resultKey && !simulating && canSaveCurrentRun());
+  const openSaveRun = () => {
+    setRunName(`${scenario.name}${dirty ? " (edited)" : ""}`);
+    setRunDescription("");
+    setSavingRun(true);
+    setMenuOpen(false);
+  };
+  const commitRun = async () => {
+    if (!canSaveRun || runSaving) return;
+    setRunSaving(true);
+    try {
+      await saveCurrentRun(runName, runDescription);
+      setSavingRun(false);
+      setRunName("");
+      setRunDescription("");
+    } finally {
+      setRunSaving(false);
+    }
+  };
 
   if (naming) {
     return (
@@ -75,42 +103,82 @@ function ScenarioBar() {
   }
 
   return (
-    <div className="scenario-bar">
-      <select className="scenario-switch" value={savedAs} title="Switch scenario"
-        onChange={(e) => { const v = e.target.value; if (v !== savedAs) void load(v); }}>
-        <option value="">Workspace</option>
-        {savedScenarios.map((n) => <option key={n} value={n}>{n}</option>)}
-      </select>
-      <span className={`status-dot ${dirty ? "is-dirty" : "is-clean"}`}
-        title={dirty
-          ? (savedAs
-              ? "Unsaved changes since your last save under this name — click Save to store them."
-              : "Unsaved working changes — auto-saved to the Workspace, but not yet kept under a name. Use Save As… to name it.")
-          : (savedAs
-              ? "Saved — no changes since your last save under this name."
-              : "Workspace is up to date — every edit is auto-saved here.")} />
+    <>
+      <div className="scenario-bar">
+        <select className="scenario-switch" value={savedAs} title="Switch scenario"
+          onChange={(e) => { const v = e.target.value; if (v !== savedAs) void load(v); }}>
+          <option value="">Workspace</option>
+          {savedScenarios.map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+        <span className={`status-dot ${dirty ? "is-dirty" : "is-clean"}`}
+          title={dirty
+            ? (savedAs
+                ? "Unsaved changes since your last save under this name — click Save to store them."
+                : "Unsaved working changes — auto-saved to the Workspace, but not yet kept under a name. Use Save As… to name it.")
+            : (savedAs
+                ? "Saved — no changes since your last save under this name."
+                : "Workspace is up to date — every edit is auto-saved here.")} />
 
-      <button className={dirty ? "" : "ghost"}
-        onClick={() => (savedAs ? void saveAs(savedAs) : (setName(scenario.name), setNaming(true)))}>
-        Save
-      </button>
-      <span className="overflow">
-        <button className="ghost" title="More" onClick={() => setMenuOpen((o) => !o)}>⋯</button>
-        {menuOpen && (
-          <span className="overflow-menu" onMouseLeave={() => setMenuOpen(false)}>
-            <button className="ghost" onClick={() => {
-              setName(`${scenario.name} copy`); setNaming(true); setMenuOpen(false);
-            }}>Save As…</button>
-            {savedAs && (
+        <button className={dirty ? "" : "ghost"}
+          onClick={() => (savedAs ? void saveAs(savedAs) : (setName(scenario.name), setNaming(true)))}>
+          Save
+        </button>
+        <span className="overflow">
+          <button className="ghost" title="More" onClick={() => setMenuOpen((o) => !o)}>⋯</button>
+          {menuOpen && (
+            <span className="overflow-menu" onMouseLeave={() => setMenuOpen(false)}>
+              <button className="ghost" onClick={openSaveRun}>Save Run…</button>
               <button className="ghost" onClick={() => {
-                if (confirm(`Delete saved scenario "${savedAs}"?`)) void remove(savedAs);
-                setMenuOpen(false);
-              }}>Delete</button>
+                setName(`${scenario.name} copy`); setNaming(true); setMenuOpen(false);
+              }}>Save As…</button>
+              {savedAs && (
+                <button className="ghost" onClick={() => {
+                  if (confirm(`Delete saved scenario "${savedAs}"?`)) void remove(savedAs);
+                  setMenuOpen(false);
+                }}>Delete</button>
+              )}
+            </span>
+          )}
+        </span>
+      </div>
+      {savingRun && (
+        <div className="modal-scrim" role="dialog" aria-modal="true" aria-label="Save Run">
+          <div className="modal-card save-run-modal">
+            <div className="modal-head">
+              <h3>Save Run</h3>
+              <button className="ghost" onClick={() => setSavingRun(false)}>✕</button>
+            </div>
+            <label className="field">
+              <span className="field-label">Name</span>
+              <input autoFocus value={runName} onChange={(e) => setRunName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && e.ctrlKey) void commitRun(); }} />
+            </label>
+            <label className="field">
+              <span className="field-label">Description</span>
+              <textarea rows={6} value={runDescription}
+                onChange={(e) => setRunDescription(e.target.value)}
+                placeholder="What assumptions, tradeoffs, or decision context does this run represent?" />
+            </label>
+            <div className="run-summary">
+              <span>Trials <strong>{scenario.sim.n_paths.toLocaleString()}</strong></span>
+              <span>Seed <strong>{scenario.sim.seed}</strong></span>
+              <span>Source <strong>{savedAs || "Workspace"}</strong></span>
+            </div>
+            {!canSaveRun && (
+              <p className="hint">
+                Run a fresh simulation before saving. The saved artifact should match the current inputs exactly.
+              </p>
             )}
-          </span>
-        )}
-      </span>
-    </div>
+            <div className="modal-actions">
+              <button className="ghost" onClick={() => setSavingRun(false)}>Cancel</button>
+              <button disabled={!canSaveRun || runSaving || !runName.trim()} onClick={() => void commitRun()}>
+                {runSaving ? "Saving…" : "Save Run"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
