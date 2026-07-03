@@ -50,7 +50,7 @@ DEFAULT_CATEGORIES = [
 ]
 
 app = FastAPI(title="fire-engine", version="0.1.0")
-RESULT_CACHE_VERSION = 2  # bump when /simulate output math changes without a schema bump
+RESULT_CACHE_VERSION = 3  # bump when /simulate output math changes without a schema bump
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:1420", "http://localhost:1430",
