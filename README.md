@@ -1,90 +1,101 @@
-# FIRE — a Monte Carlo retirement engine for early retirement
+# FIRE — a retirement-planning engine you can argue with
 
-A desktop app that simulates your real financial life — every account, tax rule,
-and life event — thousands of times over, to answer the questions a spreadsheet
-can't: *When can I actually retire? What's the chance my money outlives me? How
-much does a Roth conversion ladder really save once you account for the Social
-Security tax torpedo, ACA subsidies, and IRMAA?*
+*When can I actually afford to stop working — and how confident should I be in that answer?*
 
-![The Freedom tab: headline success metrics and the when-can-I-retire sweep](docs/img/hero.png)
+That question is deceptively hard. A spreadsheet can tell you that 25 times your
+expenses "should" last forever at a 4% withdrawal rate, but it can't tell you what
+happens if the market drops the year you retire, how you'll pay the bills for the
+fifteen years before you can touch a 401(k) without penalty, or how much of your
+Social Security check the IRS will quietly claw back three decades from now. Those
+interactions are where early-retirement plans actually succeed or fail.
 
-It's built around a tax-aware, vectorized simulation engine and an interface
-made for **playing with futures**, not filling out forms — every slider
-recomputes the whole projection in a few hundred milliseconds.
+**FIRE** is a desktop app that models all of it. You describe your financial life —
+income, spending, accounts, taxes, a house, healthcare — and it runs a thousand
+simulated futures against a century and a half of real market history, then tells
+you the *range* of outcomes: not "you'll have $2.1M," but "you succeed in 90% of
+futures, and here's what the other 10% look like."
 
-> **Read [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md) before trusting any number.**
-> Every simplifying assumption is documented there, with a note on what to keep
-> in mind for real decisions.
+![The Freedom tab — the retirement verdict](docs/img/freedom-00-overview.png)
 
-**Jump to:** [Setup & run](#setup-once) · [Why it's not a spreadsheet](#why-this-isnt-a-spreadsheet) · [Feature tour](docs/FEATURES.md) · [Modeling](docs/MODELING.md) · [Assumptions](docs/ASSUMPTIONS.md) · [Architecture](docs/DESIGN.md)
-
----
-
-## Why this isn't a spreadsheet
-
-A retirement spreadsheet gives you one number from one set of guesses. This
-models the things that actually decide an early-retirement plan:
-
-- **Distributions, not point estimates.** Every projection is 2,000+ Monte Carlo
-  paths over historical or parametric markets, so you see the *range* of
-  outcomes and the **sequence-of-returns risk** that sinks early retirees — not a
-  single straight line compounding at 7%.
-- **Taxes modeled to the dollar, with the interactions.** Federal brackets, LTCG
-  stacking, FICA, the 10% early-withdrawal penalty, **and** the second-order
-  effects a spreadsheet silently ignores: the Social Security
-  [tax torpedo](docs/MODELING.md#the-social-security-tax-torpedo), ACA
-  premium subsidies that shrink as Roth conversions raise your MAGI, and IRMAA
-  Medicare surcharges. These are *co-resolved* each year in a fixed-point loop.
-- **The early-retirement bridge is first-class.** Penalty-free-age rules, the
-  five-year Roth conversion ladder, conversion seasoning, and the taxable bridge
-  that funds the gap before 59½ — the mechanics that make or break retiring at 45.
-- **It's interactive.** Change your savings rate, retirement age, or allocation
-  glidepath and watch the success probability, tax bill, and account drawdown
-  move in real time.
-
-See **[docs/FEATURES.md](docs/FEATURES.md)** for a guided tour with screenshots,
-and **[docs/MODELING.md](docs/MODELING.md)** for the financial reasoning behind
-the engine.
+It is deliberately **not** a budgeting app. Your budget is an *input*, not the
+product. The product is a decision: retire at 50 with a comfortable margin, or work
+two more years and spend more freely, or retire now and accept a thinner cushion —
+each with a probability attached.
 
 ---
 
-## Highlights
+## Who this is for
 
-**Modeling**
-- Five tax pools (taxable / traditional / Roth / HSA / cash) with basis tracking,
-  Roth ordering, and conversion seasoning
-- Historical **bootstrap** (Shiller 1871–2022, block-resampled to preserve
-  correlation regimes) or **parametric** market models; AR(1) inflation
-- Social Security via your ssa.gov estimate *or* derived from the plan's own
-  35-year covered-earnings record (AIME + bend points) — the early-retiree
-  correction the ssa.gov statement omits
-- Guyton-Klinger spending guardrails, VPW / percent-of-portfolio decumulation,
-  bracket-filled tax-aware withdrawals, RMDs, liabilities, and life events
+I built FIRE to answer my own early-retirement question with the rigor I'd want from
+a financial model at work rather than the false precision of a compound-interest
+calculator. This documentation is written for two audiences at once: **family and
+friends** who want to understand what the tool does and why it's trustworthy, and
+**recruiters and engineers** who want to see how it's built. It stays high-level
+where it can and gets technical where that's the interesting part.
 
-**Decision tools**
-- When-can-I-retire success sweep, success surface (age × spend), sensitivity
-  tornado
-- Stress tests: income shock, retire-into-a-crash, and TCJA-sunset tax reversion
-- Die-with-zero estate, max sustainable spending, FIRE / Coast FIRE numbers
-
-**Engineering**
-- Pure NumPy engine, fully vectorized across paths: **2,000 paths × 65 years ≈
-  185 ms** on a modern laptop, fast enough for slider-driven recompute
-- Clean three-layer split: pure Python engine → FastAPI sidecar → React +
-  TypeScript + Zustand + Plotly, in a Tauri 2 desktop shell
-- **230+ tests** (200+ Python + 33 TypeScript), input validation, deterministic
-  seeded runs. Architecture in **[docs/DESIGN.md](docs/DESIGN.md)**.
+Everything you'll see is a single built-in **Demo** profile — a 32-year-old earning
+about $125k a year, saving 56% of their take-home pay, and aiming to retire at 50.
+Every chart in these pages is live Monte Carlo output, captured straight from the
+running app.
 
 ---
 
-## Stack
+## How the app is organized
 
-- `engine/` — pure Python simulation library (NumPy, vectorized)
-- `server/` — FastAPI sidecar wrapping the engine
-- `src/` — React + TypeScript + Plotly frontend (Zustand store)
-- `src-tauri/` — Tauri 2 desktop shell
+The interface follows the shape of the decision itself — a left-to-right journey
+from *what you assume* to *what you decide*:
 
-## Setup (once)
+| Stage | Tabs | The question it answers |
+|-------|------|-------------------------|
+| **Setup** | Assumptions | What must I take as given — markets, inflation, my own profile? |
+| **Plan** | Cash Flow · Accounts · Housing · Healthcare · Taxes | Where does the money come from, where does it live, and what does it cost? |
+| **Decide** | Freedom · Compare | Can I retire, when, and how does this plan stack up against the alternatives? |
+
+A defining design choice: **inputs live next to the charts they drive.** Your salary
+sits on the same tab as your savings-rate readout; the Roth-conversion ladder sits
+next to the liquidity chart it feeds. There's no giant settings form — every tab is a
+self-contained workbench for one question.
+
+---
+
+## Read in this order
+
+These pages are a guided tour. We start at the finish line — the payoff — because
+once you've seen what the app concludes, the careful bookkeeping that produces it is
+far more interesting.
+
+1. **[The Payoff — Freedom & Compare](docs/01-the-payoff.md)** — the retirement
+   verdict: success probability, the earliest safe age, and weighing plans side by side.
+2. **[Building the Plan — Assumptions, Cash Flow & Accounts](docs/02-building-the-plan.md)** —
+   the inputs and structure behind the numbers.
+3. **[The Specialist Tabs — Housing, Healthcare & Taxes](docs/03-specialist-tabs.md)** —
+   three domains detailed enough to earn their own modeling.
+4. **[The Financial Modeling](docs/04-financial-modeling.md)** — the concepts: Monte
+   Carlo, index-investing philosophy, the 4% rule, sequence risk, and the tax machinery.
+5. **[Under the Hood](docs/05-under-the-hood.md)** — the engineering: a Python
+   simulation engine, a local sidecar, and a React desktop shell.
+6. **[Assumptions & Limitations](docs/06-assumptions-and-limitations.md)** — the full
+   register of every simplifying assumption, and what to keep in mind acting on it.
+
+*If you only read one page, read [The Payoff](docs/01-the-payoff.md).*
+
+---
+
+## For developers
+
+The stack is a clean three-layer split — a pure Python simulation engine, a FastAPI
+sidecar, and a React + TypeScript + Plotly frontend in a Tauri 2 desktop shell.
+[Under the Hood](docs/05-under-the-hood.md) walks through the architecture and the
+design decisions behind it.
+
+```
+engine/     pure Python simulation library (NumPy, fully vectorized)
+server/     FastAPI sidecar wrapping the engine
+src/        React + TypeScript + Plotly frontend (Zustand store)
+src-tauri/  Tauri 2 desktop shell
+```
+
+**Setup (once)**
 
 ```powershell
 conda create -n fire python=3.13 numpy pandas
@@ -94,7 +105,7 @@ pip install -e engine
 npm install
 ```
 
-## Run (dev)
+**Run (dev)**
 
 ```powershell
 # terminal 1 — engine sidecar
@@ -106,57 +117,21 @@ npm run tauri dev
 #   or browser-only: npm run dev  ->  http://localhost:1420
 ```
 
-## Tests
+**Tests**
 
 ```powershell
 python -m pytest engine/tests server   # 200+ Python tests
-npm test                               # 33 TypeScript tests (vitest)
+npm test                               # TypeScript tests (vitest)
 ```
 
-## How many Monte Carlo paths?
+**Annual maintenance.** Each November, refresh `engine/fire_engine/data/tax_data.json`
+and `limits.json` with the IRS's new-year figures; occasionally run
+`python engine/scripts/build_historical.py` to rebuild the Shiller dataset.
 
-Set `n_paths` (Assumptions tab) for the precision you need:
-
-- **< 2,000 — testing/iteration.** Fast; the headline success rate is good to a
-  few points — enough to see whether a change moved the needle.
-- **5,000+ — a "real" runthrough.** The headline tightens to ~±1pt and the
-  *tails* (shortfall depth, age-at-ruin, ending-balance percentiles) stop
-  swinging run-to-run. Those are what you plan against.
-
-Rule of thumb: raise `n_paths` until the 95% interval on the Plan Success tile is
-narrower than the margin that would change your decision.
-
-## Annual maintenance
-
-- **November:** update `engine/fire_engine/data/tax_data.json` and `limits.json`
-  with the IRS's new-year figures.
-- Occasionally: `python engine/scripts/build_historical.py` to refresh the
-  Shiller dataset.
-
-## Documentation screenshots
-
-`node scripts/capture_screenshots.mjs` re-captures `docs/img/` from the running
-dev app (needs the dev server + sidecar up, with the Example scenario loaded).
-
-## Desktop app (release build)
-
-The desktop shortcut (`FIRE.lnk`) launches `src-tauri/target/release/fire.exe`,
-which spawns the bundled Python engine (`fire-server/` next to the exe) on
-startup and kills it on exit — one double-click, no terminals.
-
-```powershell
-conda activate fire
-pyinstaller fire-server.spec --distpath dist-engine --noconfirm   # engine bundle
-npx tauri build --no-bundle                        # app -> src-tauri/target/release/fire.exe
-Copy-Item dist-engine\fire-server src-tauri\target\release\fire-server -Recurse -Force
-```
-
-Note: the engine must build into `dist-engine/`, NOT the default `dist/` — vite
-empties `dist/` on every frontend build and would delete the bundle. The icon
-comes from `app-icon.png`; regenerate sizes with `npx tauri icon app-icon.png`.
+---
 
 ## License
 
-Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md):
-use, modify, and share it freely for any **noncommercial** purpose — personal
-use, study, hobby projects. **Commercial use requires a separate license.**
+Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): use,
+modify, and share it freely for any **noncommercial** purpose — personal use, study,
+hobby projects. **Commercial use requires a separate license.**
