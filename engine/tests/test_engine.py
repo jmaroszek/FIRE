@@ -479,6 +479,36 @@ def test_port_return_follows_allocation_regime_change():
     assert np.allclose(result.port_return[:, t_switch:], 0.02)  # 100% bond
 
 
+def test_salary_regime_event_after_retirement_never_fires():
+    """A New Salary event dated after retirement must NOT resurrect wages.
+    Regression: the old behavior treated it as a lifelong return to work, which
+    poisoned the retirement-age sweep for any plan modeling mid-career raises
+    (a retire-at-28 candidate would 'earn' the age-40 raise forever). Post-
+    retirement income belongs in income_streams."""
+    s = Scenario(
+        profile=Profile(birth_year=1996, horizon_age=60, state_tax_rate=0.0),
+        accounts=[Account(type=AccountType.taxable, balance=1_000_000,
+                          cost_basis=1_000_000)],
+        allocation=Allocation(stocks=1.0, bonds=0.0, cash=0.0),
+        income=Income(gross_salary=100_000),
+        retirement_age=36,
+        expense_streams=[],
+        events=[Event(kind=EventKind.regime_change, age=40,
+                      overrides=RegimeOverrides(gross_salary=120_000))],
+        sim=SimSettings(n_paths=2, start_year=2026),
+        market=MarketModel(mode="parametric",
+                           stocks={"real_cagr": 0.0, "vol": 0.0},
+                           bonds={"real_cagr": 0.0, "vol": 0.0},
+                           cash={"real_cagr": 0.0, "vol": 0.0},
+                           dividend_yield=0.0),
+        inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
+    )
+    result = run(s)
+    t_retire = 36 - s.start_age
+    assert np.all(result.wages[:, :t_retire] > 0)   # working years: salaried
+    assert np.allclose(result.wages[:, t_retire:], 0.0)  # retired: no wages, ever
+
+
 def _scale_base() -> dict:
     return dict(
         profile=Profile(birth_year=1980, horizon_age=70, state_tax_rate=0.0),

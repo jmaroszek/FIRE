@@ -54,7 +54,7 @@ export const A = {
   liabilities:
     "Loans with fixed nominal payments: mortgage, car, business loans. The payment is an essential, non-inflating expense until the amortization (balance × rate − payment) hits zero; the outstanding balance is subtracted from net worth. Loans never inflate — that's the upside of fixed-rate debt.",
   sweep:
-    "Success probability if you retire at each age, holding everything else constant (one shared set of market paths, so the curve is noise-free). Note: this can disagree with the FIRE number — by a later age your money is mostly in retirement accounts, so the same total is less accessible before 59½ than today's mix would be. New Salary events pinned after a candidate retirement age count as returning to work.",
+    "Success probability if you retire at each age, holding everything else constant (one shared set of market paths, so the curve is noise-free). Note: this can disagree with the FIRE number — by a later age your money is mostly in retirement accounts, so the same total is less accessible before 59½ than today's mix would be. New Salary events apply only while working — one dated after a candidate retirement age simply never happens (model post-retirement income as an Income Stream instead).",
   successCi:
     "This 95% interval is sampling error — how much the success estimate would wobble if you re-ran with different random draws. It is NOT a confidence interval on your real-life outcome. It narrows as you raise the number of paths; widen it before reading small differences as real.",
   endingBalance:

@@ -380,7 +380,6 @@ def _precompute_regimes(scenario: Scenario, retirement_age: int) -> list[YearReg
     pool_segs = sorted(scenario.pool_allocation_schedule, key=lambda s: s.start_age)
     pool_idx = 0
     segment_start = 0
-    salary_set_at = -1  # sim-year when salary was last explicitly set
 
     for t in range(T):
         age = start_age + t
@@ -399,7 +398,6 @@ def _precompute_regimes(scenario: Scenario, retirement_age: int) -> list[YearReg
             for ov in regime_events[t]:
                 if ov.gross_salary is not None:
                     salary = ov.gross_salary
-                    salary_set_at = t
                 if ov.salary_real_growth is not None:
                     growth = to_real(ov.salary_real_growth)
                 if ov.employer_match_pct is not None:
@@ -408,14 +406,14 @@ def _precompute_regimes(scenario: Scenario, retirement_age: int) -> list[YearReg
                     alloc = ov.allocation
         salary_t = salary * (1 + growth) ** (t - segment_start)
         bonus_t = bonus * (1 + growth) ** (t - segment_start)
-        retired = age >= retirement_age
-        # retirement zeroes the salary unless a regime event at/after the
-        # retirement year explicitly set one (e.g. barista FIRE)
-        if retired and salary_set_at < retirement_age - start_age:
+        # salary and bonus are working-years compensation: both always stop at
+        # retirement. New Salary events model raises while working; income after
+        # retirement (barista FIRE, consulting, rentals) belongs in
+        # income_streams. This keeps the retirement-age sweep honest — a salary
+        # event dated after a candidate retirement age simply never fires,
+        # instead of counting as a lifelong return to work.
+        if age >= retirement_age:
             salary_t = 0.0
-        # the bonus is working-years compensation: it always stops at retirement
-        # (barista-FIRE income is modeled through the salary override, not here).
-        if retired:
             bonus_t = 0.0
         global_w = (alloc.stocks, alloc.bonds, alloc.cash)
         pool_w = {}

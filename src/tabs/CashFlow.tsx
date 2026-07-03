@@ -461,7 +461,7 @@ export default function CashFlow() {
       </HeroRow>
 
       <Section title="Income"
-        info="Salary in today's dollars; the primary salary stops at retirement unless a New Salary event sets another. Add other streams below for side income.">
+        info="Salary in today's dollars; the primary salary (and New Salary raises) always stops at retirement. Add other streams below for side income — including barista-FI gigs in early retirement.">
         <div className="fields">
           <Field label="Primary Gross Salary">
             <NumberInput value={s.income.gross_salary} step={1000}
