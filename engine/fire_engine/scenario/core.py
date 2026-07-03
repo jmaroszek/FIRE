@@ -159,27 +159,70 @@ def validate_invariants(scenario: Scenario) -> list[str]:
 
 def example_scenario() -> Scenario:
     """A representative default scenario (used by GET /defaults and tests)."""
+    essentials = "essential-needs"
+    lifestyle = "lifestyle"
     return Scenario(
         name="Example",
         profile=Profile(birth_year=2000, horizon_age=90, state_tax_rate=0.05),
         accounts=[
-            Account(type=AccountType.taxable, balance=30000, cost_basis=25000),
-            Account(type=AccountType.trad_401k, balance=60000),
-            Account(type=AccountType.roth_ira, balance=35000, roth_contribution_basis=28000),
-            Account(type=AccountType.hsa, balance=12000),
-            Account(type=AccountType.cash, balance=15000),
+            Account(type=AccountType.taxable, balance=45000, cost_basis=38000),
+            Account(type=AccountType.trad_401k, balance=70000),
+            Account(type=AccountType.roth_ira, balance=42000, roth_contribution_basis=32000),
+            Account(type=AccountType.hsa, balance=14000),
+            Account(type=AccountType.cash, balance=20000),
         ],
+        allocation=Allocation(stocks=0.85, bonds=0.15, cash=0.0),
+        allocation_schedule=[
+            AllocationSegment(start_age=45, allocation=Allocation(stocks=0.75, bonds=0.20, cash=0.05)),
+            AllocationSegment(start_age=60, allocation=Allocation(stocks=0.65, bonds=0.30, cash=0.05)),
+        ],
+        pool_allocations=PoolAllocations(
+            roth=Allocation(stocks=1.0, bonds=0.0, cash=0.0),
+        ),
         income=Income(gross_salary=110000, real_growth=0.03, growth_mode="nominal",
-                      employer_match_pct=0.04),
-        retirement_age=45,
-        expense_streams=[
-            ExpenseStream(name="Living expenses", annual=45000),
-            ExpenseStream(name="Healthcare (pre-65)", annual=6000, start_age=45,
-                          end_age=64, extra_inflation=0.015, is_medical=True,
-                          essential=True),
-            ExpenseStream(name="Medical out-of-pocket", annual=1500, is_medical=True,
-                          essential=True),
+                      employer_match_pct=0.04, bonus=5000, bonus_vol=0.15),
+        income_streams=[
+            IncomeStream(name="Side project", annual=5000, start_age=26, end_age=40,
+                         real_growth=0.0, growth_mode="real", vol=0.30,
+                         ss_covered=True),
         ],
+        retirement_age=50,
+        expense_sections=[
+            ExpenseSection(id=essentials, name="Essential Needs"),
+            ExpenseSection(id=lifestyle, name="Lifestyle"),
+        ],
+        expense_streams=[
+            ExpenseStream(id="housing-food-utilities", section_id=essentials,
+                          name="Housing, food, and utilities", annual=36000,
+                          essential=True),
+            ExpenseStream(id="insurance-transportation", section_id=essentials,
+                          name="Insurance and transportation", annual=9000,
+                          essential=True),
+            ExpenseStream(id="travel-hobbies", section_id=lifestyle,
+                          name="Travel and hobbies", annual=12000),
+        ],
+        medical_streams=[
+            ExpenseStream(name="Medical out-of-pocket", annual=1800,
+                          extra_inflation=0.015, is_medical=True, essential=True),
+        ],
+        waterfall_schedule=[
+            WaterfallSegment(
+                start_age=40,
+                steps=[
+                    WaterfallStep(account=AccountType.trad_401k, kind="to_match"),
+                    WaterfallStep(account=AccountType.hsa, kind="max"),
+                    WaterfallStep(account=AccountType.roth_ira, kind="max"),
+                    WaterfallStep(account=AccountType.taxable, kind="max"),
+                ],
+            ),
+        ],
+        withdrawal_policy=WithdrawalPolicy(mode="bracket_filled", bracket_top="12"),
         conversion_rule=ConversionRule(kind="fill_bracket", bracket_top="12"),
-        social_security=SocialSecurity(monthly_at_fra=2800, claiming_age=67, haircut=0.75),
+        social_security=SocialSecurity(benefit_mode="estimated", monthly_at_fra=2800,
+                                       claiming_age=67, haircut=0.75,
+                                       work_start_age=22, prior_avg_earnings=85000),
+        hsa=HSARule(utilization=1.0, coverage="self_only", cash_buffer=2000),
+        guardrails=GuardrailRule(enabled=True),
+        aca=ACAConfig(enabled=True, benchmark_annual=10500, actual_annual=9500),
+        sim=SimSettings(success_threshold=0.90, coast_target_age=60),
     )

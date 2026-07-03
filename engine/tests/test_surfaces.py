@@ -14,6 +14,7 @@ from fire_engine.scenario import (
     Income,
     InflationModel,
     MarketModel,
+    PoolAllocations,
     Profile,
     SimSettings,
     TaxRegimeShock,
@@ -84,6 +85,9 @@ def test_tornado_zero_alloc_asset_sits_on_base():
     s.allocation.stocks = 1.0
     s.allocation.bonds = 0.0
     s.allocation.cash = 0.0
+    s.allocation_schedule = []
+    s.pool_allocations = PoolAllocations()
+    s.pool_allocation_schedule = []
     s.sim.n_paths = 400
     res = m.sensitivity_tornado(s, n_paths=400)
     bond = next(e for e in res["entries"] if e["param"] == "Bond Return")

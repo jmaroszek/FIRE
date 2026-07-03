@@ -3,7 +3,7 @@
 A walk through the app, tab by tab. The interface follows the planning journey:
 **set your assumptions → build the plan across the money tabs → read the verdict
 on Freedom.** Every screenshot below is the built-in Example scenario (a 26-year-old
-earning $110k, aiming to retire at 45), and every chart is live Monte Carlo
+earning $110k base pay, aiming to retire at 50), and every chart is live Monte Carlo
 output that recomputes as you edit.
 
 > Throughout, inputs are *edited in context* on the tab whose charts they drive —
@@ -145,7 +145,7 @@ The things you can't control, plus the audit surface:
 ## Compare & Settings
 
 **Compare** overlays saved scenarios (and their success curves) so you can put
-"retire at 45, spend less" next to "retire at 50, spend more" side by side.
+"retire at 50, spend less" next to "retire at 55, spend more" side by side.
 **Settings** manages the add-only spending-category taxonomy used by snapshots.
 
 ---

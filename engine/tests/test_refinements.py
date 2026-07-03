@@ -142,7 +142,7 @@ def test_ladder_tax_savings_arithmetic():
 def test_bridge_funding_plan_present():
     from fire_engine.metrics import bridge_analysis
 
-    s = example_scenario()  # retire 45 -> has a bridge to 60
+    s = example_scenario()  # retire 50 -> has a bridge to 60
     s.sim.n_paths = 200
     b = bridge_analysis(run(s))
     assert b["has_bridge"]
