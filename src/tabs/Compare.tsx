@@ -558,7 +558,7 @@ export default function Compare() {
       <Section title="Enjoyment-Weighted Spending" info={A.fulfillment}>
         <CompareSatisfactionChart slots={compare} axisMode={axisMode} focusId={focus} />
         <p className="hint" style={{ maxWidth: "none" }}>
-          Median real spending re-weighted by how much a dollar is worth at each age (full through 75, tapering to 30% by 90).
+          Median discretionary spending re-weighted by how much a dollar is worth at each age (full through 75, tapering to 30% by 90).
           A higher, more front-loaded line means more money lands while you can enjoy it — the
           early-spending-versus-oversaver trade-off, scenario by scenario.
         </p>

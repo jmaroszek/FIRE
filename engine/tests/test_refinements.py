@@ -124,6 +124,8 @@ def test_max_sustainable_spend_has_retirement_variant():
     s = example_scenario()
     s.sim.n_paths = 200
     out = max_sustainable_spend(s, n_paths=200)
+    assert out["working_max_living_annual"] == pytest.approx(
+        out["max_scale"] * out["working_base_living_annual"])
     assert out["retirement_max_scale"] >= 0.0
     assert out["retirement_max_living_annual"] == pytest.approx(
         out["retirement_max_scale"] * out["base_living_annual"])

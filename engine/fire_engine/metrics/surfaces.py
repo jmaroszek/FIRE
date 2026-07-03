@@ -13,7 +13,7 @@ from ..scenario import Event, EventKind, RegimeOverrides, Scenario, TaxRegimeSho
 from .common import DEFAULT_PERCENTILES, _flow_deflator, percentile_fan
 
 
-def _retirement_living_expenses(scenario: Scenario, at_age: int) -> float:
+def _living_expenses_at(scenario: Scenario, at_age: int) -> float:
     """Non-medical expense streams active at an age — the slice spending_scale
     flexes (medical and loan payments are held fixed)."""
     return sum(
@@ -67,9 +67,12 @@ def max_sustainable_spend(scenario: Scenario, n_paths: int = 1000,
 
     max_scale, capped = _bisect_max_scale(ok, tolerance)
     retire_scale, retire_capped = _bisect_max_scale(ok_retire, tolerance)
-    base_living = _retirement_living_expenses(scenario, scenario.retirement_age)
+    working_base_living = _living_expenses_at(scenario, scenario.start_age)
+    base_living = _living_expenses_at(scenario, scenario.retirement_age)
     return {
         "max_scale": max_scale,
+        "working_base_living_annual": working_base_living,
+        "working_max_living_annual": max_scale * working_base_living,
         "base_living_annual": base_living,
         "max_living_annual": max_scale * base_living,
         "retirement_max_scale": retire_scale,

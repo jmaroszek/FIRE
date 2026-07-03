@@ -3,7 +3,7 @@ import React, { useRef, useState } from "react";
 import type { Data, Layout, Shape } from "plotly.js";
 import type { CompareSlot } from "../../store";
 import type {
-  Category, FanSeries, SensitivityResult, SimulateResult, Snapshot, SurfaceResult, SweepResult,
+  Category, FanSeries, Scenario, SensitivityResult, SimulateResult, Snapshot, SurfaceResult, SweepResult,
 } from "../../types";
 import { POOL_LABELS, SOURCE_LABELS } from "../../labels";
 import { fmtTipMoney } from "../../format";
@@ -91,23 +91,32 @@ export function enjoymentFactor(age: number, goGoEnd = 75, floor = 0.3, taperEnd
   return 1 - ((age - goGoEnd) / (taperEnd - goGoEnd)) * (1 - floor);
 }
 
+export function discretionaryPlanSeries(scenario: Scenario, ages: number[]): number[] {
+  return ages.map((age) => (scenario.expense_streams ?? []).reduce((sum, stream) =>
+    sum + (!stream.essential
+      && (stream.start_age == null || stream.start_age <= age)
+      && (stream.end_age == null || stream.end_age >= age) ? stream.annual : 0), 0));
+}
+
 export const FulfillmentChart = React.memo(function FulfillmentChart(props: {
   result: SimulateResult; axisMode: "age" | "year"; retirementAge: number;
   birthYear?: number; goGoEnd?: number; floor?: number; height?: number;
+  discretionarySpend?: number[];
 }) {
   const goGoEnd = props.goGoEnd ?? 75;
   const floor = props.floor ?? 0.3;
   const ages = props.result.ages;
   const x = props.axisMode === "age" ? [...ages] : [...props.result.years];
   const spend = props.result.expenses_median_real;
-  const weighted = spend.map((v, i) => v * enjoymentFactor(ages[i], goGoEnd, floor));
+  const discretionary = props.discretionarySpend ?? spend;
+  const weighted = discretionary.map((v, i) => v * enjoymentFactor(ages[i], goGoEnd, floor));
   const retire = lifeStageMarkers(props.axisMode, props.birthYear,
     [{ age: props.retirementAge, label: "Retire", color: "#d29922" }]);
   return (
     <SeriesChart x={x} axisMode={props.axisMode} yFormat="money" legend height={props.height}
       series={[
         { name: "Planned Spending", values: spend, color: ACCENT, fill: true },
-        { name: "Enjoyment-Weighted", values: weighted, color: "#f0883e" },
+        { name: "Enjoyment-Weighted Discretionary", values: weighted, color: "#f0883e" },
       ]}
       markers={retire}
       title="" />

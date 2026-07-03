@@ -502,6 +502,9 @@ export interface FreedomResult {
 
 export interface MaxSpendResult {
   max_scale: number;
+  // whole-plan variant, expressed against current working-age living expenses
+  working_base_living_annual?: number;
+  working_max_living_annual?: number;
   base_living_annual: number;
   max_living_annual: number;
   // retirement-only variant: flexes only retirement-and-later living expenses

@@ -3,6 +3,7 @@ import { A } from "../assumptions";
 import {
   AccessibilityFanChart, FrontierChart, FulfillmentChart, HistogramChart, RuinAgeChart,
   SpendingDepthChart, SurfaceHeatmap, SurvivalChart, SweepGainChart, TornadoChart,
+  discretionaryPlanSeries,
 } from "../components/charts";
 import {
   Field, HeroRow, HeroStat, InfoTip, NumberInput, PercentInput, ProgressBar, Section, SectionNav, Stat,
@@ -411,10 +412,11 @@ export default function Freedom() {
       <Section title="Spending and Satisfaction" info={A.fulfillment}>
         {result ? (() => {
           const ages = result.ages;
-          const spend = result.expenses_median_real;
-          const total = spend.reduce((a, b) => a + b, 0);
+          const discretionary = discretionaryPlanSeries(s, ages)
+            .map((v, i) => v * (result.spending_mult_median?.[i] ?? 1));
+          const total = discretionary.reduce((a, b) => a + b, 0);
           const shareWhere = (pred: (age: number) => boolean) =>
-            total > 0 ? spend.reduce((acc, v, i) => acc + (pred(ages[i]) ? v : 0), 0) / total : 0;
+            total > 0 ? discretionary.reduce((acc, v, i) => acc + (pred(ages[i]) ? v : 0), 0) / total : 0;
           const active = shareWhere((a) => a <= goGoEnd);
           const inactive = shareWhere((a) => a > goGoEnd);
           return (
@@ -435,7 +437,7 @@ export default function Freedom() {
               </div>
               <FulfillmentChart result={result} axisMode={axisMode}
                 retirementAge={s.retirement_age} birthYear={s.profile.birth_year}
-                goGoEnd={goGoEnd} floor={enjoyFloor} />
+                goGoEnd={goGoEnd} floor={enjoyFloor} discretionarySpend={discretionary} />
             </>
           );
         })() : <p className="hint">Simulation pending…</p>}

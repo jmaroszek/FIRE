@@ -10,7 +10,7 @@ import type { Data, Layout, Shape } from "plotly.js";
 import type { CompareSlot } from "../../store";
 import { percentile } from "../../math";
 import { Plot, baseLayout, config, xValues } from "../chartShared";
-import { enjoymentFactor } from "./spending";
+import { discretionaryPlanSeries, enjoymentFactor } from "./spending";
 
 // Dark, themed hover label — matches the Freedom tornado, never the bright default.
 const HOVERLABEL = { bgcolor: "#1c2128", bordercolor: "#2d333b", font: { color: "#c9d1d9", size: 12 } };
@@ -214,7 +214,8 @@ export const CompareSatisfactionChart = React.memo(function CompareSatisfactionC
     const e = emphasis(slot, props.focusId);
     const ages = slot.result.ages;
     const x = props.axisMode === "age" ? [...ages] : [...slot.result.years];
-    const spend = slot.result.expenses_median_real;
+    const spend = discretionaryPlanSeries(slot.scenario, ages)
+      .map((v, i) => v * (slot.result.spending_mult_median?.[i] ?? 1));
     return {
       x, y: spend.map((v, i) => v * enjoymentFactor(ages[i])),
       type: "scatter", mode: "lines", name: slot.name, opacity: e.opacity,

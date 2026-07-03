@@ -372,10 +372,10 @@ export default function CashFlow() {
   const activeNow = (start?: number | null, end?: number | null) =>
     (start ?? startAge) <= startAge && startAge <= (end ?? 999);
   const bonusNow = s.income.bonus ?? 0;
+  const activeIncomeStreams = (s.income_streams ?? []).filter((i) => activeNow(i.start_age, i.end_age));
   const grossIncomeNow = s.income.gross_salary + bonusNow
-    + (s.income_streams ?? []).filter((i) => activeNow(i.start_age, i.end_age))
-        .reduce((a, i) => a + i.annual, 0);
-  const nStreams = (s.income_streams ?? []).length;
+    + activeIncomeStreams.reduce((a, i) => a + i.annual, 0);
+  const nActiveStreams = activeIncomeStreams.length;
   const plannedSpendNow =
     s.expense_streams.filter((e) => activeNow(e.start_age, e.end_age)).reduce((a, e) => a + e.annual, 0)
     + (s.medical_streams ?? []).filter((e) => activeNow(e.start_age, e.end_age)).reduce((a, e) => a + e.annual, 0);
@@ -397,9 +397,7 @@ export default function CashFlow() {
   const incomeMix = [
     { label: "Primary Salary", value: s.income.gross_salary, color: "#58a6ff" },
     ...(bonusNow > 0 ? [{ label: "Bonus", value: bonusNow, color: "#58a6ff" }] : []),
-    ...(s.income_streams ?? [])
-      .filter((i) => activeNow(i.start_age, i.end_age))
-      .map((i) => ({ label: i.name || "Side Income", value: i.annual, color: "#58a6ff" })),
+    ...activeIncomeStreams.map((i) => ({ label: i.name || "Side Income", value: i.annual, color: "#58a6ff" })),
     { label: "Employer Match", value: employerMatchNow, color: "#58a6ff" },
   ];
   // Spending-mix bars reflect spending ACTIVE AT THE CURRENT AGE, so a future-dated
@@ -452,7 +450,9 @@ export default function CashFlow() {
       <Head id="cf-earn">Earning &amp; Saving</Head>
       <HeroRow>
         <HeroStat label="Gross Income" value={`${fmtMoney(grossIncomeNow)}/yr`}
-          sub={nStreams > 0 ? `salary + ${nStreams} other stream${nStreams > 1 ? "s" : ""}` : "primary salary"} />
+          sub={nActiveStreams > 0
+            ? `salary + ${nActiveStreams} active stream${nActiveStreams > 1 ? "s" : ""}`
+            : "primary salary"} />
         <HeroStat tone="amber" label="Planned Spending" value={`${fmtMoney(plannedSpendNow)}/yr`}
           sub="all expenses" />
         <HeroStat tone="green" label="Savings Rate" value={fmtPct(savingsRate, 0)}
@@ -757,12 +757,12 @@ export default function CashFlow() {
         {maxspend ? (
           <div className="stat-row">
             <Stat label="Max Spend Now (While Working)"
-              value={`${fmtMoney(maxspend.max_living_annual)}/yr`}
-              sub={`${maxspend.max_scale.toFixed(2)}× planned ${fmtMoney(maxspend.base_living_annual)}/yr${maxspend.capped ? " (capped 8×)" : ""}`}
+              value={`${fmtMoney(maxspend.working_max_living_annual ?? maxspend.max_living_annual)}/yr`}
+              sub={`${maxspend.max_scale.toFixed(2)}× planned ${fmtMoney(maxspend.working_base_living_annual ?? maxspend.base_living_annual)}/yr${maxspend.capped ? " (capped 8×)" : ""}`}
               info={A.maxSpend} />
             <Stat label="Max Spend In Retirement"
               value={`${fmtMoney(maxspend.retirement_max_living_annual)}/yr`}
-              sub={`${maxspend.retirement_max_scale.toFixed(2)}× planned · from retirement age ${s.retirement_age}${maxspend.retirement_capped ? " (capped 8×)" : ""}`} />
+              sub={`${maxspend.retirement_max_scale.toFixed(2)}× planned ${fmtMoney(maxspend.base_living_annual)}/yr · from retirement age ${s.retirement_age}${maxspend.retirement_capped ? " (capped 8×)" : ""}`} />
           </div>
         ) : (
           <div className="tile-loading"><span className="spinner" />Computing…</div>
