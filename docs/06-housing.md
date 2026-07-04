@@ -5,7 +5,7 @@ house is an asset, a loan, and a stack of recurring costs all at once. Healthcar
 wild card of early retirement. And taxes are not a line item; they are a consequence of
 every other decision. Each gets a dedicated tab. This page covers the house.
 
-## Housing: your home as a first-class asset
+## Housing: Your Home as a First-Class Asset
 
 Bolting a house onto a retirement model by hand is where plans quietly go wrong. People
 enter a mortgage as a loan but forget the offsetting asset, understating their net worth,

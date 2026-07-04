@@ -11,7 +11,7 @@ flex with the market; a Roth conversion changes your taxable income, which chang
 ACA subsidy and how much of your Social Security is taxed. All of it compounds across
 decades of uncertain returns. Model each piece alone and you get a confident wrong answer.
 
-## Why a range beats a single number
+## Why a Range Beats a Single Number
 
 A spreadsheet that grows your portfolio at a smooth 7% a year will happily tell you a 4%
 withdrawal lasts forever. Reality does not compound smoothly. A retiree who hits a bad
@@ -44,7 +44,7 @@ One quiet but important convention: returns are entered as geometric real CAGRs.
 an arithmetic mean instead (about 1 to 1.5 percentage points higher for stocks) would
 silently overstate every outcome, so the app is opinionated about it.
 
-## The investing philosophy underneath
+## The Investing Philosophy Underneath
 
 FIRE assumes a Boglehead-style approach to investing, the low-cost, broadly diversified,
 buy-and-hold index philosophy, and that assumption shapes the whole market model. Rather
@@ -56,7 +56,7 @@ are a guaranteed drag, so they are modeled explicitly), and your savings rate. T
 feature, not a limitation. It keeps the projection grounded in returns a normal person can
 realistically capture.
 
-## Savings rate, the 4% rule, and Coast FIRE
+## Savings Rate, the 4% Rule, and Coast FIRE
 
 Three ideas from the FIRE canon anchor the targets the app reports.
 
@@ -84,7 +84,7 @@ target age, with no further contributions required. Reaching it means work becom
 optional-ish. You still need to cover current expenses, but you no longer have to save a
 dime for retirement. The app reports how close you are as a progress bar.
 
-## The early-retirement bridge
+## The Early-Retirement Bridge
 
 Retiring at 50 means funding roughly ten years before penalty-free access at 59½. This is
 where early-retirement plans most often succeed or fail, and the engine treats it as
@@ -103,7 +103,7 @@ still fail the bridge if the wealth is all locked away, so the engine reports pe
 accessible wealth over time and fails a path the first year those sources cannot cover
 spending. That is a failure mode a net-worth-only model literally cannot see.
 
-## The annual fixed-point tax solve
+## The Annual Fixed-Point Tax Solve
 
 Within any single simulated year, several quantities are mutually dependent, and this is
 the modeling that most separates FIRE from a spreadsheet:
@@ -153,7 +153,7 @@ so under-converting early means bigger forced withdrawals later, in higher brack
 more Social Security taxation and IRMAA on top. The lifetime-tax and over-funding views
 exist to make that decades-later cost visible now.
 
-## Spending behavior: flexibility is a strategy
+## Spending Behavior: Flexibility Is a Strategy
 
 Modeling spending as perfectly rigid, the same inflation-adjusted amount straight through a
 crash, makes failure rates pessimistic, because real retirees pull back when markets fall.
@@ -168,7 +168,7 @@ The engine offers two ways to model flexibility:
 
 The essentials are always funded first; only discretionary spending flexes.
 
-## Stress tests and the die-with-zero question
+## Stress Tests and the Die-With-Zero Question
 
 Beyond the base projection, the engine re-runs the plan under named shocks on the same
 market paths, so every comparison is apples-to-apples: an income shock (wages zeroed for a
@@ -178,7 +178,7 @@ savers with no bequest motive, a die-with-zero estate view and a maximum sustain
 spending solver answer the inverse question. Not "will I run out?" but "how much am I
 leaving on the table?"
 
-## Honest limitations
+## Honest Limitations
 
 A model earns trust by being clear about its edges. FIRE makes simplifying assumptions on
 purpose, and documents each one, in the app as a tooltip and in full on the

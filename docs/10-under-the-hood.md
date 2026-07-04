@@ -5,7 +5,7 @@ engine behind it, and a few of its design choices are worth showing off: how a
 thousand-path Monte Carlo stays interactive under a slider, how the gnarly tax
 interactions get solved, and how every result stays perfectly reproducible.
 
-## The shape of the system
+## The Shape of the System
 
 FIRE is one simulation engine with many views. Everything hangs off a single versioned
 data object, a Scenario (profile, accounts, market model, cash-flow rules, events,
@@ -52,7 +52,7 @@ A guiding principle across the codebase is one home per concept. Shared constant
 formatting, the color and label system, and the chart wrapper are each defined once and
 imported everywhere, rather than re-implemented per tab.
 
-## The engine: a vectorized annual loop
+## The Engine: A Vectorized Annual Loop
 
 At its core the engine walks the plan year by year, and within each year runs a fixed order
 of operations: resolve life events and the active asset allocation, take any required
@@ -70,7 +70,7 @@ of the whole model:
 > numbers stop changing. It runs up to six passes but breaks early the moment the state
 > converges, which is the common case, so the expensive loop rarely runs to its limit.
 
-### Why it feels instant
+### Why It Feels Instant
 
 The reason you can drag a retirement-age slider and watch every chart update is that the
 whole simulation is vectorized across paths with NumPy. The engine does not loop over a
@@ -84,7 +84,7 @@ reusable object, so the retirement-age sweep and the FIRE-number search all run 
 exact same simulated markets. Differences between them reflect the decision, not fresh
 random noise.
 
-## Determinism and reproducibility
+## Determinism and Reproducibility
 
 For a financial model, "the same inputs give the same answer" is not a nice-to-have. It is
 the difference between a tool you can trust and a slot machine. FIRE takes it seriously in
@@ -104,7 +104,7 @@ run is a complete, immutable simulation output (its inputs, its seed, its result
 notes), so a comparison you made months ago still holds exactly, and a run computed on an
 older engine is clearly badged as such.
 
-## The frontend: a "question workbench"
+## The Frontend: A "Question Workbench"
 
 The UI is React and TypeScript with [Zustand](https://github.com/pmndrs/zustand) for state
 and Plotly for charts. The organizing idea, call it a question workbench, is that each tab
@@ -123,7 +123,7 @@ Because it is all one Scenario object, every edit flows through the same save,
 dirty-tracking, and compare machinery automatically. Pure what-if knobs (a stress size, a
 rent-vs-buy figure) are kept as local UI state so they never pollute the saved plan.
 
-## Testing and quality
+## Testing and Quality
 
 The financial logic is covered by over 200 Python tests (across about 26 modules):
 hand-computed tax cases against the current year's brackets, closed-form checks on
@@ -139,7 +139,7 @@ inputs (a non-positive horizon, an allocation that does not sum to 100%) with a 
 and the frontend mirrors and extends those checks as non-blocking advisory warnings in a
 banner, so a questionable input is flagged without stopping you from exploring.
 
-## The stack, in one table
+## The Stack, in One Table
 
 | Layer | Technology | Role |
 |-------|-----------|------|

@@ -30,7 +30,7 @@ have money to spare for travel.
 
 The beautiful thing is you can save and compare unlimited scenarios.On the Compare tab, the app lays them over one another so you see the trade-offs directly: where one plan's success curve pulls ahead, where another leaves more on the table, and what three extra years of work actually buy you. The point isn't to find the single "right" plan — it's to see the shape of your options clearly enough to choose.
 
-## Why I built this
+## Why I Built This
 
 I built FIRE to answer my own early-retirement questions. Past a certain point, online
 compound-interest calculators and simple heuristics like the 4% rule become misleading:
@@ -53,7 +53,7 @@ aiming to retire at 50.
 Every plot in these documents is live output, captured straight
 from the running app.
 
-## How the app is organized
+## How the App Is Organized
 
 The interface follows the shape of the decision itself, in three phases — **Setup**,
 **Plan**, and **Decide**:
@@ -71,7 +71,7 @@ self-contained workbench focused on one concept. The Decide tabs go a step furth
 letting you split-test your assumptions to see how much each variable actually moves your
 odds.
 
-## Read in this order
+## Read in This Order
 
 These documents are a guided tour. We start at the finish line — the payoff — because
 once you've seen what the app concludes, the careful bookkeeping that produces it is far

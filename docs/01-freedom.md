@@ -15,14 +15,14 @@ lifetimes into numbers that help assess where you are today, and whether your st
 | **FIRE Number** | Two targets. The classic 25x annual expenses rule of thumb, and a simulation-derived number: the portfolio size at which retiring today would clear the success threshold you set in the assumptions tab. | 25x is $1.13M. Simulation-derived is $2.78M. |
 | **Plan Success** | The share of simulated futures in which the money lasts to the horizon, ending with at least your legacy target and never running dry. | 90.0% success, with a 95% confidence interval of 88.0 to 91.7%. |
 
-## Why two FIRE numbers?
+## Why Two FIRE Numbers?
 The two numbers often disagree, as they do here, and the gap is the point.
 
 The 25× rule comes from William Bengen's 1994 study and the Trinity Study that followed it. Both looked at US market history from about 1926 to 1995 and asked how much a retiree could withdraw without running out over 30 years. The answer, roughly 4% of the starting balance rising with inflation, implies a target of about 25 times your annual spending. But that result rests on assumptions that do not hold for everyone: a 30-year retirement, a balanced stock/bond mix (Bengen used 50/50), and no taxes. Someone retiring at 50, invested 90/10, and paying tax on withdrawals is a different case entirely.
 
 The simulation-derived number rebuilds the answer for this specific plan. It uses your allocation, your taxes, the ten-year gap before penalty-free access at 59½, your success threshold, and a full century and a half of market history rather than a single 30-year rule. Because this tile asks what it would take to retire today, funding a far longer retirement with a long locked-account bridge in front of it, the honest number lands well above 25×. When the two diverge, that distance is the space between a famous rule of thumb and your reality.
 
-## When can I retire?
+## When Can I Retire?
 
 This is my favorite plot in the whole app. 
 
@@ -36,7 +36,7 @@ are tallest in the mid-40s, near the decision boundary, where a single extra yea
 the needle a lot. They shrink to almost nothing past 55, where you would mostly be
 working for money you will never spend. 
 
-## What is the plan sensitive to?
+## What Is the Plan Sensitive To?
 
 A plan that looks safe on paper can be based on one fragile assumption. Two tools pull
 that apart.
@@ -53,13 +53,13 @@ retirement age on one axis, and spending on the other. It shows how your spendin
 and your retirement date trade off against each other. Spend less, and you can retire
 sooner and safter. 
 
-## Two kinds of failure
+## Two Kinds of Failure
 
 Most tools only worry about running out of money. FIRE takes seriously that you can also
 oversave. Working years longer than you needed to, and dying with a fortune you never
 enjoyed, is a failure too. The rest of the tab examines both failure modes.
 
-## Undersaving: could it fall short?
+## Undersaving: Could It Fall Short?
 
 The first row sizes the risk of running out. Three tiles put a number on it.
 
@@ -87,7 +87,7 @@ where you see the cuts land in bad markets, bounded by the floor and ceiling you
 turns "the plan works" into "here is the lifestyle the plan actually delivers, even when
 markets misbehave."
 
-## The liquidity bridge: reaching 59½
+## The Liquidity Bridge: Reaching 59½
 
 Retire at 45 and you face a 15-year gap before you can touch tax-advantaged accounts
 without a 10% penalty. A plan can hold plenty of total wealth and still fail here if the wealth is locked inside accounts you cannot safely spend yet. Three tiles measure that gap directly.
@@ -113,7 +113,7 @@ The *Retire Into A Crash* tile drops the market right as you retire and re-runs 
 
 ![Retire into a crash: a market drop at the worst possible moment](img/freedom-crash-test-populated.png)
 
-## Oversaving: could you stop sooner?
+## Oversaving: Could You Stop Sooner?
 
 The other failure mode is less serious, but it is still worth considering: are you working longer than you need to?
 
@@ -160,7 +160,7 @@ The large spike (in blue) near the end of life is different. That is not the app
 That is the oversaving section's final check. The goal is not to make the estate as small
 as possible or spend every dollar early. It is to see whether the plan is trading years of freedom for safety you actually value.
 
-## So where do these numbers come from?
+## So Where Do These Numbers Come From?
 
 The Freedom tab is the verdict, not the whole model. Its charts are produced by the plan
 you build across the planning tabs: income and spending on [Cash Flow](04-cash-flow.md),

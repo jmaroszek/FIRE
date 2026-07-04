@@ -22,7 +22,7 @@ The Demo saver holds $250k of net worth: $75k brokerage, $100k traditional, $50k
 $25k HSA, $25k cash, less a $25k student loan. That mix, not just the total, is what the
 whole bridge analysis hinges on.
 
-## Contributions, withdrawals, and the glidepath
+## Contributions, Withdrawals, and the Glidepath
 
 ![Contribution waterfall and withdrawal policy](img/accounts-03-contribution-waterfall.png)
 
@@ -44,7 +44,7 @@ brokerage to fund the pre-59½ bridge while the Roth stays all stocks. The engin
 charges the capital-gains tax when a glidepath step sells appreciated brokerage holdings,
 because that turnover is real.
 
-## Liquidity: the number early retirees actually live on
+## Liquidity: The Number Early Retirees Actually Live On
 
 ![Penalty-free accessible wealth over time](img/accounts-09-liquidity-penalty-free-assets-by-source.png)
 
@@ -61,7 +61,7 @@ The tab rounds out with a maximum drawdown view (the deepest peak-to-trough fall
 have to sit through), and a snapshot recorder for logging your real balances over time so
 you can track actuals against the projection.
 
-## A note on Settings
+## A Note on Settings
 
 Tucked behind the gear icon, the Settings tab holds the two bits of housekeeping that do
 not belong to any one plan. The first is the spending-category taxonomy used by those

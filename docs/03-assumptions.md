@@ -4,7 +4,7 @@ The [Freedom tab](01-freedom.md) gave a verdict and [Compare](02-compare.md) wei
 against the alternatives. The next several pages are where that verdict is earned. This
 one covers the things you don't control.
 
-## Assumptions: the things you don't control
+## Assumptions: The Things You Don't Control
 
 Every projection rests on a few facts about the world you can't change: how markets
 behave, how fast prices rise, and the basic parameters of your own life. The Assumptions

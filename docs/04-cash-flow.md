@@ -37,7 +37,7 @@ moves, draggable along an age axis) and two resilience tools. An Income Shock St
 zeroes your wages for a window to model a layoff, and a Max Sustainable Spending solver
 answers the inverse of the FIRE question: given your plan, how much could you spend?
 
-## Social Security, corrected for early retirement
+## Social Security, Corrected for Early Retirement
 
 ![Social Security modeling](img/cashflow-07-social-security.png)
 
@@ -51,7 +51,7 @@ out the trade-off between claiming at 62, at full retirement age, and at 70. It 
 difference between an optimistic statement figure and the check you would actually
 receive.
 
-## Spending strategy: rigid, or flexible?
+## Spending Strategy: Rigid, or Flexible?
 
 ![Spending strategy controls and preview](img/cashflow-08-spending-strategy.png)
 
