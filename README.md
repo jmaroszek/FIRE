@@ -1,132 +1,99 @@
-# FIRE — a retirement-planning engine you can argue with
+# Financial Independence Retire Early (FIRE)
 
-*When can I actually afford to stop working — and how confident should I be in that answer?*
+> When can I retire?
 
-That question is deceptively hard. A spreadsheet can tell you that 25 times your
-expenses "should" last forever at a 4% withdrawal rate, but it can't tell you what
-happens if the market drops the year you retire, how you'll pay the bills for the
-fifteen years before you can touch a 401(k) without penalty, or how much of your
-Social Security check the IRS will quietly claw back three decades from now. Those
-interactions are where early-retirement plans actually succeed or fail.
+That question is deceptively hard to answer, especially if you want to retire early.
+A lot can happen after you stop working, and the earlier you do so, the more
+unpredictable your future becomes. 
 
-**FIRE** is a desktop app that models all of it. You describe your financial life —
-income, spending, accounts, taxes, a house, healthcare — and it runs a thousand
-simulated futures against a century and a half of real market history, then tells
-you the *range* of outcomes: not "you'll have $2.1M," but "you succeed in 90% of
+A spreadsheet can tell you that 25× your expenses
+*should* last forever at a 4% withdrawal rate, but it can't tell you what happens if
+the market drops the year you retire, how you'll pay the bills for the fifteen years
+before you can touch your 401k, or how much of your Social Security check the IRS will
+quietly claw back three decades from now. Those interactions are where early-retirement
+plans succeed and fail — and they are left out of most models.
+
+**FIRE** is a desktop app that models all of it. You describe your financial life — your
+income, spending, accounts, taxes, housing, and healthcare — and it runs thousands of
+simulated futures against a century and a half of real market history, then tells you a
+*range* of possible outcomes: not "you'll have $2.1M," but "you succeed in 90% of
 futures, and here's what the other 10% look like."
 
 ![The Freedom tab — the retirement verdict](docs/img/freedom-00-overview.png)
 
-It is deliberately **not** a budgeting app. Your budget is an *input*, not the
-product. The product is a decision: retire at 50 with a comfortable margin, or work
-two more years and spend more freely, or retire now and accept a thinner cushion —
-each with a probability attached.
+*The Freedom tab: the retirement verdict, built live from the plan behind it.*
 
----
+Notably, you can create many scenarios, each with a distinct retirement strategy — modeling
+different account-contribution strategies, asset allocations, spending rules, and much
+more. Perhaps you want to retire at 45 on a leaner budget, or work three more years and
+have money to spare for travel. 
 
-## Who this is for
+The beautiful thing is you can save and compare unlimited scenarios.On the Compare tab, the app lays them over one another so you see the trade-offs directly: where one plan's success curve pulls ahead, where another leaves more on the table, and what three extra years of work actually buy you. The point isn't to find the single "right" plan — it's to see the shape of your options clearly enough to choose.
 
-I built FIRE to answer my own early-retirement question with the rigor I'd want from
-a financial model at work rather than the false precision of a compound-interest
-calculator. This documentation is written for two audiences at once: **family and
-friends** who want to understand what the tool does and why it's trustworthy, and
-**recruiters and engineers** who want to see how it's built. It stays high-level
-where it can and gets technical where that's the interesting part.
+## Why I built this
 
-Everything you'll see is a single built-in **Demo** profile — a 32-year-old earning
-about $125k a year, saving 56% of their take-home pay, and aiming to retire at 50.
-Every chart in these pages is live Monte Carlo output, captured straight from the
-running app.
+I built FIRE to answer my own early-retirement questions. Past a certain point, online
+compound-interest calculators and simple heuristics like the 4% rule become misleading:
+*okay, but what happens when I need to withdraw $75k for a home down payment, or my car
+breaks down, or I get a raise in five years?* Those complexities are difficult to model
+in a spreadsheet, and I'm not aware of another tool that answers them well.
 
----
+These pages are written for two readers at once: **family and friends** who want to
+understand what the tool does and why it's trustworthy, and **recruiters and engineers**
+who want to see how it's built. They stay high-level where they can and get technical
+where that's the interesting part.
+
+## The Demo
+
+If you're reading this to figure out how much money I have, you'll be disappointed —
+every screenshot comes from a built-in **Demo** profile: a 32-year-old earning about
+$125k a year, saving 56% of their take-home pay (not uncommon in the FIRE community), and
+aiming to retire at 50. 
+
+Every plot in these documents is live output, captured straight
+from the running app.
 
 ## How the app is organized
 
-The interface follows the shape of the decision itself — a left-to-right journey
-from *what you assume* to *what you decide*:
+The interface follows the shape of the decision itself, in three phases — **Setup**,
+**Plan**, and **Decide**:
 
 | Stage | Tabs | The question it answers |
 |-------|------|-------------------------|
-| **Setup** | Assumptions | What must I take as given — markets, inflation, my own profile? |
+| **Setup** | Assumptions | What must I take as given — markets, inflation, and everything else outside my control |
 | **Plan** | Cash Flow · Accounts · Housing · Healthcare · Taxes | Where does the money come from, where does it live, and what does it cost? |
-| **Decide** | Freedom · Compare | Can I retire, when, and how does this plan stack up against the alternatives? |
+| **Decide** | Freedom · Compare | When can I retire, and how does this plan compare to the alternatives? |
 
 A defining design choice: **inputs live next to the charts they drive.** Your salary
-sits on the same tab as your savings-rate readout; the Roth-conversion ladder sits
-next to the liquidity chart it feeds. There's no giant settings form — every tab is a
-self-contained workbench for one question.
-
----
+sits on the same tab as your savings-rate readout; the Roth-conversion ladder sits next
+to the liquidity chart it feeds. There's no giant settings form — every tab is a
+self-contained workbench focused on one concept. The Decide tabs go a step further,
+letting you split-test your assumptions to see how much each variable actually moves your
+odds.
 
 ## Read in this order
 
-These pages are a guided tour. We start at the finish line — the payoff — because
-once you've seen what the app concludes, the careful bookkeeping that produces it is
-far more interesting.
+These documents are a guided tour. We start at the finish line — the payoff — because
+once you've seen what the app concludes, the careful bookkeeping that produces it is far
+more interesting.
 
-1. **[The Payoff — Freedom & Compare](docs/01-the-payoff.md)** — the retirement
-   verdict: success probability, the earliest safe age, and weighing plans side by side.
-2. **[Building the Plan — Assumptions, Cash Flow & Accounts](docs/02-building-the-plan.md)** —
-   the inputs and structure behind the numbers.
-3. **[The Specialist Tabs — Housing, Healthcare & Taxes](docs/03-specialist-tabs.md)** —
-   three domains detailed enough to earn their own modeling.
-4. **[The Financial Modeling](docs/04-financial-modeling.md)** — the concepts: Monte
-   Carlo, index-investing philosophy, the 4% rule, sequence risk, and the tax machinery.
-5. **[Under the Hood](docs/05-under-the-hood.md)** — the engineering: a Python
-   simulation engine, a local sidecar, and a React desktop shell.
-6. **[Assumptions & Limitations](docs/06-assumptions-and-limitations.md)** — the full
-   register of every simplifying assumption, and what to keep in mind acting on it.
+Each tab of the app has its own page. The first two are the payoff (the Decide tabs);
+the middle six are the plan you build; the last three are the concepts and the
+engineering.
 
-*If you only read one page, read [The Payoff](docs/01-the-payoff.md).*
-
----
-
-## For developers
-
-The stack is a clean three-layer split — a pure Python simulation engine, a FastAPI
-sidecar, and a React + TypeScript + Plotly frontend in a Tauri 2 desktop shell.
-[Under the Hood](docs/05-under-the-hood.md) walks through the architecture and the
-design decisions behind it.
-
-```
-engine/     pure Python simulation library (NumPy, fully vectorized)
-server/     FastAPI sidecar wrapping the engine
-src/        React + TypeScript + Plotly frontend (Zustand store)
-src-tauri/  Tauri 2 desktop shell
-```
-
-**Setup (once)**
-
-```powershell
-conda create -n fire python=3.13 numpy pandas
-conda activate fire
-pip install fastapi "uvicorn[standard]" pydantic pytest httpx
-pip install -e engine
-npm install
-```
-
-**Run (dev)**
-
-```powershell
-# terminal 1 — engine sidecar
-conda activate fire
-python server/main.py
-
-# terminal 2 — app (Tauri window)
-npm run tauri dev
-#   or browser-only: npm run dev  ->  http://localhost:1420
-```
-
-**Tests**
-
-```powershell
-python -m pytest engine/tests server   # 200+ Python tests
-npm test                               # TypeScript tests (vitest)
-```
-
-**Annual maintenance.** Each November, refresh `engine/fire_engine/data/tax_data.json`
-and `limits.json` with the IRS's new-year figures; occasionally run
-`python engine/scripts/build_historical.py` to rebuild the Shiller dataset.
+| # | Page | What's in it |
+|---|------|--------------|
+| 1 | [Freedom](docs/01-freedom.md) | The retirement verdict: success probability, the earliest safe age, and the two failure modes, running out and oversaving. |
+| 2 | [Compare](docs/02-compare.md) | Weighing saved plans side by side, with three demo scenarios that retire at 45, 50, and 56. |
+| 3 | [Assumptions](docs/03-assumptions.md) | The things you don't control: the market model, inflation, and your profile. |
+| 4 | [Cash Flow](docs/04-cash-flow.md) | Income, spending, the savings rate, Social Security, and spending strategy. |
+| 5 | [Accounts](docs/05-accounts.md) | The five tax pools, contribution and withdrawal order, the glidepath, and the pre-59½ bridge. |
+| 6 | [Housing](docs/06-housing.md) | The home as a first-class asset, kept out of the FIRE-success math. |
+| 7 | [Healthcare](docs/07-healthcare.md) | The pre-Medicare wild card: ACA subsidies, IRMAA, and long-term care. |
+| 8 | [Taxes](docs/08-taxes.md) | Lifetime tax, the Roth conversion ladder, RMDs, and the TCJA-sunset stress test. |
+| 9 | [The Modeling](docs/09-financial-modeling.md) | The concepts: Monte Carlo, index investing, the 4% rule, sequence risk, and the tax machinery. |
+| 10 | [Under the Hood](docs/10-under-the-hood.md) | The engineering: a Python simulation engine, a local sidecar, and a React desktop shell. |
+| 11 | [Assumptions & Limitations](docs/11-assumptions-and-limitations.md) | The full register of every simplifying assumption. |
 
 ---
 

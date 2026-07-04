@@ -296,18 +296,6 @@ export default function Freedom() {
                 birthYear={s.profile.birth_year} />
             </Section>
           )}
-
-          <p className="hint" style={{ maxWidth: "none" }}>
-            The steepest part of the survival curve is the decade right after you retire, because
-            several forces pile up there at once. A market drop the moment you stop earning forces you
-            to sell depressed assets you can't buy back — sequence-of-returns risk — and there is no
-            paycheck to cushion the blow, Social Security hasn't started, and the penalty-free bridge
-            is at its longest and most strained. Clear that first decade with your assets intact and
-            the hazard fades quickly, which is exactly why the curve drops early and then levels off.
-            The levers that help most all soften those early years: a cash buffer or rising-equity
-            glidepath (Accounts), flexible spending through guardrails or VPW (Cash Flow), a larger
-            liquid bridge, working a year or two longer, or a little part-time income early on.
-          </p>
         </>
       )}
 
