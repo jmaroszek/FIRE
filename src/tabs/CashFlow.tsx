@@ -26,7 +26,7 @@ import {
   sortExpensesWithinSections,
   type ExpenseGroup,
 } from "../expenseSections";
-import { useStore } from "../store";
+import { maxSpendKey, stressKey, useStore } from "../store";
 import type {
   AccountType, ExpenseStream, FireEvent, IncomeStream, Scenario, StressEarliestResult,
 } from "../types";
@@ -302,12 +302,14 @@ function ExpenseGroupBlock(props: {
 
 export default function CashFlow() {
   const { scenario, result, axisMode, categories, snapshots,
-          maxspend, runMaxSpend, maxspendLoading,
-          stress, stressLoading, runStress } = useStore(useShallow((s) => ({
+          maxspend: rawMaxspend, maxspendComputedKey, runMaxSpend, maxspendLoading,
+          stress: rawStress, stressComputedKey, stressLoading, runStress } = useStore(useShallow((s) => ({
     scenario: s.scenario, result: s.result, axisMode: s.axisMode,
     categories: s.categories, snapshots: s.snapshots,
-    maxspend: s.maxspend, runMaxSpend: s.runMaxSpend, maxspendLoading: s.maxspendLoading,
-    stress: s.stress, stressLoading: s.stressLoading, runStress: s.runStress,
+    maxspend: s.maxspend, maxspendComputedKey: s.maxspendComputedKey,
+    runMaxSpend: s.runMaxSpend, maxspendLoading: s.maxspendLoading,
+    stress: s.stress, stressComputedKey: s.stressComputedKey,
+    stressLoading: s.stressLoading, runStress: s.runStress,
   })));
   const setScenario = useStore((s) => s.setScenario);
   const [addKind, setAddKind] = useState<DisplayKind>("expense");
@@ -325,6 +327,10 @@ export default function CashFlow() {
   const midCareer = Math.round((startAge + s.retirement_age) / 2);
   const [shockAge, setShockAge] = useState(midCareer);
   const [shockDur, setShockDur] = useState(1);
+  const maxspendCurrentKey = maxSpendKey(s);
+  const stressCurrentKey = stressKey(s, shockAge, shockDur);
+  const maxspend = maxspendComputedKey === maxspendCurrentKey ? rawMaxspend : null;
+  const stress = stressComputedKey === stressCurrentKey ? rawStress : null;
   // Earliest-retirement-age-under-shock is a full age sweep (~seconds), so it's
   // on-demand rather than auto-run. Cleared on any scenario or shock-param change
   // so a stale answer never lingers.
@@ -338,14 +344,14 @@ export default function CashFlow() {
   };
 
   // Headroom & Resilience tiles compute automatically (like the Freedom tab),
-  // showing a spinner instead of waiting on a manual button. Both results are
-  // nulled on every edit by the store, so this re-runs them stale-while-revalidate.
+  // showing a spinner instead of waiting on a manual button, but only when the
+  // visible request key is stale.
   useEffect(() => {
-    if (scenario && !maxspend && !maxspendLoading) void runMaxSpend();
-  }, [scenario, maxspend]);
+    if (scenario && maxspendComputedKey !== maxspendCurrentKey) void runMaxSpend();
+  }, [scenario, maxspendComputedKey, maxspendCurrentKey, runMaxSpend]);
   useEffect(() => {
-    if (scenario && !stress && !stressLoading) void runStress(shockAge, shockDur);
-  }, [scenario, stress]);
+    if (scenario && stressComputedKey !== stressCurrentKey) void runStress(shockAge, shockDur);
+  }, [scenario, stressComputedKey, stressCurrentKey, runStress, shockAge, shockDur]);
 
   const upStream = (id: string, patch: Partial<ExpenseStream>) =>
     up({ expense_streams: s.expense_streams.map((e) => (e.id === id ? { ...e, ...patch } : e)) });

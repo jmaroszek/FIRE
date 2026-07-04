@@ -1,0 +1,271 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  freedomKey,
+  ladderSavingsKey,
+  maxSpendKey,
+  resultInputKey,
+  sensitivityKey,
+  stressKey,
+  surfaceKey,
+  sweepKey,
+  taxRegimeKey,
+  bridgeCrashKey,
+  useStore,
+} from "./store";
+import type { Scenario, SimulateResult, SweepResult } from "./types";
+
+const scenario = (overrides: Partial<Scenario> = {}): Scenario => ({
+  schema_version: 10,
+  name: "Baseline",
+  profile: { birth_year: 1996, horizon_age: 95, state_tax_rate: 0.05, filing_status: "single" },
+  accounts: [{ type: "taxable", balance: 100000 }],
+  allocation: { stocks: 0.8, bonds: 0.15, cash: 0.05 },
+  allocation_schedule: [],
+  pool_allocations: {},
+  pool_allocation_schedule: [],
+  market: {
+    mode: "parametric",
+    stocks: { real_cagr: 0.05, vol: 0.16 },
+    bonds: { real_cagr: 0.01, vol: 0.06 },
+    cash: { real_cagr: 0, vol: 0.01 },
+    bootstrap_mean_block: 5,
+    bootstrap_mean_shift: false,
+    dividend_yield: 0.015,
+    expense_ratio: 0.0005,
+  },
+  inflation: { mean: 0.025, persistence: 0.4, sigma: 0.01, initial: 0.025 },
+  income: { gross_salary: 100000, real_growth: 0.01, growth_mode: "real", employer_match_pct: 0.04 },
+  income_streams: [],
+  retirement_age: 50,
+  expense_streams: [],
+  expense_sections: [],
+  medical_streams: [],
+  liabilities: [],
+  waterfall: [],
+  waterfall_schedule: [],
+  withdrawal_policy: {
+    order: ["cash", "taxable"],
+    late_order: ["cash", "taxable", "trad"],
+    cash_buffer: 10000,
+    allow_early_trad_with_penalty: false,
+  },
+  conversion_rule: { kind: "none", annual_amount: 0, bracket_top: "12" },
+  social_security: { monthly_at_fra: 0, claiming_age: 67, haircut: 1, benefit_mode: "manual" },
+  hsa: { utilization: 0, coverage: "self_only", cash_buffer: 0 },
+  guardrails: { enabled: false, band: 0.2, cut: 0.1, boost: 0.1, floor_mult: 0.8, cap_mult: 1.2 },
+  spending_strategy: {
+    kind: "constant_dollar",
+    rate_mode: "fixed",
+    rate: 0.04,
+    vpw_real_return: 0.03,
+    bounded: false,
+    floor_mult: 0.8,
+    ceiling_mult: 1.2,
+    smoothing: 0,
+  },
+  aca: { enabled: false, benchmark_annual: 0, actual_annual: 0, coverage_start_age: 0, coverage_end_age: 65, fpl_base_single: 15060 },
+  irmaa: { enabled: false, start_age: 65, brackets: [] },
+  ltc: { enabled: false, onset_age: 85, annual_cost: 0, duration_years: 0, extra_inflation: 0 },
+  housing: { enabled: false } as Scenario["housing"],
+  events: [],
+  sim: { n_paths: 500, seed: 42, start_year: 2026, success_threshold: 0.9, coast_target_age: 60, legacy_target: 0 },
+  ...overrides,
+});
+
+const result = (): SimulateResult => ({
+  success_rate: 0.91,
+  ages: [30],
+  years: [2026],
+  scenario_name: "Baseline",
+  fan: { nominal: { p50: [100000] }, real: { p50: [100000] } },
+  bridge: { has_bridge: false, bridge_start_age: 0, bridge_end_age: 0, bridge_years: 0, total_paths: 500 },
+} as unknown as SimulateResult);
+
+const sweepResult = (): SweepResult => ({
+  sweep: { "50": 0.91 },
+  threshold: 0.9,
+  years_to_fi: 20,
+});
+
+function resetStore() {
+  useStore.setState({
+    tab: "freedom",
+    scenario: null,
+    savedAs: "Saved",
+    dirty: false,
+    result: null,
+    resultKey: null,
+    simulating: false,
+    simError: null,
+    sweep: null,
+    sweepComputedKey: null,
+    sweeping: false,
+    freedom: null,
+    freedomComputedKey: null,
+    freedomLoading: false,
+    maxspend: null,
+    maxspendComputedKey: null,
+    maxspendLoading: false,
+    surface: null,
+    surfaceComputedKey: null,
+    surfaceLoading: false,
+    sensitivity: null,
+    sensitivityComputedKey: null,
+    sensitivityLoading: false,
+    stress: null,
+    stressComputedKey: null,
+    stressComputedParams: null,
+    stressLoading: false,
+    taxregime: null,
+    taxregimeComputedKey: null,
+    taxregimeComputedParams: null,
+    taxregimeLoading: false,
+    laddersavings: null,
+    laddersavingsComputedKey: null,
+    laddersavingsLoading: false,
+    bridgecrash: null,
+    bridgecrashComputedKey: null,
+    bridgecrashComputedParams: null,
+    bridgecrashLoading: false,
+    snapshots: [],
+    compareRuns: [],
+    compare: [],
+  });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  resetStore();
+});
+
+afterEach(() => {
+  vi.clearAllTimers();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("analysis freshness keys", () => {
+  it("invalidates only analyses whose relevant input key changed", () => {
+    const base = scenario();
+    useStore.setState({
+      scenario: base,
+      result: result(),
+      resultKey: resultInputKey(base, []),
+      sweep: sweepResult(),
+      sweepComputedKey: sweepKey(base),
+      surface: { ages: [], spending_scales: [], matrix: [], threshold: 0.9 },
+      surfaceComputedKey: surfaceKey(base),
+      freedom: { current_total: 1 } as any,
+      freedomComputedKey: freedomKey(base),
+    });
+
+    useStore.getState().setScenario({ ...base, retirement_age: 55 });
+    expect(useStore.getState().sweep).not.toBeNull();
+    expect(useStore.getState().surface).not.toBeNull();
+    expect(useStore.getState().freedom).toBeNull();
+    expect(useStore.getState().result).toBeNull();
+
+    const shifted = useStore.getState().scenario!;
+    useStore.setState({
+      sweep: sweepResult(),
+      sweepComputedKey: sweepKey(shifted),
+      surface: { ages: [], spending_scales: [], matrix: [], threshold: 0.9 },
+      surfaceComputedKey: surfaceKey(shifted),
+    });
+
+    useStore.getState().setScenario({
+      ...shifted,
+      allocation: { ...shifted.allocation, stocks: 0.7, bonds: 0.25 },
+    });
+    expect(useStore.getState().sweep).toBeNull();
+    expect(useStore.getState().surface).toBeNull();
+  });
+});
+
+describe("analysis async guards", () => {
+  it("drops a late sweep response when the scenario key has been superseded", async () => {
+    let resolveSweep!: (value: Response) => void;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input)).pathname;
+      if (path === "/simulate/sweep") {
+        return await new Promise<Response>((resolve) => { resolveSweep = resolve; });
+      }
+      if (path === "/simulate") return Response.json(result());
+      return Response.json({ saved: true });
+    }));
+
+    const base = scenario();
+    const next = scenario({ allocation: { stocks: 0.6, bonds: 0.35, cash: 0.05 } });
+    useStore.setState({ scenario: base, savedAs: "Saved", snapshots: [] });
+    const pending = useStore.getState().runSweep();
+    expect(useStore.getState().sweeping).toBe(true);
+
+    useStore.getState().setScenario(next);
+    resolveSweep(Response.json(sweepResult()));
+    await pending;
+
+    expect(useStore.getState().scenario?.allocation.stocks).toBe(0.6);
+    expect(useStore.getState().sweep).toBeNull();
+    expect(useStore.getState().sweepComputedKey).toBeNull();
+  });
+});
+
+describe("scenario load invalidation", () => {
+  it("clears every on-demand analysis bundle and computed key on load", async () => {
+    const base = scenario();
+    const loaded = scenario({ name: "Loaded", allocation: { stocks: 0.5, bonds: 0.45, cash: 0.05 } });
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input)).pathname;
+      if (path === "/scenarios/Loaded") return Response.json(loaded);
+      if (path === "/simulate") return Response.json(result());
+      return Response.json({ saved: true });
+    }));
+
+    useStore.setState({
+      scenario: base,
+      result: result(),
+      resultKey: resultInputKey(base, []),
+      sweep: sweepResult(),
+      sweepComputedKey: sweepKey(base),
+      freedom: { current_total: 1 } as any,
+      freedomComputedKey: freedomKey(base),
+      maxspend: { max_scale: 1 } as any,
+      maxspendComputedKey: maxSpendKey(base),
+      surface: { ages: [], spending_scales: [], matrix: [], threshold: 0.9 },
+      surfaceComputedKey: surfaceKey(base),
+      sensitivity: { base_success: 0.9, entries: [], delta: 0.1 },
+      sensitivityComputedKey: sensitivityKey(base),
+      stress: { base_success: 0.9 } as any,
+      stressComputedKey: stressKey(base, 40, 1),
+      stressComputedParams: { shockAge: 40, duration: 1 },
+      taxregime: { base_success: 0.9 } as any,
+      taxregimeComputedKey: taxRegimeKey(base, 60),
+      taxregimeComputedParams: { sunsetAge: 60 },
+      laddersavings: { saved_real: 1000 } as any,
+      laddersavingsComputedKey: ladderSavingsKey(base),
+      bridgecrash: { has_bridge: true } as any,
+      bridgecrashComputedKey: bridgeCrashKey(base, 0.35, 2),
+      bridgecrashComputedParams: { drop: 0.35, years: 2 },
+    });
+
+    await useStore.getState().load("Loaded");
+
+    expect(useStore.getState().scenario?.name).toBe("Loaded");
+    expect(useStore.getState().result).toBeNull();
+    expect(useStore.getState().resultKey).toBeNull();
+    expect(useStore.getState().sweep).toBeNull();
+    expect(useStore.getState().sweepComputedKey).toBeNull();
+    expect(useStore.getState().freedom).toBeNull();
+    expect(useStore.getState().freedomComputedKey).toBeNull();
+    expect(useStore.getState().maxspend).toBeNull();
+    expect(useStore.getState().surface).toBeNull();
+    expect(useStore.getState().sensitivity).toBeNull();
+    expect(useStore.getState().stress).toBeNull();
+    expect(useStore.getState().stressComputedParams).toBeNull();
+    expect(useStore.getState().taxregime).toBeNull();
+    expect(useStore.getState().taxregimeComputedParams).toBeNull();
+    expect(useStore.getState().laddersavings).toBeNull();
+    expect(useStore.getState().bridgecrash).toBeNull();
+    expect(useStore.getState().bridgecrashComputedParams).toBeNull();
+  });
+});

@@ -85,6 +85,10 @@ export interface CompareSlot {
   mcPending?: boolean;
 }
 
+type StressAnalysisParams = { shockAge: number; duration: number };
+type TaxRegimeAnalysisParams = { sunsetAge: number };
+type BridgeCrashAnalysisParams = { drop: number; years: number };
+
 interface AppState {
   tab: Tab;
   scenario: Scenario | null;
@@ -96,23 +100,34 @@ interface AppState {
   simulating: boolean;
   simError: string | null;
   sweep: SweepResult | null;
+  sweepComputedKey: string | null;
   sweeping: boolean;
   freedom: FreedomResult | null;
+  freedomComputedKey: string | null;
   freedomLoading: boolean;
-  // on-demand decision-surface analyses (Phase 2); all nulled on every simulate
   maxspend: MaxSpendResult | null;
+  maxspendComputedKey: string | null;
   maxspendLoading: boolean;
   surface: SurfaceResult | null;
+  surfaceComputedKey: string | null;
   surfaceLoading: boolean;
   sensitivity: SensitivityResult | null;
+  sensitivityComputedKey: string | null;
   sensitivityLoading: boolean;
   stress: StressResult | null;
+  stressComputedKey: string | null;
+  stressComputedParams: StressAnalysisParams | null;
   stressLoading: boolean;
   taxregime: TaxRegimeResult | null;
+  taxregimeComputedKey: string | null;
+  taxregimeComputedParams: TaxRegimeAnalysisParams | null;
   taxregimeLoading: boolean;
   laddersavings: LadderSavingsResult | null;
+  laddersavingsComputedKey: string | null;
   laddersavingsLoading: boolean;
   bridgecrash: BridgeCrashResult | null;
+  bridgecrashComputedKey: string | null;
+  bridgecrashComputedParams: BridgeCrashAnalysisParams | null;
   bridgecrashLoading: boolean;
   savedScenarios: string[];
   compareRuns: SavedCompareRun[];
@@ -169,15 +184,29 @@ interface AppState {
 
 let simTimer: ReturnType<typeof setTimeout> | null = null;
 let simSeq = 0;
+let sweepSeq = 0;
+let freedomSeq = 0;
+let maxspendSeq = 0;
+let surfaceSeq = 0;
+let sensitivitySeq = 0;
+let stressSeq = 0;
+let taxregimeSeq = 0;
+let laddersavingsSeq = 0;
+let bridgecrashSeq = 0;
+let sweepPendingKey: string | null = null;
+let freedomPendingKey: string | null = null;
+let maxspendPendingKey: string | null = null;
+let surfacePendingKey: string | null = null;
+let sensitivityPendingKey: string | null = null;
+let stressPendingKey: string | null = null;
+let taxregimePendingKey: string | null = null;
+let laddersavingsPendingKey: string | null = null;
+let bridgecrashPendingKey: string | null = null;
 let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
 // the scenario waiting to be autosaved to the workspace; set on every edit and
 // cleared once written. flushWorkspace() drains it immediately (on tab-hide /
 // app-close) so the trailing edit before a teardown is never lost.
 let pendingWorkspace: Scenario | null = null;
-// set when a scenario edit changes something the success-curve sweep depends on
-// (anything but the single planned retirement age); the next simulate then drops
-// the now-stale sweep. Retirement-age-only edits leave the sweep curve intact.
-let sweepInvalidated = false;
 // remember which profile was last open so a reopen restores it (the empty
 // string means the Workspace scratchpad). Guarded for non-browser test runs.
 const LAST_PROFILE_KEY = "fire:lastProfile";
@@ -187,10 +216,73 @@ const readLastProfile = (): string => {
 const writeLastProfile = (name: string): void => {
   try { localStorage.setItem(LAST_PROFILE_KEY, name); } catch { /* ignore */ }
 };
-// the sweep depends on the whole scenario except the planned retirement age,
-// which only moves the selected point along the curve, not the curve itself
-export const sweepKey = (s: Scenario) =>
-  JSON.stringify({ ...scenarioForEngine(s), retirement_age: 0 });
+const analysisKey = (body: unknown) => JSON.stringify(body);
+
+const analysisScenario = (s: Scenario): Scenario => ({
+  ...scenarioForEngine(s),
+  name: "",
+});
+
+const scenarioIgnoringRetirementAge = (s: Scenario): Scenario => ({
+  ...analysisScenario(s),
+  retirement_age: 0,
+});
+
+// The sweep depends on the whole engine scenario except the planned retirement
+// age, which only moves the selected point along the curve, not the curve itself.
+export const sweepKey = (s: Scenario) => analysisKey({
+  scenario: scenarioIgnoringRetirementAge(s),
+  n_paths: s.sim?.n_paths ?? null,
+});
+
+export const freedomKey = (s: Scenario) => analysisKey({
+  scenario: analysisScenario(s),
+  n_paths: 800,
+});
+
+export const maxSpendKey = (s: Scenario) => analysisKey({
+  scenario: analysisScenario(s),
+  n_paths: 1000,
+});
+
+// Like the sweep, the success-surface matrix sweeps candidate retirement ages;
+// the currently planned retirement age only moves the marker drawn on top.
+export const surfaceKey = (s: Scenario) => analysisKey({
+  scenario: scenarioIgnoringRetirementAge(s),
+  n_paths: s.sim?.n_paths ?? null,
+});
+
+export const sensitivityKey = (s: Scenario) => analysisKey({
+  scenario: analysisScenario(s),
+  n_paths: s.sim?.n_paths ?? null,
+});
+
+export const stressKey = (s: Scenario, shockAge: number, duration: number) => analysisKey({
+  scenario: analysisScenario(s),
+  shock_age: shockAge,
+  duration,
+  n_paths: 2000,
+});
+
+export const taxRegimeKey = (s: Scenario, sunsetAge: number) => analysisKey({
+  scenario: analysisScenario(s),
+  sunset_age: sunsetAge,
+  bracket_rate_mult: 1.15,
+  std_deduction_mult: 0.5,
+  n_paths: 2000,
+});
+
+export const ladderSavingsKey = (s: Scenario) => analysisKey({
+  scenario: analysisScenario(s),
+  n_paths: 1000,
+});
+
+export const bridgeCrashKey = (s: Scenario, drop: number, years: number) => analysisKey({
+  scenario: analysisScenario(s),
+  drop,
+  years,
+  n_paths: 2000,
+});
 
 const resultInput = (s: Scenario, snapshots: Snapshot[]) =>
   scenarioForEngine(withRecordedEarnings(s, snapshots));
@@ -235,6 +327,121 @@ const compareSlotFromRun = (run: SavedCompareRun): CompareSlot => ({
 const activeCompareSlots = (runs: SavedCompareRun[]): CompareSlot[] =>
   runs.filter((r) => r.active).map(compareSlotFromRun);
 
+const clearAnalysisState = (): Partial<AppState> => ({
+  sweep: null,
+  sweepComputedKey: null,
+  sweeping: false,
+  freedom: null,
+  freedomComputedKey: null,
+  freedomLoading: false,
+  maxspend: null,
+  maxspendComputedKey: null,
+  maxspendLoading: false,
+  surface: null,
+  surfaceComputedKey: null,
+  surfaceLoading: false,
+  sensitivity: null,
+  sensitivityComputedKey: null,
+  sensitivityLoading: false,
+  stress: null,
+  stressComputedKey: null,
+  stressComputedParams: null,
+  stressLoading: false,
+  taxregime: null,
+  taxregimeComputedKey: null,
+  taxregimeComputedParams: null,
+  taxregimeLoading: false,
+  laddersavings: null,
+  laddersavingsComputedKey: null,
+  laddersavingsLoading: false,
+  bridgecrash: null,
+  bridgecrashComputedKey: null,
+  bridgecrashComputedParams: null,
+  bridgecrashLoading: false,
+});
+
+const cancelAnalysisRequests = () => {
+  sweepSeq++;
+  freedomSeq++;
+  maxspendSeq++;
+  surfaceSeq++;
+  sensitivitySeq++;
+  stressSeq++;
+  taxregimeSeq++;
+  laddersavingsSeq++;
+  bridgecrashSeq++;
+  sweepPendingKey = null;
+  freedomPendingKey = null;
+  maxspendPendingKey = null;
+  surfacePendingKey = null;
+  sensitivityPendingKey = null;
+  stressPendingKey = null;
+  taxregimePendingKey = null;
+  laddersavingsPendingKey = null;
+  bridgecrashPendingKey = null;
+};
+
+const invalidateStaleInputs = (
+  state: AppState,
+  scenario: Scenario,
+  snapshots: Snapshot[],
+): Partial<AppState> => {
+  const patch: Partial<AppState> = {};
+  if (state.resultKey && state.resultKey !== resultInputKey(scenario, snapshots)) {
+    patch.result = null;
+    patch.resultKey = null;
+  }
+  if (state.sweepComputedKey && state.sweepComputedKey !== sweepKey(scenario)) {
+    patch.sweep = null;
+    patch.sweepComputedKey = null;
+  }
+  if (state.freedomComputedKey && state.freedomComputedKey !== freedomKey(scenario)) {
+    patch.freedom = null;
+    patch.freedomComputedKey = null;
+  }
+  if (state.maxspendComputedKey && state.maxspendComputedKey !== maxSpendKey(scenario)) {
+    patch.maxspend = null;
+    patch.maxspendComputedKey = null;
+  }
+  if (state.surfaceComputedKey && state.surfaceComputedKey !== surfaceKey(scenario)) {
+    patch.surface = null;
+    patch.surfaceComputedKey = null;
+  }
+  if (state.sensitivityComputedKey && state.sensitivityComputedKey !== sensitivityKey(scenario)) {
+    patch.sensitivity = null;
+    patch.sensitivityComputedKey = null;
+  }
+  if (state.stressComputedKey && state.stressComputedParams) {
+    const p = state.stressComputedParams;
+    if (state.stressComputedKey !== stressKey(scenario, p.shockAge, p.duration)) {
+      patch.stress = null;
+      patch.stressComputedKey = null;
+      patch.stressComputedParams = null;
+    }
+  }
+  if (state.taxregimeComputedKey && state.taxregimeComputedParams) {
+    const p = state.taxregimeComputedParams;
+    if (state.taxregimeComputedKey !== taxRegimeKey(scenario, p.sunsetAge)) {
+      patch.taxregime = null;
+      patch.taxregimeComputedKey = null;
+      patch.taxregimeComputedParams = null;
+    }
+  }
+  if (state.laddersavingsComputedKey && state.laddersavingsComputedKey !== ladderSavingsKey(scenario)) {
+    patch.laddersavings = null;
+    patch.laddersavingsComputedKey = null;
+  }
+  if (state.bridgecrashComputedKey && state.bridgecrashComputedParams) {
+    const p = state.bridgecrashComputedParams;
+    if (state.bridgecrashComputedKey !== bridgeCrashKey(scenario, p.drop, p.years)) {
+      patch.bridgecrash = null;
+      patch.bridgecrashComputedKey = null;
+      patch.bridgecrashComputedParams = null;
+    }
+  }
+  return patch;
+};
+
 export const useStore = create<AppState>((set, get) => {
   const setCompareRuns = (runs: SavedCompareRun[]) => {
     const normalized = runs.map(normalizeCompareRun);
@@ -255,32 +462,26 @@ export const useStore = create<AppState>((set, get) => {
   };
 
   const scheduleSimulate = () => {
+    const seq = ++simSeq;
     if (simTimer) clearTimeout(simTimer);
     simTimer = setTimeout(async () => {
       const scenario = get().scenario;
       if (!scenario) return;
-      const key = resultInputKey(scenario, get().snapshots);
-      const dropSweep = sweepInvalidated;
-      sweepInvalidated = false;
-      const seq = ++simSeq;
+      const snapshots = get().snapshots;
+      const key = resultInputKey(scenario, snapshots);
+      const requestScenario = withRecordedEarnings(scenario, snapshots);
       set({ simulating: true });
       try {
-        const result = await api.simulate(withRecordedEarnings(scenario, get().snapshots));
-        if (seq === simSeq) {
-          // Freedom is stale-while-revalidate: keep the prior bundle visible and
-          // recompute it in the background, so the Freedom tab's Coast/FIRE
-          // rows don't flicker out on every edit (they used to be nulled here).
-          const hadFreedom = get().freedom != null;
-          set({
-            result, resultKey: key, simError: null,
-            maxspend: null, surface: null, sensitivity: null, stress: null,
-            taxregime: null, laddersavings: null, bridgecrash: null,
-            sweep: dropSweep ? null : get().sweep,
-          });
-          if (hadFreedom) void get().runFreedom();
+        const result = await api.simulate(requestScenario);
+        const current = get().scenario;
+        if (seq === simSeq && current && resultInputKey(current, get().snapshots) === key) {
+          set({ result, resultKey: key, simError: null });
         }
       } catch (e) {
-        if (seq === simSeq) set({ simError: String(e) });
+        const current = get().scenario;
+        if (seq === simSeq && current && resultInputKey(current, get().snapshots) === key) {
+          set({ simError: String(e) });
+        }
       } finally {
         if (seq === simSeq) set({ simulating: false });
       }
@@ -297,22 +498,34 @@ export const useStore = create<AppState>((set, get) => {
     simulating: false,
     simError: null,
     sweep: null,
+    sweepComputedKey: null,
     sweeping: false,
     freedom: null,
+    freedomComputedKey: null,
     freedomLoading: false,
     maxspend: null,
+    maxspendComputedKey: null,
     maxspendLoading: false,
     surface: null,
+    surfaceComputedKey: null,
     surfaceLoading: false,
     sensitivity: null,
+    sensitivityComputedKey: null,
     sensitivityLoading: false,
     stress: null,
+    stressComputedKey: null,
+    stressComputedParams: null,
     stressLoading: false,
     taxregime: null,
+    taxregimeComputedKey: null,
+    taxregimeComputedParams: null,
     taxregimeLoading: false,
     laddersavings: null,
+    laddersavingsComputedKey: null,
     laddersavingsLoading: false,
     bridgecrash: null,
+    bridgecrashComputedKey: null,
+    bridgecrashComputedParams: null,
     bridgecrashLoading: false,
     savedScenarios: [],
     compareRuns: [],
@@ -404,9 +617,11 @@ export const useStore = create<AppState>((set, get) => {
 
     setScenario: (scenario) => {
       scenario = normalizeScenario(scenario);
-      const prev = get().scenario;
-      if (!prev || sweepKey(prev) !== sweepKey(scenario)) sweepInvalidated = true;
-      set({ scenario, dirty: true });
+      set((state) => ({
+        scenario,
+        dirty: true,
+        ...invalidateStaleInputs(state, scenario, state.snapshots),
+      }));
       scheduleSimulate();
       // Autosave only feeds the workspace scratchpad (savedAs === ""). While a
       // named profile is loaded, edits stay in memory until an explicit Save, so
@@ -442,120 +657,301 @@ export const useStore = create<AppState>((set, get) => {
 
     runSweep: async () => {
       const scenario = get().scenario;
-      if (!scenario || get().sweeping) return;
-      set({ sweeping: true });
+      if (!scenario) return;
+      const key = sweepKey(scenario);
+      if (sweepPendingKey === key) return;
+      const seq = ++sweepSeq;
+      sweepPendingKey = key;
+      set((state) => ({
+        sweeping: true,
+        ...(state.sweepComputedKey === key ? {} : { sweep: null, sweepComputedKey: null }),
+      }));
       try {
         const sweep = await api.sweep(scenario);
-        set({ sweep });
+        const current = get().scenario;
+        if (seq === sweepSeq && current && sweepKey(current) === key) {
+          set({ sweep, sweepComputedKey: key, simError: null });
+        }
       } catch (e) {
-        set({ simError: String(e) });
+        const current = get().scenario;
+        if (seq === sweepSeq && current && sweepKey(current) === key) {
+          set({ simError: String(e) });
+        }
       } finally {
-        set({ sweeping: false });
+        if (seq === sweepSeq) {
+          sweepPendingKey = null;
+          set({ sweeping: false });
+        }
       }
     },
 
     runFreedom: async () => {
       const scenario = get().scenario;
-      if (!scenario || get().freedomLoading) return;
-      set({ freedomLoading: true });
+      if (!scenario) return;
+      const key = freedomKey(scenario);
+      if (freedomPendingKey === key) return;
+      const seq = ++freedomSeq;
+      freedomPendingKey = key;
+      set((state) => ({
+        freedomLoading: true,
+        ...(state.freedomComputedKey === key ? {} : { freedom: null, freedomComputedKey: null }),
+      }));
       try {
         const freedom = await api.freedom(scenario);
-        set({ freedom });
+        const current = get().scenario;
+        if (seq === freedomSeq && current && freedomKey(current) === key) {
+          set({ freedom, freedomComputedKey: key, simError: null });
+        }
       } catch (e) {
-        set({ simError: String(e) });
+        const current = get().scenario;
+        if (seq === freedomSeq && current && freedomKey(current) === key) {
+          set({ simError: String(e) });
+        }
       } finally {
-        set({ freedomLoading: false });
+        if (seq === freedomSeq) {
+          freedomPendingKey = null;
+          set({ freedomLoading: false });
+        }
       }
     },
 
     runMaxSpend: async () => {
       const scenario = get().scenario;
-      if (!scenario || get().maxspendLoading) return;
-      set({ maxspendLoading: true });
+      if (!scenario) return;
+      const key = maxSpendKey(scenario);
+      if (maxspendPendingKey === key) return;
+      const seq = ++maxspendSeq;
+      maxspendPendingKey = key;
+      set((state) => ({
+        maxspendLoading: true,
+        ...(state.maxspendComputedKey === key ? {} : { maxspend: null, maxspendComputedKey: null }),
+      }));
       try {
-        set({ maxspend: await api.maxSpend(scenario) });
+        const maxspend = await api.maxSpend(scenario);
+        const current = get().scenario;
+        if (seq === maxspendSeq && current && maxSpendKey(current) === key) {
+          set({ maxspend, maxspendComputedKey: key, simError: null });
+        }
       } catch (e) {
-        set({ simError: String(e) });
+        const current = get().scenario;
+        if (seq === maxspendSeq && current && maxSpendKey(current) === key) {
+          set({ simError: String(e) });
+        }
       } finally {
-        set({ maxspendLoading: false });
+        if (seq === maxspendSeq) {
+          maxspendPendingKey = null;
+          set({ maxspendLoading: false });
+        }
       }
     },
 
     runSurface: async () => {
       const scenario = get().scenario;
-      if (!scenario || get().surfaceLoading) return;
-      set({ surfaceLoading: true });
+      if (!scenario) return;
+      const key = surfaceKey(scenario);
+      if (surfacePendingKey === key) return;
+      const seq = ++surfaceSeq;
+      surfacePendingKey = key;
+      set((state) => ({
+        surfaceLoading: true,
+        ...(state.surfaceComputedKey === key ? {} : { surface: null, surfaceComputedKey: null }),
+      }));
       try {
-        set({ surface: await api.surface(scenario) });
+        const surface = await api.surface(scenario);
+        const current = get().scenario;
+        if (seq === surfaceSeq && current && surfaceKey(current) === key) {
+          set({ surface, surfaceComputedKey: key, simError: null });
+        }
       } catch (e) {
-        set({ simError: String(e) });
+        const current = get().scenario;
+        if (seq === surfaceSeq && current && surfaceKey(current) === key) {
+          set({ simError: String(e) });
+        }
       } finally {
-        set({ surfaceLoading: false });
+        if (seq === surfaceSeq) {
+          surfacePendingKey = null;
+          set({ surfaceLoading: false });
+        }
       }
     },
 
     runSensitivity: async () => {
       const scenario = get().scenario;
-      if (!scenario || get().sensitivityLoading) return;
-      set({ sensitivityLoading: true });
+      if (!scenario) return;
+      const key = sensitivityKey(scenario);
+      if (sensitivityPendingKey === key) return;
+      const seq = ++sensitivitySeq;
+      sensitivityPendingKey = key;
+      set((state) => ({
+        sensitivityLoading: true,
+        ...(state.sensitivityComputedKey === key ? {} : { sensitivity: null, sensitivityComputedKey: null }),
+      }));
       try {
-        set({ sensitivity: await api.sensitivity(scenario) });
+        const sensitivity = await api.sensitivity(scenario);
+        const current = get().scenario;
+        if (seq === sensitivitySeq && current && sensitivityKey(current) === key) {
+          set({ sensitivity, sensitivityComputedKey: key, simError: null });
+        }
       } catch (e) {
-        set({ simError: String(e) });
+        const current = get().scenario;
+        if (seq === sensitivitySeq && current && sensitivityKey(current) === key) {
+          set({ simError: String(e) });
+        }
       } finally {
-        set({ sensitivityLoading: false });
+        if (seq === sensitivitySeq) {
+          sensitivityPendingKey = null;
+          set({ sensitivityLoading: false });
+        }
       }
     },
 
     runStress: async (shockAge, duration) => {
       const scenario = get().scenario;
-      if (!scenario || get().stressLoading) return;
-      set({ stressLoading: true });
+      if (!scenario) return;
+      const key = stressKey(scenario, shockAge, duration);
+      if (stressPendingKey === key) return;
+      const seq = ++stressSeq;
+      stressPendingKey = key;
+      set((state) => ({
+        stressLoading: true,
+        ...(state.stressComputedKey === key ? {} : {
+          stress: null,
+          stressComputedKey: null,
+          stressComputedParams: null,
+        }),
+      }));
       try {
-        set({ stress: await api.stress(scenario, shockAge, duration) });
+        const stress = await api.stress(scenario, shockAge, duration);
+        const current = get().scenario;
+        if (seq === stressSeq && current && stressKey(current, shockAge, duration) === key) {
+          set({
+            stress,
+            stressComputedKey: key,
+            stressComputedParams: { shockAge, duration },
+            simError: null,
+          });
+        }
       } catch (e) {
-        set({ simError: String(e) });
+        const current = get().scenario;
+        if (seq === stressSeq && current && stressKey(current, shockAge, duration) === key) {
+          set({ simError: String(e) });
+        }
       } finally {
-        set({ stressLoading: false });
+        if (seq === stressSeq) {
+          stressPendingKey = null;
+          set({ stressLoading: false });
+        }
       }
     },
 
     runTaxRegime: async (sunsetAge) => {
       const scenario = get().scenario;
-      if (!scenario || get().taxregimeLoading) return;
-      set({ taxregimeLoading: true });
+      if (!scenario) return;
+      const key = taxRegimeKey(scenario, sunsetAge);
+      if (taxregimePendingKey === key) return;
+      const seq = ++taxregimeSeq;
+      taxregimePendingKey = key;
+      set((state) => ({
+        taxregimeLoading: true,
+        ...(state.taxregimeComputedKey === key ? {} : {
+          taxregime: null,
+          taxregimeComputedKey: null,
+          taxregimeComputedParams: null,
+        }),
+      }));
       try {
-        set({ taxregime: await api.taxRegime(scenario, sunsetAge) });
+        const taxregime = await api.taxRegime(scenario, sunsetAge);
+        const current = get().scenario;
+        if (seq === taxregimeSeq && current && taxRegimeKey(current, sunsetAge) === key) {
+          set({
+            taxregime,
+            taxregimeComputedKey: key,
+            taxregimeComputedParams: { sunsetAge },
+            simError: null,
+          });
+        }
       } catch (e) {
-        set({ simError: String(e) });
+        const current = get().scenario;
+        if (seq === taxregimeSeq && current && taxRegimeKey(current, sunsetAge) === key) {
+          set({ simError: String(e) });
+        }
       } finally {
-        set({ taxregimeLoading: false });
+        if (seq === taxregimeSeq) {
+          taxregimePendingKey = null;
+          set({ taxregimeLoading: false });
+        }
       }
     },
 
     runLadderSavings: async () => {
       const scenario = get().scenario;
-      if (!scenario || get().laddersavingsLoading) return;
-      set({ laddersavingsLoading: true });
+      if (!scenario) return;
+      const key = ladderSavingsKey(scenario);
+      if (laddersavingsPendingKey === key) return;
+      const seq = ++laddersavingsSeq;
+      laddersavingsPendingKey = key;
+      set((state) => ({
+        laddersavingsLoading: true,
+        ...(state.laddersavingsComputedKey === key ? {} : {
+          laddersavings: null,
+          laddersavingsComputedKey: null,
+        }),
+      }));
       try {
-        set({ laddersavings: await api.ladderSavings(scenario) });
+        const laddersavings = await api.ladderSavings(scenario);
+        const current = get().scenario;
+        if (seq === laddersavingsSeq && current && ladderSavingsKey(current) === key) {
+          set({ laddersavings, laddersavingsComputedKey: key, simError: null });
+        }
       } catch (e) {
-        set({ simError: String(e) });
+        const current = get().scenario;
+        if (seq === laddersavingsSeq && current && ladderSavingsKey(current) === key) {
+          set({ simError: String(e) });
+        }
       } finally {
-        set({ laddersavingsLoading: false });
+        if (seq === laddersavingsSeq) {
+          laddersavingsPendingKey = null;
+          set({ laddersavingsLoading: false });
+        }
       }
     },
 
     runBridgeCrash: async (drop, years) => {
       const scenario = get().scenario;
-      if (!scenario || get().bridgecrashLoading) return;
-      set({ bridgecrashLoading: true });
+      if (!scenario) return;
+      const key = bridgeCrashKey(scenario, drop, years);
+      if (bridgecrashPendingKey === key) return;
+      const seq = ++bridgecrashSeq;
+      bridgecrashPendingKey = key;
+      set((state) => ({
+        bridgecrashLoading: true,
+        ...(state.bridgecrashComputedKey === key ? {} : {
+          bridgecrash: null,
+          bridgecrashComputedKey: null,
+          bridgecrashComputedParams: null,
+        }),
+      }));
       try {
-        set({ bridgecrash: await api.bridgeCrash(scenario, drop, years) });
+        const bridgecrash = await api.bridgeCrash(scenario, drop, years);
+        const current = get().scenario;
+        if (seq === bridgecrashSeq && current && bridgeCrashKey(current, drop, years) === key) {
+          set({
+            bridgecrash,
+            bridgecrashComputedKey: key,
+            bridgecrashComputedParams: { drop, years },
+            simError: null,
+          });
+        }
       } catch (e) {
-        set({ simError: String(e) });
+        const current = get().scenario;
+        if (seq === bridgecrashSeq && current && bridgeCrashKey(current, drop, years) === key) {
+          set({ simError: String(e) });
+        }
       } finally {
-        set({ bridgecrashLoading: false });
+        if (seq === bridgecrashSeq) {
+          bridgecrashPendingKey = null;
+          set({ bridgecrashLoading: false });
+        }
       }
     },
 
@@ -578,7 +974,15 @@ export const useStore = create<AppState>((set, get) => {
       const scenario = normalizeScenario(
         name === "" ? await api.getWorkspace() : await api.loadScenario(name),
       );
-      set({ scenario, savedAs: name, dirty: false, result: null, resultKey: null, sweep: null, freedom: null });
+      cancelAnalysisRequests();
+      set({
+        ...clearAnalysisState(),
+        scenario,
+        savedAs: name,
+        dirty: false,
+        result: null,
+        resultKey: null,
+      });
       writeLastProfile(name);
       scheduleSimulate();
     },
@@ -595,8 +999,9 @@ export const useStore = create<AppState>((set, get) => {
     },
 
     saveCurrentRun: async (name, description) => {
-      const { scenario, result, sweep, savedAs } = get();
+      const { scenario, result, sweep, sweepComputedKey, savedAs } = get();
       if (!scenario || !result || !get().canSaveCurrentRun()) return null;
+      const freshSweep = sweep && sweepComputedKey === sweepKey(scenario) ? sweep : null;
       const snapshot = structuredClone(scenario);
       const base = name.trim() || snapshot.name || "Saved Run";
       let unique = base;
@@ -609,7 +1014,7 @@ export const useStore = create<AppState>((set, get) => {
         active: false,
         scenario: snapshot,
         result: structuredClone(result),
-        sweep: sweep ? structuredClone(sweep) : null,
+        sweep: freshSweep ? structuredClone(freshSweep) : null,
         mcNumber: null,
         source_scenario_name: savedAs || snapshot.name,
       }));
@@ -664,14 +1069,16 @@ export const useStore = create<AppState>((set, get) => {
       const versionsMatch = run.scenario_schema_version === get().schemaVersion
         && run.result_cache_version === get().resultCacheVersion;
       const key = resultInputKey(scenario, get().snapshots);
+      cancelAnalysisRequests();
       set({
+        ...clearAnalysisState(),
         scenario,
         savedAs: "",
         dirty: true,
         result: versionsMatch ? run.result : null,
         resultKey: versionsMatch ? key : null,
         sweep: versionsMatch ? run.sweep : null,
-        freedom: null,
+        sweepComputedKey: versionsMatch && run.sweep ? sweepKey(scenario) : null,
       });
       writeLastProfile("");
       pendingWorkspace = scenario;
@@ -695,7 +1102,15 @@ export const useStore = create<AppState>((set, get) => {
       setCompareRuns(get().compareRuns.map((r) => byId.get(r.id) ?? r));
     },
 
-    refreshSnapshots: async () => set({ snapshots: await api.snapshots() }),
+    refreshSnapshots: async () => {
+      const snapshots = await api.snapshots();
+      const scenario = get().scenario;
+      set((state) => ({
+        snapshots,
+        ...(scenario ? invalidateStaleInputs(state, scenario, snapshots) : {}),
+      }));
+      if (scenario) scheduleSimulate();
+    },
 
     setCategories: (categories) => {
       set({ categories });

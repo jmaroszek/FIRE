@@ -5,25 +5,39 @@ import {
   Field, InfoTip, NumberInput, Section, Stat, fmtMoney, fmtPct,
 } from "../components/ui";
 import { useShallow } from "zustand/react/shallow";
-import { useStore } from "../store";
+import { ladderSavingsKey, taxRegimeKey, useStore } from "../store";
 
 export default function Taxes() {
-  const { scenario, result, axisMode, taxregime, taxregimeLoading, runTaxRegime,
-          laddersavings, runLadderSavings, laddersavingsLoading } = useStore(useShallow((s) => ({
+  const { scenario, result, axisMode,
+          taxregime: rawTaxregime, taxregimeComputedKey, taxregimeLoading, runTaxRegime,
+          laddersavings: rawLaddersavings, laddersavingsComputedKey,
+          runLadderSavings, laddersavingsLoading } = useStore(useShallow((s) => ({
     scenario: s.scenario, result: s.result, axisMode: s.axisMode,
-    taxregime: s.taxregime, taxregimeLoading: s.taxregimeLoading, runTaxRegime: s.runTaxRegime,
-    laddersavings: s.laddersavings, runLadderSavings: s.runLadderSavings, laddersavingsLoading: s.laddersavingsLoading,
+    taxregime: s.taxregime, taxregimeComputedKey: s.taxregimeComputedKey,
+    taxregimeLoading: s.taxregimeLoading, runTaxRegime: s.runTaxRegime,
+    laddersavings: s.laddersavings, laddersavingsComputedKey: s.laddersavingsComputedKey,
+    runLadderSavings: s.runLadderSavings, laddersavingsLoading: s.laddersavingsLoading,
   })));
   const [sunsetAge, setSunsetAge] = useState(scenario ? scenario.retirement_age : 60);
+  const laddersavingsCurrentKey = scenario ? ladderSavingsKey(scenario) : null;
+  const taxregimeCurrentKey = scenario ? taxRegimeKey(scenario, sunsetAge) : null;
+  const laddersavings = laddersavingsCurrentKey && laddersavingsComputedKey === laddersavingsCurrentKey
+    ? rawLaddersavings
+    : null;
+  const taxregime = taxregimeCurrentKey && taxregimeComputedKey === taxregimeCurrentKey
+    ? rawTaxregime
+    : null;
+  const laddersavingsPending = laddersavingsLoading || Boolean(rawLaddersavings && !laddersavings);
+  const taxregimePending = taxregimeLoading || Boolean(rawTaxregime && !taxregime);
 
   // Both readouts are cheap, so compute them automatically once the simulation
-  // lands (the store nulls them on every edit, so this re-fires per scenario).
+  // lands, but only when the currently visible request key is stale.
   useEffect(() => {
-    if (result && !laddersavings && !laddersavingsLoading) void runLadderSavings();
-  }, [result, laddersavings, laddersavingsLoading, runLadderSavings]);
+    if (scenario && result && laddersavingsComputedKey !== laddersavingsCurrentKey) void runLadderSavings();
+  }, [scenario, result, laddersavingsComputedKey, laddersavingsCurrentKey, runLadderSavings]);
   useEffect(() => {
-    if (result && !taxregime && !taxregimeLoading) void runTaxRegime(sunsetAge);
-  }, [result, taxregime, taxregimeLoading, runTaxRegime, sunsetAge]);
+    if (scenario && result && taxregimeComputedKey !== taxregimeCurrentKey) void runTaxRegime(sunsetAge);
+  }, [scenario, result, taxregimeComputedKey, taxregimeCurrentKey, runTaxRegime, sunsetAge]);
 
   if (!scenario) return null;
   const s = scenario;
@@ -52,7 +66,7 @@ export default function Taxes() {
             <Stat label="Lifetime Tax Saved vs No Conversions"
               value={fmtMoney(laddersavings.saved_real)}
               sub={`${fmtMoney(laddersavings.without_ladder_real)} without → ${fmtMoney(laddersavings.with_ladder_real)} with`} />
-          ) : <p className="hint">{laddersavingsLoading ? "Computing…" : "Simulation pending…"}</p>}
+          ) : <p className="hint">{laddersavingsPending ? "Computing…" : "Simulation pending…"}</p>}
         </Section>
       </div>
 
@@ -142,7 +156,7 @@ export default function Taxes() {
           </div>
         ) : (
           <p className="hint" style={{ marginTop: 10 }}>
-            {taxregimeLoading ? "Computing…" : "Simulation pending…"}
+            {taxregimePending ? "Computing…" : "Simulation pending…"}
           </p>
         )}
       </Section>

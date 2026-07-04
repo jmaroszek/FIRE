@@ -12,7 +12,9 @@ import {
 import { useShallow } from "zustand/react/shallow";
 import { niceStep, percentile } from "../math";
 import { PENALTY_FREE_AGE } from "../constants";
-import { useStore } from "../store";
+import {
+  bridgeCrashKey, freedomKey, sensitivityKey, surfaceKey, sweepKey, useStore,
+} from "../store";
 import type { Scenario } from "../types";
 
 /** Section heading that doubles as a scroll anchor for the in-page sub-nav. */
@@ -22,23 +24,42 @@ function Head({ id, children }: { id: string; children: React.ReactNode }) {
 
 export default function Freedom() {
   const { scenario, result, axisMode,
-          freedom, freedomLoading, runFreedom,
-          sweep, sweeping, runSweep,
-          surface, surfaceLoading, runSurface,
-          sensitivity, sensitivityLoading, runSensitivity,
-          bridgecrash, bridgecrashLoading, runBridgeCrash } = useStore(useShallow((s) => ({
+          freedom: rawFreedom, freedomComputedKey, freedomLoading, runFreedom,
+          sweep: rawSweep, sweepComputedKey, sweeping, runSweep,
+          surface: rawSurface, surfaceComputedKey, surfaceLoading, runSurface,
+          sensitivity: rawSensitivity, sensitivityComputedKey, sensitivityLoading, runSensitivity,
+          bridgecrash: rawBridgecrash, bridgecrashComputedKey, bridgecrashLoading, runBridgeCrash } = useStore(useShallow((s) => ({
     scenario: s.scenario, result: s.result, axisMode: s.axisMode,
-    freedom: s.freedom, freedomLoading: s.freedomLoading, runFreedom: s.runFreedom,
-    sweep: s.sweep, sweeping: s.sweeping, runSweep: s.runSweep,
-    surface: s.surface, surfaceLoading: s.surfaceLoading, runSurface: s.runSurface,
-    sensitivity: s.sensitivity, sensitivityLoading: s.sensitivityLoading, runSensitivity: s.runSensitivity,
-    bridgecrash: s.bridgecrash, bridgecrashLoading: s.bridgecrashLoading, runBridgeCrash: s.runBridgeCrash,
+    freedom: s.freedom, freedomComputedKey: s.freedomComputedKey,
+    freedomLoading: s.freedomLoading, runFreedom: s.runFreedom,
+    sweep: s.sweep, sweepComputedKey: s.sweepComputedKey,
+    sweeping: s.sweeping, runSweep: s.runSweep,
+    surface: s.surface, surfaceComputedKey: s.surfaceComputedKey,
+    surfaceLoading: s.surfaceLoading, runSurface: s.runSurface,
+    sensitivity: s.sensitivity, sensitivityComputedKey: s.sensitivityComputedKey,
+    sensitivityLoading: s.sensitivityLoading, runSensitivity: s.runSensitivity,
+    bridgecrash: s.bridgecrash, bridgecrashComputedKey: s.bridgecrashComputedKey,
+    bridgecrashLoading: s.bridgecrashLoading, runBridgeCrash: s.runBridgeCrash,
   })));
   const setScenario = useStore((s) => s.setScenario);
   const [goGoEnd, setGoGoEnd] = useState(75);
   const [enjoyFloor, setEnjoyFloor] = useState(0.3);
   const [crashDrop, setCrashDrop] = useState(0.35);
   const [crashYears, setCrashYears] = useState(2);
+  const freedomCurrentKey = scenario ? freedomKey(scenario) : null;
+  const sweepCurrentKey = scenario ? sweepKey(scenario) : null;
+  const surfaceCurrentKey = scenario ? surfaceKey(scenario) : null;
+  const sensitivityCurrentKey = scenario ? sensitivityKey(scenario) : null;
+  const bridgecrashCurrentKey = scenario ? bridgeCrashKey(scenario, crashDrop, crashYears) : null;
+  const freedom = freedomCurrentKey && freedomComputedKey === freedomCurrentKey ? rawFreedom : null;
+  const sweep = sweepCurrentKey && sweepComputedKey === sweepCurrentKey ? rawSweep : null;
+  const surface = surfaceCurrentKey && surfaceComputedKey === surfaceCurrentKey ? rawSurface : null;
+  const sensitivity = sensitivityCurrentKey && sensitivityComputedKey === sensitivityCurrentKey ? rawSensitivity : null;
+  const bridgecrash = bridgecrashCurrentKey && bridgecrashComputedKey === bridgecrashCurrentKey ? rawBridgecrash : null;
+  const freedomPending = freedomLoading || Boolean(rawFreedom && !freedom);
+  const sweepPending = sweeping || Boolean(rawSweep && !sweep);
+  const surfacePending = surfaceLoading || Boolean(rawSurface && !surface);
+  const sensitivityPending = sensitivityLoading || Boolean(rawSensitivity && !sensitivity);
 
   // This tab owns the freedom bundle, the sweep, the sensitivity tornado and the
   // success surface; populate them all on a cold visit. We fire them independently
@@ -46,10 +67,14 @@ export default function Freedom() {
   // own threadpool thread, and the numpy-heavy Monte Carlo releases the GIL, so the
   // requests genuinely overlap. Chaining would only add idle round-trips. Each tile
   // shows its own spinner until its result lands.
-  useEffect(() => { if (scenario && !freedom && !freedomLoading) void runFreedom(); }, [scenario, freedom]);
-  useEffect(() => { if (scenario && !sweep && !sweeping) void runSweep(); }, [scenario, sweep]);
-  useEffect(() => { if (scenario && !sensitivity && !sensitivityLoading) void runSensitivity(); }, [scenario, sensitivity]);
-  useEffect(() => { if (scenario && !surface && !surfaceLoading) void runSurface(); }, [scenario, surface]);
+  useEffect(() => { if (scenario && freedomComputedKey !== freedomCurrentKey) void runFreedom(); },
+    [scenario, freedomComputedKey, freedomCurrentKey, runFreedom]);
+  useEffect(() => { if (scenario && sweepComputedKey !== sweepCurrentKey) void runSweep(); },
+    [scenario, sweepComputedKey, sweepCurrentKey, runSweep]);
+  useEffect(() => { if (scenario && sensitivityComputedKey !== sensitivityCurrentKey) void runSensitivity(); },
+    [scenario, sensitivityComputedKey, sensitivityCurrentKey, runSensitivity]);
+  useEffect(() => { if (scenario && surfaceComputedKey !== surfaceCurrentKey) void runSurface(); },
+    [scenario, surfaceComputedKey, surfaceCurrentKey, runSurface]);
 
   if (!scenario) return null;
   const s = scenario;
@@ -117,7 +142,7 @@ export default function Freedom() {
                 sub={`assumes ${fmtPct(freedom.coast.assumed_real_return)} real return for ${freedom.coast.years_to_target} years`} />
               <ProgressBar fraction={freedom.coast.progress ?? 0} />
             </>
-          ) : freedomLoading
+          ) : freedomPending
             ? <div className="tile-loading"><span className="spinner" />Computing…</div>
             : <p className="hint">—</p>}
         </Section>
@@ -133,7 +158,7 @@ export default function Freedom() {
                 value={fmtMoney(freedom.fire_number_mc)} />
               <ProgressBar fraction={freedom.fire_progress_mc ?? 0} />
             </>
-          ) : freedomLoading
+          ) : freedomPending
             ? <div className="tile-loading"><span className="spinner" />Computing…</div>
             : <p className="hint">—</p>}
         </Section>
@@ -160,7 +185,7 @@ export default function Freedom() {
         )}>
         {sweep ? (
           <SweepGainChart sweep={sweep} axisMode={axisMode} birthYear={s.profile.birth_year} />
-        ) : sweeping ? (
+        ) : sweepPending ? (
           <div className="tile-loading"><span className="spinner" />Computing…</div>
         ) : (
           <button onClick={runSweep}>Compute</button>
@@ -197,7 +222,7 @@ export default function Freedom() {
             </button>
           )}>
           {sensitivity ? <TornadoChart data={sensitivity} height={360} />
-            : sensitivityLoading
+            : sensitivityPending
               ? <div className="tile-loading"><span className="spinner" />Computing…</div>
               : <button onClick={runSensitivity}>Compute Sensitivity</button>}
         </Section>
@@ -211,7 +236,7 @@ export default function Freedom() {
           {surface ? (
             <SurfaceHeatmap data={surface} axisMode={axisMode} birthYear={s.profile.birth_year}
               currentAge={s.retirement_age} height={360} />
-          ) : surfaceLoading ? (
+          ) : surfacePending ? (
             <div className="tile-loading"><span className="spinner" />Computing…</div>
           ) : (
             <button onClick={runSurface}>Compute Surface</button>
@@ -402,6 +427,8 @@ export default function Freedom() {
           <FrontierChart sweep={sweep} axisMode={axisMode} birthYear={s.profile.birth_year}
             retirementMarker={retMarker}
             annualExpenses={freedom?.annual_retirement_expenses} />
+        ) : sweepPending ? (
+          <div className="tile-loading"><span className="spinner" />Computing…</div>
         ) : (
           <button onClick={runSweep} disabled={sweeping}>
             {sweeping ? "Computing…" : "Compute Frontier"}
