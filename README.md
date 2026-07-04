@@ -93,9 +93,7 @@ engineering.
 | 8 | [Taxes](docs/08-taxes.md) | Lifetime tax, the Roth conversion ladder, RMDs, and the TCJA-sunset stress test. |
 | 9 | [The Modeling](docs/09-financial-modeling.md) | The concepts: Monte Carlo, index investing, the 4% rule, sequence risk, and the tax machinery. |
 | 10 | [Under the Hood](docs/10-under-the-hood.md) | The engineering: a Python simulation engine, a local sidecar, and a React desktop shell. |
-| 11 | [Assumptions & Limitations](docs/11-assumptions-and-limitations.md) | The full register of every simplifying assumption. |
-
----
+| 11 | [Modeling Assumptions & Limitations](docs/11-assumptions-and-limitations.md) | The full register of the simplifications the model makes, and what to keep in mind acting on the results. |
 
 ## License
 

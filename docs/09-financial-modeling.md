@@ -182,7 +182,7 @@ leaving on the table?"
 
 A model earns trust by being clear about its edges. FIRE makes simplifying assumptions on
 purpose, and documents each one, in the app as a tooltip and in full on the
-[Assumptions & Limitations](11-assumptions-and-limitations.md) page. The handful worth
+[Modeling Assumptions & Limitations](11-assumptions-and-limitations.md) page. The handful worth
 knowing up front:
 
 - Annual granularity. The simulation steps year by year, not month by month, so penalty

@@ -1,4 +1,4 @@
-# Assumptions & Limitations
+# Modeling Assumptions & Limitations
 
 Every model is a set of simplifications, and a model earns trust by being honest about
 them. This is the complete register of every simplifying assumption in the simulation,

@@ -424,6 +424,24 @@ export default function Freedom() {
         )}
       </Section>
 
+      <Section title="Ending Net Worth Distribution" info={A.endingBalance}>
+        {result ? (() => {
+          const vals = result.ending_balance.real;
+          const p99 = Math.max(percentile(vals, 99), 1);
+          const size = niceStep(p99 / 35);
+          const start = Math.min(0, Math.floor(percentile(vals, 1) / size) * size);
+          const end = Math.ceil(p99 / size) * size;
+          const med = percentile(vals, 50);
+          return (
+            <HistogramChart values={vals} unit="money" uirevision="ending-real"
+              bins={{ start, size, end }}
+              markers={[{ value: med, label: `Median ${fmtMoney(med)}` }]}
+              clampOverflow title=""
+              xTitle={`Net Worth At Age ${s.profile.horizon_age}`} />
+          );
+        })() : <p className="hint">Simulation pending…</p>}
+      </Section>
+
       <Section title="Spending and Satisfaction" info={A.fulfillment}>
         {result ? (() => {
           const ages = result.ages;
@@ -454,24 +472,6 @@ export default function Freedom() {
                 retirementAge={s.retirement_age} birthYear={s.profile.birth_year}
                 goGoEnd={goGoEnd} floor={enjoyFloor} discretionarySpend={discretionary} />
             </>
-          );
-        })() : <p className="hint">Simulation pending…</p>}
-      </Section>
-
-      <Section title="Ending Net Worth Distribution" info={A.endingBalance}>
-        {result ? (() => {
-          const vals = result.ending_balance.real;
-          const p99 = Math.max(percentile(vals, 99), 1);
-          const size = niceStep(p99 / 35);
-          const start = Math.min(0, Math.floor(percentile(vals, 1) / size) * size);
-          const end = Math.ceil(p99 / size) * size;
-          const med = percentile(vals, 50);
-          return (
-            <HistogramChart values={vals} unit="money" uirevision="ending-real"
-              bins={{ start, size, end }}
-              markers={[{ value: med, label: `Median ${fmtMoney(med)}` }]}
-              clampOverflow title=""
-              xTitle={`Net Worth At Age ${s.profile.horizon_age}`} />
           );
         })() : <p className="hint">Simulation pending…</p>}
       </Section>
