@@ -1,38 +1,56 @@
-# Building the Plan — Assumptions
+# The Assumptions Tab
 
-The [Freedom tab](01-freedom.md) gave a verdict and [Compare](02-compare.md) weighed it
-against the alternatives. The next several pages are where that verdict is earned. This
-one covers the things you don't control.
+The [Freedom Tab](01-freedom.md) gave you a verdict, and the [Compare Tab](02-compare.md) weighed it against the alternatives. Both of them read from a plan you have not built yet. The next several pages walk through where that plan comes from. The natural place to start is the ground it all stands on -- your assumptions.
 
-## Assumptions: The Things You Don't Control
+## The Things You Don't Control
 
-Every projection rests on a few facts about the world you can't change: how markets
-behave, how fast prices rise, and the basic parameters of your own life. The Assumptions
-tab gathers exactly those, and nothing else, so they are easy to audit and hard to fudge.
+Every projection rests on a handful of facts about the world you cannot set by choice: how markets behave, how fast prices rise, and the basic parameters of your own life. The Assumptions tab gathers those inputs in one place, so the foundation of the plan is easy to inspect before you trust any conclusions in the other tabs.
 
 ![The Assumptions tab](img/assumptions-00-overview.png)
 
-The market model is the heart of it, and it offers two philosophies. The default,
-Historical Bootstrap, resamples real joint years of stock, bond, and inflation history
-(Shiller's data back to 1871) in multi-year blocks. That way the correlations that
-actually hurt retirees, like 2022's simultaneous stock-and-bond decline, survive into the
-simulation. The alternative, Parametric, draws returns from a clean statistical
-distribution when you would rather dial assumptions directly. The Demo saver uses
-Bootstrap with a 90% stocks / 10% bonds allocation and enters returns as geometric real
-CAGRs (5.0% real for stocks, 1.8% for bonds). That subtlety matters, because entering an
-arithmetic average instead would silently overstate every downstream outcome by a
-percentage point or more.
+The tab reads top to bottom, from the most personal inputs to the most statistical: who you are, how the simulation runs, how markets behave, and finally, a summary that rolls the whole plan into a compact table (some of these assumptions come from other tabs).
 
-Inflation is modeled as a persistent, mean-reverting process (an AR(1) with a mean,
-persistence, and volatility) rather than a flat constant, so a hot inflationary stretch
-can cluster the way real ones do. The remaining fields are profile and simulation
-plumbing: birth year, horizon age, a flat state-tax rate, the legacy target, and the
-Monte Carlo settings. Path count sets how smooth the percentiles are, and the random seed
-is what makes every run deterministic. The same inputs always produce exactly the same
-numbers, so a change you see is a change you made, not sampling drift.
+## Profile and Simulation
 
-Finally, an Assumptions Summary rolls up every input in the entire plan, regardless of
-which tab it is set on, into one read-only table. It is the audit surface you skim before
-trusting a result or saving a scenario.
+The first tile sets the frame around the entire run.
+
+![Profile, simulation, and legacy settings](img/assumptions-01-profile.png)
+
+| Input | What it sets |
+|-------|--------------|
+| Birth Year & Plan To | The span of years the engine simulates. |
+| Coast Target Age | The age by which existing assets alone must compound into a full retirement, with no further contributions (Coast FIRE). |
+| Legacy | The real-dollar amount the plan must still hold at the end to count as a success. Leave it at zero for a pure die-with-zero plan, or raise it for children, donations, or safety. |
+| State Tax | A flat state tax rate, not a full state-by-state model, which would be significantly more complicated. Federal tax, however, is modeled in full detail. |
+| Monte Carlo Paths | How many simulated lifetimes run. More paths smooth the percentile bands, at the cost of compute time. I suggest keeping this number low while you tweak the plan ($\leq$ 1k), then raise it to ~5-10k at the end for robust results. You can then save the run to the compare tab. |
+| Random Seed | Fixes the random draw, so the same inputs always produce the same outputs, which is what makes two scenarios honestly comparable. |
+| Success Threshold | The success probability a plan must clear to be called safe. |
+
+## The Market Model
+
+The next set of tiles models the macroeconomic environment.
+
+![Market model and inflation assumptions](img/assumptions-02-market-model.png)
+
+There are two market model modes. **Historical Bootstrap** is the default. It resamples real years of stock, bond, and inflation history from Shiller's dataset, going back to 1871. This is useful because it tests your plan against sequences that actually happened, including the years when stocks, bonds, and inflation all moved against a retiree at once.
+
+You can use the boostrap mode in two ways. With **Mean Shift** off, returns come straight from history, and you do not need to manually enter stock and bond returns. With Mean Shift on, the app keeps the historical volatility and correlations, but re-centers the long-run compound annual growth rates (CAGR). That lets you say, in effect, "use real historical sequences, but assume a more conservative stock return."
+
+Parametric mode is the simpler statistical alternative. It draws returns from lognormal distributions, using your entered CAGRs and volatilities. That trades away the real historical sequencing for direct control over every input. In most cases, the results will be similiar whether you use the boostrap or parametric mode, as long as the CAGRs and volatility are similar.
+
+One last convience: the nominal and real toggle changes how returns are entered and displayed; the engine always stores real CAGRs internally.
+
+## Inflation
+
+Inflation gets its own model rather than a flat constant.
+
+The engine treats it as a persistent, mean-reverting process rather than a flat constant, using a standard statistical model called AR(1): each year's inflation is a blend of last year's inflation and a random shock, pulled back toward a long-run average. That is what lets hot or cold stretches (like 2021 to 2023) cluster realistically instead of snapping back to average every year. In parametric mode, the AR(1) settings set that average rate, how strongly a hot or cold year carries into the next, and how much it swings from year to year. In Bootstrap mode, inflation is drawn jointly with historical stock and bond returns, so those AR(1) settings sit idle and the historical record does the work.
+
+## The Assumptions Summary
+
+The tabs that follow will each add a piece to the plan. The summary at the bottom of this tab is where you can see all of your assumptions in one place. Read it before you trust a result, save a run, or start a comparison. 
+
+![Assumptions summary table](img/assumptions-03-assumptions-summary.png)
+
 
 **Next: [Cash Flow →](04-cash-flow.md)**
