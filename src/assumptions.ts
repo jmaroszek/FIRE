@@ -64,9 +64,9 @@ export const A = {
   drawdown:
     "Each path's deepest peak-to-trough fall in REAL net worth. Computed in today's dollars so inflation's nominal growth can't hide a real decline. This is the dip you'd actually have to sit through without panic-selling.",
   maxSpend:
-    "The most you could spend each year (today's $) and still clear your success threshold, flexing your living expenses (medical and loan payments held fixed). The mirror image of the FIRE number: 'how much can I spend?' instead of 'how much do I need?'.",
+    "The most total annual spending you could support (today's $) and still clear your success threshold. The solver flexes controllable living expenses, keeps fixed costs such as medical and loan payments in place, then reports the all-in total.",
   maxSpendRetire:
-    "Two answers (medical and loan payments held fixed). 'Now' flexes your living expenses across the whole plan — how much you can live on today while still retiring on time. 'In Retirement' flexes only retirement-and-later spending — the truer 'how much can I live on once I stop working' number. Both honor your success threshold and legacy floor.",
+    "Two capacity numbers. 'Now' tests the whole plan; 'In Retirement' tests only retirement-and-later spending. Fixed costs stay fixed, but the displayed dollars include them, so the headline is total annual spending capacity. Both honor your success threshold and legacy floor.",
   surface:
     "Success probability across retirement age (x) and spending level (y, as a % of your planned living expenses), on one shared set of market paths. Read the whole trade-off at once: retire earlier by spending less, or spend more by working longer. The color flips at your success threshold.",
   tornado:

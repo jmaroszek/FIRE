@@ -505,11 +505,15 @@ export interface MaxSpendResult {
   // whole-plan variant, expressed against current working-age living expenses
   working_base_living_annual?: number;
   working_max_living_annual?: number;
+  working_base_total_annual?: number;
+  working_max_total_annual?: number;
   base_living_annual: number;
   max_living_annual: number;
+  base_total_annual?: number;
   // retirement-only variant: flexes only retirement-and-later living expenses
   retirement_max_scale: number;
   retirement_max_living_annual: number;
+  retirement_max_total_annual?: number;
   retirement_capped: boolean;
   threshold: number;
   capped: boolean;

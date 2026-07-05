@@ -13,6 +13,7 @@ import { housingDerived } from "../housing";
 import { useShallow } from "zustand/react/shallow";
 import { HSA_PENALTY_FREE_AGE, PENALTY_FREE_AGE } from "../constants";
 import { api } from "../api";
+import { median } from "../math";
 import {
   activeAt as expenseActiveAt,
   expenseEssentialAt,
@@ -421,13 +422,15 @@ export default function CashFlow() {
     .filter((e) => e.annual > 0 && !expenseActiveAt(previewAge, e.start_age, e.end_age)).length;
 
   const retIdx = result ? result.ages.findIndex((a) => a >= s.retirement_age) : -1;
-  const healthCostAtRet = result && retIdx >= 0 ? (result.healthcare?.net_cost_real?.[retIdx] ?? 0) : 0;
-  const annualRetSpend = result && retIdx >= 0
-    ? (result.expenses_median_real[retIdx] ?? 0) + healthCostAtRet : 0;
+  const totalSpendingMedianReal = result
+    ? result.expenses_median_real.map((v, i) => v + (result.healthcare?.net_cost_real?.[i] ?? 0))
+    : [];
+  const medianRetSpend = result && retIdx >= 0
+    ? median(totalSpendingMedianReal.slice(retIdx)) : 0;
   // What the chosen spending strategy actually funds in the first retirement year
   // (living + medical, median path) vs the plan's intended amount — the readout
   // that makes a portfolio-% strategy starving discretionary spending visible.
-  const modeledRetSpend = result && retIdx >= 0 ? (result.expenses_median_real[retIdx] ?? 0) : 0;
+  const modeledRetSpend = result && retIdx >= 0 ? (totalSpendingMedianReal[retIdx] ?? 0) : 0;
   const activeAt = (age: number, start?: number | null, end?: number | null) =>
     (start ?? startAge) <= age && age <= (end ?? 999);
   const plannedAtRet =
@@ -436,10 +439,10 @@ export default function CashFlow() {
     + (s.medical_streams ?? []).filter((e) => activeAt(s.retirement_age, e.start_age, e.end_age))
       .reduce((a, e) => a + e.annual, 0);
   const lifetimeRetSpend = result && retIdx >= 0
-    ? result.expenses_median_real.slice(retIdx).reduce((a, b) => a + b, 0) : 0;
+    ? totalSpendingMedianReal.slice(retIdx).reduce((a, b) => a + b, 0) : 0;
   const goGoShare = (() => {
     if (!result) return 0;
-    const sp = result.expenses_median_real;
+    const sp = totalSpendingMedianReal;
     const tot = sp.reduce((a, b) => a + b, 0);
     return tot > 0 ? sp.reduce((acc, v, i) => acc + (result.ages[i] <= 75 ? v : 0), 0) / tot : 0;
   })();
@@ -763,12 +766,13 @@ export default function CashFlow() {
         {maxspend ? (
           <div className="stat-row">
             <Stat label="Max Spend Now (While Working)"
-              value={`${fmtMoney(maxspend.working_max_living_annual ?? maxspend.max_living_annual)}/yr`}
-              sub={`${maxspend.max_scale.toFixed(2)}× planned ${fmtMoney(maxspend.working_base_living_annual ?? maxspend.base_living_annual)}/yr${maxspend.capped ? " (capped 8×)" : ""}`}
+              value={`${fmtMoney(maxspend.working_max_total_annual ?? maxspend.working_max_living_annual ?? maxspend.max_living_annual)}/yr`}
+              sub={`${((maxspend.working_max_total_annual ?? maxspend.working_max_living_annual ?? maxspend.max_living_annual) / Math.max(maxspend.working_base_total_annual ?? maxspend.working_base_living_annual ?? maxspend.base_living_annual, 1)).toFixed(2)}× planned spending${maxspend.capped ? " (capped 8×)" : ""}`}
               info={A.maxSpend} />
-            <Stat label="Max Spend In Retirement"
-              value={`${fmtMoney(maxspend.retirement_max_living_annual)}/yr`}
-              sub={`${maxspend.retirement_max_scale.toFixed(2)}× planned ${fmtMoney(maxspend.base_living_annual)}/yr · from retirement age ${s.retirement_age}${maxspend.retirement_capped ? " (capped 8×)" : ""}`} />
+            <Stat label="Max Sustainable Retirement Spend"
+              value={`${fmtMoney(maxspend.retirement_max_total_annual ?? maxspend.retirement_max_living_annual)}/yr`}
+              sub={`${((maxspend.retirement_max_total_annual ?? maxspend.retirement_max_living_annual) / Math.max(maxspend.base_total_annual ?? maxspend.base_living_annual, 1)).toFixed(2)}× planned spending${maxspend.retirement_capped ? " (capped 8×)" : ""}`}
+              info={A.maxSpendRetire} />
           </div>
         ) : (
           <div className="tile-loading"><span className="spinner" />Computing…</div>
@@ -779,8 +783,8 @@ export default function CashFlow() {
       {/* ───────────── SPENDING IN RETIREMENT ───────────── */}
       <Head id="cf-retire">Spending In Retirement</Head>
       <HeroRow>
-        <HeroStat label="Annual Retirement Spend" value={`${fmtMoney(annualRetSpend)}/yr`}
-          sub={`all expenses, starting at age ${s.retirement_age}`} />
+        <HeroStat label="Median Retirement Spend" value={`${fmtMoney(medianRetSpend)}/yr`}
+          sub={`typical annual spending, age ${s.retirement_age}+`} />
         <HeroStat tone="green" label="Spent In Active Years" value={fmtPct(goGoShare, 0)}
           sub="share of lifetime spending through age 75"
           info="Bill-Perkins lens: how much of your modeled lifetime spending lands in the high-energy (active) years through 75 vs later." />

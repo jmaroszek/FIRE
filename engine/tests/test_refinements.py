@@ -129,6 +129,8 @@ def test_max_sustainable_spend_has_retirement_variant():
     assert out["retirement_max_scale"] >= 0.0
     assert out["retirement_max_living_annual"] == pytest.approx(
         out["retirement_max_scale"] * out["base_living_annual"])
+    assert out["working_max_total_annual"] >= out["working_max_living_annual"]
+    assert out["retirement_max_total_annual"] >= out["retirement_max_living_annual"]
 
 
 def test_ladder_tax_savings_arithmetic():

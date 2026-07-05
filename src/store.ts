@@ -241,6 +241,7 @@ export const freedomKey = (s: Scenario) => analysisKey({
 });
 
 export const maxSpendKey = (s: Scenario) => analysisKey({
+  metric_version: 2,
   scenario: analysisScenario(s),
   n_paths: 1000,
 });

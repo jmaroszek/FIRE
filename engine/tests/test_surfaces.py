@@ -66,6 +66,25 @@ def test_max_spend_reports_working_and_retirement_baselines_separately():
         res["retirement_max_scale"] * 50000)
 
 
+def test_max_spend_reports_total_capacity_with_fixed_costs():
+    s = _det_spenddown()
+    s.profile.birth_year = 1996
+    s.retirement_age = 46
+    s.expense_streams = [
+        ExpenseStream(name="working", annual=40000, start_age=30, end_age=45),
+        ExpenseStream(name="retirement", annual=50000, start_age=46),
+    ]
+    s.medical_streams = [
+        ExpenseStream(name="medical", annual=10000, start_age=46, essential=True),
+    ]
+
+    res = m.max_sustainable_spend(s, n_paths=4, tolerance=0.005)
+
+    assert res["base_total_annual"] == pytest.approx(60000)
+    assert res["retirement_max_total_annual"] == pytest.approx(
+        res["retirement_max_living_annual"] + 10000)
+
+
 def test_surface_monotone_in_spending():
     s = example_scenario()
     s.sim.n_paths = 200

@@ -24,6 +24,30 @@ def _living_expenses_at(scenario: Scenario, at_age: int) -> float:
     )
 
 
+def _total_spending_real(result: SimResult) -> np.ndarray:
+    """Budgeted total spending by path/year in today's dollars.
+
+    ``result.expenses`` contains modeled expense streams, medical streams, long-term
+    care, and liabilities. ACA premiums and IRMAA surcharges are tracked separately
+    as ``net_health_cost``, so add them here for an all-in spending capacity number.
+    """
+    total = result.expenses.copy()
+    if result.net_health_cost is not None:
+        total = total + result.net_health_cost
+    return total / _flow_deflator(result)
+
+
+def _median_total_at_age(result: SimResult, age: int) -> float:
+    idx = int(np.where(np.asarray(result.ages) == age)[0][0])
+    return float(np.median(_total_spending_real(result)[:, idx]))
+
+
+def _median_annual_total_from_age(result: SimResult, age: int) -> float:
+    idx = int(np.where(np.asarray(result.ages) >= age)[0][0])
+    per_year = np.median(_total_spending_real(result)[:, idx:], axis=0)
+    return float(np.median(per_year))
+
+
 def _bisect_max_scale(ok, tolerance: float = 0.01) -> tuple[float, bool]:
     """Largest scale for which ok(scale) holds, by bisection. Returns
     (scale, capped) where capped means the search hit the 8× ceiling."""
@@ -69,14 +93,25 @@ def max_sustainable_spend(scenario: Scenario, n_paths: int = 1000,
     retire_scale, retire_capped = _bisect_max_scale(ok_retire, tolerance)
     working_base_living = _living_expenses_at(scenario, scenario.start_age)
     base_living = _living_expenses_at(scenario, scenario.retirement_age)
+    base_result = run(scenario, paths=paths)
+    working_max_result = run(scenario, paths=paths, spending_scale=max_scale)
+    retirement_max_result = run(
+        scenario, paths=paths, spending_scale=retire_scale,
+        spending_scale_from_age=scenario.retirement_age,
+    )
     return {
         "max_scale": max_scale,
         "working_base_living_annual": working_base_living,
         "working_max_living_annual": max_scale * working_base_living,
+        "working_base_total_annual": _median_total_at_age(base_result, scenario.start_age),
+        "working_max_total_annual": _median_total_at_age(working_max_result, scenario.start_age),
         "base_living_annual": base_living,
         "max_living_annual": max_scale * base_living,
+        "base_total_annual": _median_annual_total_from_age(base_result, scenario.retirement_age),
         "retirement_max_scale": retire_scale,
         "retirement_max_living_annual": retire_scale * base_living,
+        "retirement_max_total_annual": _median_annual_total_from_age(
+            retirement_max_result, scenario.retirement_age),
         "retirement_capped": retire_capped,
         "threshold": threshold,
         "capped": capped,
