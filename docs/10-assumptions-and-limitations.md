@@ -1,7 +1,5 @@
 # Modeling Assumptions and Limitations
 
-_Accurate as of version 1.0._
-
 Every model is a set of simplifications, and a model earns trust by being honest about them. This page is the contract for FIRE's model: the complete register of what the simulation assumes, simplifies, and leaves out. It is intentionally more compact and technical than the tutorial pages. Inside the app, these same caveats appear as ⓘ tooltips next to the inputs they govern.
 
 The assumption numbers below run from 1 to 33 in document order. They are only for scanning this page; durable references should link to the relevant section heading and name the assumption.
@@ -69,3 +67,6 @@ The assumption numbers below run from 1 to 33 in document order. They are only f
 The final two documents work together: [App Architecture](09-app-architecture.md) explains the implementation, and this page defines the boundaries.
 
 **Next: [Overview →](../README.md)**
+
+---
+<sub>Accurate as of version 1.0.</sub>

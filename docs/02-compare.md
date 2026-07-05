@@ -1,7 +1,5 @@
 # Comparing Retirement Plans
 
-_Accurate as of version 1.0._
-
 One plan in isolation tells you whether it works. The Compare Tab tells you which of several
 plans is better. It overlays saved runs, where each run is a frozen, reproducible result
 you named and kept, so a comparison you made months ago still holds exactly.
@@ -88,3 +86,6 @@ Compare is how you turn "retire at 45 and work part-time" versus "retire at 56 a
 more" from a gut call into a decision you can defend.
 
 **Next: [Building the Plan — Assumptions →](03-assumptions.md)**
+
+---
+<sub>Accurate as of version 1.0.</sub>

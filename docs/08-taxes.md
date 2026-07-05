@@ -1,7 +1,5 @@
 # Taxes
 
-_Accurate as of version 1.0._
-
 Taxes are where FIRE most decisively outgrows a spreadsheet. Nearly every choice you have
 made -- how much you convert, which account you drain, when you claim Social Security -- lands here. The interactions are genuinely complex, but luckily, all that is hidden from the user behind the scenes in the FIRE engine.
 
@@ -48,3 +46,6 @@ Finally, a TCJA-sunset stress test re-runs the entire plan as if today's tax law
 You have now seen the full planning surface: assumptions, cash flow, accounts, housing, healthcare, taxes, Freedom, and Compare. The remaining question is not what the app shows, but how it produces those results. The next document opens the engine and explains how the scenario, tax solve, Monte Carlo paths, saved runs, and UI state fit together.
 
 **Next: [App Architecture →](09-app-architecture.md)**
+
+---
+<sub>Accurate as of version 1.0.</sub>

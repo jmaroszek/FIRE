@@ -1,7 +1,5 @@
 # Accounts
 
-_Accurate as of version 1.0._
-
 Two plans with identical net worth can retire years apart, purely based on where you put your money. The Accounts tab turns that pile into a usable timeline: which dollars are taxable, which are locked away, and which can fund the years before 59½.
 
 | Pool | Tax treatment | Penalty-free access |
@@ -80,3 +78,6 @@ A plan can succeed on paper and still be one you could never actually hold throu
 It measures the deepest real peak-to-trough fall in net worth across the simulated paths. For the Demo, the median is 57.3%, and the tail is worse: a 1-in-10 path falls 89%, and a 1-in-20 path wipes out entirely. The table translates each into dollars on the starting $250,000. This is not a failure rate, since a plan can recover from a deep drawdown and still succeed. It is a preview of the ride, so you can decide honestly whether you could sit through it without selling at the bottom.
 
 **Next: [Housing →](06-housing.md)**
+
+---
+<sub>Accurate as of version 1.0.</sub>

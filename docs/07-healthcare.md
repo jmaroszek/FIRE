@@ -1,7 +1,5 @@
 # The Specialist Tabs — Healthcare
 
-_Accurate as of version 1.0._
-
 For an early retiree, healthcare is the expense that does not behave. While you are working, part of the true cost is usually hidden by an employer subsidy. Leave work before Medicare, and that hidden cost comes back into view: you buy insurance on the ACA marketplace, where the subsidy depends on income. Once you leave work, that income is partly under your control through barista-FI wages, withdrawals, Roth conversions, and realized gains. That coupling is the whole story of this tab.
 
 ![The Healthcare tab](img/healthcare-00-overview.png)
@@ -49,3 +47,6 @@ For the Demo, costs jump at retirement because employer coverage is gone and mar
 The next tab follows that thread directly. Healthcare shows one way income can create hidden costs. Taxes shows the full version of the same problem: withdrawals, Roth conversions, Social Security, RMDs, capital gains, ACA subsidies, and IRMAA all interact. A plan is not just choosing how much to spend. It is choosing when income appears.
 
 **Next: [Taxes →](08-taxes.md)**
+
+---
+<sub>Accurate as of version 1.0.</sub>

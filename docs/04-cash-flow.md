@@ -1,7 +1,5 @@
 # The Cash Flow Tab
 
-_Accurate as of version 1.0._
-
 The [Assumptions](03-assumptions.md) tab covered the forces outside your control. The Cash Flow tab is the opposite. It holds the parts of the plan that you can actually steer: how much you earn, save, and spend.
 
 The tab is organized into three practical questions: what comes in and goes out now, how much stress the plan can absorb, and what spending looks like after retirement.
@@ -102,3 +100,6 @@ Percent of Portfolio ties spending directly to wealth. Fixed % spends the same s
 A live preview chart shows the resulting spending trajectory, and a readout flags when a strategy is starving discretionary spending because it is liquidity-bound (not enough accessible cash) rather than rate-bound. One last distinction: this section sets how much to spend, while the [Accounts](05-accounts.md) withdrawal policy sets where the money comes from.
 
 **Next: [Accounts →](05-accounts.md)**
+
+---
+<sub>Accurate as of version 1.0.</sub>

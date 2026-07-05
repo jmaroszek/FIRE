@@ -1,7 +1,5 @@
 # The Freedom Tab
 
-_Accurate as of version 1.0._
-
 The Freedom tab answers the question the whole app is built around: when can I retire? Once you see the payoff, the careful income, expense, and account bookkeeping on the planning tabs seems worthwhile.
 
 ## The Hero Tiles
@@ -178,3 +176,6 @@ decision is not just "does this plan work?" but "which version of the plan gives
 trade-off?"
 
 **Next: [The Compare Tab →](02-compare.md)**
+
+---
+<sub>Accurate as of version 1.0.</sub>

@@ -1,7 +1,5 @@
 # App Architecture
 
-_Accurate as of version 1.0._
-
 FIRE has to answer one question quickly: if this plan changes, what happens across thousands of possible futures? That means running market paths, tax years, account pools, healthcare costs, Social Security, housing, and early-retirement liquidity as one connected system.
 
 This page is about the machinery behind that answer. The app keeps the interface responsive by separating the desktop shell, the React workbench, the local API, and the Python simulation engine, then passing one complete scenario through that stack.
@@ -111,3 +109,6 @@ Validation happens on both sides of the wire. The frontend warns about questiona
 That is the app from the outside shell down to the arrays. This page covered the implementation. The final page is the exact boundary of the model: what it assumes, simplifies, and does not try to know.
 
 **Next: [Modeling Assumptions & Limitations →](10-assumptions-and-limitations.md)**
+
+---
+<sub>Accurate as of version 1.0.</sub>

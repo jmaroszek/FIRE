@@ -1,7 +1,5 @@
 # The Assumptions Tab
 
-_Accurate as of version 1.0._
-
 The [Freedom Tab](01-freedom.md) gave you a verdict, and the [Compare Tab](02-compare.md) weighed it against the alternatives. Both of them read from a plan you have not built yet. The next several pages walk through where that plan comes from. The natural place to start is the ground it all stands on -- your assumptions.
 
 ## The Things You Don't Control
@@ -56,3 +54,6 @@ The tabs that follow will each add a piece to the plan. The summary at the botto
 
 
 **Next: [Cash Flow →](04-cash-flow.md)**
+
+---
+<sub>Accurate as of version 1.0.</sub>

@@ -1,7 +1,5 @@
 # The Specialist Tabs — Housing
 
-_Accurate as of version 1.0._
-
 Most of a plan fits neatly into income, accounts, and spending. Three things do not. A
 house is an asset, a loan, and a stack of recurring costs all at once. Healthcare is the
 wild card of early retirement. And taxes are not a line item; they are a consequence of
@@ -53,3 +51,6 @@ Housing is usually the largest visible purchase in the plan. Healthcare is diffe
 That is why Healthcare gets the next specialist tab. It turns insurance from a vague worry into an explicit cost stream, then shows how that cost interacts with income, Roth conversions, and retirement timing.
 
 **Next: [Healthcare →](07-healthcare.md)**
+
+---
+<sub>Accurate as of version 1.0.</sub>
