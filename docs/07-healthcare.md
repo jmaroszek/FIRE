@@ -1,5 +1,7 @@
 # The Specialist Tabs — Healthcare
 
+_Accurate as of version 1.0._
+
 For an early retiree, healthcare is the expense that does not behave. While you are working, part of the true cost is usually hidden by an employer subsidy. Leave work before Medicare, and that hidden cost comes back into view: you buy insurance on the ACA marketplace, where the subsidy depends on income. Once you leave work, that income is partly under your control through barista-FI wages, withdrawals, Roth conversions, and realized gains. That coupling is the whole story of this tab.
 
 ![The Healthcare tab](img/healthcare-00-overview.png)
@@ -24,7 +26,7 @@ The Accounts tab controls two HSA settings that affect the healthcare math here.
 
 The HSA cash buffer is the amount the withdrawal policy tries to leave untouched inside the HSA. That matters because medical expenses and HSA withdrawals are connected: a high buffer preserves HSA assets for future care, while a low buffer lets the plan use more of the HSA sooner. These settings live on Accounts because they are account-withdrawal rules, but they belong in your mental model of healthcare costs.
 
-## Premium And MAGI Modeling
+## Premium and MAGI Modeling
 
 The Premium & MAGI Modeling tile handles income-linked insurance costs. Before 65, the ACA section compares the benchmark premium against your plan's premium and calculates the subsidy from MAGI. In the Demo, ACA coverage runs from retirement at age 50 through age 65, with a $9,000 benchmark premium and a $5,000 plan premium.
 

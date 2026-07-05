@@ -1,5 +1,7 @@
 # The Assumptions Tab
 
+_Accurate as of version 1.0._
+
 The [Freedom Tab](01-freedom.md) gave you a verdict, and the [Compare Tab](02-compare.md) weighed it against the alternatives. Both of them read from a plan you have not built yet. The next several pages walk through where that plan comes from. The natural place to start is the ground it all stands on -- your assumptions.
 
 ## The Things You Don't Control
@@ -34,11 +36,11 @@ The next set of tiles models the macroeconomic environment.
 
 There are two market model modes. **Historical Bootstrap** is the default. It resamples real years of stock, bond, and inflation history from Shiller's dataset, going back to 1871. This is useful because it tests your plan against sequences that actually happened, including the years when stocks, bonds, and inflation all moved against a retiree at once.
 
-You can use the boostrap mode in two ways. With **Mean Shift** off, returns come straight from history, and you do not need to manually enter stock and bond returns. With Mean Shift on, the app keeps the historical volatility and correlations, but re-centers the long-run compound annual growth rates (CAGR). That lets you say, in effect, "use real historical sequences, but assume a more conservative stock return."
+You can use the bootstrap mode in two ways. With **Mean Shift** off, returns come straight from history, and you do not need to manually enter stock and bond returns. With Mean Shift on, the app keeps the historical volatility and correlations, but re-centers the long-run compound annual growth rates (CAGR). That lets you say, in effect, "use real historical sequences, but assume a more conservative stock return."
 
-Parametric mode is the simpler statistical alternative. It draws returns from lognormal distributions, using your entered CAGRs and volatilities. That trades away the real historical sequencing for direct control over every input. In most cases, the results will be similiar whether you use the boostrap or parametric mode, as long as the CAGRs and volatility are similar.
+Parametric mode is the simpler statistical alternative. It draws returns from lognormal distributions, using your entered CAGRs and volatilities. That trades away the real historical sequencing for direct control over every input. In most cases, the results will be similar whether you use the bootstrap or parametric mode, as long as the CAGRs and volatility are similar.
 
-One last convience: the nominal and real toggle changes how returns are entered and displayed; the engine always stores real CAGRs internally.
+One last convenience: the nominal and real toggle changes how returns are entered and displayed; the engine always stores real CAGRs internally.
 
 ## Inflation
 
@@ -48,7 +50,7 @@ The engine treats it as a persistent, mean-reverting process rather than a flat 
 
 ## The Assumptions Summary
 
-The tabs that follow will each add a piece to the plan. The summary at the bottom of this tab is where you can see all of your assumptions in one place. Read it before you trust a result, save a run, or start a comparison. 
+The tabs that follow will each add a piece to the plan. The summary at the bottom of this tab is where you can see all of your assumptions in one place. Read it before you trust a result, save a run, or start a comparison.
 
 ![Assumptions summary table](img/assumptions-03-assumptions-summary.png)
 

@@ -1,6 +1,6 @@
 [package]
 name = "fire"
-version = "0.1.0"
+version = "1.0.0"
 description = "FIRE projection app"
 authors = ["Jonah"]
 license = ""

@@ -1,16 +1,21 @@
+use std::path::PathBuf;
 use std::process::{Child, Command};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+use tauri::Manager;
 
-/// Spawn the bundled Python engine if it sits next to the app executable
-/// (PyInstaller onedir layout: fire-server/fire-server.exe). In dev there is
-/// no bundled engine — the sidecar is run manually (`python server/main.py`)
-/// and this silently does nothing.
-fn spawn_engine() -> Option<Child> {
+/// Spawn the bundled Python engine if it is present. In dev there is no bundled
+/// engine; the sidecar is run manually (`python server/main.py`) and this
+/// silently does nothing.
+fn spawn_engine(resource_dir: Option<PathBuf>) -> Option<Child> {
     let exe_dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
-    let server = exe_dir.join("fire-server").join("fire-server.exe");
-    if !server.exists() {
-        return None;
+    let mut candidates = Vec::new();
+    if let Some(resource_dir) = resource_dir {
+        candidates.push(resource_dir.join("fire-server").join("fire-server.exe"));
     }
+    candidates.push(exe_dir.join("fire-server").join("fire-server.exe"));
+    candidates.push(exe_dir.join("resources").join("fire-server").join("fire-server.exe"));
+
+    let server = candidates.into_iter().find(|path| path.exists())?;
     let mut cmd = Command::new(server);
     #[cfg(windows)]
     {
@@ -37,10 +42,14 @@ fn kill_engine(child: &mut Child) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let engine: Mutex<Option<Child>> = Mutex::new(spawn_engine());
+    let engine: Arc<Mutex<Option<Child>>> = Arc::new(Mutex::new(None));
+    let setup_engine = Arc::clone(&engine);
+    let exit_engine = Arc::clone(&engine);
 
     tauri::Builder::default()
-        .setup(|app| {
+        .setup(move |app| {
+            let resource_dir = app.path().resource_dir().ok();
+            *setup_engine.lock().unwrap() = spawn_engine(resource_dir);
             if cfg!(debug_assertions) {
                 app.handle().plugin(
                     tauri_plugin_log::Builder::default()
@@ -54,7 +63,7 @@ pub fn run() {
         .expect("error while building tauri application")
         .run(move |_app, event| {
             if let tauri::RunEvent::Exit = event {
-                if let Some(child) = engine.lock().unwrap().as_mut() {
+                if let Some(child) = exit_engine.lock().unwrap().as_mut() {
                     kill_engine(child);
                 }
                 // WebView2 teardown can leave the process lingering for many

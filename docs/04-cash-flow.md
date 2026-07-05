@@ -1,6 +1,8 @@
 # The Cash Flow Tab
 
-The [Assumptions](03-assumptions.md) tab covered the forces outside your control. The Cash Flow tab is the opposite. It holds the parts of the plan that you can actually steer: how much you earn, save, and spend. 
+_Accurate as of version 1.0._
+
+The [Assumptions](03-assumptions.md) tab covered the forces outside your control. The Cash Flow tab is the opposite. It holds the parts of the plan that you can actually steer: how much you earn, save, and spend.
 
 The tab is organized into three practical questions: what comes in and goes out now, how much stress the plan can absorb, and what spending looks like after retirement.
 
@@ -16,13 +18,13 @@ The savings rate uses take-home pay as the denominator, not gross income. Contri
 
 ### Income
 
-The Income tile starts with your primary salary and the extras a job pays on top of it: an employer 401k match, an expected annual raise, and a yearly bonus with potential volatility. Beyond that, you can add any number of secondary income streams, each with its own active age range and year-to-year volatility. This may include a side hustle, rental income, a spouse's earnings, or a part-time barista-FI gig in early retirement. 
+The Income tile starts with your primary salary and the extras a job pays on top of it: an employer 401k match, an expected annual raise, and a yearly bonus with potential volatility. Beyond that, you can add any number of secondary income streams, each with its own active age range and year-to-year volatility. This may include a side hustle, rental income, a spouse's earnings, or a part-time barista-FI gig in early retirement.
 
 ![Income streams and the income mix](img/cashflow-02-income.png)
 
 ## Expenses
 
-Spending is entered as a set of inflation-aware streams, organized into named sections. A section can stand for a category group, like Essentials versus Discretionary, or for a life phase, like working years versus early retirement. 
+Spending is entered as a set of inflation-aware streams, organized into named sections. A section can stand for a category group, like Essentials versus Discretionary, or for a life phase, like working years versus early retirement.
 
 You can decide how granular to be. A single "Living Expenses" line is enough for a rough answer, but entering real categories (groceries, transportation, insurance, travel) makes the plan match an actual budget, and easier to trust and modify.
 
@@ -30,7 +32,7 @@ Every stream is flagged essential or discretionary, and that flag does real work
 
 ![Expense streams and the spending mix](img/cashflow-03-expenses.png)
 
-One convenience worth noting: housing costs, including property tax, insurance, and maintenance, are pulled in automatically from the [Housing](06-housing.md) tab, rather than being re-entered here, where they would double-counted. 
+One convenience worth noting: housing costs, including property tax, insurance, and maintenance, are pulled in automatically from the [Housing](06-housing.md) tab, rather than being re-entered here, where they would be double-counted.
 
 ## Life Events
 
@@ -46,13 +48,13 @@ A plan that only works in the average case is not much of a plan. Two tools here
 
 ![Income shock stress test and max sustainable spending](img/cashflow-05-income-shock-stress-test.png)
 
-The *Income Shock Stress Test* zeroes your wages for a window to model a layoff or sabbatical, then reports the damage on the same market paths as the baseline. For the Demo, a single lost year starting at 41 drops success from 89.9% to 54.0%, a reminder of how heavily an early retirement plan depends on sustained income during your working years. 
+The *Income Shock Stress Test* zeroes your wages for a window to model a layoff or sabbatical, then reports the damage on the same market paths as the baseline. For the Demo, a single lost year starting at 41 drops success from 89.9% to 54.0%, a reminder of how heavily an early retirement plan depends on sustained income during your working years.
 
 *Max Sustainable Spending* answers the inverse of the FIRE question: given everything else,
 how much total annual spending could the plan support? The solver scales the expense
 streams you control while holding fixed costs, like medical spending and loan payments, in
 place. The number shown adds those fixed costs back in, so it reads as an all-in capacity
-number rather than only the flexible lifestyle slice. 
+number rather than only the flexible lifestyle slice.
 
 ## Spending in Retirement
 
@@ -72,9 +74,9 @@ These are the numbers the plan has to fund. The two sections below decide how.
 
 ## Social Security, Corrected for Early Retirement
 
-Social Security is easy to model badly, so this section gives you two ways to estimate it. The simple path is to type the full-retirement-age figure straight off your ssa.gov statement, which is what the Demo does ($2,800/mo). 
+Social Security is easy to model badly, so this section gives you two ways to estimate it. The simple path is to type the full-retirement-age figure straight off your ssa.gov statement, which is what the Demo does ($2,800/mo).
 
-The more careful path is "Estimate From My Income," which rebuilds the benefit from the plan's own earnings record: it averages your 35 highest covered-wage years (including the $0 years after you retire early), applies the progressive bend-point formula, and adjusts for your claiming age. 
+The more careful path is "Estimate From My Income," which rebuilds the benefit from the plan's own earnings record: it averages your 35 highest covered-wage years (including the $0 years after you retire early), applies the progressive bend-point formula, and adjusts for your claiming age.
 
 That distinction matters because the statement figure quietly assumes you keep working until you claim, and an early retiree will not, so those zero-earning years drag the real benefit down.
 
@@ -97,6 +99,6 @@ Steady Paycheck spends a constant real amount, and its guardrail parameters deci
 
 Percent of Portfolio ties spending directly to wealth. Fixed % spends the same share of the portfolio every year, so the dollar amount rises and falls with the market. Variable % raises that share as you age, using an annuity factor that deliberately draws the balance toward zero by your horizon. Either way the percentage applies to accessible wealth, so before 59½ it will not budget money still locked behind the early-withdrawal penalty.
 
-A live preview chart shows the resulting spending trajectory, and a readout flags when a strategy is starving discretionary spending because it is liquidity-bound (not enough accessible cash) rather than rate-bound. One last distinction: this section sets how much to spend, while the [Accounts](05-accounts.md) withdrawal policy sets where the money comes from. 
+A live preview chart shows the resulting spending trajectory, and a readout flags when a strategy is starving discretionary spending because it is liquidity-bound (not enough accessible cash) rather than rate-bound. One last distinction: this section sets how much to spend, while the [Accounts](05-accounts.md) withdrawal policy sets where the money comes from.
 
 **Next: [Accounts →](05-accounts.md)**

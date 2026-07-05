@@ -1,5 +1,7 @@
 # The Freedom Tab
 
+_Accurate as of version 1.0._
+
 The Freedom tab answers the question the whole app is built around: when can I retire? Once you see the payoff, the careful income, expense, and account bookkeeping on the planning tabs seems worthwhile.
 
 ## The Hero Tiles
@@ -24,7 +26,7 @@ The simulation-derived number rebuilds the answer for this specific plan. It use
 
 ## When Can I Retire?
 
-This is my favorite plot in the whole app. 
+This is my favorite plot in the whole app.
 
 ![Success probability by retirement age, with the earliest safe age marked](img/freedom-02-when-can-i-retire.png)
 
@@ -34,7 +36,7 @@ The blue bars answer the question every planner asks next: what does one more ye
 work actually buy me? Each bar is the jump in success from retiring a year later. They
 are tallest in the mid-40s, near the decision boundary, where a single extra year moves
 the needle a lot. They shrink to almost nothing past 55, where you would mostly be
-working for money you will never spend. 
+working for money you will never spend.
 
 ## What Is the Plan Sensitive To?
 
@@ -51,7 +53,7 @@ returns are the ones that matter most.
 The Success Surface on the right is a heat map of success across two levers at once:
 retirement age on one axis, and spending on the other. It shows how your spending
 and your retirement date trade off against each other. Spend less, and you can retire
-sooner and safter. 
+sooner and safer.
 
 ## Two Kinds of Failure
 
@@ -65,7 +67,7 @@ The first row sizes the risk of running out. Three tiles put a number on it.
 
 ![Undersaving tiles: paths that run short, median shortfall, bridge draw rate](img/freedom-04-paths-that-run-short.png)
 
-For the Demo saver, 7% of paths run short (68 of 1,000). Among those that fail, the median shortfall is about $587,000. That is the typical amount of lifetime spending a failing path cannot cover, the gap the retiree would have to give up. A small shortfall means the plan is close: a little extra income or some belt-tightening in bad years would likely close it. A large one means the plan is unstable at its core, not just unlucky. The third tile, the bridge draw rate of 15%, is the share of penalty-free money spent each year in the early-retirement years, and a high value warns that the liquid runway is strained
+For the Demo saver, 7% of paths run short (68 of 1,000). Among those that fail, the median shortfall is about $587,000. That is the typical amount of lifetime spending a failing path cannot cover, the gap the retiree would have to give up. A small shortfall means the plan is close: a little extra income or some belt-tightening in bad years would likely close it. A large one means the plan is unstable at its core, not just unlucky. The third tile, the bridge draw rate of 15%, is the share of penalty-free money spent each year in the early-retirement years, and a high value warns that the liquid runway is strained.
 
 ## Longevity
 The next row shows when and how failures happen.
@@ -109,7 +111,7 @@ each path reaches during the bridge. The median line tells you what a typical pa
 Your own risk tolerance decides how much cushion is enough. You may want every path to keep at least $100,000 of penalty-free assets, or you may accept a thinner runway if it lets you retire sooner. This is the analysis a median net-worth-only model cannot do, and it is why the [Accounts](05-accounts.md) structure matters.
 
 ### Stress Test
-The *Retire Into A Crash* tile drops the market right as you retire and re-runs the plan. You pick the size of the crash, from a 20% dip to a 50% depression-scale fall, and how long it lasts. It answers the early-retirement fear directly: what if the market tanks the year I quit? Because it runs against the same plan as the base case, the comparison shows how much of your bridge depends on markets behaving at the start. You can control the impact of market crashes through asset allocation. 
+The *Retire Into a Crash* tile drops the market right as you retire and re-runs the plan. You pick the size of the crash, from a 20% dip to a 50% depression-scale fall, and how long it lasts. It answers the early-retirement fear directly: what if the market tanks the year I quit? Because it runs against the same plan as the base case, the comparison shows how much of your bridge depends on markets behaving at the start. You can control the impact of market crashes through asset allocation.
 
 ![Retire into a crash: a market drop at the worst possible moment](img/freedom-crash-test-populated.png)
 
@@ -153,7 +155,7 @@ at each age: full value through your active years, then tapering later. For the 
 
 For someone with the Demo profile's shape, a better life might mean pulling more wealth earlier into retirement, even if that is not the most tax-efficient move on paper. The goal would be to make the orange line rise sooner: more travel, hobbies, generosity, or flexibility while those dollars still have high enjoyment value. Tax optimization matters, as we will see on the Taxes tab, but that should not be your only concern when it comes to money.
 
-The large spike (in blue) near the end of life is different. That is not the app assuming a burst of late-life fun spending. It comes from the modeled end-of-life healthcare costs, estimated on the [Healthcare tab](07-healthcare.md). It belongs in the plan because it is a real expense, and you should save for it, but it is unlikely to make you as happy as early life travel, for instance. 
+The large spike (in blue) near the end of life is different. That is not the app assuming a burst of late-life fun spending. It comes from the modeled end-of-life healthcare costs, estimated on the [Healthcare tab](07-healthcare.md). It belongs in the plan because it is a real expense, and you should save for it, but it is unlikely to make you as happy as early life travel, for instance.
 
 ---
 

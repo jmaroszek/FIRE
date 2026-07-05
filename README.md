@@ -1,10 +1,12 @@
 # Financial Independence Retire Early (FIRE)
 
+_Accurate as of version 1.0._
+
 > When can I retire?
 
 That question is deceptively hard to answer, especially if you want to retire early.
 A lot can happen after you stop working, and the earlier you do so, the more
-unpredictable your future becomes. 
+unpredictable your future becomes.
 
 A spreadsheet can tell you that 25× your expenses
 *should* last forever at a 4% withdrawal rate, but it can't tell you what happens if
@@ -26,9 +28,9 @@ futures, and here's what the other 10% look like."
 Notably, you can create many scenarios, each with a distinct retirement strategy — modeling
 different account-contribution strategies, asset allocations, spending rules, and much
 more. Perhaps you want to retire at 45 on a leaner budget, or work three more years and
-have money to spare for travel. 
+have money to spare for travel.
 
-The beautiful thing is you can save and compare unlimited scenarios.On the Compare tab, the app lays them over one another so you see the trade-offs directly: where one plan's success curve pulls ahead, where another leaves more on the table, and what three extra years of work actually buy you. The point isn't to find the single "right" plan — it's to see the shape of your options clearly enough to choose.
+The beautiful thing is you can save and compare unlimited scenarios. On the Compare tab, the app lays them over one another so you see the trade-offs directly: where one plan's success curve pulls ahead, where another leaves more on the table, and what three extra years of work actually buy you. The point isn't to find the single "right" plan — it's to see the shape of your options clearly enough to choose.
 
 ## Why I Built This
 
@@ -48,7 +50,7 @@ where that's the interesting part.
 If you're reading this to figure out how much money I have, you'll be disappointed —
 every screenshot comes from a built-in **Demo** profile: a 32-year-old earning about
 $125k a year, saving 56% of their take-home pay (not uncommon in the FIRE community), and
-aiming to retire at 50. 
+aiming to retire at 50.
 
 Every plot in these documents is live output, captured straight
 from the running app.
@@ -78,8 +80,7 @@ once you've seen what the app concludes, the careful bookkeeping that produces i
 more interesting.
 
 Each tab of the app has its own page. The first two are the payoff (the Decide tabs);
-the middle six are the plan you build; the last three are the concepts and the
-engineering.
+the middle six are the plan you build; the last two explain the engine and its boundaries.
 
 | # | Page | What's in it |
 |---|------|--------------|
@@ -91,9 +92,8 @@ engineering.
 | 6 | [Housing](docs/06-housing.md) | The home as a first-class asset, kept out of the FIRE-success math. |
 | 7 | [Healthcare](docs/07-healthcare.md) | The pre-Medicare wild card: ACA subsidies, IRMAA, and long-term care. |
 | 8 | [Taxes](docs/08-taxes.md) | Lifetime tax, the Roth conversion ladder, RMDs, and the TCJA-sunset stress test. |
-| 9 | [The Modeling](docs/09-financial-modeling.md) | The concepts: Monte Carlo, index investing, the 4% rule, sequence risk, and the tax machinery. |
-| 10 | [Under the Hood](docs/10-under-the-hood.md) | The engineering: a Python simulation engine, a local sidecar, and a React desktop shell. |
-| 11 | [Modeling Assumptions & Limitations](docs/11-assumptions-and-limitations.md) | The full register of the simplifications the model makes, and what to keep in mind acting on the results. |
+| 9 | [App Architecture](docs/09-app-architecture.md) | The engineering: a Python simulation engine, a local sidecar, and a React desktop shell. |
+| 10 | [Modeling Assumptions & Limitations](docs/10-assumptions-and-limitations.md) | The full register of the simplifications the model makes, and what to keep in mind acting on the results. |
 
 ## License
 

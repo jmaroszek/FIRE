@@ -1,5 +1,7 @@
 # Comparing Retirement Plans
 
+_Accurate as of version 1.0._
+
 One plan in isolation tells you whether it works. The Compare Tab tells you which of several
 plans is better. It overlays saved runs, where each run is a frozen, reproducible result
 you named and kept, so a comparison you made months ago still holds exactly.
@@ -49,7 +51,7 @@ Overlaying the success curves makes the choice legible at a glance. The three cu
 the same shape but sit at different ages. Barista FIRE (green) crosses the success
 threshold around 45, Demo (blue) around 50, and Fat FIRE (gold) around 56. The right-hand
 chart shows the share of paths still funded through the whole retirement, which is where
-you can see how each plan holds up deep into old age. 
+you can see how each plan holds up deep into old age.
 
 ## The Bridge, Side by Side
 

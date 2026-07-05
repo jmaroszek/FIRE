@@ -1,11 +1,13 @@
 {
   "name": "fire-app",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:server": "python -m PyInstaller --clean --noconfirm --distpath dist-engine --workpath build fire-server.spec",
+    "build:desktop": "npm run tauri -- build",
     "preview": "vite preview",
     "tauri": "tauri",
     "sidecar": "python server/main.py",

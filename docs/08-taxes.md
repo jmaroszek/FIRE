@@ -1,48 +1,50 @@
-# The Specialist Tabs — Taxes
+# Taxes
+
+_Accurate as of version 1.0._
 
 Taxes are where FIRE most decisively outgrows a spreadsheet. Nearly every choice you have
-made -- how much you convert, which account you drain, when you claim Social Security -- lands here. The interactions are genuinely complex, but luckily, all that is hidden from the user behind the scenes in the FIRE engine. 
+made -- how much you convert, which account you drain, when you claim Social Security -- lands here. The interactions are genuinely complex, but luckily, all that is hidden from the user behind the scenes in the FIRE engine.
 
 ## Tax Hero Tiles
 
-The three hero tiles answer the three questions people never think to ask until they have already retired. 
+The three hero tiles answer the three questions people never think to ask until they have already retired.
 
 ![Lifetime tax, effective rate, and tax saved by the ladder](img/taxes-01-lifetime-tax.png)
 
-**Lifetime Tax** shows the total bill across every year of the plan, the number most savers have never seen because no single tax return reveals it. Expressed as a share of lifetime spending (28.2% for the Demo), it turns an abstraction into a budget line you can actually feel. 
+**Lifetime Tax** shows the total bill across every year of the plan, the number most savers have never seen because no single tax return reveals it. Expressed as a share of lifetime spending (28.2% for the Demo), it turns an abstraction into a budget line you can actually feel.
 
 **Effective Lifetime Tax Rate** blends federal, state, and FICA across every dollar you will ever earn, giving you one honest number to judge whether your structure is working; most people assume their marginal bracket *is* their rate, so seeing 21.6% next to a 32% bracket is often a surprise.
 
-**Tax Saved By The Ladder** is the payoff metric: it compares the plan you built to a do-nothing baseline with zero Roth conversions. For the Demo that gap is nearly $800K, which is the single best argument for why the account structure on the previous pages is worth the trouble.
+**Tax Saved by the Ladder** is the payoff metric: it compares the plan you built to a do-nothing baseline with zero Roth conversions. For the Demo that gap is nearly $800K, which is the single best argument for why the account structure on the previous pages is worth the trouble.
 
 ## Tax Rate
 
 ![Marginal and effective tax rates over the whole horizon](img/taxes-02-taxes-over-time.png)
 
-The Taxes Over Time chart plots marginal and effective rates across the entire plan. The shape tells a story: high rates during the working years, a deliberately low-rate valley in early retirement where the conversion ladder does its work. And although it is not relevant for the demo profile, it is possible taxes to rise *significantly* late in life as the result of RMDs.
+The Taxes Over Time chart plots marginal and effective rates across the entire plan. The shape tells a story: high rates during the working years, a deliberately low-rate valley in early retirement where the conversion ladder does its work. And although it is not relevant for the demo profile, it is possible for taxes to rise *significantly* late in life as the result of RMDs.
 
 ## RMDs
 
-From age 75 on onward, the IRS forces minimum withdrawals from traditional accounts every year, taxed as ordinary income, whether you need the money or not. If you under-convert early, those forced distributions will push you into higher brackets on later -- a phenomenon known as the **RMD bomb.** 
+From age 75 onward, the IRS forces minimum withdrawals from traditional accounts every year, taxed as ordinary income, whether you need the money or not. If you under-convert early, those forced distributions will push you into higher brackets later -- a phenomenon known as the **RMD bomb.**
 
-The Demo's first RMD lands around $29,555, which sits under their planned spending, as you can see in the visual on the right. There is no RMD bomb because they used a sensible Roth conversion ladder strategy on the Accounts tab. 
+The Demo's first RMD lands around $30,000, which sits under their planned spending, as you can see in the visual on the right. There is no RMD bomb because they used a sensible Roth conversion ladder strategy on the Accounts tab.
 
 ![Projected RMDs and traditional over-funding](img/taxes-03-projected-rmds.png)
 
-For fun, lets see what happens if we swap out the 12% bracket filling strategy the demo used for one that only captures the standard deduction each year. 
+For fun, let's see what happens if we swap out the 12% bracket filling strategy the demo used for one that only captures the standard deduction each year.
 
-![RMDS without a high roth conversion ladder](img/taxes-rmd-bomb.png)
+![RMDs without a high Roth conversion ladder](img/taxes-rmd-bomb.png)
 
-That's the RMD bomb right there: forced income you can't use, exactly when you can not enjoy it.
+That's the RMD bomb right there: forced income you can't use, exactly when you cannot enjoy it.
 
 ## Tax Law Changes
 
 ![Tax-law stress: the TCJA sunset](img/taxes-04-tax-law-stress-tcja-sunset.png)
 
-Finally, a TCJA-sunset stress test re-runs the entire plan as if today's tax law reverts to higher rates and a smaller standard deduction at an age you choose. It is the one
-decade-scale policy risk that every other view hides by assuming the current tax law holds forever. and it is especially pointed for a strategy, like the Demo's, that leans on low-bracket conversions.
+Finally, a TCJA-sunset stress test re-runs the entire plan as if today's tax law reverts to higher rates and a smaller standard deduction at an age you choose. It is the one decade-scale policy risk that every other view hides by assuming the current tax law holds forever, and it is especially pointed for a strategy, like the Demo's, that leans on low-bracket conversions.
 
-## The End of the App Tour
-You have now seen the whole app: the assumptions, the money, the structure, and the three specialist domains. The natural next question is how the engine actually reasons about all this. We will discuss that next by the financial and data modeling choices I made. 
+## The End of the App's Tabs
 
-**Next: [The Financial Modeling →](09-financial-modeling.md)**
+You have now seen the full planning surface: assumptions, cash flow, accounts, housing, healthcare, taxes, Freedom, and Compare. The remaining question is not what the app shows, but how it produces those results. The next document opens the engine and explains how the scenario, tax solve, Monte Carlo paths, saved runs, and UI state fit together.
+
+**Next: [App Architecture →](09-app-architecture.md)**

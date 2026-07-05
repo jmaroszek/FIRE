@@ -1,5 +1,7 @@
 # The Specialist Tabs — Housing
 
+_Accurate as of version 1.0._
+
 Most of a plan fits neatly into income, accounts, and spending. Three things do not. A
 house is an asset, a loan, and a stack of recurring costs all at once. Healthcare is the
 wild card of early retirement. And taxes are not a line item; they are a consequence of

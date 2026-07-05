@@ -50,7 +50,7 @@ DEFAULT_CATEGORIES = [
     {"slug": "other", "name": "Other", "essential": False},
 ]
 
-app = FastAPI(title="fire-engine", version="0.1.0")
+app = FastAPI(title="fire-engine", version="1.0.0")
 RESULT_CACHE_VERSION = 5  # bump when /simulate output math changes without a schema bump
 # v5: NIIT added, IRMAA moved to two-year-lagged MAGI, RMD age by birth year
 app.add_middleware(
