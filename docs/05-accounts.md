@@ -1,9 +1,6 @@
 # Accounts
 
-Two plans with identical net worth can retire years apart, purely because of how that
-money is held. The Accounts tab is about structure: tax treatment, the order money flows
-in and out, and, the crux of early retirement, how much of it you can actually reach
-before 59½.
+Two plans with identical net worth can retire years apart, purely based on where you put your money. The Accounts tab is about that structure: tax treatment, the order money flows in and out, and, the crux of early retirement, how much of it you can actually reach before 59½.
 
 ![Net worth across five tax pools](img/accounts-01-net-worth.png)
 
