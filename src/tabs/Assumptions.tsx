@@ -224,7 +224,7 @@ export default function Assumptions() {
               <Row label="Planned Expenses" value={`${fmtMoney(planAnnual)}/yr`} />
               <Row label="Spending Strategy" value={s.spending_strategy.kind === "constant_dollar"
                 ? "Steady Paycheck"
-                : `Percent Of Portfolio (${s.spending_strategy.rate_mode === "vpw" ? "VPW" : "Fixed"}${s.spending_strategy.bounded ? ", Bounded" : ""})`} />
+                : `Percent Of Portfolio (${s.spending_strategy.rate_mode === "vpw" ? "Variable %" : "Fixed %"}${s.spending_strategy.bounded ? ", Bounded" : ""})`} />
             </tbody>
           </table>
 

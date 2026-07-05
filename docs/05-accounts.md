@@ -1,4 +1,4 @@
-# Building the Plan — Accounts
+# Accounts
 
 Two plans with identical net worth can retire years apart, purely because of how that
 money is held. The Accounts tab is about structure: tax treatment, the order money flows

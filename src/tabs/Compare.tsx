@@ -111,7 +111,7 @@ function rothLabel(cr: CompareSlot["scenario"]["conversion_rule"]): string {
 function spendDetailLabel(sc: CompareSlot["scenario"]): string {
   const ss = sc.spending_strategy;
   if (ss.kind === "constant_dollar") return `Guardrails ${sc.guardrails.enabled ? "On" : "Off"}`;
-  return `${fmtPct(ss.rate, 1)} ${ss.rate_mode === "vpw" ? "VPW" : "Fixed"}${ss.bounded ? ", Bounded" : ""}`;
+  return `${fmtPct(ss.rate, 1)} ${ss.rate_mode === "vpw" ? "Variable %" : "Fixed %"}${ss.bounded ? ", Bounded" : ""}`;
 }
 
 /** Planned non-essential (discretionary) spending active at an age, today's $.

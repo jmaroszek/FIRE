@@ -910,11 +910,11 @@ export default function CashFlow() {
               </Field>
               {ss.kind === "percent_portfolio" && (
                 <Field label="Rate Basis"
-                  info="Fixed holds the same withdrawal rate every year. VPW raises it with age via an annuity factor, deliberately drawing the balance toward zero by your horizon.">
+                  info="Fixed % holds the same withdrawal rate every year. Variable % raises the rate with age via an annuity factor, deliberately drawing the balance toward zero by your horizon.">
                   <select value={ss.rate_mode}
                     onChange={(e) => up({ spending_strategy: { ...ss, rate_mode: e.target.value as any } })}>
                     <option value="fixed">Fixed %</option>
-                    <option value="vpw">Rises With Age (VPW)</option>
+                    <option value="vpw">Variable %</option>
                   </select>
                 </Field>
               )}
@@ -926,7 +926,7 @@ export default function CashFlow() {
                 </Field>
               )}
               {ss.kind === "percent_portfolio" && ss.rate_mode === "vpw" && (
-                <Field label="VPW Assumed Real Return"
+                <Field label="Variable % Assumed Real Return"
                   info="The annuity payout factor's assumed real return. Higher pulls more spending into your early years.">
                   <PercentInput value={ss.vpw_real_return} step={0.25}
                     onChange={(v) => up({ spending_strategy: { ...ss, vpw_real_return: v } })} />

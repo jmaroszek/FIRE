@@ -162,9 +162,10 @@ The engine offers two ways to model flexibility:
 - Guyton-Klinger guardrails flex discretionary spending up or down when your withdrawal
   rate drifts outside a band, with a floor and ceiling. Realistically this adds several
   points of success at marginal withdrawal rates, if you actually execute the cuts.
-- Percent-of-portfolio and VPW spend a share of wealth (fixed, or rising with age via an
-  annuity factor that draws the balance toward zero by the horizon), computed on accessible
-  wealth so an early retiree's rule does not budget off locked balances.
+- Percent-of-portfolio Fixed % spends the same share of wealth each year. Variable %
+  raises the share with age using an annuity factor that draws the balance toward zero
+  by the horizon. Both are computed on accessible wealth, so an early retiree's rule
+  does not budget off locked balances.
 
 The essentials are always funded first; only discretionary spending flexes.
 
