@@ -629,15 +629,18 @@ export const useStore = create<AppState>((set, get) => {
       let taxBaseYear: number | null = null;
       for (let i = 0; i < 15 && !up; i++) {
         try {
-          // Fold the engine's schema version into every result-cache key so a
-          // schema or result-math bump can't serve stale cached numbers (see simCache.ts).
+          // Fold schema + result-cache + dataset versions into every result-cache
+          // key so a schema bump, a result-math change, OR a historical-data
+          // refresh can't serve stale cached numbers (see simCache.ts).
           const health = await api.health();
           schemaVersion = health.schema_version;
           resultCacheVersion = health.result_cache_version ?? 0;
+          const datasetVersion = health.dataset_version ?? 0;
           datasetStartYear = health.dataset_start_year ?? null;
           datasetEndYear = health.dataset_end_year ?? null;
           taxBaseYear = health.tax_base_year ?? null;
-          setCacheSchemaVersion(schemaVersion * 1000 + resultCacheVersion);
+          setCacheSchemaVersion(
+            (schemaVersion * 1000 + resultCacheVersion) * 1000 + datasetVersion);
           up = true;
         } catch {
           await new Promise((r) => setTimeout(r, 700));

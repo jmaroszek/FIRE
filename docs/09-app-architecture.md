@@ -104,7 +104,7 @@ Validation happens on both sides of the wire. The frontend warns about questiona
 | Frontend | React, TypeScript, Zustand, Plotly | Editing, state, validation, and charts |
 | Sidecar | FastAPI + Uvicorn | Local HTTP API and JSON persistence |
 | Engine | Python, NumPy, Pydantic | Vectorized simulation, tax/account model, metrics |
-| Data | Shiller 1871-2022 series, IRS/SSA tables | Historical returns and current tax parameters |
+| Data | Shiller 1871-2025 series, IRS/SSA tables | Historical returns and current tax parameters |
 
 That is the app from the outside shell down to the arrays. This page covered the implementation. The final page is the exact boundary of the model: what it assumes, simplifies, and does not try to know.
 

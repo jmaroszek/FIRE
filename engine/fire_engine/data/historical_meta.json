@@ -1,0 +1,16 @@
+{
+  "dataset_version": 2,
+  "start_year": 1871,
+  "end_year": 2025,
+  "bond_gs10_from": null,
+  "bond_crosscheck": {
+    "years": "2016-2025",
+    "bond_mean_abs_diff": 0.002885,
+    "bond_max_abs_diff": 0.006076
+  },
+  "built": "2026-07-05",
+  "sources": {
+    "stocks_cpi": "Shiller U.S. Stock Markets 1871-Present (shillerdata.com): real total-return price index + CPI",
+    "bonds": "Shiller real total bond returns (shillerdata.com); an independent GS10 10y-Treasury total-return construction extends the series if Shiller's stops, and cross-checks it where both exist"
+  }
+}

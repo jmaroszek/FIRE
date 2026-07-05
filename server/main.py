@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 
 from fire_engine import SCHEMA_VERSION, Scenario, example_scenario, run
 from fire_engine import metrics as m
-from fire_engine.sampling import historical_year_range, sample_paths
+from fire_engine.sampling import historical_meta, sample_paths
 from fire_engine.taxes import load_tax_tables
 
 APP_DATA = Path(os.environ.get("FIRE_DATA_DIR",
@@ -51,8 +51,9 @@ DEFAULT_CATEGORIES = [
 ]
 
 app = FastAPI(title="fire-engine", version="1.0.0")
-RESULT_CACHE_VERSION = 5  # bump when /simulate output math changes without a schema bump
+RESULT_CACHE_VERSION = 6  # bump when /simulate output math changes without a schema bump
 # v5: NIIT added, IRMAA moved to two-year-lagged MAGI, RMD age by birth year
+# v6: historical dataset extended to 1871-2025 (bootstrap draws change)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:1420", "http://localhost:1430",
@@ -77,9 +78,11 @@ def _safe_name(name: str) -> str:
     return cleaned
 
 
-# Data provenance, computed once: the bundled history's year range and the tax
-# tables' base year, shown in the UI where the user forms trust in the model.
-_HIST_START, _HIST_END = historical_year_range()
+# Data provenance, computed once: the bundled history's version + year range and
+# the tax tables' base year, shown in the UI where the user forms trust in the
+# model. dataset_version also folds into the frontend result-cache key, so a data
+# refresh invalidates results computed on the old dataset.
+_HIST_META = historical_meta()
 _TAX_BASE_YEAR = load_tax_tables().base_year
 
 
@@ -89,8 +92,9 @@ def health() -> dict:
         "ok": True,
         "schema_version": SCHEMA_VERSION,
         "result_cache_version": RESULT_CACHE_VERSION,
-        "dataset_start_year": _HIST_START,
-        "dataset_end_year": _HIST_END,
+        "dataset_version": _HIST_META["dataset_version"],
+        "dataset_start_year": _HIST_META["start_year"],
+        "dataset_end_year": _HIST_META["end_year"],
         "tax_base_year": _TAX_BASE_YEAR,
     }
 

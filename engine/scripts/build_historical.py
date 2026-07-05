@@ -145,24 +145,33 @@ def build(xls_path: Path, gs10_path: Path) -> tuple[pd.DataFrame, dict]:
     df = pd.DataFrame(years).sort_values("year").reset_index(drop=True)
     assert df["year"].diff().dropna().eq(1).all(), "gap in the year sequence"
 
-    # Splice-continuity check: the two constructions over the final overlap years.
+    # Cross-check: Shiller's bond total-return series vs an independent GS10
+    # construction over the final overlap years. Also the accuracy proof for the
+    # GS10 fallback, used only if Shiller's series ever stops updating again.
+    crosscheck = None
     tail = overlap[-OVERLAP_YEARS:]
     if tail:
         diffs = [abs(s - g) for _, s, g in tail]
-        print(f"Bond splice check, Shiller vs GS10 construction "
-              f"({tail[0][0]}-{tail[-1][0]}): "
-              f"mean |diff| {sum(diffs)/len(diffs):.4%}, max |diff| {max(diffs):.4%}")
+        mean_d, max_d = sum(diffs) / len(diffs), max(diffs)
+        crosscheck = {"years": f"{tail[0][0]}-{tail[-1][0]}",
+                      "bond_mean_abs_diff": round(mean_d, 6),
+                      "bond_max_abs_diff": round(max_d, 6)}
+        print(f"Bond cross-check, Shiller vs GS10 construction "
+              f"({crosscheck['years']}): mean |diff| {mean_d:.4%}, max |diff| {max_d:.4%}")
 
     meta = {
         "dataset_version": DATASET_VERSION,
         "start_year": int(df["year"].min()),
         "end_year": int(df["year"].max()),
         "bond_gs10_from": (min(bond_from_gs10) if bond_from_gs10 else None),
+        "bond_crosscheck": crosscheck,
         "built": date.today().isoformat(),
         "sources": {
-            "stocks_cpi": "Shiller ie_data.xls (Yale), real total-return index + CPI",
-            "bonds": "Shiller real total bond returns; GS10-derived 10y Treasury "
-                     "total return after the Shiller series ends",
+            "stocks_cpi": "Shiller U.S. Stock Markets 1871-Present (shillerdata.com): "
+                          "real total-return price index + CPI",
+            "bonds": "Shiller real total bond returns (shillerdata.com); an independent "
+                     "GS10 10y-Treasury total-return construction extends the series if "
+                     "Shiller's stops, and cross-checks it where both exist",
         },
     }
     return df, meta

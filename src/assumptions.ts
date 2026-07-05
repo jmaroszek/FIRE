@@ -14,11 +14,11 @@ export const A = {
   hsaBuffer:
     "Dollars kept uninvested in the HSA (earning the cash rate) for near-term medical bills; everything above the buffer is invested at your allocation.",
   cagr:
-    "Long-run average annual growth (geometric CAGR). Enter as Nominal (the headline number, e.g. ~9% for stocks) or Real (over inflation) — the toggle converts at your inflation assumption and stores the real figure. Historical US real: stocks ≈ 6.9%, 10-yr bonds ≈ 2.5% (Shiller 1871–2022); the defaults here are deliberately more conservative.",
+    "Long-run average annual growth (geometric CAGR). Enter as Nominal (the headline number, e.g. ~9% for stocks) or Real (over inflation) — the toggle converts at your inflation assumption and stores the real figure. Historical US real: stocks ≈ 7.1%, 10-yr bonds ≈ 2.4% (Shiller 1871–2025); the defaults here are deliberately more conservative.",
   cash:
     "Your cash / high-yield savings (HYSA) return, modeled as inflation plus a small real spread so it tracks inflation the way savings rates actually do — in Nominal mode just enter today's APY (e.g. ~3% APY ≈ 0.5% real). Applies to your cash account and any uninvested surplus, and is taxed as ordinary interest.",
   bootstrap:
-    "Bootstrap resamples ~5-year blocks of joint (stock, bond, inflation) history from Shiller 1871–2022, preserving correlations and real crash sequences. Parametric draws independent lognormal returns instead.",
+    "Bootstrap resamples ~5-year blocks of joint (stock, bond, inflation) history from Shiller 1871–2025, preserving correlations and real crash sequences. Parametric draws independent lognormal returns instead.",
   inflation:
     "Inflation follows an AR(1) process: high-inflation years cluster, like the 1970s or 2021–23. IID inflation would understate long-run purchasing-power risk.",
   expenseRatio:

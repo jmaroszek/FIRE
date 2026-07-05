@@ -5,8 +5,9 @@ Two modes:
   mean equals the entered real CAGR) combined with AR(1) inflation.
 - bootstrap (default): stationary block bootstrap (Politis-Romano, geometric
   block lengths) over joint annual rows (stock real, bond real, inflation) from
-  the Shiller dataset 1871-2022. Sampling rows jointly preserves stock-bond-
-  inflation cross-correlation and within-block serial structure.
+  the Shiller dataset (1871 to the latest built year; see historical_meta.json).
+  Sampling rows jointly preserves stock-bond-inflation cross-correlation and
+  within-block serial structure.
 
 Cash has no historical series in the dataset; its nominal return is modeled as
 inflation + cash real CAGR in both modes (see ASSUMPTIONS.md).
@@ -19,6 +20,7 @@ counting against historically calibrated returns).
 from __future__ import annotations
 
 import csv
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -57,14 +59,37 @@ class MarketPaths:
 
 
 _historical_cache: dict[str, np.ndarray] | None = None
+_meta_cache: dict | None = None
+
+
+def historical_meta() -> dict:
+    """The bundled dataset's provenance stamp (version, year range, sources,
+    bond cross-check) written by scripts/build_historical.py. Surfaced in /health
+    so the UI shows where the numbers come from, and so the dataset_version can
+    fold into the result-cache key — a data refresh then invalidates old results.
+    Falls back to a minimal stamp derived from the CSV if the meta file is absent."""
+    global _meta_cache
+    if _meta_cache is None:
+        meta_path = DATA_DIR / "historical_meta.json"
+        if meta_path.exists():
+            _meta_cache = json.loads(meta_path.read_text())
+        else:
+            lo, hi = _year_range_from_csv()
+            _meta_cache = {"dataset_version": 1, "start_year": lo, "end_year": hi}
+    return _meta_cache
+
+
+def _year_range_from_csv() -> tuple[int, int]:
+    years = [int(r["year"])
+             for r in csv.DictReader((DATA_DIR / "historical_annual.csv").open())]
+    return min(years), max(years)
 
 
 def historical_year_range() -> tuple[int, int]:
     """First and last calendar year in the bundled historical dataset — surfaced
     in /health so the UI can show the data's provenance where trust is formed."""
-    years = [int(r["year"])
-             for r in csv.DictReader((DATA_DIR / "historical_annual.csv").open())]
-    return min(years), max(years)
+    meta = historical_meta()
+    return int(meta["start_year"]), int(meta["end_year"])
 
 
 def load_historical() -> dict[str, np.ndarray]:

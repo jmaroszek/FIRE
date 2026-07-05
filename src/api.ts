@@ -41,6 +41,7 @@ async function cachedPost<T>(tag: string, path: string, body: unknown): Promise<
 export const api = {
   health: () => req<{
     ok: boolean; schema_version: number; result_cache_version?: number;
+    dataset_version?: number;
     dataset_start_year?: number; dataset_end_year?: number; tax_base_year?: number;
   }>("/health"),
   defaults: () => req<Scenario>("/defaults"),
