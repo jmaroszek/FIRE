@@ -21,7 +21,8 @@ from pydantic import BaseModel, Field
 
 from fire_engine import SCHEMA_VERSION, Scenario, example_scenario, run
 from fire_engine import metrics as m
-from fire_engine.sampling import sample_paths
+from fire_engine.sampling import historical_year_range, sample_paths
+from fire_engine.taxes import load_tax_tables
 
 APP_DATA = Path(os.environ.get("FIRE_DATA_DIR",
                                Path(os.environ.get("APPDATA", Path.home())) / "fire-app"))
@@ -50,7 +51,8 @@ DEFAULT_CATEGORIES = [
 ]
 
 app = FastAPI(title="fire-engine", version="0.1.0")
-RESULT_CACHE_VERSION = 4  # bump when /simulate output math changes without a schema bump
+RESULT_CACHE_VERSION = 5  # bump when /simulate output math changes without a schema bump
+# v5: NIIT added, IRMAA moved to two-year-lagged MAGI, RMD age by birth year
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:1420", "http://localhost:1430",
@@ -75,12 +77,21 @@ def _safe_name(name: str) -> str:
     return cleaned
 
 
+# Data provenance, computed once: the bundled history's year range and the tax
+# tables' base year, shown in the UI where the user forms trust in the model.
+_HIST_START, _HIST_END = historical_year_range()
+_TAX_BASE_YEAR = load_tax_tables().base_year
+
+
 @app.get("/health")
 def health() -> dict:
     return {
         "ok": True,
         "schema_version": SCHEMA_VERSION,
         "result_cache_version": RESULT_CACHE_VERSION,
+        "dataset_start_year": _HIST_START,
+        "dataset_end_year": _HIST_END,
+        "tax_base_year": _TAX_BASE_YEAR,
     }
 
 
@@ -95,6 +106,18 @@ def simulate(scenario: Scenario) -> dict:
     summary = m.summarize(result)
     summary["scenario_name"] = scenario.name
     return summary
+
+
+class HorizonsRequest(BaseModel):
+    scenario: Scenario
+    n_paths: int = 1000
+
+
+@app.post("/simulate/horizons")
+def horizons(req: HorizonsRequest) -> dict:
+    """Success probability at several horizon cutoffs (85/90/95/100) from one
+    run to the latest cutoff — how much work the fixed-horizon choice is doing."""
+    return m.horizon_sensitivity(req.scenario, n_paths=req.n_paths)
 
 
 class SweepRequest(BaseModel):

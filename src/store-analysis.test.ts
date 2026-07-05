@@ -10,6 +10,7 @@ import {
   sweepKey,
   taxRegimeKey,
   bridgeCrashKey,
+  clearUndoHistory,
   useStore,
 } from "./store";
 import type { Scenario, SimulateResult, SweepResult } from "./types";
@@ -207,6 +208,85 @@ describe("analysis async guards", () => {
     expect(useStore.getState().scenario?.allocation.stocks).toBe(0.6);
     expect(useStore.getState().sweep).toBeNull();
     expect(useStore.getState().sweepComputedKey).toBeNull();
+  });
+});
+
+describe("undo/redo", () => {
+  // The coalescing window reads Date.now(), so the tests drive a fake clock
+  // directly instead of relying on which globals useFakeTimers covers.
+  let now = 0;
+  const tick = (ms: number) => { now += ms; };
+
+  beforeEach(() => {
+    clearUndoHistory();
+    now = 0;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input)).pathname;
+      if (path === "/simulate") return Response.json(result());
+      return Response.json({ saved: true });
+    }));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clearUndoHistory();
+  });
+
+  it("steps edits back and forward, with bursts coalesced", () => {
+    const base = scenario();
+    useStore.setState({ scenario: base, savedAs: "Saved" });
+
+    tick(1000);
+    useStore.getState().setScenario({ ...base, retirement_age: 55 });
+    // a rapid burst (typing digits) coalesces into the same undo step
+    useStore.getState().setScenario({ ...useStore.getState().scenario!, retirement_age: 57 });
+    tick(1000);
+    useStore.getState().setScenario({ ...useStore.getState().scenario!, retirement_age: 60 });
+
+    useStore.getState().undo();
+    expect(useStore.getState().scenario?.retirement_age).toBe(57);
+    useStore.getState().undo();
+    expect(useStore.getState().scenario?.retirement_age).toBe(50); // whole burst undone
+    useStore.getState().undo(); // stack empty: no-op
+    expect(useStore.getState().scenario?.retirement_age).toBe(50);
+
+    useStore.getState().redo();
+    expect(useStore.getState().scenario?.retirement_age).toBe(57);
+    useStore.getState().redo();
+    expect(useStore.getState().scenario?.retirement_age).toBe(60);
+  });
+
+  it("a fresh edit clears the redo branch", () => {
+    const base = scenario();
+    useStore.setState({ scenario: base, savedAs: "Saved" });
+    tick(1000);
+    useStore.getState().setScenario({ ...base, retirement_age: 55 });
+    useStore.getState().undo();
+    tick(1000);
+    useStore.getState().setScenario({ ...useStore.getState().scenario!, retirement_age: 48 });
+    useStore.getState().redo(); // dead branch: no-op
+    expect(useStore.getState().scenario?.retirement_age).toBe(48);
+  });
+
+  it("tracks canUndo/canRedo for the top-bar buttons", () => {
+    const base = scenario();
+    useStore.setState({ scenario: base, savedAs: "Saved", canUndo: false, canRedo: false });
+    expect(useStore.getState().canUndo).toBe(false);
+    expect(useStore.getState().canRedo).toBe(false);
+
+    tick(1000);
+    useStore.getState().setScenario({ ...base, retirement_age: 55 });
+    expect(useStore.getState().canUndo).toBe(true);
+    expect(useStore.getState().canRedo).toBe(false);
+
+    useStore.getState().undo();
+    expect(useStore.getState().canUndo).toBe(false);
+    expect(useStore.getState().canRedo).toBe(true);
+
+    useStore.getState().redo();
+    expect(useStore.getState().canUndo).toBe(true);
+    expect(useStore.getState().canRedo).toBe(false);
   });
 });
 

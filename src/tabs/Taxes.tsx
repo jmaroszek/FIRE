@@ -6,6 +6,7 @@ import {
 } from "../components/ui";
 import { useShallow } from "zustand/react/shallow";
 import { ladderSavingsKey, taxRegimeKey, useStore } from "../store";
+import { rmdStartAge } from "../math";
 
 export default function Taxes() {
   const { scenario, result, axisMode,
@@ -41,6 +42,7 @@ export default function Taxes() {
 
   if (!scenario) return null;
   const s = scenario;
+  const rmdAge = rmdStartAge(s.profile.birth_year);
 
   return (
     <div className="stack">
@@ -80,7 +82,7 @@ export default function Taxes() {
 
       <div className="stat-grid">
       <Section title="Projected RMDs"
-        info="From age 75 the IRS forces a minimum withdrawal from traditional accounts, taxed as ordinary income. If these land in a high bracket, lower the conversion-ladder Bracket Top on the Accounts tab so you drain more traditional before 75. Median path, today's dollars.">
+        info={`From age ${rmdAge} the IRS forces a minimum withdrawal from traditional accounts, taxed as ordinary income. If these land in a high bracket, lower the conversion-ladder Bracket Top on the Accounts tab so you drain more traditional before ${rmdAge}. Median path, today's dollars.`}>
         {result && result.rmd_schedule && result.rmd_schedule.length > 0 ? (
           <table className="table">
             <thead>
@@ -100,7 +102,7 @@ export default function Taxes() {
             </tbody>
           </table>
         ) : (
-          <p className="hint">No projected RMDs — either your horizon ends before 75, or your traditional balance is drained before then (your ladder defused the RMD bomb).</p>
+          <p className="hint">No projected RMDs — either your horizon ends before {rmdAge}, or your traditional balance is drained before then (your ladder defused the RMD bomb).</p>
         )}
       </Section>
 

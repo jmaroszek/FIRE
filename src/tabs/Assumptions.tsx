@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { A } from "../assumptions";
 import { Field, InfoTip, NumberInput, PercentInput, Section, fmtMoney, fmtPct } from "../components/ui";
-import { useStore } from "../store";
+import { horizonsKey, useStore } from "../store";
 import type { AssetParams, Scenario } from "../types";
 
 /** One labelled row in the read-only Assumptions Summary. */
@@ -17,6 +17,19 @@ function Row({ label, value }: { label: string; value: string }) {
 export default function Assumptions() {
   const { scenario } = useStore();
   const setScenario = useStore((s) => s.setScenario);
+  const datasetStartYear = useStore((s) => s.datasetStartYear);
+  const datasetEndYear = useStore((s) => s.datasetEndYear);
+  const taxBaseYear = useStore((s) => s.taxBaseYear);
+  const rawHorizons = useStore((s) => s.horizons);
+  const horizonsComputedKey = useStore((s) => s.horizonsComputedKey);
+  const horizonsLoading = useStore((s) => s.horizonsLoading);
+  const runHorizons = useStore((s) => s.runHorizons);
+  const horizonsCurrentKey = scenario ? horizonsKey(scenario) : null;
+  const horizons = horizonsCurrentKey && horizonsComputedKey === horizonsCurrentKey
+    ? rawHorizons : null;
+  useEffect(() => {
+    if (scenario && horizonsComputedKey !== horizonsCurrentKey) void runHorizons();
+  }, [scenario, horizonsComputedKey, horizonsCurrentKey, runHorizons]);
   // How the asset-return fields are entered. Real is always what's stored; this
   // only controls the entry/display denomination (converted at mean inflation).
   const [returnMode, setReturnMode] = useState<"nominal" | "real">("nominal");
@@ -73,6 +86,22 @@ export default function Assumptions() {
                 onChange={(v) => up({ profile: { ...s.profile, state_tax_rate: v } })} />
             </Field>
           </div>
+          {horizons && horizons.cutoffs.length > 0 ? (
+            <p className="hint" style={{ marginTop: 10 }}>
+              If the plan had to last to{" "}
+              {horizons.cutoffs.map((c, i) => (
+                <span key={c}>
+                  {i > 0 && " · "}
+                  <strong style={{ color: c === s.profile.horizon_age ? "var(--fg)" : undefined }}>
+                    {c}</strong>: {fmtPct(horizons.success[String(c)] ?? horizons.success[c], 0)}
+                </span>
+              ))}{" "}
+              success
+              <InfoTip text="How much work your horizon choice is doing: success probability if the money had to last to each age, from one simulation run to the latest cutoff on shared market paths. There is no mortality table — pick a horizon you'd be comfortable outliving." />
+            </p>
+          ) : horizonsLoading ? (
+            <p className="hint" style={{ marginTop: 10 }}>Computing horizon sensitivity…</p>
+          ) : null}
         </Section>
 
         <Section title="Simulation">
@@ -172,6 +201,13 @@ export default function Assumptions() {
           </Field>
         </div>
 
+        {(datasetEndYear != null || taxBaseYear != null) && (
+          <p className="hint" style={{ marginTop: 10 }}>
+            Data:{datasetEndYear != null && ` Shiller market history ${datasetStartYear}–${datasetEndYear}`}
+            {datasetEndYear != null && taxBaseYear != null && " · "}
+            {taxBaseYear != null && `tax tables ${taxBaseYear} law, refreshed annually`}.
+          </p>
+        )}
       </Section>
 
       <Section title="Inflation" info={A.inflation}>

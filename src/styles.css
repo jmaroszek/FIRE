@@ -124,6 +124,13 @@ body {
 }
 .sidebar-toggle { font-size: 16px; line-height: 1; padding: 5px 10px; }
 
+.undo-controls button {
+  font-size: 16px;
+  line-height: 1;
+  padding: 5px 9px;
+}
+.undo-controls button:disabled { opacity: 0.35; cursor: default; }
+
 @media (prefers-reduced-motion: reduce) {
   .sidebar,
   .app.collapsed .sidebar,

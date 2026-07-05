@@ -18,7 +18,7 @@ and derives everything else.
 You describe the purchase once. The Demo buys a $300,000 home at age 35 with 20% down at a
 6.5% fixed rate, and the engine derives the nominal mortgage, the down-payment outflow, the
 carrying costs, and (if you set one) the sale. Below-20%-down purchases automatically pick
-up PMI, which ends on schedule as equity builds. A live loan comparison table sits
+up private mortgage insurance, which ends on schedule as equity builds. A live loan comparison table sits
 alongside, running instant what-ifs (15- versus 30-year, buying points, a fixed rate
 versus an ARM) without ever touching your saved plan.
 

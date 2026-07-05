@@ -7,7 +7,7 @@ import type {
 } from "../../types";
 import { POOL_LABELS, SOURCE_LABELS } from "../../labels";
 import { fmtTipMoney } from "../../format";
-import { median, percentileAt } from "../../math";
+import { median, percentileAt, rmdStartAge } from "../../math";
 import { PENALTY_FREE_AGE } from "../../constants";
 import {
   ACCENT, CONTRIB_COLORS, CONTRIB_LABELS, FLOW_COLORS, POOL_COLORS, POOL_ORDER,
@@ -20,13 +20,14 @@ export const TradOverfundingChart = React.memo(function TradOverfundingChart(pro
   result: SimulateResult; axisMode: "age" | "year"; birthYear?: number; height?: number;
 }) {
   const rmd = props.result.rmds_median_real ?? [];
+  const rmdAge = props.birthYear != null ? rmdStartAge(props.birthYear) : 75;
   if (!rmd.length || rmd.every((v) => v < 1))
     return <p className="hint">No projected RMDs on the median path — your traditional
-      balance is drained before 75 (the ladder defused it) or the horizon ends before then.</p>;
+      balance is drained before {rmdAge} (the ladder defused it) or the horizon ends before then.</p>;
   const ages = props.result.ages;
   const spend = props.result.expenses_median_real;
-  // RMDs only begin at 75, so that's where the story starts.
-  let start = ages.findIndex((a) => a >= 75);
+  // RMDs only begin at the SECURE 2.0 start age, so that's where the story starts.
+  let start = ages.findIndex((a) => a >= rmdAge);
   if (start < 0) start = 0;
   const x = props.axisMode === "age"
     ? [...ages.slice(start)] : [...props.result.years.slice(start)];
@@ -75,9 +76,10 @@ export const AnnualTaxRateChart = React.memo(function AnnualTaxRateChart(props: 
   claimingAge?: number; birthYear?: number; height?: number;
 }) {
   const x = props.axisMode === "age" ? [...props.result.ages] : [...props.result.years];
+  const rmdAge = props.birthYear != null ? rmdStartAge(props.birthYear) : 75;
   const marks: LifeMark[] = [
     { age: props.retirementAge, label: "Retire", color: "#d29922" },
-    { age: 75, label: "RMD 75", color: "#8b949e" },
+    { age: rmdAge, label: `RMD ${rmdAge}`, color: "#8b949e" },
   ];
   if (props.claimingAge) marks.push({ age: props.claimingAge, label: "SS", color: "#56d364" });
   const lsm = lifeStageMarkers(props.axisMode, props.birthYear, marks);

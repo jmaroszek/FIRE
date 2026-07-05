@@ -232,3 +232,42 @@ export function validateScenario(s: Scenario): ValidationIssue[] {
 /** True if any issue is an error (the result should not be trusted at all). */
 export const hasErrors = (issues: ValidationIssue[]): boolean =>
   issues.some((i) => i.level === "error");
+
+// Where each field's input lives, so the validation banner can link an issue
+// straight to its tab. Longest matching prefix wins; kept here (UI-agnostic
+// strings, not the Tab type) so it stays testable without the store.
+const FIELD_TABS: [prefix: string, tab: string][] = [
+  ["profile", "assumptions"],
+  ["sim", "assumptions"],
+  ["income", "cashflow"],
+  ["income_streams", "cashflow"],
+  ["expense_streams", "cashflow"],
+  ["events", "cashflow"],
+  ["retirement_age", "cashflow"],
+  ["social_security", "cashflow"],
+  ["accounts", "accounts"],
+  ["allocation", "accounts"],
+  ["allocation_schedule", "accounts"],
+  ["pool_allocations", "accounts"],
+  ["pool_allocation_schedule", "accounts"],
+  ["waterfall", "accounts"],
+  ["waterfall_schedule", "accounts"],
+  ["withdrawal_policy", "accounts"],
+  ["conversion_rule", "accounts"],
+  ["liabilities", "accounts"],
+  ["medical_streams", "healthcare"],
+  ["aca", "healthcare"],
+  ["irmaa", "healthcare"],
+  ["ltc", "healthcare"],
+  ["housing", "housing"],
+];
+
+/** The tab an issue's input lives on, or null when there is no clear home. */
+export function tabForField(field: string): string | null {
+  for (const [prefix, tab] of FIELD_TABS) {
+    if (field === prefix || field.startsWith(`${prefix}.`) || field.startsWith(`${prefix}[`)) {
+      return tab;
+    }
+  }
+  return null;
+}

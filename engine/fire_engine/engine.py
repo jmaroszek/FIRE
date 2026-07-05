@@ -33,7 +33,7 @@ from .constants import (
     HSA_PENALTY_FREE_AGE,
     LADDER_DEFAULT_END_AGE,
     PENALTY_FREE_AGE,
-    RMD_START_AGE,
+    rmd_start_age,
 )
 from .sampling import MarketPaths, sample_paths
 from .social_security import estimate_pia
@@ -631,6 +631,7 @@ def run(
         if tax_regime is not None else tables
     )
     rmd_divisors = load_rmd_divisors()
+    rmd_age = rmd_start_age(scenario.profile.birth_year)
     retirement_age = retirement_age if retirement_age is not None else scenario.retirement_age
 
     if paths is None:
@@ -740,6 +741,9 @@ def run(
     accessible_out: dict[str, np.ndarray] = {}
 
     zeros = np.zeros(P)
+    # AGI-style MAGI (ordinary incl. taxable SS + LTCG) per year, recorded after
+    # each year's fixed point converges — the base IRMAA reads two years later.
+    magi_hist = np.zeros((P, T))
 
     # guardrails: per-path discretionary spending multiplier and the initial
     # withdrawal rate recorded in the retirement year
@@ -787,7 +791,7 @@ def run(
         ss_nom = ss_annual_real * infl if age >= ss.claiming_age else zeros
 
         # RMD comes out of traditional accounts before anything else
-        if age >= RMD_START_AGE:
+        if age >= rmd_age:
             divisor = rmd_divisors.get(min(age, max(rmd_divisors)), None)
             rmd = state.trad / divisor if divisor else zeros
             state.trad = state.trad - rmd
@@ -953,14 +957,26 @@ def run(
         contrib: dict[AccountType, np.ndarray] = {}
         match = zeros
         wplan = None
-        # health-cost feedback (MAGI -> ACA subsidy / IRMAA -> cash flow) co-converges
-        # inside the same fixed point; persist the last-iteration values for recording.
+        # health-cost feedback: the ACA subsidy (current-year MAGI) co-converges
+        # inside the fixed point; IRMAA keys off two-year-lagged MAGI (below), so
+        # it is a per-year constant except in the first two (no-history) years.
         aca_subsidy = zeros
         net_premium = zeros
         irmaa_cost = zeros
         aca_start_age = max(retirement_age, getattr(aca, "coverage_start_age", 0) or 0)
         aca_active = aca.enabled and age >= aca_start_age and age < aca.coverage_end_age
         irmaa_active = irmaa.enabled and age >= irmaa.start_age
+        # IRMAA keys off MAGI from two years prior (the statutory lag): the
+        # premium is a known constant within the year, not a fixed-point
+        # feedback — a conversion spike shows its surcharge two years later.
+        # Lagged MAGI is nominal history compared against current-year
+        # (inflation-scaled) thresholds, matching how the real brackets index.
+        # The first two sim years have no history and fall back to current-year
+        # MAGI inside the fixed point (documented; only bites when the sim
+        # starts at 63+ with IRMAA active).
+        irmaa_lagged = irmaa_active and t >= 2
+        if irmaa_lagged:
+            irmaa_cost = _irmaa_surcharge(magi_hist[:, t - 2], irmaa.brackets, infl)
         prev_state: tuple | None = None
         for _ in range(FIXED_POINT_ITERATIONS):
             w_ordinary = wplan.ordinary_income if wplan is not None else zeros
@@ -983,6 +999,7 @@ def run(
             ltcg = tax.ltcg
             ordinary = tax.ordinary
             fed = tax.federal
+            niit = tax.niit
             state_tax = tax.state
             total_tax = tax.total
 
@@ -998,7 +1015,7 @@ def run(
                 actual = aca.actual_annual * infl
                 aca_subsidy = np.clip(benchmark - applic * aca_magi, 0.0, actual)
                 net_premium = np.maximum(actual - aca_subsidy, 0.0)
-            if irmaa_active:
+            if irmaa_active and not irmaa_lagged:
                 irmaa_cost = _irmaa_surcharge(ordinary + ltcg, irmaa.brackets, infl)
 
             cash_flow = (wages + ss_nom + rmd - total_tax - oop_expenses - general_out
@@ -1055,6 +1072,7 @@ def run(
             prev_state = state_sig
 
         # ---- apply the converged plan
+        magi_hist[:, t] = ordinary + ltcg
         apply_plan(state, wplan, age)
         # A path fails if spending went unfunded (hard shortfall) OR it could only
         # be funded by tapping traditional accounts before 59.5 and eating the 10%
@@ -1089,8 +1107,13 @@ def run(
         bump = 1000.0 * infl
         ss_bumped = taxmod.taxable_social_security(ordinary_excl_ss + bump + ltcg, ss_nom, tables)
         fed_b, ot_b, lt_b = taxmod.federal_tax(ordinary_excl_ss + bump + ss_bumped, ltcg, tables_eff, infl, itemized_nom)
-        tax_b = fed_b + scenario.profile.state_tax_rate * (ot_b + lt_b)
-        conv_marginal_rate[:, t] = (tax_b - (fed + state_tax)) / bump
+        # NIIT rides the readout too: the bumped ordinary income is not investment
+        # income itself, but it raises MAGI and can drag more of the year's
+        # dividends/interest/gains over the unindexed 3.8% threshold.
+        niit_b = taxmod.niit_tax(ltcg + cash_interest,
+                                 ordinary_excl_ss + bump + ss_bumped + ltcg, tables)
+        tax_b = fed_b + niit_b + scenario.profile.state_tax_rate * (ot_b + lt_b)
+        conv_marginal_rate[:, t] = (tax_b - (fed + niit + state_tax)) / bump
 
         # Tax attributable to THIS year's Roth conversion: the year's income tax
         # minus what it would have been with the conversion removed. The conversion
@@ -1102,15 +1125,16 @@ def run(
             oe_nc = ordinary_excl_ss - conv
             ss_nc = taxmod.taxable_social_security(oe_nc + ltcg, ss_nom, tables)
             fed_nc, ot_nc, lt_nc = taxmod.federal_tax(oe_nc + ss_nc, ltcg, tables_eff, infl, itemized_nom)
-            tax_nc = fed_nc + scenario.profile.state_tax_rate * (ot_nc + lt_nc)
-            conv_tax_out[:, t] = np.maximum((fed + state_tax) - tax_nc, 0.0)
+            niit_nc = taxmod.niit_tax(ltcg + cash_interest, oe_nc + ss_nc + ltcg, tables)
+            tax_nc = fed_nc + niit_nc + scenario.profile.state_tax_rate * (ot_nc + lt_nc)
+            conv_tax_out[:, t] = np.maximum((fed + niit + state_tax) - tax_nc, 0.0)
 
         # average (effective) fed+state income-tax rate on the year's taxable
         # income — the much-lower companion line to the marginal rate, which is
         # what people actually pay and tends to match a personal tax sheet.
         income_base = ordinary + ltcg
         effective_rate_out[:, t] = np.divide(
-            fed + state_tax, income_base, out=np.zeros(P), where=income_base > 1.0)
+            fed + niit + state_tax, income_base, out=np.zeros(P), where=income_base > 1.0)
 
         leftover = available
         for acc_type, amount in contrib.items():

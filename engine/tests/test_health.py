@@ -119,6 +119,31 @@ def test_irmaa_engine_surcharge_at_65():
     assert r.net_health_cost[0, 0] == pytest.approx(1050, abs=1)
 
 
+def test_irmaa_two_year_magi_lag():
+    # Retiree at 65 with ~30k baseline MAGI (below every tier) and a single
+    # 200k conversion at age 68: the surcharge must appear at 70 (keyed off
+    # the age-68 MAGI), not in the conversion year itself.
+    s = Scenario(
+        profile=Profile(birth_year=1961, horizon_age=75, state_tax_rate=0.0),
+        accounts=[Account(type=AccountType.taxable, balance=800_000, cost_basis=800_000),
+                  Account(type=AccountType.trad_ira, balance=1_000_000)],
+        income=Income(gross_salary=0),
+        retirement_age=65,
+        expense_streams=[ExpenseStream(name="living", annual=30000, essential=True)],
+        conversion_rule=ConversionRule(kind="fixed", annual_amount=200000,
+                                       start_age=68, end_age=68),
+        irmaa=IRMAAConfig(enabled=True),
+        sim=SimSettings(n_paths=3, start_year=2026),
+        **FROZEN,
+    )
+    r = run(s)
+    by_age = {age: r.net_health_cost[0, i] for i, age in enumerate(r.ages)}
+    assert by_age[68] == pytest.approx(0.0, abs=1)   # spike year: no surcharge yet
+    assert by_age[69] == pytest.approx(0.0, abs=1)
+    assert by_age[70] == pytest.approx(4230, abs=1)  # 200k MAGI -> third tier, 2 yrs later
+    assert by_age[71] == pytest.approx(0.0, abs=1)   # back to baseline MAGI
+
+
 def test_health_features_performance_budget():
     s = example_scenario()
     s.sim.n_paths = 2000

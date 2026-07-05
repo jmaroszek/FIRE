@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { A } from "../assumptions";
 import {
   AccessibilityChart, AccountFlowsChart, HistogramChart, SeriesChart,
-  SubsidyConversionChart, WealthFlowsChart,
+  WealthFlowsChart,
 } from "../components/charts";
 import {
   Collapsible, Field, HeroRow, HeroStat, InfoTip, NumberInput, PercentInput,
@@ -686,8 +686,8 @@ export default function Accounts() {
         info={A.ladder + " The ladder's first job here is liquidity — it converts locked traditional into penalty-free Roth for the pre-59½ bridge. Conversions are capped by the traditional balance each year; amounts are the median across paths. (Its tax consequences — RMDs, lifetime tax — live on the Taxes tab.)"}
         actions={result && result.rmd_schedule.length > 0 ? (
           <span style={{ fontSize: 12, color: "var(--muted)" }}>
-            First RMD @ 75: <strong style={{ color: "#d29922" }}>{fmtMoney(result.rmd_schedule[0].amount_real)}</strong>
-            <InfoTip text="Your first Required Minimum Distribution at age 75 (median, today's $) — the forced income the ladder is working to shrink before then. Full schedule on the Taxes tab." />
+            First RMD @ {result.rmd_schedule[0].age}: <strong style={{ color: "#d29922" }}>{fmtMoney(result.rmd_schedule[0].amount_real)}</strong>
+            <InfoTip text={`Your first Required Minimum Distribution at age ${result.rmd_schedule[0].age} (median, today's $) — the forced income the ladder is working to shrink before then. Full schedule on the Taxes tab.`} />
           </span>
         ) : undefined}>
         <div className="fields" style={{ marginBottom: 10 }}>
@@ -772,22 +772,6 @@ export default function Accounts() {
           <p className="hint">No conversions in the median path. Pick a strategy above to build penalty-free income for the bridge years.</p>
         )}
       </Section>
-
-      {result && (
-        <Section title="Conversions vs ACA Subsidy" info={A.aca}>
-          {result.healthcare?.subsidy_real?.some((v) => v > 1) ? (
-            <SubsidyConversionChart result={result} axisMode={axisMode}
-              retirementAge={s.retirement_age} coverageEndAge={s.aca.coverage_end_age}
-              birthYear={s.profile.birth_year} />
-          ) : (
-            <p className="hint">
-              Enable the ACA Premium Subsidy (Healthcare tab) to see what each conversion dollar
-              costs you in lost subsidy — every dollar converted raises MAGI and shrinks the
-              pre-65 subsidy.
-            </p>
-          )}
-        </Section>
-      )}
 
       {/* ───────────── HISTORY ───────────── */}
       <Head id="acc-history">History</Head>

@@ -32,6 +32,7 @@ from .success import (
     fire_number_mc,
     coast_fire,
     success_ci,
+    horizon_sensitivity,
 )
 from .bridge import (
     bridge_analysis,

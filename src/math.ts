@@ -1,6 +1,12 @@
 // Small statistical helpers shared across tabs and charts. One implementation
 // each, so a fix or rounding-convention change propagates everywhere.
 
+/** SECURE 2.0 RMD start age by birth year (mirror of the engine rule in
+ *  fire_engine/constants.py): 73 if born before 1960, 75 for 1960 and later. */
+export function rmdStartAge(birthYear: number): number {
+  return birthYear < 1960 ? 73 : 75;
+}
+
 /** Median of a list (mean of the two middle values for even n). 0 for empty. */
 export function median(xs: number[]): number {
   if (!xs.length) return 0;

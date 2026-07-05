@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Scenario } from "./types";
-import { validateScenario, hasErrors } from "./validate";
+import { validateScenario, hasErrors, tabForField } from "./validate";
 
 // A minimal but internally-consistent scenario. validateScenario only reads the
 // fields below, so we build just those and cast — keeping each test focused on
@@ -134,5 +134,25 @@ describe("validateScenario", () => {
       { name: "Travel", annual: 5000, start_age: 60, end_age: 50 } as Scenario["expense_streams"][number],
     ];
     expect(fields(s)).toContain("expense_streams[0]");
+  });
+});
+
+describe("tabForField", () => {
+  it("maps field paths to the tab their input lives on", () => {
+    expect(tabForField("profile.birth_year")).toBe("assumptions");
+    expect(tabForField("sim.n_paths")).toBe("assumptions");
+    expect(tabForField("retirement_age")).toBe("cashflow");
+    expect(tabForField("income_streams[2]")).toBe("cashflow");
+    expect(tabForField("social_security.claiming_age")).toBe("cashflow");
+    expect(tabForField("allocation_schedule[1].allocation")).toBe("accounts");
+    expect(tabForField("pool_allocations.taxable")).toBe("accounts");
+    expect(tabForField("conversion_rule.custom_top")).toBe("accounts");
+    expect(tabForField("liabilities[Car Loan]")).toBe("accounts");
+    expect(tabForField("aca.coverage_end_age")).toBe("healthcare");
+    expect(tabForField("housing.sale_age")).toBe("housing");
+  });
+
+  it("returns null for fields with no clear home", () => {
+    expect(tabForField("unknown.thing")).toBeNull();
   });
 });

@@ -163,6 +163,40 @@ def coast_fire(scenario: Scenario, n_paths: int = 1000) -> dict[str, float | Non
     }
 
 
+def horizon_sensitivity(scenario: Scenario, cutoff_ages: list[int] | None = None,
+                        n_paths: int | None = None) -> dict:
+    """Success probability if the plan had to last to each cutoff age — the
+    fixed-horizon assumption (#19) made visible, without a mortality table.
+
+    One simulation runs to the latest cutoff; a path succeeds through a cutoff
+    if it never ran short in any year at/below that age AND still holds the
+    legacy floor (real) at that boundary. The planned horizon's own entry
+    matches the headline success rate up to path-sampling noise."""
+    if cutoff_ages is None:
+        cutoff_ages = [85, 90, 95, 100]
+    start_age = scenario.start_age
+    cutoffs = sorted({a for a in cutoff_ages if a > start_age})
+    if not cutoffs:
+        return {"cutoffs": [], "success": {},
+                "horizon_age": scenario.profile.horizon_age}
+    extended = scenario
+    if scenario.profile.horizon_age < cutoffs[-1]:
+        extended = scenario.model_copy(deep=True)
+        extended.profile.horizon_age = cutoffs[-1]
+    r = run(extended, paths=sample_paths(extended, n_paths=n_paths))
+    legacy = extended.sim.legacy_target
+    success: dict[int, float] = {}
+    for cut in cutoffs:
+        t_cut = cut - start_age + 1  # sim years with age <= cut
+        failed = r.fail[:, :t_cut].any(axis=1)
+        if legacy > 0:
+            real_at = r.net_worth[:, t_cut] / r.cum_inflation[:, t_cut]
+            failed = failed | (real_at < legacy)
+        success[cut] = float(1.0 - failed.mean())
+    return {"cutoffs": cutoffs, "success": success,
+            "horizon_age": scenario.profile.horizon_age}
+
+
 def success_ci(result: SimResult, z: float = 1.959963984540054) -> dict:
     """Wilson score interval on the success rate: the Monte-Carlo *sampling error*
     on the probability estimate given n_paths — NOT a confidence interval on the

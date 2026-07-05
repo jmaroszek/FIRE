@@ -71,9 +71,9 @@ def default_irmaa_brackets() -> list["IRMAABracket"]:
 
 class IRMAAConfig(BaseModel):
     """Medicare income-related premium surcharge (Part B + D) at 65+. A step
-    function on MAGI. Real IRMAA lags two years (it keys off MAGI from two years
-    prior); the engine uses current-year MAGI as a documented simplification.
-    See docs/ASSUMPTIONS.md #27.
+    function on MAGI from TWO YEARS PRIOR (the statutory lag), so a one-off
+    conversion spike shows its surcharge two years later; the first two sim
+    years (no history) fall back to current-year MAGI. See docs/ASSUMPTIONS.md #27.
 
     On by default: it only bites above ~$106k MAGI (so it's $0 for modest paths)
     and folds into the existing per-year fixed point, so enabling it is strictly

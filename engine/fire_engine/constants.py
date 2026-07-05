@@ -11,6 +11,12 @@ PENALTY_FREE_AGE = 60           # annual-grain stand-in for 59.5: traditional an
 HSA_PENALTY_FREE_AGE = 65       # HSA non-medical withdrawals become penalty-free
 RMD_START_AGE = 75              # forced minimum distributions (SECURE 2.0, born 1960+)
 
+
+def rmd_start_age(birth_year: int) -> int:
+    """SECURE 2.0 RMD start age by birth year: 73 for those born before 1960
+    (the 1951-1959 cohort; anyone earlier is already past it), 75 for 1960+."""
+    return 73 if birth_year < 1960 else RMD_START_AGE
+
 # --- Roth conversion ladder ----------------------------------------------
 CONVERSION_SEASONING_YEARS = 5  # conversion principal seasons 5 tax years
 LADDER_DEFAULT_END_AGE = 72     # default end age for the conversion ladder

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useStore, type Tab } from "./store";
-import { validateScenario } from "./validate";
+import { tabForField, validateScenario } from "./validate";
 import { ErrorBoundary } from "./ErrorBoundary";
 import Assumptions from "./tabs/Assumptions";
 import CashFlow from "./tabs/CashFlow";
@@ -44,6 +44,22 @@ function DisplayControls() {
         <option value="age">My Age</option>
         <option value="year">Calendar Year</option>
       </select>
+    </span>
+  );
+}
+
+/** Undo / redo buttons for scenario edits — the pointer-driven twin of the
+ *  Ctrl+Z / Ctrl+Shift+Z shortcuts. Disabled when the history stack is empty. */
+function UndoRedoControls() {
+  const { canUndo, canRedo, undo, redo } = useStore(useShallow((s) => ({
+    canUndo: s.canUndo, canRedo: s.canRedo, undo: s.undo, redo: s.redo,
+  })));
+  return (
+    <span className="undo-controls pair">
+      <button className="ghost" disabled={!canUndo} onClick={undo}
+        title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+      <button className="ghost" disabled={!canRedo} onClick={redo}
+        title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
     </span>
   );
 }
@@ -187,6 +203,7 @@ function ScenarioBar() {
  *  the set of issues changes, even after a dismiss. */
 function ValidationBanner() {
   const scenario = useStore((s) => s.scenario);
+  const setTab = useStore((s) => s.setTab);
   const issues = useMemo(() => (scenario ? validateScenario(scenario) : []), [scenario]);
   const sig = issues.map((i) => `${i.level}:${i.field}`).join("|");
   const [dismissed, setDismissed] = useState("");
@@ -213,11 +230,22 @@ function ValidationBanner() {
           title="Dismiss until the inputs change" onClick={() => setDismissed(sig)}>✕</button>
       </div>
       <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-        {[...errors, ...warnings].map((i) => (
-          <li key={`${i.level}:${i.field}`}>
-            <span style={{ color: "#8b949e" }}>{i.field}</span> — {i.message}
-          </li>
-        ))}
+        {[...errors, ...warnings].map((i) => {
+          const tab = tabForField(i.field);
+          return (
+            <li key={`${i.level}:${i.field}`}>
+              {tab ? (
+                <a href="#" title={`Open the ${tab} tab`}
+                  style={{ color: "#8b949e", textDecoration: "underline dotted" }}
+                  onClick={(e) => { e.preventDefault(); setTab(tab as Tab); }}>
+                  {i.field}
+                </a>
+              ) : (
+                <span style={{ color: "#8b949e" }}>{i.field}</span>
+              )} — {i.message}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -264,6 +292,25 @@ export default function App() {
   })));
 
   useEffect(() => { void init(); }, []);
+
+  // Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) step the scenario through the edit
+  // history. Skipped while a text field has focus, where the browser's own
+  // input-level undo is the right behavior.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      if (key !== "z" && key !== "y") return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      e.preventDefault();
+      const { undo, redo } = useStore.getState();
+      if (key === "y" || (key === "z" && e.shiftKey)) redo();
+      else undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Drain any pending workspace edit before the document tears down — a tab
   // close, an app quit, or a dev hot-reload. Without this, the trailing edit
@@ -325,6 +372,7 @@ export default function App() {
           <button className="ghost sidebar-toggle"
             title={sidebarCollapsed ? "Show navigation" : "Hide navigation"}
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>☰</button>
+          <UndoRedoControls />
           <DisplayControls />
           <ScenarioBar />
         </div>

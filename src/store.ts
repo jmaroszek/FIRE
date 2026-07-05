@@ -10,9 +10,9 @@ import {
 } from "./taxMaintenance";
 import { normalizeExpenseOrganization, scenarioForEngine } from "./expenseSections";
 import type {
-  BridgeCrashResult, Category, CompareRunPatch, FreedomResult, LadderSavingsResult,
-  MaxSpendResult, SavedCompareRun, Scenario, SensitivityResult, SimulateResult,
-  Snapshot, StressResult, SurfaceResult, SweepResult, TaxRegimeResult,
+  BridgeCrashResult, Category, CompareRunPatch, FreedomResult, HorizonsResult,
+  LadderSavingsResult, MaxSpendResult, SavedCompareRun, Scenario, SensitivityResult,
+  SimulateResult, Snapshot, StressResult, SurfaceResult, SweepResult, TaxRegimeResult,
 } from "./types";
 import { DEFAULT_HOUSING } from "./types";
 
@@ -105,6 +105,9 @@ interface AppState {
   freedom: FreedomResult | null;
   freedomComputedKey: string | null;
   freedomLoading: boolean;
+  horizons: HorizonsResult | null;
+  horizonsComputedKey: string | null;
+  horizonsLoading: boolean;
   maxspend: MaxSpendResult | null;
   maxspendComputedKey: string | null;
   maxspendLoading: boolean;
@@ -139,6 +142,11 @@ interface AppState {
   engineUp: boolean | null;
   schemaVersion: number;
   resultCacheVersion: number;
+  /** Data provenance from /health: the bundled history's year range and the
+   *  tax tables' base year — shown on Assumptions so trust is formed in-app. */
+  datasetStartYear: number | null;
+  datasetEndYear: number | null;
+  taxBaseYear: number | null;
   taxReminderEnabled: boolean;
   taxReminderDismissedYear: number | null;
 
@@ -150,11 +158,20 @@ interface AppState {
   init: () => Promise<void>;
   setScenario: (s: Scenario) => void;
   patchScenario: (patch: Partial<Scenario>) => void;
+  /** Whether the edit history has anything to step back/forward to — drives the
+   *  enabled state of the top-bar undo/redo buttons. */
+  canUndo: boolean;
+  canRedo: boolean;
+  /** Step the scenario back/forward through the edit history (Ctrl+Z / Ctrl+Shift+Z).
+   *  History is per-loaded-plan: switching profiles clears it. */
+  undo: () => void;
+  redo: () => void;
   /** Immediately write any pending workspace edit. Call on tab-hide / app-close.
    *  `sync` uses a keepalive request that survives a page teardown. */
   flushWorkspace: (sync?: boolean) => void;
   runSweep: () => Promise<void>;
   runFreedom: () => Promise<void>;
+  runHorizons: () => Promise<void>;
   runMaxSpend: () => Promise<void>;
   runSurface: () => Promise<void>;
   runSensitivity: () => Promise<void>;
@@ -186,6 +203,7 @@ let simTimer: ReturnType<typeof setTimeout> | null = null;
 let simSeq = 0;
 let sweepSeq = 0;
 let freedomSeq = 0;
+let horizonsSeq = 0;
 let maxspendSeq = 0;
 let surfaceSeq = 0;
 let sensitivitySeq = 0;
@@ -195,6 +213,7 @@ let laddersavingsSeq = 0;
 let bridgecrashSeq = 0;
 let sweepPendingKey: string | null = null;
 let freedomPendingKey: string | null = null;
+let horizonsPendingKey: string | null = null;
 let maxspendPendingKey: string | null = null;
 let surfacePendingKey: string | null = null;
 let sensitivityPendingKey: string | null = null;
@@ -207,6 +226,22 @@ let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
 // cleared once written. flushWorkspace() drains it immediately (on tab-hide /
 // app-close) so the trailing edit before a teardown is never lost.
 let pendingWorkspace: Scenario | null = null;
+// Undo/redo: whole-scenario snapshots (a scenario is ~10-20 KB, so a 50-deep
+// ring is cheap). Edits within a short burst (typing a number digit by digit)
+// coalesce into one undo step: the stack top already holds the pre-burst state.
+// Loading a different profile clears both stacks — undo never crosses plans.
+const UNDO_LIMIT = 50;
+const UNDO_COALESCE_MS = 800;
+let undoStack: Scenario[] = [];
+let redoStack: Scenario[] = [];
+let lastUndoPush = 0;
+let restoringHistory = false;
+/** Drop the whole undo/redo history (used on profile switches; tests reset with it). */
+export const clearUndoHistory = (): void => {
+  undoStack = [];
+  redoStack = [];
+  lastUndoPush = 0;
+};
 // remember which profile was last open so a reopen restores it (the empty
 // string means the Workspace scratchpad). Guarded for non-browser test runs.
 const LAST_PROFILE_KEY = "fire:lastProfile";
@@ -238,6 +273,11 @@ export const sweepKey = (s: Scenario) => analysisKey({
 export const freedomKey = (s: Scenario) => analysisKey({
   scenario: analysisScenario(s),
   n_paths: 800,
+});
+
+export const horizonsKey = (s: Scenario) => analysisKey({
+  scenario: analysisScenario(s),
+  n_paths: 1000,
 });
 
 export const maxSpendKey = (s: Scenario) => analysisKey({
@@ -335,6 +375,9 @@ const clearAnalysisState = (): Partial<AppState> => ({
   freedom: null,
   freedomComputedKey: null,
   freedomLoading: false,
+  horizons: null,
+  horizonsComputedKey: null,
+  horizonsLoading: false,
   maxspend: null,
   maxspendComputedKey: null,
   maxspendLoading: false,
@@ -364,6 +407,7 @@ const clearAnalysisState = (): Partial<AppState> => ({
 const cancelAnalysisRequests = () => {
   sweepSeq++;
   freedomSeq++;
+  horizonsSeq++;
   maxspendSeq++;
   surfaceSeq++;
   sensitivitySeq++;
@@ -373,6 +417,7 @@ const cancelAnalysisRequests = () => {
   bridgecrashSeq++;
   sweepPendingKey = null;
   freedomPendingKey = null;
+  horizonsPendingKey = null;
   maxspendPendingKey = null;
   surfacePendingKey = null;
   sensitivityPendingKey = null;
@@ -399,6 +444,10 @@ const invalidateStaleInputs = (
   if (state.freedomComputedKey && state.freedomComputedKey !== freedomKey(scenario)) {
     patch.freedom = null;
     patch.freedomComputedKey = null;
+  }
+  if (state.horizonsComputedKey && state.horizonsComputedKey !== horizonsKey(scenario)) {
+    patch.horizons = null;
+    patch.horizonsComputedKey = null;
   }
   if (state.maxspendComputedKey && state.maxspendComputedKey !== maxSpendKey(scenario)) {
     patch.maxspend = null;
@@ -489,6 +538,11 @@ export const useStore = create<AppState>((set, get) => {
     }, 250);
   };
 
+  // Mirror the module-level history stacks into reactive flags so the top-bar
+  // undo/redo buttons enable/disable. Called after any stack mutation.
+  const refreshHistoryFlags = () =>
+    set({ canUndo: undoStack.length > 0, canRedo: redoStack.length > 0 });
+
   return {
     tab: "freedom",
     scenario: null,
@@ -504,6 +558,9 @@ export const useStore = create<AppState>((set, get) => {
     freedom: null,
     freedomComputedKey: null,
     freedomLoading: false,
+    horizons: null,
+    horizonsComputedKey: null,
+    horizonsLoading: false,
     maxspend: null,
     maxspendComputedKey: null,
     maxspendLoading: false,
@@ -533,11 +590,16 @@ export const useStore = create<AppState>((set, get) => {
     compare: [],
     snapshots: [],
     categories: [],
+    canUndo: false,
+    canRedo: false,
     axisMode: "age",
     sidebarCollapsed: false,
     engineUp: null,
     schemaVersion: 0,
     resultCacheVersion: 0,
+    datasetStartYear: null,
+    datasetEndYear: null,
+    taxBaseYear: null,
     taxReminderEnabled: readTaxReminderEnabled(),
     taxReminderDismissedYear: readTaxReminderDismissedYear(),
 
@@ -562,6 +624,9 @@ export const useStore = create<AppState>((set, get) => {
       let up = false;
       let schemaVersion = 0;
       let resultCacheVersion = 0;
+      let datasetStartYear: number | null = null;
+      let datasetEndYear: number | null = null;
+      let taxBaseYear: number | null = null;
       for (let i = 0; i < 15 && !up; i++) {
         try {
           // Fold the engine's schema version into every result-cache key so a
@@ -569,13 +634,17 @@ export const useStore = create<AppState>((set, get) => {
           const health = await api.health();
           schemaVersion = health.schema_version;
           resultCacheVersion = health.result_cache_version ?? 0;
+          datasetStartYear = health.dataset_start_year ?? null;
+          datasetEndYear = health.dataset_end_year ?? null;
+          taxBaseYear = health.tax_base_year ?? null;
           setCacheSchemaVersion(schemaVersion * 1000 + resultCacheVersion);
           up = true;
         } catch {
           await new Promise((r) => setTimeout(r, 700));
         }
       }
-      set({ engineUp: up, schemaVersion, resultCacheVersion });
+      set({ engineUp: up, schemaVersion, resultCacheVersion,
+            datasetStartYear, datasetEndYear, taxBaseYear });
       if (!up) return;
       const [names, snapshots, categories, compareRuns] = await Promise.all([
         api.listScenarios().then((l) => l.map((x) => x.name)).catch((): string[] => []),
@@ -618,6 +687,19 @@ export const useStore = create<AppState>((set, get) => {
 
     setScenario: (scenario) => {
       scenario = normalizeScenario(scenario);
+      // record history unless this edit IS an undo/redo replay; edits in a
+      // rapid burst coalesce into the step already on top of the stack.
+      if (!restoringHistory) {
+        const prev = get().scenario;
+        const now = Date.now();
+        if (prev && now - lastUndoPush > UNDO_COALESCE_MS) {
+          undoStack.push(prev);
+          if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+        }
+        lastUndoPush = now;
+        redoStack = [];
+      }
+      refreshHistoryFlags();
       set((state) => ({
         scenario,
         dirty: true,
@@ -642,6 +724,26 @@ export const useStore = create<AppState>((set, get) => {
       const s = get().scenario;
       if (!s) return;
       get().setScenario({ ...s, ...patch });
+    },
+
+    undo: () => {
+      const current = get().scenario;
+      const prev = undoStack.pop();
+      if (!current || !prev) return;
+      redoStack.push(current);
+      lastUndoPush = 0; // the next real edit starts a fresh undo step
+      restoringHistory = true;
+      try { get().setScenario(prev); } finally { restoringHistory = false; }
+    },
+
+    redo: () => {
+      const current = get().scenario;
+      const next = redoStack.pop();
+      if (!current || !next) return;
+      undoStack.push(current);
+      lastUndoPush = 0; // the next real edit starts a fresh undo step
+      restoringHistory = true;
+      try { get().setScenario(next); } finally { restoringHistory = false; }
     },
 
     flushWorkspace: (sync = false) => {
@@ -712,6 +814,36 @@ export const useStore = create<AppState>((set, get) => {
         if (seq === freedomSeq) {
           freedomPendingKey = null;
           set({ freedomLoading: false });
+        }
+      }
+    },
+
+    runHorizons: async () => {
+      const scenario = get().scenario;
+      if (!scenario) return;
+      const key = horizonsKey(scenario);
+      if (horizonsPendingKey === key) return;
+      const seq = ++horizonsSeq;
+      horizonsPendingKey = key;
+      set((state) => ({
+        horizonsLoading: true,
+        ...(state.horizonsComputedKey === key ? {} : { horizons: null, horizonsComputedKey: null }),
+      }));
+      try {
+        const horizons = await api.horizons(scenario);
+        const current = get().scenario;
+        if (seq === horizonsSeq && current && horizonsKey(current) === key) {
+          set({ horizons, horizonsComputedKey: key, simError: null });
+        }
+      } catch (e) {
+        const current = get().scenario;
+        if (seq === horizonsSeq && current && horizonsKey(current) === key) {
+          set({ simError: String(e) });
+        }
+      } finally {
+        if (seq === horizonsSeq) {
+          horizonsPendingKey = null;
+          set({ horizonsLoading: false });
         }
       }
     },
@@ -976,6 +1108,7 @@ export const useStore = create<AppState>((set, get) => {
         name === "" ? await api.getWorkspace() : await api.loadScenario(name),
       );
       cancelAnalysisRequests();
+      clearUndoHistory();
       set({
         ...clearAnalysisState(),
         scenario,
@@ -983,6 +1116,8 @@ export const useStore = create<AppState>((set, get) => {
         dirty: false,
         result: null,
         resultKey: null,
+        canUndo: false,
+        canRedo: false,
       });
       writeLastProfile(name);
       scheduleSimulate();
@@ -1071,6 +1206,7 @@ export const useStore = create<AppState>((set, get) => {
         && run.result_cache_version === get().resultCacheVersion;
       const key = resultInputKey(scenario, get().snapshots);
       cancelAnalysisRequests();
+      clearUndoHistory();
       set({
         ...clearAnalysisState(),
         scenario,
@@ -1080,6 +1216,8 @@ export const useStore = create<AppState>((set, get) => {
         resultKey: versionsMatch ? key : null,
         sweep: versionsMatch ? run.sweep : null,
         sweepComputedKey: versionsMatch && run.sweep ? sweepKey(scenario) : null,
+        canUndo: false,
+        canRedo: false,
       });
       writeLastProfile("");
       pendingWorkspace = scenario;

@@ -1,8 +1,8 @@
 import type {
   BridgeCrashResult, Category, CompareRunCreate, CompareRunPatch, FreedomResult,
-  LadderSavingsResult, MaxSpendResult, SavedCompareRun, Scenario, SensitivityResult,
-  SimulateResult, Snapshot, StressEarliestResult, StressResult, SurfaceResult,
-  SweepResult, TaxRegimeResult,
+  HorizonsResult, LadderSavingsResult, MaxSpendResult, SavedCompareRun, Scenario,
+  SensitivityResult, SimulateResult, Snapshot, StressEarliestResult, StressResult,
+  SurfaceResult, SweepResult, TaxRegimeResult,
 } from "./types";
 import { getCached, putCached } from "./simCache";
 import { scenarioForEngine } from "./expenseSections";
@@ -39,7 +39,10 @@ async function cachedPost<T>(tag: string, path: string, body: unknown): Promise<
 }
 
 export const api = {
-  health: () => req<{ ok: boolean; schema_version: number; result_cache_version?: number }>("/health"),
+  health: () => req<{
+    ok: boolean; schema_version: number; result_cache_version?: number;
+    dataset_start_year?: number; dataset_end_year?: number; tax_base_year?: number;
+  }>("/health"),
   defaults: () => req<Scenario>("/defaults"),
   simulate: (scenario: Scenario) =>
     cachedPost<SimulateResult>("simulate", "/simulate", scenarioForEngine(scenario)),
@@ -48,6 +51,9 @@ export const api = {
   // on the Freedom tab then agrees exactly (no 800-vs-2000 sampling-noise gaps).
   sweep: (scenario: Scenario, nPaths = scenario.sim.n_paths) =>
     cachedPost<SweepResult>("sweep", "/simulate/sweep",
+      { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
+  horizons: (scenario: Scenario, nPaths = 1000) =>
+    cachedPost<HorizonsResult>("horizons", "/simulate/horizons",
       { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   freedom: (scenario: Scenario, nPaths = 800) =>
     cachedPost<FreedomResult>("freedom", "/simulate/freedom",

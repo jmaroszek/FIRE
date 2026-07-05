@@ -207,6 +207,61 @@ def test_rmd_forced_at_75():
     assert result.pools["taxable"][0, 1] == pytest.approx(leftover, rel=1e-6)
 
 
+def test_horizon_sensitivity_spend_down():
+    """1M Roth basis, 40k/yr from 65, zero return/inflation: funded through age
+    89, short from 90 — cutoffs at/below 89 succeed, 90+ fail. The plan's own
+    horizon is 80, so the metric must extend the run to reach the 100 cutoff."""
+    from fire_engine.metrics import horizon_sensitivity
+    s = Scenario(
+        profile=Profile(birth_year=1961, horizon_age=80, state_tax_rate=0.0),
+        accounts=[Account(type=AccountType.roth_ira, balance=1_000_000,
+                          roth_contribution_basis=1_000_000)],
+        income=Income(gross_salary=0),
+        retirement_age=65,
+        expense_streams=[ExpenseStream(name="living", annual=40000, essential=True)],
+        sim=SimSettings(n_paths=3, start_year=2026),
+        market=MarketModel(mode="parametric",
+                           stocks={"real_cagr": 0.0, "vol": 0.0},
+                           bonds={"real_cagr": 0.0, "vol": 0.0},
+                           cash={"real_cagr": 0.0, "vol": 0.0},
+                           dividend_yield=0.0),
+        inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
+    )
+    out = horizon_sensitivity(s, cutoff_ages=[85, 90, 100], n_paths=3)
+    assert out["horizon_age"] == 80
+    assert out["success"][85] == 1.0
+    assert out["success"][90] == 0.0
+    assert out["success"][100] == 0.0
+
+
+def test_rmd_starts_at_73_for_pre_1960_births():
+    # Born 1955 -> SECURE 2.0 RMD age is 73, not 75. The sim starts at 71
+    # (2026): no forced distribution at 71-72, the first the year they turn 73.
+    s = Scenario(
+        profile=Profile(birth_year=1955, horizon_age=78, state_tax_rate=0.0),
+        accounts=[Account(type=AccountType.trad_ira, balance=1_000_000)],
+        retirement_age=65,
+        expense_streams=[ExpenseStream(name="living", annual=30000)],
+        sim=SimSettings(n_paths=2, start_year=2026),
+        market=MarketModel(mode="parametric",
+                           stocks={"real_cagr": 0.0, "vol": 0.0},
+                           bonds={"real_cagr": 0.0, "vol": 0.0},
+                           cash={"real_cagr": 0.0, "vol": 0.0},
+                           dividend_yield=0.0),
+        inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
+    )
+    result = run(s)
+    by_age = {age: result.rmds[0, i] for i, age in enumerate(result.ages)}
+    assert by_age[71] == 0.0
+    assert by_age[72] == 0.0
+    # spending drains taxable-of-nothing -> trad via policy; the forced RMD at 73
+    # is the remaining trad balance over the ULT divisor (26.5 at 73)
+    t73 = int(np.where(result.ages == 73)[0][0])
+    trad_at_73 = result.pools["trad"][0, t73]
+    assert by_age[73] == pytest.approx(trad_at_73 / 26.5)
+    assert by_age[73] > 0
+
+
 def test_rmd_schedule_metric():
     """The RMD tile's data: first year's distribution = balance / divisor, with a
     marginal-rate diagnostic on the same income."""

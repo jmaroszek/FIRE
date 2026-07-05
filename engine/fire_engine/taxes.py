@@ -1,9 +1,11 @@
 """Federal and state tax math, vectorized across Monte Carlo paths.
 
 Modeling boundary (see docs/ASSUMPTIONS.md): federal ordinary brackets + standard
-deduction + LTCG stacking for a single filer, FICA on wages, a flat state rate,
-and the 10% early-withdrawal penalty. No AMT, NIIT, itemizing, or credits.
-All bracket thresholds are scaled by each path's cumulative inflation factor.
+deduction + LTCG stacking for a single filer, NIIT on investment income, FICA on
+wages, a flat state rate, and the 10% early-withdrawal penalty. No AMT, itemizing
+(beyond the housing simplification), or credits. Bracket thresholds are scaled by
+each path's cumulative inflation factor; the NIIT and SS-provisional thresholds
+are fixed in statute and intentionally left nominal.
 """
 
 from __future__ import annotations
@@ -32,6 +34,8 @@ class TaxTables:
     ss_taxable_fraction: float  # statutory maximum (0.85) taxable share of benefits
     ss_base_lower: float  # provisional-income threshold where 50% taxation begins
     ss_base_upper: float  # provisional-income threshold where 85% taxation begins
+    niit_rate: float  # Net Investment Income Tax rate (3.8%)
+    niit_threshold: float  # NIIT MAGI threshold — statutory, NOT inflation-indexed
 
 
 def load_tax_tables() -> TaxTables:
@@ -61,6 +65,8 @@ def load_tax_tables() -> TaxTables:
         ss_taxable_fraction=raw["ss_taxable_fraction"],
         ss_base_lower=raw["ss_provisional_base_lower"],
         ss_base_upper=raw["ss_provisional_base_upper"],
+        niit_rate=raw["niit_rate"],
+        niit_threshold=raw["niit_magi_threshold"],
     )
 
 
@@ -160,6 +166,24 @@ def taxable_social_security(
     return np.where(provisional <= lower, 0.0, np.where(provisional <= upper, mid, high))
 
 
+def niit_tax(investment_income: np.ndarray, magi: np.ndarray,
+             tables: TaxTables) -> np.ndarray:
+    """Net Investment Income Tax (IRC §1411): 3.8% on the lesser of net
+    investment income (interest, dividends, capital gains — NOT wages, retirement
+    distributions, conversions, or Social Security) and the MAGI excess over the
+    statutory threshold ($200,000 single).
+
+    The threshold is fixed in statute and NOT indexed for inflation, so — exactly
+    like the SS provisional bases above — it is compared against NOMINAL MAGI with
+    no `infl` scaling: over a long, inflating retirement a growing share of
+    investment income drifts into the 3.8% band.
+    """
+    inv = np.maximum(np.asarray(investment_income, dtype=float), 0.0)
+    magi = np.asarray(magi, dtype=float)
+    excess = np.maximum(magi - tables.niit_threshold, 0.0)
+    return tables.niit_rate * np.minimum(inv, excess)
+
+
 def fica_tax(wages: np.ndarray, tables: TaxTables, infl: np.ndarray | float) -> np.ndarray:
     wages = np.asarray(wages, dtype=float)
     infl = np.asarray(infl, dtype=float)
@@ -177,10 +201,11 @@ class IncomeTax:
     ordinary_taxable: np.ndarray   # ordinary after the standard deduction
     ltcg_taxable: np.ndarray       # LTCG stacked above ordinary
     federal: np.ndarray
+    niit: np.ndarray               # 3.8% Net Investment Income Tax
     state: np.ndarray
     fica: np.ndarray
     penalty: np.ndarray
-    total: np.ndarray              # federal + state + fica + penalty
+    total: np.ndarray              # federal + niit + state + fica + penalty
 
 
 def income_tax(
@@ -220,14 +245,19 @@ def income_tax(
     taxable_ss = taxable_social_security(ordinary_excl_ss + ltcg, ss_benefits, tables)
     ordinary = ordinary_excl_ss + taxable_ss
     fed, ord_taxable, ltcg_taxable = federal_tax(ordinary, ltcg, tables_eff, infl, itemized)
+    # NIIT: investment income = LTCG (incl. qualified dividends) + cash interest;
+    # MAGI ~= AGI = ordinary (incl. taxable SS) + LTCG. Conversions and trad
+    # withdrawals are NOT investment income, but they raise MAGI — pulling more
+    # investment income over the unindexed threshold (captured here naturally).
+    niit = niit_tax(ltcg + cash_interest, ordinary + ltcg, tables)
     state = state_rate * (ord_taxable + ltcg_taxable)
     fica = fica_tax(wages, tables, infl)
     penalty = tables.early_penalty * withdrawal_penalty_base
-    total = fed + state + fica + penalty
+    total = fed + niit + state + fica + penalty
     return IncomeTax(
         ordinary_excl_ss=ordinary_excl_ss, ltcg=ltcg, taxable_ss=taxable_ss,
         ordinary=ordinary, ordinary_taxable=ord_taxable, ltcg_taxable=ltcg_taxable,
-        federal=fed, state=state, fica=fica, penalty=penalty, total=total,
+        federal=fed, niit=niit, state=state, fica=fica, penalty=penalty, total=total,
     )
 
 

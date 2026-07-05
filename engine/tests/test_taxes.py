@@ -165,3 +165,62 @@ def test_income_tax_fica_and_early_penalty(tables):
     assert r.penalty[0] == pytest.approx(tables.early_penalty * 10000.0)
     assert r.taxable_ss[0] == 0.0
     assert r.state[0] == 0.0
+
+
+def test_niit_below_threshold(tables):
+    # MAGI 150,000 < 200,000: no NIIT no matter the investment income
+    tax = taxes.niit_tax(np.array([50000.0]), np.array([150000.0]), tables)
+    assert tax[0] == pytest.approx(0.0)
+
+
+def test_niit_capped_by_magi_excess(tables):
+    # MAGI 210,000: excess 10,000 < investment income 50,000 -> 3.8% on 10,000
+    tax = taxes.niit_tax(np.array([50000.0]), np.array([210000.0]), tables)
+    assert tax[0] == pytest.approx(0.038 * 10000.0)
+
+
+def test_niit_capped_by_investment_income(tables):
+    # MAGI 400,000: excess 200,000 > investment income 30,000 -> 3.8% on 30,000
+    tax = taxes.niit_tax(np.array([30000.0]), np.array([400000.0]), tables)
+    assert tax[0] == pytest.approx(0.038 * 30000.0)
+
+
+def test_niit_threshold_not_inflation_indexed(tables):
+    # niit_tax takes no inflation factor: the same nominal MAGI is taxed
+    # identically regardless of the path's inflation — the unindexed-threshold
+    # drift, same statute pattern as the SS provisional bases.
+    tax = taxes.niit_tax(np.array([30000.0, 30000.0]), np.array([220000.0, 220000.0]), tables)
+    assert tax[0] == tax[1] == pytest.approx(0.038 * 20000.0)
+
+
+def test_income_tax_includes_niit(tables):
+    # High earner with a big realized gain: wages 180k + LTCG 100k -> MAGI 280k.
+    # Investment income 100k, excess 80k -> NIIT = 3.8% x 80k = 3,040, and the
+    # total decomposes with it included.
+    r = taxes.income_tax(
+        wages=np.array([180000.0]), pretax=np.array([0.0]), rmd=np.array([0.0]),
+        conversions=np.array([0.0]), withdrawal_ordinary=np.array([0.0]),
+        cash_interest=np.array([0.0]), dividends=np.array([0.0]),
+        withdrawal_ltcg=np.array([100000.0]), withdrawal_penalty_base=np.array([0.0]),
+        ss_benefits=np.array([0.0]), tables=tables, tables_eff=tables,
+        infl=np.array([1.0]), state_rate=0.05,
+    )
+    assert r.niit[0] == pytest.approx(0.038 * 80000.0)
+    assert r.total[0] == pytest.approx(
+        r.federal[0] + r.niit[0] + r.state[0] + r.fica[0] + r.penalty[0])
+
+
+def test_income_tax_conversion_raises_magi_for_niit(tables):
+    # A Roth conversion is NOT investment income, but it raises MAGI — dragging
+    # more of the year's gains over the unindexed threshold.
+    def at_conversion(conv):
+        return taxes.income_tax(
+            wages=np.array([0.0]), pretax=np.array([0.0]), rmd=np.array([0.0]),
+            conversions=np.array([conv]), withdrawal_ordinary=np.array([0.0]),
+            cash_interest=np.array([0.0]), dividends=np.array([0.0]),
+            withdrawal_ltcg=np.array([50000.0]), withdrawal_penalty_base=np.array([0.0]),
+            ss_benefits=np.array([0.0]), tables=tables, tables_eff=tables,
+            infl=np.array([1.0]), state_rate=0.0,
+        ).niit[0]
+    assert at_conversion(100000.0) == pytest.approx(0.0)        # MAGI 150k: none
+    assert at_conversion(200000.0) == pytest.approx(0.038 * 50000.0)  # MAGI 250k: all 50k

@@ -24,6 +24,9 @@
     "medicare_rate": 0.0145
   },
   "early_withdrawal_penalty": 0.10,
+  "_niit_comment": "Net Investment Income Tax (IRC 1411): 3.8% on the lesser of net investment income and the MAGI excess over the threshold. The threshold is fixed in statute and NOT inflation-indexed — like the SS provisional bases below, it is compared against NOMINAL income unscaled, so an inflating retirement drifts more investment income into the 3.8% band.",
+  "niit_rate": 0.038,
+  "niit_magi_threshold": 200000,
   "ss_taxable_fraction": 0.85,
   "_ss_comment": "Social Security taxability, single filer (IRS Pub. 915). ss_taxable_fraction is the statutory MAXIMUM share of benefits that can be taxed. The provisional-income thresholds are fixed in statute and NOT inflation-indexed, so the engine compares nominal income against them WITHOUT scaling by simulated inflation — intentionally modeling the SS 'tax torpedo' worsening over a long, inflating retirement.",
   "ss_provisional_base_lower": 25000,

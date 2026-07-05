@@ -7,7 +7,7 @@ import type {
 } from "../../types";
 import { POOL_LABELS, SOURCE_LABELS } from "../../labels";
 import { fmtTipMoney } from "../../format";
-import { median, percentileAt } from "../../math";
+import { median, percentileAt, rmdStartAge } from "../../math";
 import { PENALTY_FREE_AGE } from "../../constants";
 import {
   ACCENT, CONTRIB_COLORS, CONTRIB_LABELS, FLOW_COLORS, POOL_COLORS, POOL_ORDER,
@@ -273,8 +273,9 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
 
   const marks: LifeMark[] = [];
   if (props.retirementAge) marks.push({ age: props.retirementAge, label: "Retire", color: "#d29922" });
-  if (props.result.ages.some((age) => age >= 75))
-    marks.push({ age: 75, label: "RMDs", color: "#8b949e" });
+  const rmdAge = props.birthYear != null ? rmdStartAge(props.birthYear) : 75;
+  if (props.result.ages.some((age) => age >= rmdAge))
+    marks.push({ age: rmdAge, label: "RMDs", color: "#8b949e" });
   const lsm = lifeStageMarkers(props.axisMode, props.birthYear, marks);
 
   return (
@@ -296,29 +297,6 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
       config={config}
       style={{ width: "100%" }}
     />
-  );
-});
-
-export const SubsidyConversionChart = React.memo(function SubsidyConversionChart(props: {
-  result: SimulateResult; axisMode: "age" | "year"; retirementAge: number;
-  coverageEndAge?: number; birthYear?: number; height?: number;
-}) {
-  const ages = props.result.ages;
-  const x = props.axisMode === "age" ? [...ages] : [...props.result.years];
-  const convByAge = ages.map((age) =>
-    props.result.ladder_schedule.filter((r) => r.age === age).reduce((s, r) => s + r.amount_real, 0));
-  const sub = props.result.healthcare?.subsidy_real ?? [];
-  const marks: LifeMark[] = [{ age: props.retirementAge, label: "Retire", color: "#d29922" }];
-  if (props.coverageEndAge)
-    marks.push({ age: props.coverageEndAge, label: `Medicare ${props.coverageEndAge}`, color: "#bc8cff" });
-  return (
-    <SeriesChart x={x} axisMode={props.axisMode} yFormat="money" legend height={props.height}
-      series={[
-        { name: "Roth Conversions", values: convByAge, color: "#f0883e", fill: true },
-        { name: "ACA Subsidy", values: sub, color: "#3fb950", fill: true },
-      ]}
-      markers={lifeStageMarkers(props.axisMode, props.birthYear, marks)}
-      title="Conversions vs ACA Subsidy — The MAGI Trade-off, Today's $" />
   );
 });
 

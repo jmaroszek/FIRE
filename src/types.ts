@@ -483,6 +483,14 @@ export interface SweepResult {
   horizon_age?: number;
 }
 
+/** Success probability at several horizon cutoffs — how much work the
+ *  fixed-horizon choice is doing (assumption #19 made visible). */
+export interface HorizonsResult {
+  cutoffs: number[];
+  success: Record<string, number>; // cutoff age -> success rate
+  horizon_age: number;
+}
+
 export interface FreedomResult {
   current_total: number;
   fire_number_simple: number;

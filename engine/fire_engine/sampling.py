@@ -59,6 +59,14 @@ class MarketPaths:
 _historical_cache: dict[str, np.ndarray] | None = None
 
 
+def historical_year_range() -> tuple[int, int]:
+    """First and last calendar year in the bundled historical dataset — surfaced
+    in /health so the UI can show the data's provenance where trust is formed."""
+    years = [int(r["year"])
+             for r in csv.DictReader((DATA_DIR / "historical_annual.csv").open())]
+    return min(years), max(years)
+
+
 def load_historical() -> dict[str, np.ndarray]:
     global _historical_cache
     if _historical_cache is None:

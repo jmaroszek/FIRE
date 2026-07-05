@@ -151,6 +151,16 @@ def test_freedom_metrics(client):
     assert body["coast"]["coast_number"] > 0
 
 
+def test_horizons_endpoint(client):
+    s = small_scenario(client)
+    body = client.post("/simulate/horizons", json={"scenario": s, "n_paths": 200}).json()
+    success = {int(k): v for k, v in body["success"].items()}
+    assert sorted(success) == body["cutoffs"] == [85, 90, 95, 100]
+    # a longer horizon can only lower (or hold) the success probability
+    assert success[85] >= success[90] >= success[95] >= success[100]
+    assert body["horizon_age"] == s["profile"]["horizon_age"]
+
+
 def test_scenario_crud(client):
     s = small_scenario(client)
     assert client.get("/scenarios").json() == []

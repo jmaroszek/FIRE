@@ -20,8 +20,8 @@ deliberately.
 ![Net healthcare cost over the plan](img/healthcare-03-net-healthcare-cost.png)
 
 The trajectory chart ties it together: net premiums after subsidy, the subsidy itself, and
-IRMAA surcharges across the whole horizon. The tension it surfaces, convert more now to
-save tax later but lose ACA subsidy today, is one the app takes seriously enough to
-visualize on both this tab and Accounts.
+IRMAA surcharges across the whole horizon. This is the right place to assess ACA trade-offs,
+because subsidy eligibility depends on total MAGI. Roth conversions matter, but so do
+barista-FI income, capital gains, Social Security, and withdrawals.
 
 **Next: [Taxes →](08-taxes.md)**
