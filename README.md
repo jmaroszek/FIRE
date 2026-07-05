@@ -1,7 +1,5 @@
 # Financial Independence Retire Early (FIRE)
 
-_Accurate as of version 1.0._
-
 > When can I retire?
 
 That question is deceptively hard to answer, especially if you want to retire early.
@@ -102,3 +100,6 @@ the middle six are the plan you build; the last two explain the engine and its b
 Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): use,
 modify, and share it freely for any **noncommercial** purpose — personal use, study,
 hobby projects. **Commercial use requires a separate license.**
+
+---
+<sub>Accurate as of version 1.0.</sub>
