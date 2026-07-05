@@ -95,6 +95,8 @@ the middle six are the plan you build; the last two explain the engine and its b
 | 9 | [App Architecture](docs/09-app-architecture.md) | The engineering: a Python simulation engine, a local sidecar, and a React desktop shell. |
 | 10 | [Modeling Assumptions & Limitations](docs/10-assumptions-and-limitations.md) | The full register of the simplifications the model makes, and what to keep in mind acting on the results. |
 
+**Next: [The Freedom Tab →](docs/01-freedom.md)**
+
 ## License
 
 Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): use,
