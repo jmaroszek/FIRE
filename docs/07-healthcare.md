@@ -1,27 +1,49 @@
 # The Specialist Tabs — Healthcare
 
-For an early retiree, healthcare is the expense that does not behave. You are too young for
-Medicare, so you buy insurance on the ACA marketplace, where the subsidy depends on your
-income, which you now control through your withdrawal and conversion choices. That coupling
-is the whole story of this tab.
+For an early retiree, healthcare is the expense that does not behave. While you are working, part of the true cost is usually hidden by an employer subsidy. Leave work before Medicare, and that hidden cost comes back into view: you buy insurance on the ACA marketplace, where the subsidy depends on income. Once you leave work, that income is partly under your control through barista-FI wages, withdrawals, Roth conversions, and realized gains. That coupling is the whole story of this tab.
 
-![Medical spending, long-term care, and premium modeling](img/healthcare-02-medical-spending-hsa-eligible.png)
+![The Healthcare tab](img/healthcare-00-overview.png)
 
-The tab separates three distinct costs. Out-of-pocket medical spending (prescriptions,
-dental, copays) is entered as its own always-essential stream, with the HSA paying its
-share tax-free. The ACA premium subsidy (pre-65) models the post-2021 rules, where the
-subsidy phases with income and has no hard cliff, and it links to your MAGI, so a big Roth
-conversion in a given year shrinks that year's subsidy. IRMAA (65+) models the Medicare
-surcharge that steps up above income thresholds, so a high-conversion or high-RMD year can
-trip a tier. An optional Long-Term Care module adds late-life care as an essential expense
-over a window you set. It is off by default, because it is a tail risk worth stress-testing
-deliberately.
+## Healthcare Hero Tiles
 
-![Net healthcare cost over the plan](img/healthcare-03-net-healthcare-cost.png)
+Lifetime Net Healthcare adds up the modeled healthcare cost across the whole plan. For the Demo, that total is $71,206 in today's dollars. It includes premiums after ACA subsidies, IRMAA surcharges after Medicare if they apply, out-of-pocket medical spending, and the long-term-care window entered below.
 
-The trajectory chart ties it together: net premiums after subsidy, the subsidy itself, and
-IRMAA surcharges across the whole horizon. This is the right place to assess ACA trade-offs,
-because subsidy eligibility depends on total MAGI. Roth conversions matter, but so do
-barista-FI income, capital gains, Social Security, and withdrawals.
+Peak Annual Net Cost shows the most expensive healthcare year on the median path. For the Demo, that peak is $5,000 at age 50. That number is useful because the hardest healthcare year can arrive during the early-retirement bridge, when the plan is still relying on penalty-free money.
+
+ACA Subsidy Captured shows how much premium subsidy the plan receives before Medicare. The Demo captures $3,794 over its lifetime. This is where tax planning and healthcare meet: lower MAGI can preserve subsidy, while Roth conversions, barista-FI income, capital gains, Social Security, and withdrawals can all reduce it.
+
+## Medical Spending
+
+The Medical Spending tile holds out-of-pocket healthcare costs: prescriptions, dental work, copays, deductibles, and similar expenses. The Demo models $3,000 per year from age 32 through 90.
+
+Unfortunately, healthcare costs often rise faster than inflation, which is traditionally measured using the Consumer Price Index (CPI). The "CPI + field" in the app lets you model healthcare expense streams that grow faster (or slower) than overall inflation. The Demo sets CPI + 0%, so this particular medical stream grows with baseline inflation rather than faster than it.
+
+## HSA Settings
+
+The Accounts tab controls two HSA settings that affect the healthcare math here. HSA utilization is the share of HSA-eligible medical spending paid tax-free from the HSA each year. If utilization is 100%, eligible costs are routed through the HSA as long as the account can support them. If it is lower, the rest is paid out of pocket.
+
+The HSA cash buffer is the amount the withdrawal policy tries to leave untouched inside the HSA. That matters because medical expenses and HSA withdrawals are connected: a high buffer preserves HSA assets for future care, while a low buffer lets the plan use more of the HSA sooner. These settings live on Accounts because they are account-withdrawal rules, but they belong in your mental model of healthcare costs.
+
+## Premium And MAGI Modeling
+
+The Premium & MAGI Modeling tile handles income-linked insurance costs. Before 65, the ACA section compares the benchmark premium against your plan's premium and calculates the subsidy from MAGI. In the Demo, ACA coverage runs from retirement at age 50 through age 65, with a $9,000 benchmark premium and a $5,000 plan premium.
+
+After 65, the IRMAA section models Medicare surcharges. These are also income-linked, so a high-conversion or high-RMD year can raise premiums later. The practical takeaway is simple: healthcare is not just a spending assumption. It reacts to the rest of the plan.
+
+## Long-Term Care
+
+The Long-Term Care tile is a deliberate stress-test input. It lets you add a late-life care window with a start age, annual cost, and duration. The Demo turns this on with a $50,000 annual cost starting at age 87 and lasting three years.
+
+This is not the app predicting exactly three years of care. It is a way to include a major late-life risk directly in the plan rather than pretending ordinary annual medical spending captures it.
+
+## Net Healthcare Cost
+
+The Net Healthcare Cost chart ties the tab together. The purple line is net cost: premiums minus ACA subsidy, plus IRMAA. The green line is the ACA subsidy itself.
+
+For the Demo, costs jump at retirement because employer coverage is gone and marketplace coverage begins. The subsidy is visible during the pre-Medicare years, then disappears when Medicare starts at 65. The chart also shows why this tab belongs next to tax planning: the healthcare bill is partly driven by MAGI, and MAGI is created by decisions elsewhere in the plan.
+
+## Next, Taxes
+
+The next tab follows that thread directly. Healthcare shows one way income can create hidden costs. Taxes shows the full version of the same problem: withdrawals, Roth conversions, Social Security, RMDs, capital gains, ACA subsidies, and IRMAA all interact. A plan is not just choosing how much to spend. It is choosing when income appears.
 
 **Next: [Taxes →](08-taxes.md)**

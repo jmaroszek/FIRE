@@ -5,7 +5,7 @@ house is an asset, a loan, and a stack of recurring costs all at once. Healthcar
 wild card of early retirement. And taxes are not a line item; they are a consequence of
 every other decision. Each gets a dedicated tab. This page covers the house.
 
-## Housing: Your Home as a First-Class Asset
+## Your Home as a First-Class Asset
 
 Bolting a house onto a retirement model by hand is where plans quietly go wrong. People
 enter a mortgage as a loan but forget the offsetting asset, understating their net worth,
@@ -22,10 +22,9 @@ up private mortgage insurance, which ends on schedule as equity builds. A live l
 alongside, running instant what-ifs (15- versus 30-year, buying points, a fixed rate
 versus an ARM) without ever touching your saved plan.
 
-![Home value, mortgage owed, and equity over time](img/housing-02-home-value-mortgage-equity.png)
+## Home Equity, Debt, and Net Worth
 
-The equity chart tracks home value, mortgage owed, and the growing equity between them, and
-adds a separate net-worth-including-home line. Here is the principled part: that home
+The equity chart tracks home value, mortgage owed, and the growing equity between them. Here is the principled part: that home
 equity is reported but kept out of the FIRE-success math. You cannot spend your house to
 buy groceries, so the app refuses to let a paper-rich home rescue a plan that cannot
 actually fund its spending. You can still model a downsize: sell at a chosen age, net of
@@ -33,11 +32,22 @@ selling costs and the §121 capital-gains exclusion, and move the proceeds into 
 account. In the Demo, the home lifts reported ending net worth by about $642k while
 changing the success probability not at all, which is exactly the honest result.
 
-![Rent vs buy](img/housing-03-rent-vs-buy.png)
+![Home value, mortgage owed, and equity over time](img/housing-02-home-value-mortgage-equity.png)
+
+
+## Renting vs Buying
 
 Finally, a Rent vs Buy analysis compares buying against renting-and-investing the
 difference over a realistic holding period, using the plan's actual simulated market return
 as the renter's investment return. It reports a break-even year and who is ahead at the
-horizon, the honest version of a decision usually made on feelings.
+horizon.
+
+![Rent vs buy](img/housing-03-rent-vs-buy.png)
+
+## Next, Healthcare
+
+Housing is usually the largest visible purchase in the plan. Healthcare is different. It can become one of the largest *unanticipated* costs for an early retiree, because leaving work often means leaving the employer subsidy behind. Before Medicare, the plan has to price marketplace premiums, out-of-pocket medical spending, and any ACA subsidy you qualify for based on income.
+
+That is why Healthcare gets the next specialist tab. It turns insurance from a vague worry into an explicit cost stream, then shows how that cost interacts with income, Roth conversions, and retirement timing.
 
 **Next: [Healthcare →](07-healthcare.md)**
