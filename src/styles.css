@@ -173,7 +173,9 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 .seg button.seg-on { background: var(--panel-2); color: var(--fg); box-shadow: 0 0 0 1px var(--border-strong); }
 
 /* Explanations stay out of sight until the pointer or the keyboard is near. */
-.infotip { color: var(--muted); margin-left: 6px; cursor: help; font-size: 12px; font-weight: 400; border-radius: 50%; }
+.infotip { color: var(--muted); margin-left: 6px; cursor: help; font-size: 12px; font-weight: 400; border-radius: 50%; position: relative; }
+/* The mark is small, so the area that answers the pointer is larger. */
+.infotip::before { content: ""; position: absolute; inset: -7px -6px; }
 @media (hover: hover) {
   .infotip { opacity: 0; transition: opacity 120ms ease; }
   :is(.card-head, .field, .switch, .figures > div, .stat, .tl-name, .tl-group, .page-head, th):hover .infotip { opacity: 0.8; }

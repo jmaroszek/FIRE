@@ -15,7 +15,7 @@ import {
 import { normalizeExpenseOrganization, scenarioForEngine } from "./expenseSections";
 import { followRetirement } from "./timeline";
 import type {
-  Category, CompareRunPatch, SavedCompareRun, Scenario, SimulateResult, Snapshot, SweepResult,
+  CompareRunPatch, SavedCompareRun, Scenario, SimulateResult, Snapshot, SweepResult,
 } from "./types";
 import { DEFAULT_HOUSING } from "./types";
 
@@ -113,7 +113,6 @@ interface AppState extends AnalysisState {
   compareRuns: SavedCompareRun[];
   compare: CompareSlot[];
   snapshots: Snapshot[];
-  categories: Category[];
   axisMode: "age" | "year";
   sidebarCollapsed: boolean;
   engineUp: boolean | null;
@@ -186,7 +185,6 @@ interface AppState extends AnalysisState {
   renameInCompare: (id: string, name: string) => Promise<void>;
   clearCompare: () => Promise<void>;
   refreshSnapshots: () => Promise<void>;
-  setCategories: (categories: Category[]) => void;
   addSnapshot: (snap: Snapshot) => Promise<void>;
   deleteSnapshot: (date: string) => Promise<void>;
   setAxisMode: (m: "age" | "year") => void;
@@ -502,7 +500,6 @@ export const useStore = create<AppState>((set, get) => {
     compareRuns: [],
     compare: [],
     snapshots: [],
-    categories: [],
     canUndo: false,
     canRedo: false,
     axisMode: "age",
@@ -574,10 +571,9 @@ export const useStore = create<AppState>((set, get) => {
       set({ engineUp: up, schemaVersion, resultCacheVersion,
             datasetStartYear, datasetEndYear, taxBaseYear });
       if (!up) return;
-      const [names, snapshots, categories, compareRuns] = await Promise.all([
+      const [names, snapshots, compareRuns] = await Promise.all([
         api.listScenarios().then((l) => l.map((x) => x.name)).catch((): string[] => []),
         api.snapshots().catch(() => []),
-        api.categories().catch(() => []),
         api.compareRuns().catch((): SavedCompareRun[] => []),
       ]);
       // Reopen wherever the user last was: a named profile if it still exists,
@@ -603,7 +599,7 @@ export const useStore = create<AppState>((set, get) => {
       const key = resultInputKey(scenario, snapshots);
       const cachedResult = getCached<SimulateResult>("simulate", resultInput(scenario, snapshots));
       const normalizedRuns = compareRuns.map(normalizeCompareRun);
-      set({ savedScenarios: names, snapshots, categories,
+      set({ savedScenarios: names, snapshots,
             compareRuns: normalizedRuns, compare: activeCompareSlots(normalizedRuns),
             scenario, savedAs, dirty: draft != null, result: cachedResult,
             resultKey: cachedResult ? key : null });
@@ -886,11 +882,6 @@ export const useStore = create<AppState>((set, get) => {
         ...(scenario ? invalidateStaleInputs(state, scenario, snapshots) : {}),
       }));
       if (scenario) scheduleSimulate();
-    },
-
-    setCategories: (categories) => {
-      set({ categories });
-      api.saveCategories(categories).catch(get().reportFailure);
     },
 
     addSnapshot: async (snap) => {

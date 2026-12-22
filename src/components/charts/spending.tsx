@@ -1,82 +1,33 @@
 // Spending: actuals vs plan, preview, depth, fulfillment, healthcare cost.
 import React from "react";
 import type { Data, Layout, Shape } from "plotly.js";
-import type {
-  Category, Scenario, SimulateResult, Snapshot,
-} from "../../types";
+import type { Scenario, SimulateResult } from "../../types";
 import {
   ACCENT, Plot, baseLayout, config, lifeStageMarkers, type LifeMark,
 } from "../chartShared";
 import { SeriesChart } from "./series";
 
 
-const SPEND_PALETTE = [
-  "#58a6ff", "#3fb950", "#d29922", "#bc8cff", "#f0883e", "#ff7b72",
-  "#56d364", "#e3b341", "#79c0ff", "#d2a8ff", "#ffa657", "#8b949e", "#6e7681",
-];
-
-export const SpendingActualsChart = React.memo(function SpendingActualsChart(props: {
-  snapshots: Snapshot[];
-  categories: Category[];
-  inflationMean: number;
-  planTotal: number;
-  height?: number;
-}) {
-  const snaps = props.snapshots.filter(
-    (s) => s.spending && Object.values(s.spending).some((v) => v > 0));
-  if (snaps.length === 0) return null;
-  const nowYear = new Date().getFullYear();
-  const deflate = (v: number, date: string) =>
-    v * Math.pow(1 + props.inflationMean, nowYear - new Date(date).getFullYear());
-  const x = snaps.map((s) => s.date);
-  // current categories in display order, plus any retired slugs still in data
-  const slugs = props.categories.map((c) => c.slug);
-  for (const s of snaps) {
-    for (const slug of Object.keys(s.spending ?? {})) {
-      if (!slugs.includes(slug)) slugs.push(slug);
-    }
-  }
-  const nameOf = (slug: string) =>
-    props.categories.find((c) => c.slug === slug)?.name ?? slug;
-  const data: Data[] = slugs
-    .filter((slug) => snaps.some((s) => (s.spending?.[slug] ?? 0) > 0))
-    .map((slug, i) => ({
-      x,
-      y: snaps.map((s) => deflate(s.spending?.[slug] ?? 0, s.date)),
-      type: "bar" as const,
-      name: nameOf(slug),
-      marker: { color: SPEND_PALETTE[i % SPEND_PALETTE.length] },
-      hovertemplate: `${nameOf(slug)}: %{y:$,.0f}<extra></extra>`,
-    }));
+/** What each recorded year cost, in today's dollars, against what the plan expects now. */
+export function RecordedSpendingChart(props: { years: number[]; spending: number[]; planned: number }) {
   return (
     <Plot
-      data={data}
+      data={[{ x: props.years, y: props.spending, type: "bar", width: Math.min(0.5, props.years.length * 0.12), name: "Spending", marker: { color: ACCENT },
+        hovertemplate: "%{x}: %{y:$,.0f}<extra></extra>" }]}
       layout={{
-        ...baseLayout,
-        height: props.height ?? 360,
-        barmode: "stack",
-        bargap: 0.4,
-        hovermode: "x unified",
+        ...baseLayout, height: 260, bargap: 0.5, showlegend: false,
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero" },
         xaxis: { ...baseLayout.xaxis, type: "category" },
-        shapes: props.planTotal > 0 ? [{
-          type: "line", xref: "paper", x0: 0, x1: 1,
-          y0: props.planTotal, y1: props.planTotal,
-          line: { color: "#d29922", width: 1.5, dash: "dash" },
-        }] : [],
-        annotations: props.planTotal > 0 ? [{
-          xref: "paper", x: 1, y: props.planTotal, xanchor: "right",
-          yanchor: "bottom", showarrow: false,
-          text: "Planned Expenses (Today's $)",
-          font: { color: "#d29922", size: 11 },
-        }] as Layout["annotations"] : [],
-        title: { text: "Spending Actuals By Category — Today's $", font: { size: 14 } },
+        shapes: props.planned > 0 ? [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: props.planned, y1: props.planned,
+          line: { color: "#d29922", width: 1.5, dash: "dash" } }] : [],
+        annotations: props.planned > 0 ? [{ xref: "paper", x: 1, y: props.planned, xanchor: "right", yanchor: "bottom",
+          showarrow: false, text: "In Your Plan Now", font: { color: "#d29922", size: 11 } }] as Layout["annotations"] : [],
       }}
       config={config}
       style={{ width: "100%" }}
     />
   );
-});
+}
 
 export function enjoymentFactor(age: number, goGoEnd = 75, floor = 0.3, taperEnd = 90): number {
   if (age <= goGoEnd) return 1;
@@ -152,15 +103,15 @@ export const SpendingDepthChart = React.memo(function SpendingDepthChart(props: 
         hoverinfo: "skip", showlegend: false },
       { x, y: fan.p50, type: "scatter", mode: "lines", fill: "tonexty",
         fillcolor: ACCENT + "10", line: { width: 0 }, hoverinfo: "skip", showlegend: false },
-      { x, y: fan.p10, type: "scatter", mode: "lines", name: "10th percentile (worst)",
+      { x, y: fan.p10, type: "scatter", mode: "lines", name: "Worst 10%",
         line: { color: "#ff7b72", width: 1.5, dash: "dashdot" },
-        customdata: dollars?.p10, hovertemplate: tip("10th pct", "p10") },
-      { x, y: fan.p25, type: "scatter", mode: "lines", name: "25th percentile",
+        customdata: dollars?.p10, hovertemplate: tip("Worst 10%", "p10") },
+      { x, y: fan.p25, type: "scatter", mode: "lines", name: "Worst 25%",
         line: { color: "#f0883e", width: 1.5, dash: "dash" },
-        customdata: dollars?.p25, hovertemplate: tip("25th pct", "p25") },
+        customdata: dollars?.p25, hovertemplate: tip("Worst 25%", "p25") },
       { x, y: fan.p50, type: "scatter", mode: "lines", name: "Typical",
         line: { color: ACCENT, width: 2 },
-        customdata: dollars?.p50, hovertemplate: tip("Median", "p50") },
+        customdata: dollars?.p50, hovertemplate: tip("Typical", "p50") },
     ];
     return (
       <Plot
@@ -179,7 +130,7 @@ export const SpendingDepthChart = React.memo(function SpendingDepthChart(props: 
   }
   return (
     <SeriesChart x={x} axisMode={props.axisMode} yFormat="percent"
-      series={[{ name: "Discretionary vs Plan", values: props.result.spending_mult_median, color: ACCENT, fill: true }]}
+      series={[{ name: "Extras Against The Plan", values: props.result.spending_mult_median, color: ACCENT, fill: true }]}
       refLines={refs} markers={markers} title="" />
   );
 });
@@ -204,7 +155,7 @@ export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(pro
       hovertemplate: "Worst 25%: %{y:$,.0f}<extra></extra>" },
     { x, y: fan.p50, type: "scatter", mode: "lines", name: "Typical",
       line: { color: ACCENT, width: 2 },
-      hovertemplate: "Median: %{y:$,.0f}<extra></extra>" },
+      hovertemplate: "Typical: %{y:$,.0f}<extra></extra>" },
   ];
   return (
     <Plot

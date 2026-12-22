@@ -121,10 +121,10 @@ function Markets({ scenario: s }: { scenario: Scenario }) {
             {assets.map(([key, name]) => (
               <tr key={key}>
                 <td className="account-name">{name}{key === "cash" && <InfoTip text={A.cash} />}</td>
-                <td><PercentInput value={(1 + market[key].real_cagr) * (1 + inflation) - 1} step={0.25}
+                <td><PercentInput label={`${name} return a year`} value={(1 + market[key].real_cagr) * (1 + inflation) - 1} step={0.25}
                   onChange={(v) => asset(key, { real_cagr: (1 + v) / (1 + inflation) - 1 })} /></td>
-                <td><PercentInput value={market[key].real_cagr} step={0.25} onChange={(v) => asset(key, { real_cagr: v })} /></td>
-                <td><PercentInput value={market[key].vol} step={1} min={0} onChange={(v) => asset(key, { vol: v })} /></td>
+                <td><PercentInput label={`${name} return after inflation`} value={market[key].real_cagr} step={0.25} onChange={(v) => asset(key, { real_cagr: v })} /></td>
+                <td><PercentInput label={`${name} yearly swing`} value={market[key].vol} step={1} min={0} onChange={(v) => asset(key, { vol: v })} /></td>
               </tr>
             ))}
           </tbody>

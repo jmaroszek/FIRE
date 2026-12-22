@@ -1,6 +1,4 @@
-import { SpendingActualsChart } from "../components/charts";
-import { Figures, PageHead, Section, fmtMoney, fmtPct, useView } from "../components/ui";
-import { expenseTotalAt } from "../expenseSections";
+import { Figures, PageHead, fmtMoney, fmtPct, useView } from "../components/ui";
 import { currentSpending, invested, isRetired } from "../stage";
 import { partnerDates } from "../partner";
 import { activeIn } from "../timeline";
@@ -11,7 +9,7 @@ import RetirementSpending from "./cashflow/RetirementSpending";
 import SocialSecurity from "./cashflow/SocialSecurity";
 import TimelineView from "./cashflow/TimelineView";
 
-type View = "timeline" | "social" | "spending" | "stress" | "recorded";
+type View = "timeline" | "social" | "spending" | "stress";
 
 export default function CashFlow() {
   const scenario = useStore((s) => s.scenario);
@@ -19,14 +17,11 @@ export default function CashFlow() {
 }
 
 function CashFlowOf({ scenario }: { scenario: Scenario }) {
-  const snapshots = useStore((s) => s.snapshots);
-  const recorded = snapshots.some((sn) => Object.values(sn.spending ?? {}).some((v) => v > 0));
   const views: { id: View; label: string }[] = [
     { id: "timeline", label: "Timeline" },
     { id: "social", label: "Social Security" },
     { id: "spending", label: "Retirement Spending" },
     ...(isRetired(scenario) ? [] : [{ id: "stress" as const, label: "If Pay Stops" }]),
-    ...(recorded ? [{ id: "recorded" as const, label: "Recorded Spending" }] : []),
   ];
   const view = useView("cashflow", views);
   return (
@@ -39,7 +34,6 @@ function CashFlowOf({ scenario }: { scenario: Scenario }) {
       {view === "social" && <SocialSecurity scenario={scenario} />}
       {view === "spending" && <RetirementSpending scenario={scenario} />}
       {view === "stress" && <PayStops scenario={scenario} />}
-      {view === "recorded" && <Recorded scenario={scenario} />}
     </div>
   );
 }
@@ -73,16 +67,4 @@ function ThisYear({ scenario: s }: { scenario: Scenario }) {
     { label: "Saved", value: saved == null ? "…" : fmtMoney(saved),
       sub: saved != null && takeHome > 0 ? `${fmtPct(saved / takeHome, 0)} of take-home` : undefined },
   ]} />;
-}
-
-function Recorded({ scenario: s }: { scenario: Scenario }) {
-  const snapshots = useStore((st) => st.snapshots);
-  const categories = useStore((st) => st.categories);
-  return (
-    <Section title="Spending You Recorded"
-      info="Your yearly records in today's dollars, against the dashed line of what the plan expects now. Bars climbing past the line mean your lifestyle is growing.">
-      <SpendingActualsChart snapshots={snapshots} categories={categories} inflationMean={s.inflation.mean}
-        planTotal={expenseTotalAt(s.expense_streams, s.sim.start_year - s.profile.birth_year)} />
-    </Section>
-  );
 }
