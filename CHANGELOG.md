@@ -37,6 +37,19 @@ Each entry below is its own commit, so any one of them can be reverted alone
   $40,000 through 2029 and $10,000 after, it now counts state income tax as well as
   property tax, interest counts on the first $750,000 of debt, and the $250,000 home-sale
   exclusion no longer grows with inflation (the law does not index it).
+- **Fixes from an independent review of the engine.**
+  - A job loss in the income stress test pauses pay and bonus, then brings back the salary you
+    would have had. It used to return to today's pay, losing every raise in between.
+  - Percent Of Portfolio spending adds Social Security, pensions and part-time pay to the
+    share taken from the portfolio. It used to save them, so a $1M portfolio with a $48,000
+    benefit spent $40,000 a year.
+  - The Coast number no longer takes out today's loans again, or buys the home again, at the
+    coast age. It also counts the medical price growth and the earnings record until then.
+  - A side job that began before today no longer blanks out your earlier earnings record,
+    which could cut the estimated Social Security benefit by more than a third.
+  - Moving an old plan to this year keeps job changes, loans and income that began in between.
+  - With 72(t) payments, nothing else can leave that account until the schedule ends.
+  - HSA contributions stop at 65, when Medicare begins.
 - **Each year's taxes are now solved to about a dollar.** The loop that balances taxes,
   withdrawals, conversions and health premiums stopped after six passes, which left the
   yearly tax bill off by hundreds of dollars on many paths and by up to $6,000 on a few.

@@ -39,6 +39,8 @@ class PortfolioState:
         self.taxable = z()
         self.taxable_basis = z()
         self.trad = z()
+        # the traditional account paying a 72(t) schedule, untouchable until it ends
+        self.sepp = z()
         self.roth = z()
         self.roth_contrib_basis = z()
         self.conv_total = z()  # all conversion principal still in the Roth
@@ -102,7 +104,7 @@ class PortfolioState:
         self.conv_by_year[t] = self.conv_by_year.get(t, 0) + amount
 
     def total_net_worth(self) -> np.ndarray:
-        return self.taxable + self.trad + self.roth + self.hsa + self.cash
+        return self.taxable + self.trad + self.sepp + self.roth + self.hsa + self.cash
 
     def grow(self, blended_return: np.ndarray | dict[str, np.ndarray],
              cash_return: np.ndarray,
@@ -117,6 +119,7 @@ class PortfolioState:
             blended_return = {p: blended_return for p in ("taxable", "trad", "roth", "hsa")}
         self.taxable *= 1.0 + blended_return["taxable"]
         self.trad *= 1.0 + blended_return["trad"]
+        self.sepp *= 1.0 + blended_return["trad"]
         self.roth *= 1.0 + blended_return["roth"]
         hsa_invested = np.maximum(self.hsa - hsa_cash_buffer, 0.0)
         hsa_parked = self.hsa - hsa_invested

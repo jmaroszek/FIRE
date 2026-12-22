@@ -70,7 +70,7 @@ async def _lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="fire-engine", version="1.1.0", lifespan=_lifespan)
-RESULT_CACHE_VERSION = 7  # bump when /simulate output math changes without a schema bump
+RESULT_CACHE_VERSION = 8  # bump when /simulate output math changes without a schema bump
 # v5: NIIT added, IRMAA moved to two-year-lagged MAGI, RMD age by birth year
 # v6: historical dataset extended to 1871-2025 (bootstrap draws change)
 # v7: tax tables by plan year plus the 1.1 modeling corrections (see CHANGELOG.md)

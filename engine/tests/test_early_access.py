@@ -78,3 +78,18 @@ def test_conversions_leave_enough_for_the_remaining_payments():
     r = run(s)
     payment = 1_000_000 * sepp_payment_rate(50, 0.05)
     assert (r.withdrawals["trad"][0, :10] >= payment - 1e-6).all()
+
+
+def test_nothing_but_the_payment_leaves_the_72t_account():
+    s = _all_traditional(50, early_access="sepp", sepp_share=0.5,
+                         allow_early_trad_with_penalty=False)
+    s.conversion_rule = ConversionRule(kind="fixed", annual_amount=1_000_000, start_age=50)
+    r = run(s)
+    assert r.conversions[0, :10].sum() <= 1_000_000 + 1  # only the other half may convert
+
+
+def test_the_72t_account_stays_closed_past_60_until_five_years_are_up():
+    r = run(_all_traditional(58, early_access="sepp", sepp_share=1.0))
+    payment = 2_000_000 * sepp_payment_rate(58, 0.05)
+    assert r.withdrawals["trad"][0, :5] == pytest.approx(payment)
+    assert r.withdrawals["trad"][0, 5] != pytest.approx(payment)

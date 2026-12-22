@@ -6,11 +6,55 @@
 // applies the raises the plan already expected. Account balances are the exception:
 // only the owner knows what the market did, so they stay put for the user to update.
 
-import type { ExpenseStream, FireEvent, IncomeStream, Liability, Scenario } from "./types";
+import type {
+  Allocation, ExpenseStream, FireEvent, Income, IncomeStream, Liability, Scenario,
+} from "./types";
 
 /** Years between the plan's start and `year`; zero when the plan is current. */
 export function yearsBehind(s: Scenario, year: number): number {
   return Math.max(year - s.sim.start_year, 0);
+}
+
+/** One year's raise beyond inflation, as a factor. */
+const realGrowth = (growth: number, mode: "nominal" | "real", inflation: number): number =>
+  mode === "nominal" ? (1 + growth) / (1 + inflation) : 1 + growth;
+
+/** The job as the plan has it `years` from the start, with every raise, New Salary and
+ *  other job change dated up to `lastChange` in force. Pay is in start-year dollars. */
+function jobAfter(s: Scenario, years: number, lastChange: number): { income: Income; allocation?: Allocation } {
+  const mean = s.inflation.mean;
+  const yearOf = (e: FireEvent) =>
+    e.year != null ? e.year - s.sim.start_year
+      : (e.age ?? Infinity) - (s.sim.start_year - s.profile.birth_year);
+  const changes = s.events
+    .filter((e) => e.kind === "regime_change" && e.overrides && yearOf(e) >= 0 && yearOf(e) <= lastChange)
+    .sort((a, b) => yearOf(a) - yearOf(b));
+
+  const income = { ...s.income };
+  let allocation: Allocation | undefined;
+  let at = 0;
+  const growTo = (t: number) => {
+    const real = realGrowth(income.real_growth, income.growth_mode, mean);
+    income.gross_salary *= real ** (t - at);
+    if (income.bonus != null) income.bonus *= real ** (t - at);
+    at = t;
+  };
+  for (const change of changes) {
+    growTo(yearOf(change));
+    const o = change.overrides!;
+    income.gross_salary = o.gross_salary ?? income.gross_salary;
+    income.real_growth = o.salary_real_growth ?? income.real_growth;
+    income.employer_match_pct = o.employer_match_pct ?? income.employer_match_pct;
+    if (o.allocation) {
+      const when = yearOf(change) + s.sim.start_year - s.profile.birth_year;
+      const now = years + s.sim.start_year - s.profile.birth_year;
+      const glideMovedOn = (s.allocation_schedule ?? [])
+        .some((seg) => seg.start_age > when && seg.start_age <= now);
+      allocation = glideMovedOn ? undefined : o.allocation;
+    }
+  }
+  growTo(years);
+  return { income, allocation };
 }
 
 export function rollForward(s: Scenario, year: number): Scenario {
@@ -22,23 +66,21 @@ export function rollForward(s: Scenario, year: number): Scenario {
   const price = (1 + mean) ** years;
   const dollars = (v: number) => Math.round(v * price);
   const maybe = (v: number | null | undefined) => (v == null ? v : dollars(v));
-  // nominal raises already include inflation; real raises come on top of it
-  const raise = (growth: number, mode: "nominal" | "real") =>
-    (mode === "nominal" ? 1 + growth : (1 + growth) * (1 + mean)) ** years;
-
-  const pay = raise(s.income.real_growth, s.income.growth_mode);
+  const job = jobAfter(s, years, years - 1); // a change due this year is still ahead
   const income = (i: IncomeStream): IncomeStream => {
-    const started = i.start_age == null || i.start_age <= oldAge;
-    return { ...i, annual: started ? Math.round(i.annual * raise(i.real_growth, i.growth_mode)) : dollars(i.annual) };
+    const yearsPaid = Math.max(years - Math.max((i.start_age ?? oldAge) - oldAge, 0), 0);
+    const real = realGrowth(i.real_growth, i.growth_mode, mean);
+    return { ...i, annual: dollars(i.annual * real ** yearsPaid) };
   };
   const expense = (e: ExpenseStream): ExpenseStream => {
     const extra = (1 + e.extra_inflation) ** years;
     return { ...e, annual: Math.round(e.annual * (e.inflates ? price * extra : extra)) };
   };
   const loan = (l: Liability): Liability => {
-    if (l.start_age != null && l.start_age > oldAge) return l; // not taken out yet
+    const yearsPaid = years - Math.max((l.start_age ?? oldAge) - oldAge, 0);
+    if (yearsPaid <= 0) return l; // not taken out yet
     let balance = l.balance;
-    for (let k = 0; k < years; k++) {
+    for (let k = 0; k < yearsPaid; k++) {
       balance = Math.max(balance * (1 + l.interest_rate) - l.annual_payment, 0);
     }
     return { ...l, balance: Math.round(balance) };
@@ -57,8 +99,9 @@ export function rollForward(s: Scenario, year: number): Scenario {
     record[Number(age)] = dollars(amount);
   }
   for (let age = oldAge; age < oldAge + years && age < s.retirement_age; age++) {
-    if (record[age] === undefined && s.income.gross_salary > 0) {
-      record[age] = dollars(s.income.gross_salary + (s.income.bonus ?? 0));
+    const { income: then } = jobAfter(s, age - oldAge, age - oldAge);
+    if (record[age] === undefined && then.gross_salary > 0) {
+      record[age] = dollars(then.gross_salary + (then.bonus ?? 0));
     }
   }
   const steps = (list: Scenario["waterfall"]) => list.map((w) => ({ ...w, amount: maybe(w.amount) }));
@@ -67,10 +110,14 @@ export function rollForward(s: Scenario, year: number): Scenario {
     ...s,
     sim: { ...s.sim, start_year: year, legacy_target: dollars(s.sim.legacy_target) },
     income: {
-      ...s.income,
-      gross_salary: Math.round(s.income.gross_salary * pay),
-      bonus: s.income.bonus == null ? s.income.bonus : Math.round(s.income.bonus * pay),
+      ...job.income,
+      gross_salary: dollars(job.income.gross_salary),
+      bonus: job.income.bonus == null ? job.income.bonus : dollars(job.income.bonus),
     },
+    ...(job.allocation ? {
+      allocation: job.allocation,
+      allocation_schedule: (s.allocation_schedule ?? []).filter((seg) => seg.start_age > oldAge + years),
+    } : {}),
     income_streams: s.income_streams.map(income),
     expense_streams: s.expense_streams.map(expense),
     medical_streams: s.medical_streams.map(expense),

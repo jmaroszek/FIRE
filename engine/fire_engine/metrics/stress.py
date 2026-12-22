@@ -15,33 +15,17 @@ from .bridge import bridge_analysis
 from .success import retirement_sweep, years_to_fi
 
 
-def _with_income_shock(scenario: Scenario, shock_age: int, duration: float) -> Scenario:
-    """A copy of `scenario` with wages zeroed for `duration` years from `shock_age`
-    (a job loss / 'AI replaces my role' window), as regime-change events.
+def _pay_shares(shock_age: int, duration: float) -> dict[int, float]:
+    """Share of normal pay earned at each age of a job loss lasting `duration` years.
 
-    `duration` may be fractional (e.g. 1.5 years, or 0.5 ≈ six months). The engine
-    runs on an annual grain, so a fractional tail is approximated by earning only
-    the non-shocked fraction of salary in the final partial year. Shared by the
-    success comparison and the earliest-retirement-age readout."""
-    s = scenario.model_copy(deep=True)
-    full_salary = scenario.income.gross_salary
-    horizon = scenario.profile.horizon_age
-    s.events.append(Event(kind=EventKind.regime_change, age=shock_age,
-                          name="Income Shock", overrides=RegimeOverrides(gross_salary=0.0)))
+    `duration` may be fractional (0.5 is about six months). The engine runs on an
+    annual grain, so the last partial year earns the rest of its pay."""
     full_years = int(duration)
-    frac = duration - full_years
-    if frac > 1e-9 and shock_age + full_years <= horizon:
-        s.events.append(Event(kind=EventKind.regime_change, age=shock_age + full_years,
-                              name="Partial Income",
-                              overrides=RegimeOverrides(gross_salary=(1.0 - frac) * full_salary)))
-        restore_age = shock_age + full_years + 1
-    else:
-        restore_age = shock_age + full_years
-    if restore_age <= horizon:
-        s.events.append(Event(kind=EventKind.regime_change, age=restore_age,
-                              name="Income Restored",
-                              overrides=RegimeOverrides(gross_salary=full_salary)))
-    return s
+    shares = {shock_age + k: 0.0 for k in range(full_years)}
+    part = duration - full_years
+    if part > 1e-9:
+        shares[shock_age + full_years] = 1.0 - part
+    return shares
 
 
 def income_stress(scenario: Scenario, shock_age: int, duration: float,
@@ -50,8 +34,8 @@ def income_stress(scenario: Scenario, shock_age: int, duration: float,
     market paths so the delta is pure income effect, not sampling noise."""
     base_paths = sample_paths(scenario, n_paths=n_paths)
     base = run(scenario, paths=base_paths).success_rate
-    s = _with_income_shock(scenario, shock_age, duration)
-    stressed = run(s, paths=base_paths).success_rate
+    stressed = run(scenario, paths=base_paths,
+                   pay_shares=_pay_shares(shock_age, duration)).success_rate
     return {"base_success": base, "stressed_success": stressed,
             "delta": stressed - base, "shock_age": shock_age, "duration": duration}
 
@@ -77,8 +61,8 @@ def income_stress_earliest(scenario: Scenario, shock_age: int, duration: float,
     if base_earliest is not None:
         # the shocked answer lives in [base_earliest, 70]; sweeping below it is wasted.
         stressed_sweep = retirement_sweep(
-            _with_income_shock(scenario, shock_age, duration),
-            ages=list(range(base_earliest, 71)), n_paths=n_paths)
+            scenario, ages=list(range(base_earliest, 71)), n_paths=n_paths,
+            pay_shares=_pay_shares(shock_age, duration))
         stressed_yf = years_to_fi(stressed_sweep, threshold, start_age)
         stressed_earliest = (start_age + stressed_yf) if stressed_yf is not None else None
 

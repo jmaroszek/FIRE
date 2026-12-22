@@ -78,7 +78,6 @@ class YearInputs:
     rebalance_gain: np.ndarray
     expenses: np.ndarray  # out of pocket, one-time outflows included
     irmaa_cost: np.ndarray
-    conversion_hold: np.ndarray  # traditional money promised to 72(t) payments
     limits: dict[str, np.ndarray]
     forced: dict[WithdrawalSource, np.ndarray]
 
@@ -248,8 +247,7 @@ def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolutio
             room = ACA_CLIFF_MARGIN * ACA_CLIFF_FPL * fpl - (aca_magi - conv)
             target = np.minimum(target, np.maximum(room, 0.0))
         new_conv = np.minimum(
-            target, np.maximum(x.state.trad - plan.takes[WithdrawalSource.trad]
-                               - x.conversion_hold, 0.0))
+            target, np.maximum(x.state.trad - plan.takes[WithdrawalSource.trad], 0.0))
 
     solution = YearSolution(
         ordinary_excl_ss=tax.ordinary_excl_ss, ordinary=tax.ordinary, ltcg=tax.ltcg,

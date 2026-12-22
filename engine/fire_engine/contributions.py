@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from .scenario import AccountType, WaterfallStep
+from .constants import MEDICARE_AGE
 from .taxes import nearest_published_year
 
 DATA_DIR = Path(__file__).parent / "data"
@@ -37,6 +38,8 @@ def contribution_limits(age: int, infl: np.ndarray, coverage: str,
     hsa = lim["hsa_self_only"] if coverage == "self_only" else lim["hsa_family"]
     if age >= 55:
         hsa += lim["hsa_catchup_55"]
+    if age >= MEDICARE_AGE:
+        hsa = 0  # no contributions once enrolled, which the plan assumes happens at 65
     return {"401k": k401 * infl, "ira": ira * infl, "hsa": hsa * infl}
 
 

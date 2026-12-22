@@ -587,6 +587,7 @@ def run(
     tax_regime: TaxRegimeShock | None = None,
     deterministic: bool = False,
     shared: SharedWorkingYears | None = None,
+    pay_shares: dict[int, float] | None = None,  # age -> share of normal pay earned
 ) -> SimResult:
     if before_run is not None:
         before_run()
@@ -612,6 +613,10 @@ def run(
     start_age = scenario.start_age
     state = PortfolioState(scenario, P, balance_scale=balance_scale)
     regimes = _precompute_regimes(scenario, retirement_age)
+    for lost_age, share in (pay_shares or {}).items():
+        if 0 <= lost_age - start_age < T:
+            regimes[lost_age - start_age].salary_real *= share
+            regimes[lost_age - start_age].bonus_real *= share
     # secondary income streams (side hustles, rental, barista) layered on the
     # primary salary; empty list -> single-salary behavior, unchanged.
     secondary_income = _secondary_income_schedule(scenario, scenario.inflation.mean)
@@ -839,17 +844,21 @@ def run(
             rmd = zeros
 
         # 72(t) payments are forced out like an RMD, without the penalty. They are
-        # sized once, at retirement, and stay level in nominal dollars.
+        # sized once, at retirement, and stay level in nominal dollars. Until they end,
+        # nothing else may leave that account or the penalty applies back to the start.
         trad_open = policy.traditional_open(age, retirement_age, PENALTY_FREE_AGE)
-        sepp = conversion_hold = zeros
+        sepp = zeros
         if policy.early_access == "sepp" and t_retire <= t < sepp_end:
             if sepp_level is None:
-                sepp_level = (state.trad * policy.sepp_share
-                              * sepp_payment_rate(age, policy.sepp_rate))
-            sepp = np.minimum(sepp_level, state.trad)
-            state.trad = state.trad - sepp
+                state.sepp = state.trad * policy.sepp_share
+                state.trad = state.trad - state.sepp
+                sepp_level = state.sepp * sepp_payment_rate(age, policy.sepp_rate)
+            sepp = np.minimum(sepp_level, state.sepp)
+            state.sepp = state.sepp - sepp
             rmd = rmd + sepp
-            conversion_hold = sepp_level * (sepp_end - t - 1)
+        elif sepp_level is not None and t == sepp_end:
+            state.trad = state.trad + state.sepp
+            state.sepp = np.zeros(P)
 
         ess_nom, disc_nom, ess_med, disc_med = _expenses_for_year(scenario, t, age, infl)
         # spending_scale flexes the controllable living-expense lever (used by the
@@ -891,7 +900,9 @@ def run(
                 rate = _vpw_rate(scenario.profile.horizon_age - age + 1, strat.vpw_real_return)
             else:
                 rate = strat.rate
-            disc_target = np.maximum(rate * pct_base - ess_nom, 0.0)
+            # The share is what the portfolio supplies. Benefits, pensions and part-time
+            # pay are spent on top of it, not saved.
+            disc_target = np.maximum(rate * pct_base + ss_nom + wages - ess_nom, 0.0)
             # endowment (Yale) smoothing: blend the portfolio-driven target with
             # last year's realized discretionary, carried in real terms and reflated.
             if strat.smoothing > 0.0 and prev_disc_real is not None:
@@ -1029,7 +1040,7 @@ def run(
                 rebalance_gain=rebal_gain, expenses=oop_expenses + general_out,
                 irmaa_cost=(irmaa_surcharge(magi_hist[:, t - 2], irmaa_brackets, infl)
                             if irmaa_lagged else zeros),
-                conversion_hold=conversion_hold, limits=limits, forced=forced,
+                limits=limits, forced=forced,
             ),
         )
         wplan, need, conv = year.withdrawals, year.need, year.conversion
@@ -1174,8 +1185,10 @@ def run(
         # the invested pools (net of fees) — what the portfolio actually earned.
         # Equals the global blend when pools share one mix; zero-balance years
         # fall back to the global blend so the fan chart has no holes.
-        invested_total = sum(getattr(state, p) for p in INVESTED_POOLS)
-        weighted_return = sum(getattr(state, p) * pool_returns[p] for p in INVESTED_POOLS)
+        invested = {p: getattr(state, p) for p in INVESTED_POOLS}
+        invested["trad"] = invested["trad"] + state.sepp
+        invested_total = sum(invested.values())
+        weighted_return = sum(invested[p] * pool_returns[p] for p in INVESTED_POOLS)
         port_return_out[:, t] = np.divide(
             weighted_return, invested_total,
             out=_blend(regime.weights), where=invested_total > 0)
@@ -1184,7 +1197,7 @@ def run(
 
         nw[:, t + 1] = state.total_net_worth() - liab_balance[t + 1]
         for n in pool_names:
-            pools[n][:, t + 1] = getattr(state, n)
+            pools[n][:, t + 1] = getattr(state, n) + (state.sepp if n == "trad" else 0.0)
         taxes_paid[:, t] = year.total_tax
         rmds_out[:, t] = rmd - sepp
         spending_mult_out[:, t] = spend_mult

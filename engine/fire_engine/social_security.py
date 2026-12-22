@@ -115,8 +115,11 @@ def covered_earnings_by_age(
         g = stream.effective_real_growth(mean_infl)
         s_age = stream.start_age if stream.start_age is not None else start_age
         e_age = stream.end_age if stream.end_age is not None else scenario.profile.horizon_age
-        for age in range(s_age, e_age + 1):
-            val = stream.annual * (1 + g) ** max(age - s_age, 0)
+        # The amount is today's, so a stream that is already running grows from today;
+        # what it paid before is part of prior history.
+        first = max(s_age, start_age)
+        for age in range(first, e_age + 1):
+            val = stream.annual * (1 + g) ** (age - first)
             earnings[age] = earnings.get(age, 0.0) + val
 
     # 2. prior history fills only the years it doesn't already know about
