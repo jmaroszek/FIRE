@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from fire_engine import Scenario, run
-from fire_engine.engine import _aca_applicable_pct, _irmaa_surcharge
+from fire_engine.engine import _aca_subsidy, _irmaa_surcharge
 from fire_engine.scenario import (
     ACAConfig,
     Account,
@@ -22,6 +22,7 @@ from fire_engine.scenario import (
     SimSettings,
     example_scenario,
 )
+from fire_engine.taxes import load_tax_tables
 
 FROZEN = dict(
     market=MarketModel(mode="parametric",
@@ -32,10 +33,27 @@ FROZEN = dict(
 )
 
 
-def test_aca_applicable_pct_schedule():
-    # below 150% FPL -> 0%; the post-2021 cap is 8.5% with no cliff above 400%
-    pct = _aca_applicable_pct(np.array([1.0, 1.5, 2.0, 3.0, 4.0, 6.0]))
-    assert np.allclose(pct, [0.0, 0.0, 0.02, 0.06, 0.085, 0.085])
+def _subsidy(ratios, rules, benchmark=100_000.0):
+    fpl = np.full(len(ratios), 10_000.0)
+    magi = np.array(ratios) * fpl
+    big = np.full(len(ratios), benchmark)
+    out = _aca_subsidy(magi, fpl, big, big, rules, load_tax_tables(2026).aca_applicable_pct)
+    return (big - out) / magi  # the expected contribution as a share of MAGI
+
+
+def test_enhanced_schedule_has_no_cliff():
+    assert np.allclose(_subsidy([1.0, 1.5, 2.0, 3.0, 4.0, 6.0], "enhanced"),
+                       [0.0, 0.0, 0.02, 0.06, 0.085, 0.085])
+
+
+def test_current_law_schedule_and_cliff():
+    # Rev. Proc. 2025-25: 4.19% at 150% FPL, 6.60% at 200%, 9.96% from 300% to 400%
+    assert np.allclose(_subsidy([1.5, 2.0, 3.0, 4.0], "current_law"),
+                       [0.0419, 0.0660, 0.0996, 0.0996])
+    over = _aca_subsidy(np.array([40_001.0]), np.array([10_000.0]), np.array([12_000.0]),
+                        np.array([12_000.0]), "current_law",
+                        load_tax_tables(2026).aca_applicable_pct)
+    assert over[0] == 0.0
 
 
 def test_irmaa_surcharge_steps():
@@ -66,9 +84,9 @@ def _aca_retiree() -> Scenario:
 
 def test_aca_subsidy_engine_value_and_stops_at_65():
     r = run(_aca_retiree())
-    # year 0 (age 47), MAGI = 50k: applic ≈ 6.8% -> subsidy ≈ 8600, net ≈ 3400
-    assert r.aca_subsidy[0, 0] == pytest.approx(8600, abs=80)
-    assert r.net_health_cost[0, 0] == pytest.approx(3400, abs=80)
+    # year 0 (age 47), MAGI = 50k = 319% FPL: 9.96% -> net 4980, subsidy 7020
+    assert r.aca_subsidy[0, 0] == pytest.approx(7020, abs=5)
+    assert r.net_health_cost[0, 0] == pytest.approx(4980, abs=5)
     # net premium never exceeds the actual premium
     actual_nom = 12000 * r.cum_inflation[:, :-1]
     assert (r.net_health_cost <= actual_nom + 1e-6).all()
@@ -91,6 +109,26 @@ def test_aca_can_start_after_retirement():
     assert np.allclose(r.net_health_cost[:, pre50], 0.0)
     assert np.all(r.net_health_cost[:, start_idx] > 0)
     assert np.all(r.aca_subsidy[:, start_idx] > 0)
+
+
+def test_crossing_the_cliff_costs_the_whole_subsidy_unless_protected():
+    s = _aca_retiree()
+    s.conversion_rule.annual_amount = 80_000  # 511% FPL
+    r = run(s)
+    assert r.aca_subsidy[0, 0] == 0.0
+    assert r.net_health_cost[0, 0] == pytest.approx(12_000)
+
+    s.conversion_rule.protect_aca_subsidy = True
+    guarded = run(s)
+    assert guarded.conversions[0, 0] == pytest.approx(0.99 * 4 * 15_650, rel=1e-6)
+    assert guarded.aca_subsidy[0, 0] > 5_000
+
+
+def test_enhanced_credits_remain_available_as_a_what_if():
+    s = _aca_retiree()
+    s.conversion_rule.annual_amount = 80_000
+    s.aca.subsidy_rules = "enhanced"
+    assert run(s).aca_subsidy[0, 0] == pytest.approx(12_000 - 0.085 * 80_000)
 
 
 def test_aca_disabled_is_zero():

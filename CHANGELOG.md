@@ -11,3 +11,7 @@ Each entry below is its own commit, so any one of them can be reverted alone
   Social Security figures, and Medicare surcharges are in, next to 2026. A plan uses the
   tables for the year it starts. The IRMAA tiers and Social Security bend points were
   still on 2025 values.
+- **The ACA subsidy cliff is back.** The enhanced credits expired at the end of 2025, so
+  marketplace subsidies now stop at 400% of the poverty line and expect a larger share of
+  income below it. The app still assumed the enhanced schedule. You can switch to it as a
+  what-if on Healthcare, and the conversion ladder has a new option to stay under the cliff.

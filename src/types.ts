@@ -169,6 +169,8 @@ export interface ConversionRule {
   custom_top?: number;
   start_age?: number | null;
   end_age?: number | null;
+  /** Hold conversions under the ACA subsidy cliff while on marketplace coverage. */
+  protect_aca_subsidy?: boolean;
 }
 
 export interface SocialSecurity {
@@ -194,6 +196,9 @@ export interface ACAConfig {
   /** 0 = start when retired; otherwise delay ACA marketplace coverage until this age. */
   coverage_start_age: number;
   coverage_end_age: number;
+  /** current_law = 400%-FPL cliff; enhanced = the expired 2021-2025 schedule. */
+  subsidy_rules?: "current_law" | "enhanced";
+  /** 0 = the published guideline for the plan's start year. */
   fpl_base_single: number;
 }
 
@@ -202,6 +207,7 @@ export interface IRMAABracket { magi_threshold: number; annual_surcharge: number
 export interface IRMAAConfig {
   enabled: boolean;
   start_age: number;
+  /** Empty = the published tiers for the plan's start year. */
   brackets: IRMAABracket[];
 }
 

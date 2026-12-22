@@ -39,18 +39,27 @@ class HSARule(BaseModel):
 
 
 class ACAConfig(BaseModel):
-    """Pre-65 ACA marketplace premium with the post-2021 (IRA-extended) subsidy:
-    the expected contribution caps at 8.5% of MAGI with no 400%-FPL cliff. The
-    subsidy is keyed to one benchmark (second-lowest-cost Silver) premium you
-    supply, against your actual plan's premium. Only applies once retired and
-    before Medicare. See docs/ASSUMPTIONS.md #26."""
+    """Pre-65 ACA marketplace premium and its income-linked subsidy.
+
+    The enhanced 2021-2025 credits expired, so current law pays nothing above
+    400% of the poverty line (the "cliff") and expects a larger share of income
+    below it. The subsidy is keyed to one benchmark (second-lowest-cost Silver)
+    premium you supply, against your actual plan's premium. Only applies once
+    retired and before Medicare. See docs/10-assumptions-and-limitations.md."""
 
     enabled: bool = False
     benchmark_annual: float = 0.0  # today's $, the SLCSP benchmark premium
     actual_annual: float = 0.0  # today's $, your chosen plan's premium
     coverage_start_age: int = 0  # 0 = start when retired; otherwise delay until this age
     coverage_end_age: int = 65  # Medicare starts; ACA stops
-    fpl_base_single: float = 15060.0  # 2025 federal poverty line, single (today's $)
+    subsidy_rules: Literal["current_law", "enhanced"] = "current_law"
+    fpl_base_single: float = 0.0  # 0 = the published guideline for the plan's start year
+
+    @field_validator("fpl_base_single")
+    @classmethod
+    def _drop_legacy_default(cls, value):
+        """Older saves stored the outdated $15,060 default; no UI ever edited it."""
+        return 0.0 if value == 15060.0 else value
 
 
 class IRMAABracket(BaseModel):

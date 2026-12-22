@@ -734,6 +734,13 @@ export default function Accounts() {
                 onChange={(v) => up({ conversion_rule: { ...cr, end_age: v } })} />
             </span>
           </Field>
+          {convStrategy !== "none" && s.aca.enabled && (
+            <Field label="Protect ACA Subsidy"
+              info="Before Medicare, cap each year's conversion so income stays just under 400% of the poverty line, where the premium subsidy ends. You convert less in those years but keep the credit.">
+              <input type="checkbox" checked={cr.protect_aca_subsidy ?? false}
+                onChange={(e) => up({ conversion_rule: { ...cr, protect_aca_subsidy: e.target.checked } })} />
+            </Field>
+          )}
         </div>
         {result && result.ladder_schedule.length > 0 ? (
           <table className="table">

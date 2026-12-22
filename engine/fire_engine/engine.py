@@ -595,14 +595,33 @@ def _allocate_waterfall(
     return contrib, pretax, match
 
 
-def _aca_applicable_pct(fpl_ratio: np.ndarray) -> np.ndarray:
-    """Post-2021 (IRA-extended) ACA applicable percentage — the share of MAGI a
-    household is expected to pay toward the benchmark plan — by % of the federal
-    poverty line. No 400%-FPL cliff: it caps at 8.5%."""
-    pct = fpl_ratio * 100.0
-    xs = [0.0, 150.0, 200.0, 250.0, 300.0, 400.0, 1e9]
-    ys = [0.0, 0.0, 0.02, 0.04, 0.06, 0.085, 0.085]
-    return np.interp(pct, xs, ys)
+ACA_CLIFF_FPL = 4.0  # current law: no premium credit above 400% of the poverty line
+# Aim a little under the cliff when capping conversions: one dollar over costs the
+# whole credit, and real-world MAGI is never known to the dollar in December.
+ACA_CLIFF_MARGIN = 0.99
+
+# The enhanced 2021-2025 schedule, kept as a what-if for a legislated return.
+ENHANCED_ACA_PCT = ((0.0, 0.0), (1.5, 0.0), (2.0, 0.02), (2.5, 0.04), (3.0, 0.06), (4.0, 0.085))
+
+
+def _aca_subsidy(magi: np.ndarray, fpl: np.ndarray, benchmark: np.ndarray,
+                 actual: np.ndarray, rules: str,
+                 table: tuple[tuple[float, float], ...]) -> np.ndarray:
+    """Annual premium tax credit: the benchmark premium less the expected
+    contribution, never more than the premium actually paid.
+
+    `current_law` applies the plan year's applicable-percentage table and pays
+    nothing above 400% of the poverty line. `enhanced` is the 2021-2025 schedule,
+    capped at 8.5% of MAGI with no cliff. Below 100% FPL current law offers
+    Medicaid (in most states) instead of a credit; the lowest percentage stands
+    in for it, since either way the household pays close to nothing.
+    """
+    ratio = magi / np.maximum(fpl, 1.0)
+    xs, ys = zip(*(ENHANCED_ACA_PCT if rules == "enhanced" else table))
+    subsidy = np.clip(benchmark - np.interp(ratio, xs, ys) * magi, 0.0, actual)
+    if rules != "enhanced":
+        subsidy = np.where(ratio > ACA_CLIFF_FPL, 0.0, subsidy)
+    return subsidy
 
 
 def _irmaa_surcharge(magi: np.ndarray, brackets, infl: np.ndarray) -> np.ndarray:
@@ -1018,11 +1037,11 @@ def run(
             # ACA MAGI also adds back untaxed Social Security; IRMAA uses AGI.
             if aca_active:
                 aca_magi = ordinary_excl_ss + ltcg + ss_nom
-                fpl_nom = aca.fpl_base_single * infl
-                applic = _aca_applicable_pct(aca_magi / np.maximum(fpl_nom, 1.0))
-                benchmark = aca.benchmark_annual * infl
+                fpl_nom = (aca.fpl_base_single or tables.aca_fpl_single) * infl
                 actual = aca.actual_annual * infl
-                aca_subsidy = np.clip(benchmark - applic * aca_magi, 0.0, actual)
+                aca_subsidy = _aca_subsidy(
+                    aca_magi, fpl_nom, aca.benchmark_annual * infl, actual,
+                    aca.subsidy_rules, tables.aca_applicable_pct)
                 net_premium = np.maximum(actual - aca_subsidy, 0.0)
             if irmaa_active and not irmaa_lagged:
                 irmaa_cost = _irmaa_surcharge(ordinary + ltcg, irmaa_brackets, infl)
@@ -1065,6 +1084,9 @@ def run(
                     target = conv_rule.annual_amount * infl
                 else:
                     target = np.maximum(bracket_top_nom + std_nom - ordinary_excl_conv, 0.0)
+                if conv_rule.protect_aca_subsidy and aca_active:
+                    room = ACA_CLIFF_MARGIN * ACA_CLIFF_FPL * fpl_nom - (aca_magi - conv)
+                    target = np.minimum(target, np.maximum(room, 0.0))
                 conv = np.minimum(target, np.maximum(state.trad - wplan.takes[WithdrawalSource.trad], 0.0))
 
             # The carried fixed-point state is (pretax, conv, wplan); PortfolioState

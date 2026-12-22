@@ -170,7 +170,25 @@ export default function Healthcare() {
                     onChange={(v) => up({ aca: { ...s.aca, coverage_end_age: v } })} />
                 </Field>
               </div>
+              <Field label="Subsidy Rules"
+                info="Current law ends the subsidy at 400% of the poverty line. The enhanced schedule that ran from 2021 to 2025 capped premiums at 8.5% of income with no cutoff; choose it to see what an extension would be worth.">
+                <select value={s.aca.subsidy_rules ?? "current_law"}
+                  onChange={(e) => up({ aca: { ...s.aca, subsidy_rules: e.target.value as "current_law" | "enhanced" } })}>
+                  <option value="current_law">Current Law (400% Cliff)</option>
+                  <option value="enhanced">Enhanced Credits Return</option>
+                </select>
+              </Field>
             </div>
+            {s.aca.enabled && (s.aca.subsidy_rules ?? "current_law") === "current_law"
+              && s.conversion_rule.kind !== "none" && !s.conversion_rule.protect_aca_subsidy && (
+              <p className="hint">
+                Your conversion ladder can push income over the cliff.{" "}
+                <button type="button" className="link-action"
+                  onClick={() => up({ conversion_rule: { ...s.conversion_rule, protect_aca_subsidy: true } })}>
+                  Keep Conversions Under The Cliff
+                </button>
+              </p>
+            )}
             <p className="hint">Models the MAGI-linked pre-65 subsidy. Do not also list this premium as an expense stream.</p>
           </div>
 

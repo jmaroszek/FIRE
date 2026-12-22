@@ -193,3 +193,6 @@ class ConversionRule(BaseModel):
     custom_top: float = 0.0
     start_age: Optional[int] = None  # default: retirement age
     end_age: Optional[int] = None  # default: 72 (lifetime ladder: bridge + pre-RMD drawdown)
+    # Hold conversions below the ACA subsidy cliff (400% FPL) in the years the plan
+    # buys marketplace coverage. Usually worth it: one dollar over loses the credit.
+    protect_aca_subsidy: bool = False

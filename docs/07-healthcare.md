@@ -26,7 +26,7 @@ The HSA cash buffer is the amount the withdrawal policy tries to leave untouched
 
 ## Premium and MAGI Modeling
 
-The Premium & MAGI Modeling tile handles income-linked insurance costs. Before 65, the ACA section compares the benchmark premium against your plan's premium and calculates the subsidy from MAGI. In the Demo, ACA coverage runs from retirement at age 50 through age 65, with a $9,000 benchmark premium and a $5,000 plan premium.
+The Premium & MAGI Modeling tile handles income-linked insurance costs. Before 65, the ACA section compares the benchmark premium against your plan's premium and calculates the subsidy from MAGI. The enhanced credits of 2021-2025 have expired, so the subsidy now ends abruptly at 400% of the poverty line: a Roth conversion that pushes income one dollar past it can cost the whole credit. The conversion ladder's Protect ACA Subsidy option holds conversions under that line. In the Demo, ACA coverage runs from retirement at age 50 through age 65, with a $9,000 benchmark premium and a $5,000 plan premium.
 
 After 65, the IRMAA section models Medicare surcharges. These are also income-linked, so a high-conversion or high-RMD year can raise premiums later. The practical takeaway is simple: healthcare is not just a spending assumption. It reacts to the rest of the plan.
 
