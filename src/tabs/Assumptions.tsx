@@ -205,7 +205,7 @@ export default function Assumptions() {
           <p className="hint" style={{ marginTop: 10 }}>
             Data:{datasetEndYear != null && ` Shiller market history ${datasetStartYear}–${datasetEndYear}`}
             {datasetEndYear != null && taxBaseYear != null && " · "}
-            {taxBaseYear != null && `tax tables ${taxBaseYear} law, refreshed annually`}.
+            {taxBaseYear != null && `tax tables through ${taxBaseYear}; this plan uses ${Math.max(2026, Math.min(s.sim.start_year, taxBaseYear))} law`}.
           </p>
         )}
       </Section>

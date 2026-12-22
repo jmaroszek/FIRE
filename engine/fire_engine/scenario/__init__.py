@@ -44,7 +44,6 @@ from .health import (
     HSARule,
     ACAConfig,
     IRMAABracket,
-    default_irmaa_brackets,
     IRMAAConfig,
     LTCConfig,
 )

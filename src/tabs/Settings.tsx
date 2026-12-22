@@ -10,11 +10,12 @@ import {
 
 export default function Settings() {
   const {
-    scenario, categories, setCategories,
+    scenario, categories, setCategories, taxBaseYear,
     taxReminderEnabled, taxReminderDismissedYear,
     setTaxReminderEnabled, resetTaxReminderDismissal,
   } = useStore(useShallow((s) => ({
     scenario: s.scenario, categories: s.categories, setCategories: s.setCategories,
+    taxBaseYear: s.taxBaseYear,
     taxReminderEnabled: s.taxReminderEnabled,
     taxReminderDismissedYear: s.taxReminderDismissedYear,
     setTaxReminderEnabled: s.setTaxReminderEnabled,
@@ -23,7 +24,8 @@ export default function Settings() {
   if (!scenario) return null;
   const now = new Date();
   const cycleYear = taxMaintenanceCycleYear(now);
-  const hasActiveCycle = cycleYear >= FIRST_TAX_MAINTENANCE_YEAR
+  const tablesCurrent = taxBaseYear != null && taxBaseYear > cycleYear;
+  const hasActiveCycle = !tablesCurrent && cycleYear >= FIRST_TAX_MAINTENANCE_YEAR
     && taxReminderDismissedYear !== cycleYear;
   const reminderStatus = hasActiveCycle
     ? `Current reminder: November ${cycleYear}, shown until dismissed.`
@@ -42,9 +44,7 @@ export default function Settings() {
           </label>
           <span className="hint">
             {reminderStatus}
-            {taxReminderDismissedYear
-              ? ` Dismissed for ${taxReminderDismissedYear}.`
-              : " Not dismissed for the current reminder year."}
+            {tablesCurrent && ` Tax tables are current through ${taxBaseYear}.`}
           </span>
           {taxReminderDismissedYear && (
             <button className="ghost" onClick={resetTaxReminderDismissal}>

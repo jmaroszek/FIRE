@@ -102,7 +102,7 @@ def test_aca_disabled_is_zero():
 
 
 def test_irmaa_engine_surcharge_at_65():
-    # born 1961 -> start_age 65; convert 120k/yr so MAGI ≈ 120k -> first tier (1050)
+    # born 1961 -> start_age 65; convert 120k/yr so MAGI ≈ 120k -> first tier
     s = Scenario(
         profile=Profile(birth_year=1961, horizon_age=75, state_tax_rate=0.0),
         accounts=[Account(type=AccountType.taxable, balance=400_000, cost_basis=400_000),
@@ -116,7 +116,7 @@ def test_irmaa_engine_surcharge_at_65():
         **FROZEN,
     )
     r = run(s)
-    assert r.net_health_cost[0, 0] == pytest.approx(1050, abs=1)
+    assert r.net_health_cost[0, 0] == pytest.approx(12 * (81.20 + 14.50), abs=1)
 
 
 def test_irmaa_two_year_magi_lag():
@@ -140,7 +140,7 @@ def test_irmaa_two_year_magi_lag():
     by_age = {age: r.net_health_cost[0, i] for i, age in enumerate(r.ages)}
     assert by_age[68] == pytest.approx(0.0, abs=1)   # spike year: no surcharge yet
     assert by_age[69] == pytest.approx(0.0, abs=1)
-    assert by_age[70] == pytest.approx(4230, abs=1)  # 200k MAGI -> third tier, 2 yrs later
+    assert by_age[70] == pytest.approx(12 * (324.60 + 60.40), abs=1)  # 200k MAGI -> third tier, 2 yrs later
     assert by_age[71] == pytest.approx(0.0, abs=1)   # back to baseline MAGI
 
 
@@ -154,3 +154,11 @@ def test_health_features_performance_budget():
     run(s)
     elapsed = time.perf_counter() - start
     assert elapsed < 0.75, f"engine too slow with ACA+IRMAA on: {elapsed:.2f}s"
+
+
+def test_saved_2025_irmaa_defaults_fall_back_to_the_published_table():
+    from fire_engine.scenario.health import _LEGACY_2025_TIERS
+    legacy = [{"magi_threshold": m, "annual_surcharge": c} for m, c in _LEGACY_2025_TIERS]
+    assert IRMAAConfig(brackets=legacy).brackets == []
+    custom = [{"magi_threshold": 90000, "annual_surcharge": 500}]
+    assert len(IRMAAConfig(brackets=custom).brackets) == 1

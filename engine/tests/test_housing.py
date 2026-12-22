@@ -220,7 +220,7 @@ def test_pmi_carrying_cost_streams_present():
 
 def test_federal_tax_takes_the_larger_deduction():
     import fire_engine.taxes as tx
-    tables = tx.load_tax_tables()
+    tables = tx.load_tax_tables(2026)
     inc = np.array([120000.0])
     std_tax, _, _ = tx.federal_tax(inc, np.array([0.0]), tables, 1.0, 0.0)
     # an itemized deduction well above the standard one lowers the tax

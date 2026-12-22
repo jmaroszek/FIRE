@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -42,6 +43,7 @@ from .scenario import (
     Allocation,
     EventKind,
     ExpenseStream,
+    IRMAABracket,
     ROTH_TYPES,
     SS_CLAIMING_FACTORS,
     Scenario,
@@ -54,15 +56,18 @@ from .scenario import (
 DATA_DIR = Path(__file__).parent / "data"
 FIXED_POINT_ITERATIONS = 6
 
-_limits_cache: dict | None = None
 _rmd_cache: dict[int, float] | None = None
 
 
-def load_limits() -> dict:
-    global _limits_cache
-    if _limits_cache is None:
-        _limits_cache = json.loads((DATA_DIR / "limits.json").read_text())["limits"]
-    return _limits_cache
+@lru_cache(maxsize=None)
+def _raw_limits() -> dict:
+    return json.loads((DATA_DIR / "limits.json").read_text())["years"]
+
+
+def load_limits(plan_year: int | None = None) -> dict:
+    """Contribution limits for a plan starting in `plan_year` (newest when None)."""
+    years = _raw_limits()
+    return years[str(taxmod.nearest_published_year(years, plan_year))]
 
 
 def load_rmd_divisors() -> dict[int, float]:
@@ -516,8 +521,9 @@ def _waterfall_for_years(scenario: Scenario, T: int) -> list[list[WaterfallStep]
     return by_year
 
 
-def _contribution_limits(age: int, infl: np.ndarray, coverage: str) -> dict[str, np.ndarray]:
-    lim = load_limits()
+def _contribution_limits(age: int, infl: np.ndarray, coverage: str,
+                         plan_year: int | None = None) -> dict[str, np.ndarray]:
+    lim = load_limits(plan_year)
     k401 = lim["employee_401k"]
     if 60 <= age <= 63:
         k401 += lim["employee_401k_catchup_60_63"]
@@ -621,7 +627,7 @@ def run(
     errors = validate_invariants(scenario)
     if errors:
         raise ValueError("invalid scenario: " + "; ".join(errors))
-    tables = taxmod.load_tax_tables()
+    tables = taxmod.load_tax_tables(scenario.sim.start_year)
     # TCJA-sunset / regime-shock tables: same structure, higher ordinary rates
     # and a smaller standard deduction, applied only from the sunset age forward.
     tables_sunset = (
@@ -685,6 +691,8 @@ def run(
     expense_ratio = scenario.market.expense_ratio
     aca = scenario.aca
     irmaa = scenario.irmaa
+    irmaa_brackets = irmaa.brackets or [
+        IRMAABracket(magi_threshold=m, annual_surcharge=c) for m, c in tables.irmaa_tiers]
 
     liab_payments, liab_balance = _liability_schedule(scenario, T)
 
@@ -919,7 +927,8 @@ def run(
         cash_interest = state.cash * paths.cash[:, t]
         dividends = state.taxable * w_tax[0] * div_yield
 
-        limits = _contribution_limits(age, infl, scenario.hsa.coverage)
+        limits = _contribution_limits(age, infl, scenario.hsa.coverage,
+                                      scenario.sim.start_year)
         conv_active = (conv_rule.kind != "none") and (conv_start <= age <= conv_end)
         if conv_rule.kind != "fill_bracket":
             bracket_top_nom = None
@@ -976,7 +985,7 @@ def run(
         # starts at 63+ with IRMAA active).
         irmaa_lagged = irmaa_active and t >= 2
         if irmaa_lagged:
-            irmaa_cost = _irmaa_surcharge(magi_hist[:, t - 2], irmaa.brackets, infl)
+            irmaa_cost = _irmaa_surcharge(magi_hist[:, t - 2], irmaa_brackets, infl)
         prev_state: tuple | None = None
         for _ in range(FIXED_POINT_ITERATIONS):
             w_ordinary = wplan.ordinary_income if wplan is not None else zeros
@@ -1016,7 +1025,7 @@ def run(
                 aca_subsidy = np.clip(benchmark - applic * aca_magi, 0.0, actual)
                 net_premium = np.maximum(actual - aca_subsidy, 0.0)
             if irmaa_active and not irmaa_lagged:
-                irmaa_cost = _irmaa_surcharge(ordinary + ltcg, irmaa.brackets, infl)
+                irmaa_cost = _irmaa_surcharge(ordinary + ltcg, irmaa_brackets, infl)
 
             cash_flow = (wages + ss_nom + rmd - total_tax - oop_expenses - general_out
                          - net_premium - irmaa_cost)

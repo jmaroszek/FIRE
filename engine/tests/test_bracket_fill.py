@@ -131,7 +131,7 @@ def _post60_retiree(mode, *, annual=100000, conversion=None) -> Scenario:
 
 
 def _ceiling_12() -> float:
-    tables = load_tax_tables()
+    tables = load_tax_tables(2026)
     return float(ordinary_bracket_top("12", tables, 1.0)) + float(tables.standard_deduction)
 
 

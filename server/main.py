@@ -51,9 +51,10 @@ DEFAULT_CATEGORIES = [
 ]
 
 app = FastAPI(title="fire-engine", version="1.0.0")
-RESULT_CACHE_VERSION = 6  # bump when /simulate output math changes without a schema bump
+RESULT_CACHE_VERSION = 7  # bump when /simulate output math changes without a schema bump
 # v5: NIIT added, IRMAA moved to two-year-lagged MAGI, RMD age by birth year
 # v6: historical dataset extended to 1871-2025 (bootstrap draws change)
+# v7: tax tables by plan year plus the 1.1 modeling corrections (see CHANGELOG.md)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:1420", "http://localhost:1430",

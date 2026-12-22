@@ -29,6 +29,13 @@ describe("tax maintenance reminder", () => {
     expect(shouldShowTaxMaintenanceReminder(now, true, 2026)).toBe(false);
   });
 
+  it("stays hidden once the bundled tables cover the coming year", () => {
+    const now = new Date("2026-12-22T12:00:00");
+    expect(shouldShowTaxMaintenanceReminder(now, true, null, 2026)).toBe(true);
+    expect(shouldShowTaxMaintenanceReminder(now, true, null, 2027)).toBe(false);
+    expect(shouldShowTaxMaintenanceReminder(new Date("2027-11-02T12:00:00"), true, null, 2027)).toBe(true);
+  });
+
   it("labels the next November maintenance window", () => {
     expect(nextTaxMaintenanceLabel(new Date("2026-06-30T12:00:00"))).toBe("November 2026");
     expect(nextTaxMaintenanceLabel(new Date("2026-12-01T12:00:00"))).toBe("November 2027");

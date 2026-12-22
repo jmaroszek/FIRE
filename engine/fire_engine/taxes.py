@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -36,11 +37,40 @@ class TaxTables:
     ss_base_upper: float  # provisional-income threshold where 85% taxation begins
     niit_rate: float  # Net Investment Income Tax rate (3.8%)
     niit_threshold: float  # NIIT MAGI threshold — statutory, NOT inflation-indexed
+    additional_deduction_65: float  # extra standard deduction from age 65
+    ss_bend_points: tuple[float, float]  # monthly AIME bend points
+    ss_quarter_of_coverage: float  # earnings that buy one Social Security credit
+    irmaa_tiers: tuple[tuple[float, float], ...]  # (MAGI threshold, annual Part B + D surcharge)
+    aca_fpl_single: float  # poverty guideline that applies to this coverage year
+    aca_applicable_pct: tuple[tuple[float, float], ...]  # (FPL multiple, share of MAGI)
 
 
-def load_tax_tables() -> TaxTables:
-    raw = json.loads((DATA_DIR / "tax_data.json").read_text())
-    single = raw["single"]
+def nearest_published_year(years, plan_year: int | None) -> int:
+    """The table year that governs a plan starting in `plan_year`: the latest
+    published year not after it, or the earliest one for an older plan. `None`
+    means the newest table."""
+    available = sorted(int(y) for y in years)
+    if plan_year is None:
+        return available[-1]
+    not_after = [y for y in available if y <= plan_year]
+    return not_after[-1] if not_after else available[0]
+
+
+@lru_cache(maxsize=None)
+def _raw_tax_data() -> dict:
+    return json.loads((DATA_DIR / "tax_data.json").read_text(encoding="utf-8"))
+
+
+def load_tax_tables(plan_year: int | None = None) -> TaxTables:
+    """Tax parameters for a plan starting in `plan_year` (newest when None)."""
+    return _tax_tables(nearest_published_year(_raw_tax_data()["years"], plan_year))
+
+
+@lru_cache(maxsize=None)
+def _tax_tables(table_year: int) -> TaxTables:
+    raw = _raw_tax_data()
+    year = raw["years"][str(table_year)]
+    single, ss, aca = year["single"], year["social_security"], year["aca"]
 
     def parse(brackets):
         thresholds = np.array(
@@ -52,14 +82,14 @@ def load_tax_tables() -> TaxTables:
     ord_thr, ord_rates = parse(single["ordinary_brackets"])
     ltcg_thr, ltcg_rates = parse(single["ltcg_brackets"])
     return TaxTables(
-        base_year=raw["base_year"],
+        base_year=table_year,
         standard_deduction=single["standard_deduction"],
         ordinary_thresholds=ord_thr,
         ordinary_rates=ord_rates,
         ltcg_thresholds=ltcg_thr,
         ltcg_rates=ltcg_rates,
         ss_rate=raw["fica"]["social_security_rate"],
-        ss_wage_base=raw["fica"]["social_security_wage_base"],
+        ss_wage_base=ss["wage_base"],
         medicare_rate=raw["fica"]["medicare_rate"],
         early_penalty=raw["early_withdrawal_penalty"],
         ss_taxable_fraction=raw["ss_taxable_fraction"],
@@ -67,6 +97,14 @@ def load_tax_tables() -> TaxTables:
         ss_base_upper=raw["ss_provisional_base_upper"],
         niit_rate=raw["niit_rate"],
         niit_threshold=raw["niit_magi_threshold"],
+        additional_deduction_65=single["additional_deduction_65"],
+        ss_bend_points=tuple(ss["bend_points"]),
+        ss_quarter_of_coverage=ss["quarter_of_coverage"],
+        irmaa_tiers=tuple(
+            (tier["magi_threshold"], 12 * (tier["part_b_monthly"] + tier["part_d_monthly"]))
+            for tier in year["irmaa_single"]),
+        aca_fpl_single=aca["fpl_single"],
+        aca_applicable_pct=tuple(tuple(row) for row in aca["applicable_pct"]),
     )
 
 

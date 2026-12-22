@@ -22,16 +22,16 @@ docs/ASSUMPTIONS.md.
 from __future__ import annotations
 
 from .scenario import Scenario
+from .taxes import TaxTables, load_tax_tables
 
-# Calibrated to 2025 SSA figures; bump yearly like the tax tables.
-SS_TAXABLE_MAX = 176_100.0            # contribution & benefit base, today's $
-SS_BEND_POINTS = (1_226.0, 7_391.0)   # monthly AIME bend points, today's $
+# The taxable maximum and bend points come from the plan year's tax table
+# (data/tax_data.json), so they refresh together with the brackets.
 SS_AIME_YEARS = 35                    # number of highest-earning years averaged
 
 
-def pia_from_aime(aime: float) -> float:
+def pia_from_aime(aime: float, tables: TaxTables | None = None) -> float:
     """Monthly PIA (today's $) from the AIME via the 90/32/15 bend-point formula."""
-    b1, b2 = SS_BEND_POINTS
+    b1, b2 = (tables or load_tax_tables()).ss_bend_points
     pia = 0.90 * min(aime, b1)
     if aime > b1:
         pia += 0.32 * (min(aime, b2) - b1)
@@ -40,23 +40,26 @@ def pia_from_aime(aime: float) -> float:
     return pia
 
 
-def aime_from_earnings(earnings_by_age: dict[int, float]) -> float:
+def aime_from_earnings(earnings_by_age: dict[int, float],
+                       tables: TaxTables | None = None) -> float:
     """AIME (today's $) = the SS_AIME_YEARS highest annual earnings (each capped
     at the taxable maximum) summed and spread over that many years of months.
     Fewer than SS_AIME_YEARS working years means the average is divided by the
     full window anyway — the zero-fill that pulls an early retiree's benefit down.
     """
+    taxable_max = (tables or load_tax_tables()).ss_wage_base
     capped = sorted(
-        (min(e, SS_TAXABLE_MAX) for e in earnings_by_age.values() if e > 0),
+        (min(e, taxable_max) for e in earnings_by_age.values() if e > 0),
         reverse=True,
     )
     top = capped[:SS_AIME_YEARS]
     return sum(top) / (SS_AIME_YEARS * 12)
 
 
-def estimate_monthly_at_fra(earnings_by_age: dict[int, float]) -> float:
+def estimate_monthly_at_fra(earnings_by_age: dict[int, float],
+                            tables: TaxTables | None = None) -> float:
     """Convenience: PIA (today's $/month at FRA) straight from an earnings record."""
-    return pia_from_aime(aime_from_earnings(earnings_by_age))
+    return pia_from_aime(aime_from_earnings(earnings_by_age, tables), tables)
 
 
 def covered_earnings_by_age(
@@ -115,4 +118,6 @@ def covered_earnings_by_age(
 
 def estimate_pia(scenario: Scenario, primary_salary_real: list[float]) -> float:
     """End-to-end estimate of `monthly_at_fra` (today's $) for a scenario."""
-    return estimate_monthly_at_fra(covered_earnings_by_age(scenario, primary_salary_real))
+    return estimate_monthly_at_fra(
+        covered_earnings_by_age(scenario, primary_salary_real),
+        load_tax_tables(scenario.sim.start_year))

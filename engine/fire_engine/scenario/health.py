@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class SocialSecurity(BaseModel):
@@ -58,15 +58,9 @@ class IRMAABracket(BaseModel):
     annual_surcharge: float  # today's $, combined Part B + D, per year
 
 
-def default_irmaa_brackets() -> list["IRMAABracket"]:
-    # 2025 single-filer tiers, combined Part B + D annual surcharge (approximate).
-    return [
-        IRMAABracket(magi_threshold=106000, annual_surcharge=1050),
-        IRMAABracket(magi_threshold=133000, annual_surcharge=2640),
-        IRMAABracket(magi_threshold=167000, annual_surcharge=4230),
-        IRMAABracket(magi_threshold=200000, annual_surcharge=5810),
-        IRMAABracket(magi_threshold=500000, annual_surcharge=6370),
-    ]
+# The 2025 tiers that schema v10 and earlier wrote into every saved scenario.
+_LEGACY_2025_TIERS = [(106000, 1050), (133000, 2640), (167000, 4230), (200000, 5810),
+                      (500000, 6370)]
 
 
 class IRMAAConfig(BaseModel):
@@ -75,13 +69,24 @@ class IRMAAConfig(BaseModel):
     conversion spike shows its surcharge two years later; the first two sim
     years (no history) fall back to current-year MAGI. See docs/ASSUMPTIONS.md #27.
 
-    On by default: it only bites above ~$106k MAGI (so it's $0 for modest paths)
+    `brackets` left empty (the default) uses the published tiers for the plan's
+    start year; a non-empty list overrides them.
+
+    On by default: it only bites above ~$110k MAGI (so it's $0 for modest paths)
     and folds into the existing per-year fixed point, so enabling it is strictly
     more accurate at negligible cost."""
 
     enabled: bool = True
     start_age: int = 65
-    brackets: list[IRMAABracket] = Field(default_factory=default_irmaa_brackets)
+    brackets: list[IRMAABracket] = Field(default_factory=list)
+
+    @field_validator("brackets")
+    @classmethod
+    def _drop_legacy_default(cls, brackets):
+        """Older saves stored the 2025 defaults verbatim (no UI ever edited them),
+        which would freeze them there. Treat that exact list as "use the table"."""
+        stored = [(b.magi_threshold, b.annual_surcharge) for b in brackets]
+        return [] if stored == _LEGACY_2025_TIERS else brackets
 
 
 class LTCConfig(BaseModel):

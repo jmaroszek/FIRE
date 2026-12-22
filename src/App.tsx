@@ -253,15 +253,16 @@ function ValidationBanner() {
 
 function TaxMaintenanceBanner() {
   const {
-    enabled, dismissedYear, dismissTaxReminder, setTab,
+    enabled, dismissedYear, dismissTaxReminder, setTab, taxBaseYear,
   } = useStore(useShallow((s) => ({
     enabled: s.taxReminderEnabled,
     dismissedYear: s.taxReminderDismissedYear,
     dismissTaxReminder: s.dismissTaxReminder,
     setTab: s.setTab,
+    taxBaseYear: s.taxBaseYear,
   })));
   const now = useMemo(() => new Date(), []);
-  if (!shouldShowTaxMaintenanceReminder(now, enabled, dismissedYear)) return null;
+  if (!shouldShowTaxMaintenanceReminder(now, enabled, dismissedYear, taxBaseYear)) return null;
 
   const year = taxMaintenanceCycleYear(now);
   const taxYear = year + 1;
@@ -270,7 +271,7 @@ function TaxMaintenanceBanner() {
       <div className="maintenance-copy">
         <div className="maintenance-title">Annual tax-data refresh</div>
         <div className="maintenance-body">
-          Update the engine for tax year {taxYear}: refresh
+          Update the engine for tax year {taxYear}: add a {taxYear} entry to
           <code>engine/fire_engine/data/tax_data.json</code> and
           <code>engine/fire_engine/data/limits.json</code> from IRS/SSA releases,
           adjust matching test expectations, then run

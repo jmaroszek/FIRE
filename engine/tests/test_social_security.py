@@ -18,16 +18,16 @@ from fire_engine.scenario import (
     SocialSecurity,
 )
 from fire_engine.social_security import (
-    SS_BEND_POINTS,
-    SS_TAXABLE_MAX,
     aime_from_earnings,
     covered_earnings_by_age,
     estimate_monthly_at_fra,
     estimate_pia,
     pia_from_aime,
 )
+from fire_engine.taxes import load_tax_tables
 
-B1, B2 = SS_BEND_POINTS
+B1, B2 = load_tax_tables().ss_bend_points
+SS_TAXABLE_MAX = load_tax_tables().ss_wage_base
 
 
 def test_pia_bend_points_each_tier():
@@ -117,7 +117,7 @@ def test_estimate_pia_matches_manual_record():
     scn = _mini_scenario(work_start_age=22, prior_avg_earnings=50_000)
     earned = covered_earnings_by_age(scn, SALARY_PATH)
     assert estimate_pia(scn, SALARY_PATH) == pytest.approx(
-        estimate_monthly_at_fra(earned)
+        estimate_monthly_at_fra(earned, load_tax_tables(2026))
     )
 
 

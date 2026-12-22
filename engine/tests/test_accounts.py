@@ -216,7 +216,7 @@ def test_taxable_withdrawal_keeps_basis_proportional():
 
 def test_waterfall_limits_and_match():
     infl = np.array([1.0])
-    limits = _contribution_limits(age=26, infl=infl, coverage="self_only")
+    limits = _contribution_limits(age=26, infl=infl, coverage="self_only", plan_year=2026)
     wages = np.array([110000.0])
     available = np.array([60000.0])
     contrib, pretax, match = _allocate_waterfall(
@@ -232,18 +232,18 @@ def test_waterfall_limits_and_match():
 
 def test_waterfall_catchup_limits():
     infl = np.array([1.0])
-    lim50 = _contribution_limits(age=50, infl=infl, coverage="self_only")
+    lim50 = _contribution_limits(age=50, infl=infl, coverage="self_only", plan_year=2026)
     assert lim50["401k"][0] == pytest.approx(24500 + 8000)
     assert lim50["ira"][0] == pytest.approx(7500 + 1100)
-    lim61 = _contribution_limits(age=61, infl=infl, coverage="self_only")
+    lim61 = _contribution_limits(age=61, infl=infl, coverage="self_only", plan_year=2026)
     assert lim61["401k"][0] == pytest.approx(24500 + 11250)
-    lim56 = _contribution_limits(age=56, infl=infl, coverage="self_only")
+    lim56 = _contribution_limits(age=56, infl=infl, coverage="self_only", plan_year=2026)
     assert lim56["hsa"][0] == pytest.approx(4400 + 1000)
 
 
 def test_waterfall_scarce_cash_respects_order():
     infl = np.array([1.0])
-    limits = _contribution_limits(age=26, infl=infl, coverage="self_only")
+    limits = _contribution_limits(age=26, infl=infl, coverage="self_only", plan_year=2026)
     contrib, _, _ = _allocate_waterfall(
         np.array([6000.0]), default_waterfall(), limits,
         match_pct=0.04, wages=np.array([100000.0]), infl=infl)

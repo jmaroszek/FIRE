@@ -43,8 +43,11 @@ export function shouldShowTaxMaintenanceReminder(
   now: Date,
   enabled: boolean,
   dismissedYear: number | null,
+  newestTableYear: number | null = null,
 ): boolean {
   const cycleYear = taxMaintenanceCycleYear(now);
+  // The bundled tables already cover the coming year: nothing to refresh.
+  if (newestTableYear != null && newestTableYear > cycleYear) return false;
   return enabled
     && cycleYear >= FIRST_TAX_MAINTENANCE_YEAR
     && dismissedYear !== cycleYear;
