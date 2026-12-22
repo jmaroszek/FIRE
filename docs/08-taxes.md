@@ -15,6 +15,8 @@ The three hero tiles answer the three questions people never think to ask until 
 
 **Tax Saved by the Ladder** is the payoff metric: it compares the plan you built to a do-nothing baseline with zero Roth conversions. For the Demo that gap is nearly $800K, which is the single best argument for why the account structure on the previous pages is worth the trouble.
 
+The brackets, limits, and Medicare tiers come from the published tables for the year your plan starts. The app bundles 2026 and 2027, and an annual reminder in Settings tells you when a new year is due.
+
 ## Tax Rate
 
 ![Marginal and effective tax rates over the whole horizon](img/taxes-02-taxes-over-time.png)
@@ -48,4 +50,4 @@ You have now seen the full planning surface: assumptions, cash flow, accounts, h
 **Next: [App Architecture →](09-app-architecture.md)**
 
 ---
-<sub>Accurate as of version 1.0.</sub>
+<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>

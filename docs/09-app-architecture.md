@@ -44,7 +44,7 @@ Inside each simulated year, the engine follows the same broad order:
 4. Solve taxes, cash flow, withdrawals, contributions, conversions, ACA subsidies, and IRMAA feedback together.
 5. Apply the converged plan, grow each account pool, and record the year.
 
-Step 4 is the hard part. The engine cannot calculate taxes once at the end, because the tax bill changes the cash the plan needs to withdraw, and those withdrawals change the tax bill. The engine handles that by solving the year as a fixed point: it repeats the tax, cash-flow, withdrawal, conversion, and healthcare calculations until the year settles on one consistent answer.
+Step 4 is the hard part, and it lives in its own module, `year_solver.py`. The engine cannot calculate taxes once at the end, because the tax bill changes the cash the plan needs to withdraw, and those withdrawals change the tax bill. The engine handles that by solving the year as a fixed point: it repeats the tax, cash-flow, withdrawal, conversion, and healthcare calculations until the year settles on one consistent answer. Paths that have settled drop out, so later passes only work on the few still moving, and the finished answer is good to about a dollar.
 
 That annual loop is also where the account rules get serious. Roth money follows the IRS ordering rules: contributions first, then seasoned conversion principal, then earnings. Each Roth conversion rung has its own five-year clock. Taxable withdrawals preserve cost basis proportionally. Changing the taxable allocation realizes long-term gains on the sold fraction. Traditional withdrawals can be capped to fill a tax bracket, and the Roth conversion ladder shares that same ordinary-income ceiling instead of pretending the room exists twice.
 
@@ -53,6 +53,8 @@ That annual loop is also where the account rules get serious. Roth money follows
 The default market model is Historical Bootstrap, the mode described on the [Assumptions](03-assumptions.md) page. The implementation detail is how the engine generates that range: it resamples real annual stock, bond, and inflation history from Shiller's dataset, going back to 1871.
 
 The detail that matters under the hood is how it samples. It uses a stationary block bootstrap, drawing geometric-length blocks of real history rather than isolated years. Stock returns, bond returns, and inflation are sampled together, so the model keeps the historical relationships between them. That is important because ugly retirement years often come in clusters: stocks fall, bonds may not save you, and inflation can rise at the same time.
+
+A third view skips random sampling altogether. **Tested Against Actual History** runs the plan once from every start year with enough data after it, so you can see how it would have fared if you had started in 1929 or 1966.
 
 There is also a parametric mode with lognormal real returns and AR(1) inflation. That mode is useful when you want direct control over the mean and volatility, but the default is history-first because early retirement is so sensitive to sequence risk.
 
@@ -64,6 +66,8 @@ The retirement-age sweep, Monte Carlo FIRE number, max-spend search, sensitivity
 
 The success surface uses the same idea for speed. For one retirement age, the engine tiles the same market paths into several blocks and tests multiple spending levels in a single run. The chart still compares each spending level against the same markets, but the grid is much cheaper to compute.
 
+The retirement-age sweep has its own shortcut. Retiring at 50 and retiring at 55 look identical until age 50, so the engine simulates those shared working years once and branches at each candidate age.
+
 ## Turning Paths Into Answers
 
 A raw Monte Carlo result is just a pile of arrays. The useful part is turning those arrays into questions a person actually cares about.
@@ -72,13 +76,19 @@ The metrics layer is what does that. It computes the net-worth fans, success pro
 
 The bridge metrics are a good example of why this layer exists. The headline success rate can tell you whether the plan survives, but it does not tell you *why* a plan fails. The bridge analysis separates early-retirement liquidity failures from late-life longevity failures, then sizes the liquid money needed for the first five retirement years. That is the difference between "90% success" and "this plan is fine overall, but the first decade is fragile."
 
+## Keeping Slow Work Out of the Way
+
+One projection is a single simulation. The charts on the Freedom tab are dozens of them each. Python runs one thread of interpreter code at a time, so doing all of that inside the server would make the main projection wait its turn.
+
+The sidecar therefore hands the slow analyses to a small pool of worker processes (`server/analysis_pool.py`), up to four, leaving one processor core free. The main projection stays in the server and answers right away. When you change an input, the page cancels the requests it no longer needs, and each worker stops at its next simulation instead of finishing an answer nobody will see. Set `FIRE_WORKERS=0` to run everything in one process, which is easier to debug.
+
 ## Frontend State and Caching
 
 The frontend follows the same idea as the rest of the docs: each tab answers one question, and the inputs that drive the answer live next to the chart. Underneath, a single Zustand store holds the active scenario, the latest simulation, and the on-demand analyses.
 
 Edits debounce the main simulation by about 250 ms. Cached results are keyed by the exact request body, and the cache key includes both the scenario schema version and a separate result-cache version. That means a chart can load instantly when the inputs have not changed, but old math cannot silently survive a model change.
 
-Longer-running analyses use input keys and request sequence numbers. If you change the plan while an old request is still running, the late response is ignored rather than painted over the newer scenario. It is a small piece of plumbing, but it matters in a UI where the user is supposed to explore quickly.
+Longer-running analyses use input keys and request sequence numbers. They also wait until your edits have settled for a moment before starting. If you change the plan while an old request is still running, that request is cancelled, and a late response is ignored rather than painted over the newer scenario. It is a small piece of plumbing, but it matters in a UI where the user is supposed to explore quickly.
 
 Saved Runs use the same philosophy. A saved run is not just a name and a screenshot; it is the scenario, seed, path count, result, notes, schema version, and result-cache version frozen together. That is why the [Compare](02-compare.md) tab can treat old runs as real artifacts instead of loose memories.
 
@@ -111,4 +121,4 @@ That is the app from the outside shell down to the arrays. This page covered the
 **Next: [Modeling Assumptions & Limitations →](10-assumptions-and-limitations.md)**
 
 ---
-<sub>Accurate as of version 1.0.</sub>
+<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>

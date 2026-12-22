@@ -34,6 +34,13 @@ Allocation is not a single number, either. A base stock/bond/cash mix can follow
 
 ![Allocation and glidepath, with per-pool asset location](img/accounts-06-allocation-glidepath.png)
 
+### Reaching Locked Money Early
+
+There are two legal ways into traditional money before 59½ without the 10% penalty, besides the Roth ladder below. Withdrawal Policy lets you test both under Early Access.
+
+- **Rule of 55** opens the traditional pool from retirement if you leave work at 55 or later. It covers the plan at the employer you leave, so the model assumes you rolled older accounts into it.
+- **72(t) Payments** commit you to a fixed yearly withdrawal that runs for five years or until 59½, whichever is later. You choose what share of the money goes into the payment account and the interest rate used to size the payment.
+
 ## Projected Account Flows
 
 The waterfall and withdrawal policy above are the rules. This chart shows the result: every dollar that moves through the plan, year by year.
@@ -80,4 +87,4 @@ It measures the deepest real peak-to-trough fall in net worth across the simulat
 **Next: [Housing →](06-housing.md)**
 
 ---
-<sub>Accurate as of version 1.0.</sub>
+<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>

@@ -16,7 +16,7 @@ The savings rate uses take-home pay as the denominator, not gross income. Contri
 
 ### Income
 
-The Income tile starts with your primary salary and the extras a job pays on top of it: an employer 401k match, an expected annual raise, and a yearly bonus with potential volatility. Beyond that, you can add any number of secondary income streams, each with its own active age range and year-to-year volatility. This may include a side hustle, rental income, a spouse's earnings, or a part-time barista-FI gig in early retirement.
+The Income tile starts with your primary salary and the extras a job pays on top of it: an employer 401k match, an expected annual raise, and a yearly bonus with potential volatility. Beyond that, you can add any number of secondary income streams, each with its own active age range and year-to-year volatility. This may include a side hustle, rental income, a spouse's earnings, or a part-time barista-FI gig in early retirement. Tick SS Wages for pay you earn yourself. Those streams owe payroll tax, count toward Social Security, and can fund retirement accounts. Rent, pensions, and a spouse's pay do not.
 
 ![Income streams and the income mix](img/cashflow-02-income.png)
 
@@ -74,7 +74,7 @@ These are the numbers the plan has to fund. The two sections below decide how.
 
 Social Security is easy to model badly, so this section gives you two ways to estimate it. The simple path is to type the full-retirement-age figure straight off your ssa.gov statement, which is what the Demo does ($2,800/mo).
 
-The more careful path is "Estimate From My Income," which rebuilds the benefit from the plan's own earnings record: it averages your 35 highest covered-wage years (including the $0 years after you retire early), applies the progressive bend-point formula, and adjusts for your claiming age.
+The more careful path is "Estimate From My Income," which rebuilds the benefit from the plan's own earnings record: it averages your 35 highest covered-wage years (including the $0 years after you retire early), applies the progressive bend-point formula, and adjusts for your claiming age. A record shorter than about ten working years earns nothing, which matters if you plan to stop very early.
 
 That distinction matters because the statement figure quietly assumes you keep working until you claim, and an early retiree will not, so those zero-earning years drag the real benefit down.
 
@@ -102,4 +102,4 @@ A live preview chart shows the resulting spending trajectory, and a readout flag
 **Next: [Accounts →](05-accounts.md)**
 
 ---
-<sub>Accurate as of version 1.0.</sub>
+<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>

@@ -35,6 +35,8 @@ changing the success probability not at all, which is exactly the honest result.
 ![Home value, mortgage owed, and equity over time](img/housing-02-home-value-mortgage-equity.png)
 
 
+If you turn on itemized deductions, the engine follows current law: interest on the first $750,000 of debt, plus state and local taxes up to a cap that is about $40,000 through 2029 and falls to $10,000 in 2030.
+
 ## Renting vs Buying
 
 Finally, a Rent vs Buy analysis compares buying against renting-and-investing the
@@ -53,4 +55,4 @@ That is why Healthcare gets the next specialist tab. It turns insurance from a v
 **Next: [Healthcare →](07-healthcare.md)**
 
 ---
-<sub>Accurate as of version 1.0.</sub>
+<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>

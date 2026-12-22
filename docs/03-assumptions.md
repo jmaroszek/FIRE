@@ -26,6 +26,10 @@ The first tile sets the frame around the entire run.
 | Random Seed | Fixes the random draw, so the same inputs always produce the same outputs, which is what makes two scenarios honestly comparable. |
 | Success Threshold | The success probability a plan must clear to be called safe. |
 
+### Keeping an Old Plan Current
+
+A plan is written in the dollars of the year it starts. Open one from an earlier year and the app offers to move it to the current one. Pay, spending, and loans are carried forward at the plan's own growth rates, and you enter today's account balances yourself. One undo takes it back.
+
 ## The Market Model
 
 The next set of tiles models the macroeconomic environment.
@@ -56,4 +60,4 @@ The tabs that follow will each add a piece to the plan. The summary at the botto
 **Next: [Cash Flow →](04-cash-flow.md)**
 
 ---
-<sub>Accurate as of version 1.0.</sub>
+<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>

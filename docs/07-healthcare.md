@@ -49,4 +49,4 @@ The next tab follows that thread directly. Healthcare shows one way income can c
 **Next: [Taxes →](08-taxes.md)**
 
 ---
-<sub>Accurate as of version 1.0.</sub>
+<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>

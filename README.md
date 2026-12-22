@@ -53,6 +53,10 @@ aiming to retire at 50.
 Every plot in these documents is live output, captured straight
 from the running app.
 
+> The numbers and most screenshots in these pages come from version 1.0. Version 1.1 changed
+> several tax and Social Security rules, so the same demo plan now gives somewhat different
+> results. The [changelog](CHANGELOG.md) lists every change.
+
 ## How the App Is Organized
 
 The interface follows the shape of the decision itself, in three phases — **Setup**,
@@ -102,4 +106,4 @@ modify, and share it freely for any **noncommercial** purpose — personal use, 
 hobby projects. **Commercial use requires a separate license.**
 
 ---
-<sub>Accurate as of version 1.0.</sub>
+<sub>Text accurate as of version 1.1.</sub>

@@ -88,4 +88,4 @@ more" from a gut call into a decision you can defend.
 **Next: [Building the Plan — Assumptions →](03-assumptions.md)**
 
 ---
-<sub>Accurate as of version 1.0.</sub>
+<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>

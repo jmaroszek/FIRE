@@ -15,6 +15,8 @@ lifetimes into numbers that help assess where you are today, and whether your st
 | **FIRE Number** | Two targets. The classic 25x annual expenses rule of thumb, and a simulation-derived number: the portfolio size at which retiring today would clear the success threshold you set in the assumptions tab. | 25x is $1.13M. Simulation-derived is $2.78M. |
 | **Plan Success** | The share of simulated futures in which the money lasts to the horizon, ending with at least your legacy target and never running dry. | 90.0% success, with a 95% confidence interval of 88.0 to 91.7%. |
 
+Plan Success treats every plan as if you live to the horizon. Below it, **Money Outlasts You** weighs each failure by the odds of being alive to see it, using Social Security death rates. Running dry at 88 counts for less than running dry at 60, so this number is usually a little higher. The survival curve further down draws your own odds of being alive next to the money's.
+
 ## Why Two FIRE Numbers?
 The two numbers often disagree, as they do here, and the gap is the point.
 
@@ -108,6 +110,9 @@ each path reaches during the bridge. The median line tells you what a typical pa
 
 Your own risk tolerance decides how much cushion is enough. You may want every path to keep at least $100,000 of penalty-free assets, or you may accept a thinner runway if it lets you retire sooner. This is the analysis a median net-worth-only model cannot do, and it is why the [Accounts](05-accounts.md) structure matters.
 
+### Tested Against Actual History
+Simulated futures are shuffled history. This tile uses the real thing: it runs your plan from every start year with enough data behind it, back to 1871, and marks the ones that would have run short. It is a small sample, and neighboring start years share most of their markets, so read it as a gut check on the success rate and not as a second probability.
+
 ### Stress Test
 The *Retire Into a Crash* tile drops the market right as you retire and re-runs the plan. You pick the size of the crash, from a 20% dip to a 50% depression-scale fall, and how long it lasts. It answers the early-retirement fear directly: what if the market tanks the year I quit? Because it runs against the same plan as the base case, the comparison shows how much of your bridge depends on markets behaving at the start. You can control the impact of market crashes through asset allocation.
 
@@ -178,4 +183,4 @@ trade-off?"
 **Next: [The Compare Tab →](02-compare.md)**
 
 ---
-<sub>Accurate as of version 1.0.</sub>
+<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>
