@@ -225,12 +225,6 @@ type Derived = ReturnType<typeof derive>;
 
 interface Metric { label: string; show: (d: Derived) => string }
 const SUMMARY_GROUPS: { title: string; metrics: Metric[] }[] = [
-  { title: "Plan", metrics: [
-    { label: "Planned Retirement Age", show: (d) => String(d.retireAge) },
-    { label: "Filing", show: (d) => (d.couple ? "Married, Jointly" : "Single") },
-    { label: "Success To Aim For", show: (d) => fmtPct(d.successThreshold, 0) },
-    { label: "Leave Behind At Least", show: (d) => fmtMoney(d.legacy) },
-  ] },
   { title: "Outcomes", metrics: [
     { label: "FIRE Number", show: (d) => d.mcNumber != null ? fmtAbout(d.mcNumber) : (d.mcPending ? "…" : "—") },
     { label: "Earliest Age That Works", show: (d) => d.fiAge },
@@ -239,6 +233,12 @@ const SUMMARY_GROUPS: { title: string; metrics: Metric[] }[] = [
     { label: "Typical Shortfall If It Fails", show: (d) => fmtAbout(d.medianShortfall) },
     { label: "Typical Worst Drop", show: (d) => fmtPct(d.maxDD, 0) },
     { label: "Left At The End", show: (d) => fmtAbout(d.medianEnd) },
+  ] },
+  { title: "Plan", metrics: [
+    { label: "Planned Retirement Age", show: (d) => String(d.retireAge) },
+    { label: "Filing", show: (d) => (d.couple ? "Married, Jointly" : "Single") },
+    { label: "Success To Aim For", show: (d) => fmtPct(d.successThreshold, 0) },
+    { label: "Leave Behind At Least", show: (d) => fmtMoney(d.legacy) },
   ] },
   { title: "Income", metrics: [
     { label: "Average Pay While Working", show: (d) => fmtAbout(d.income) },
@@ -275,7 +275,7 @@ const SUMMARY_GROUPS: { title: string; metrics: Metric[] }[] = [
   ] },
 ];
 
-function SummaryTable({ slots, focusId }: { slots: CompareSlot[]; focusId: string | null }) {
+function SummaryTable({ slots }: { slots: CompareSlot[] }) {
   const derived = useMemo(() => new Map(slots.map((s) => [s.id, derive(s)])), [slots]);
   const [showAll, setShowAll] = useState(false);
   const differs = (metric: Metric) => new Set(slots.map((s) => metric.show(derived.get(s.id)!))).size > 1;
@@ -283,21 +283,16 @@ function SummaryTable({ slots, focusId }: { slots: CompareSlot[]; focusId: strin
   const groups = same === 0 || showAll ? SUMMARY_GROUPS
     : SUMMARY_GROUPS.map((g) => ({ ...g, metrics: g.metrics.filter(differs) })).filter((g) => g.metrics.length > 0);
   return (
-    <section className="card summary-scroll">
-      {same > 0 && (
-        <p className="hint">
-          {showAll ? "Every line is shown." : `Only the lines that differ are shown. ${same} more are the same in every run.`}{" "}
-          <button type="button" className="link-action" onClick={() => setShowAll(!showAll)}>
-            {showAll ? "Show Only Differences" : "Show All"}
-          </button>
-        </p>
-      )}
-      <table className="table summary-table">
+    <Section title="What Is Different" actions={same > 0 && (
+      <button type="button" className="ghost" onClick={() => setShowAll(!showAll)}>
+        {showAll ? "Show Only Differences" : `Show ${same} More That Match`}
+      </button>)}>
+      <div className="table-scroll"><table className="table summary-table">
         <thead>
           <tr>
             <th />
             {slots.map((s) => (
-              <th key={s.id} className={focusId && focusId !== s.id ? "is-dimmed" : ""}>
+              <th key={s.id}>
                 <span className="scenario-chip-dot" style={{ background: s.color }} />{s.name}
               </th>
             ))}
@@ -311,7 +306,7 @@ function SummaryTable({ slots, focusId }: { slots: CompareSlot[]; focusId: strin
                 <tr key={metric.label}>
                   <td className="summary-label">{metric.label}</td>
                   {slots.map((s) => (
-                    <td key={s.id} className={focusId && focusId !== s.id ? "is-dimmed" : ""}>
+                    <td key={s.id}>
                       <span className="summary-val">{metric.show(derived.get(s.id)!)}</span>
                     </td>
                   ))}
@@ -320,8 +315,8 @@ function SummaryTable({ slots, focusId }: { slots: CompareSlot[]; focusId: strin
             </React.Fragment>
           ))}
         </tbody>
-      </table>
-    </section>
+      </table></div>
+    </Section>
   );
 }
 
@@ -344,8 +339,6 @@ function SavedRunLibrary() {
     saveRun: s.saveCurrentRun,
   })));
   const [saving, setSaving] = useState(false);
-  const comparing = useStore((st) => st.compare.length);
-  const setTab = useStore((st) => st.setTab);
   const addCurrent = async () => {
     if (!scenario) return;
     setSaving(true);
@@ -354,7 +347,6 @@ function SavedRunLibrary() {
         .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
       const run = await saveRun(runName(planName, scenario, last?.scenario ?? null), "");
       if (run) await activate(run.id);
-      if (run && comparing > 0) setTab("compare", "details");
     } finally {
       setSaving(false);
     }
@@ -378,7 +370,7 @@ function SavedRunLibrary() {
   return (
     <Section
       title="Saved Runs"
-      info="A run keeps a plan and its results as they are now. Save Run, in the menu beside your plan's name, stores one without comparing it yet."
+      info="A run keeps a plan and its results as they are now. Tick the ones to compare. Save Run, in the menu beside your plan's name, stores one with a note."
       actions={
         <button disabled={!canSave || saving} onClick={() => void addCurrent()}
           title="Freeze the open plan and its results, and add them to the comparison">
@@ -398,7 +390,11 @@ function SavedRunLibrary() {
             return (
               <details className={`saved-run${run.active ? " is-active" : ""}`} key={run.id}>
                 <summary>
-                  <span className="scenario-chip-dot" style={{ background: run.color || "#8b949e" }} />
+                  <input type="checkbox" className="run-check" checked={run.active} aria-label={`Compare ${run.name}`}
+                    title={run.active ? "Leave out of the comparison" : "Compare this run"}
+                    style={run.active ? { background: run.color, borderColor: run.color } : undefined}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={() => void (run.active ? deactivate(run.id) : activate(run.id))} />
                   <span className="saved-run-main">
                     <span className="saved-run-title">
                       {run.name}
@@ -436,10 +432,7 @@ function SavedRunLibrary() {
                         <span>{run.sim_n_paths.toLocaleString()} futures, seed {run.seed}</span>
                       </div>
                       <div className="saved-run-actions">
-                        <button onClick={() => void (run.active ? deactivate(run.id) : activate(run.id))}>
-                          {run.active ? "Remove From Compare" : "Add To Compare"}
-                        </button>
-                        <button className="ghost" onClick={() => beginEdit(run)}>Edit Notes</button>
+                        <button onClick={() => beginEdit(run)}>Rename Or Edit Notes</button>
                         <button className="ghost" onClick={() => {
                           if (confirm(`Restore inputs from "${run.name}" into the Workspace?`)) void restore(run.id);
                         }}>Restore Inputs</button>
@@ -459,15 +452,15 @@ function SavedRunLibrary() {
   );
 }
 
-type View = "runs" | "details" | "charts";
+type View = "runs" | "charts";
 
 export default function Compare() {
   const compare = useStore((s) => s.compare);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [notes, setNotes] = useState<CompareSlot | null>(null);
   const views: { id: View; label: string }[] = [
-    { id: "runs", label: "Saved Runs" },
-    ...(compare.length > 0 ? [{ id: "details" as const, label: "Side By Side" }, { id: "charts" as const, label: "Charts" }] : []),
+    { id: "runs", label: "Side By Side" },
+    ...(compare.length > 0 ? [{ id: "charts" as const, label: "Charts" }] : []),
   ];
   const view = useView("compare", views);
   // a focus on a run that has left the comparison falls away
@@ -476,17 +469,19 @@ export default function Compare() {
   return (
     <div className="stack">
       <PageHead title="Compare" views={views} view={view} />
-      {view !== "runs" && (
+      {view === "runs" && <>
+        <SavedRunLibrary />
+        {compare.length > 1 && <SummaryTable slots={compare} />}
+      </>}
+      {view === "charts" && <>
         <div className="scenario-chips">
           {compare.map((slot) => (
             <ScenarioChip key={slot.id} slot={slot} focused={focus === slot.id} onNotes={() => setNotes(slot)}
               onFocus={() => setFocusId((id) => (id === slot.id ? null : slot.id))} />
           ))}
         </div>
-      )}
-      {view === "runs" && <SavedRunLibrary />}
-      {view === "details" && <SummaryTable slots={compare} focusId={focus} />}
-      {view === "charts" && <Charts slots={compare} focus={focus} />}
+        <Charts slots={compare} focus={focus} />
+      </>}
       {notes && <RunNotesModal run={notes} onClose={() => setNotes(null)} />}
     </div>
   );

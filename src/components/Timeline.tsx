@@ -150,7 +150,9 @@ export function Bar(props: {
 
 /** Something that happens at one age. */
 export function Point(props: {
-  age: number; color: string; title: string; label?: string; faint?: boolean;
+  age: number; color: string; title: string; faint?: boolean;
+  /** Hidden when it does not fit before `until`, the age where something else starts. */
+  label?: string; until?: number;
   onMove?: (age: number) => void; onDone?: () => void; onClick?: () => void;
 }) {
   const scale = useScale();
@@ -164,10 +166,11 @@ export function Point(props: {
   const near = at(scale, props.age) > 82;
   return (
     <span className={["tl-point", props.faint ? "is-faint" : "", live ? "is-live" : "", near ? "is-near-end" : ""].join(" ").trim()}
-      style={{ left: `${at(scale, props.age)}%`, "--bar": props.color } as React.CSSProperties}
+      style={{ left: `${at(scale, props.age)}%`, "--bar": props.color,
+        width: props.until == null ? undefined : `${at(scale, props.until) - at(scale, props.age)}%` } as React.CSSProperties}
       title={dragging ? undefined : `${props.title}, ${scale.label(props.age)}`} {...(live ? drag : {})}>
       <span className="tl-diamond" />
-      {props.label && <span className="tl-point-label">{props.label}</span>}
+      {props.label && <span className={props.until == null ? "tl-point-label" : "tl-point-label is-fitted"}><span>{props.label}</span></span>}
       {dragging && <span className="tl-tip">{scale.label(props.age)}</span>}
     </span>
   );

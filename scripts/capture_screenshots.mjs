@@ -74,8 +74,8 @@ const SHOTS = {
     ["taxes-04-law", "If The Law Changes"],
   ],
   Compare: [
-    ["compare-01-runs", "Saved Runs"],
-    ["compare-02-side-by-side", "Side By Side"],
+    ["compare-01-runs", "Side By Side", "Saved Runs"],
+    ["compare-02-side-by-side", "Side By Side", "What Is Different"],
     ["compare-03-charts", "Charts", "Success At Each Retirement Age", "Share Of Futures Still Funded", "Net Worth", "What Is Left At The End"],
     ["compare-04-before-59", "Charts", "Before 59½"],
     ["compare-05-enjoyment", "Charts", "Spending While You Can Enjoy It"],
@@ -229,7 +229,7 @@ try {
       await page.evaluate((name) => {
         const row = [...document.querySelectorAll(".saved-run")]
           .find((r) => r.querySelector(".saved-run-title").textContent.includes(name));
-        [...row.querySelectorAll("button")].find((b) => b.textContent === "Add To Compare").click();
+        row.querySelector(".run-check").click();
       }, run.name);
       await pause(1500);
     }

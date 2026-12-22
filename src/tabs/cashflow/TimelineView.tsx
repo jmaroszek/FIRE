@@ -112,12 +112,8 @@ function PayRow({ edit, scale }: { edit: Edit; scale: Scale }) {
   const raises = s.events.map((ev, index) => ({ ev, index })).filter(({ ev }) => displayKindOf(ev) === "salary");
   const patchEvent = (index: number, patch: Partial<FireEvent>) =>
     ({ ...s, events: s.events.map((e, i) => (i === index ? { ...e, ...patch } : e)) });
-  // a label is left out where the next change, or the end of the bar, would cover it
-  const roomAfter = (index: number) => {
-    const age = eventAge(s, s.events[index]);
-    const next = Math.min(scale.horizon + 1, ...raises.map(({ ev }) => eventAge(s, ev)).filter((a) => a > age));
-    return (next - age) / (scale.horizon + 1 - scale.now) > 0.09;
-  };
+  const nextChange = (age: number) =>
+    Math.min(s.retirement_age, scale.horizon + 1, ...raises.map(({ ev }) => eventAge(s, ev)).filter((a) => a > age));
   return (
     <Row open={edit.open === "pay"} name={<RowName id="pay" edit={edit}>Salary</RowName>}
       amount={<NumberInput money value={inc.gross_salary} step={1000} min={0} label="Salary, a year" onChange={(v) => up({ gross_salary: v })} />}
@@ -165,7 +161,7 @@ function PayRow({ edit, scale }: { edit: Edit; scale: Scale }) {
         onDrag={(_, age) => edit.preview(retireAt(s, Math.min(Math.max(age + 1, scale.now + 1), latestRetirement(s))))}
         selected={edit.open === "pay"} onClick={() => edit.setOpen(edit.open === "pay" ? null : "pay")} />
       {raises.map(({ ev, index }) => (
-        <Point key={index} age={eventAge(s, ev)} color={COLORS.pay} label={roomAfter(index) ? fmtShort(ev.overrides?.gross_salary ?? 0) : undefined}
+        <Point key={index} age={eventAge(s, ev)} color={COLORS.pay} label={fmtShort(ev.overrides?.gross_salary ?? 0)} until={nextChange(eventAge(s, ev))}
           title={`${ev.name}: ${fmtMoney(ev.overrides?.gross_salary ?? 0)} a year`}
           onMove={(age) => edit.preview(patchEvent(index, { age, year: null }))} onDone={edit.commit}
           onClick={() => edit.setOpen("pay")} />

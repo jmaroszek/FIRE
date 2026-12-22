@@ -59,7 +59,7 @@ export default function Balances({ scenario: s }: { scenario: Scenario }) {
           </div>
         )}
         {s.accounts.length > 0 ? (
-          <table className="table fit">
+          <div className="table-scroll"><table className="table fit">
             <thead><tr><th>Account</th>{couple && <th>Owner<InfoTip text="Penalty-free access at 59½ and required withdrawals follow the owner's age." /></th>}<th>Balance</th>
               <th>Tax-Free Part<InfoTip text={`Brokerage: ${A.costBasis} Roth: ${A.rothBasis}`} /></th><th /></tr></thead>
             <tbody>
@@ -86,7 +86,7 @@ export default function Balances({ scenario: s }: { scenario: Scenario }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         ) : <p className="hint">No accounts yet. Add each one you have, cash included.</p>}
       </Section>
       <Section title="Loans" info={A.liabilities}

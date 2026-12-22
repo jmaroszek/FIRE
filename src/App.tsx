@@ -22,6 +22,8 @@ import { INSTALLED } from "./api";
 import { shouldShowTaxMaintenanceReminder, taxMaintenanceCycleYear } from "./taxMaintenance";
 
 /** The answer first, then what goes into it, then the deeper tools. */
+const NARROW = "(max-width: 1040px)";
+
 const GROUPS: { label: string | null; tabs: { id: Tab; label: string }[] }[] = [
   { label: null, tabs: [{ id: "overview", label: "Overview" }] },
   { label: "Your Plan", tabs: [
@@ -345,6 +347,24 @@ export default function App() {
 
   useEffect(() => { void init(); }, [init]);
 
+  // In a narrow window the navigation opens over the page and closes once you have chosen.
+  const [narrow, setNarrow] = useState(() => matchMedia(NARROW).matches);
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => {
+    const query = matchMedia(NARROW);
+    const onChange = () => { setNarrow(query.matches); setNavOpen(false); };
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setNavOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
+  const navHidden = narrow ? !navOpen : sidebarCollapsed;
+  const go = (to: Tab) => { setTab(to); setNavOpen(false); };
+
   // Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) step the scenario through the edit
   // history. Skipped while a text field has focus, where the browser's own
   // input-level undo is the right behavior.
@@ -406,7 +426,8 @@ export default function App() {
   }
 
   return (
-    <div className={sidebarCollapsed ? "app collapsed" : "app"}>
+    <div className={navHidden ? "app collapsed" : "app"}>
+      {narrow && navOpen && <div className="nav-scrim" onClick={() => setNavOpen(false)} />}
       <aside className="sidebar" {...behind}>
         <div className="sidebar-brand">FIRE</div>
         <nav className="sidebar-nav">
@@ -415,13 +436,13 @@ export default function App() {
               {g.label && <div className="sidebar-group-label">{g.label}</div>}
               {g.tabs.map((t) => (
                 <button key={t.id} className={tab === t.id ? "navitem active" : "navitem"}
-                  onClick={() => setTab(t.id)}>{t.label}</button>
+                  onClick={() => go(t.id)}>{t.label}</button>
               ))}
             </div>
           ))}
           <div className="sidebar-spacer" />
           <button className={`navitem navitem-gear${tab === "settings" ? " active" : ""}`}
-            title="Settings" onClick={() => setTab("settings")}>
+            title="Settings" onClick={() => go("settings")}>
             <span className="gear-icon" aria-hidden="true">⚙</span> Settings
           </button>
         </nav>
@@ -430,8 +451,8 @@ export default function App() {
       <div className="content" {...behind}>
         <div className="topbar">
           <button className="ghost sidebar-toggle"
-            title={sidebarCollapsed ? "Show navigation" : "Hide navigation"}
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>☰</button>
+            title={navHidden ? "Show navigation" : "Hide navigation"}
+            onClick={() => (narrow ? setNavOpen(!navOpen) : setSidebarCollapsed(!sidebarCollapsed))}>☰</button>
           <UndoRedoControls />
           <DisplayControls />
           {!firstRun && <PlanStatus />}

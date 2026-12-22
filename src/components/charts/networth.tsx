@@ -265,10 +265,10 @@ export const SweepGainChart = React.memo(function SweepGainChart(props: {
   const success = ages.map((a) => props.sweep.sweep[String(a)]);
   const gain = success.map((s, i) => (i === 0 ? 0 : s - success[i - 1]));
   const data: Data[] = [
-    { x, y: gain, type: "bar", name: "Gain From One More Year", yaxis: "y2",
+    { x, y: gain, type: "bar", name: "Gain From One More Year",
       marker: { color: "rgba(88,166,255,0.5)" },
       hovertemplate: "+%{y:.1%} vs prior age<extra></extra>" },
-    { x, y: success, type: "scatter", mode: "lines+markers", name: "Success", yaxis: "y1",
+    { x, y: success, type: "scatter", mode: "lines+markers", name: "Success",
       line: { color: "#3fb950", width: 2.5 }, hovertemplate: "%{x}: %{y:.1%}<extra></extra>" },
   ];
   const shapes: Partial<Shape>[] = [{
@@ -290,12 +290,8 @@ export const SweepGainChart = React.memo(function SweepGainChart(props: {
       data={data}
       layout={{
         ...baseLayout, height: props.height ?? 340, hovermode: "x unified",
-        margin: { ...baseLayout.margin, r: 64 },
         shapes, annotations: annotations as Layout["annotations"],
-        yaxis: { ...baseLayout.yaxis, tickformat: ".0%", range: [-0.02, 1.05], automargin: true,
-          title: { text: "Success" } },
-        yaxis2: { tickformat: ".1%", overlaying: "y", side: "right", rangemode: "tozero",
-          gridcolor: "transparent", automargin: true, title: { text: "Gain / Year", standoff: 8 } },
+        yaxis: { ...baseLayout.yaxis, tickformat: ".0%", range: [-0.02, 1.05], automargin: true },
         xaxis: { ...baseLayout.xaxis,
           title: { text: props.axisMode === "age" ? "Retirement Age" : "Retirement Year" } },
       }}
