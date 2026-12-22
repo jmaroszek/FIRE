@@ -31,19 +31,6 @@ export default function History({ scenario: s }: { scenario: Scenario }) {
   );
   return (
     <>
-      {snapshots.length >= 2 && (
-        <Section title="Net Worth You Recorded">
-          <SeriesChart x={snapshots.map(yearOf)} axisMode="year" yFormat="money" title=""
-            series={[{ name: "Recorded Net Worth", color: "#58a6ff", fill: true,
-              values: snapshots.map((sn) => sum(sn.balances) - sum(sn.liabilities)) }]} />
-        </Section>
-      )}
-      {spent.length > 0 && (
-        <Section title="Spending You Recorded" info="In today's dollars. Bars climbing past the line mean you live on more than you planned for.">
-          <RecordedSpendingChart years={spent.map(yearOf)} planned={planned}
-            spending={spent.map((sn) => sum(sn.spending) * (1 + s.inflation.mean) ** (s.sim.start_year - yearOf(sn)))} />
-        </Section>
-      )}
       <Section title="Yearly Records"
         actions={!draft && <button type="button" onClick={() => setDraft({
           balances: poolBalances(s.accounts),
@@ -87,6 +74,19 @@ export default function History({ scenario: s }: { scenario: Scenario }) {
           </table>
         ) : !draft && <p className="hint">Record your balances and spending about once a year to see how you are doing against the plan.</p>}
       </Section>
+      {snapshots.length >= 2 && (
+        <Section title="Net Worth You Recorded">
+          <SeriesChart x={snapshots.map(yearOf)} axisMode="year" yFormat="money" title=""
+            series={[{ name: "Recorded Net Worth", color: "#58a6ff", fill: true,
+              values: snapshots.map((sn) => sum(sn.balances) - sum(sn.liabilities)) }]} />
+        </Section>
+      )}
+      {spent.length > 0 && (
+        <Section title="Spending You Recorded" info="In today's dollars. Bars climbing past the line mean you live on more than you planned for.">
+          <RecordedSpendingChart years={spent.map(yearOf)} planned={planned}
+            spending={spent.map((sn) => sum(sn.spending) * (1 + s.inflation.mean) ** (s.sim.start_year - yearOf(sn)))} />
+        </Section>
+      )}
     </>
   );
 }

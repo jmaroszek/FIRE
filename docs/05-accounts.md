@@ -20,6 +20,8 @@ If you plan with a spouse, say whose each retirement account is. When you can re
 
 Loans have a balance, a rate, and a yearly payment, and the app works out when each one ends. A mortgage comes from [Housing](06-housing.md) and is only shown here, so it is never counted twice.
 
+**Yearly Records** are at the bottom. Record your balances and what you spent about once a year, and charts there show how you are doing against the plan.
+
 ## Saving
 
 ![Where savings go](img/accounts-02-saving.png)
@@ -60,10 +62,6 @@ This is the most important view on the tab, and what makes early retirement poss
 Choose how much to convert and the app builds the schedule. The Demo fills the 12% bracket and goes no further, which comes to about $55,000 a year taxed at about 16%, state tax included. Its $10,000 a year of rent already uses part of that bracket. Over the plan it converts about $554,000 and pays $156,000 of tax to do it, and the [Taxes](08-taxes.md) tab shows what that saves.
 
 Converting stops when required withdrawals begin at 75.
-
-## History
-
-Record your balances and what you spent about once a year, and this view shows how you are doing against the plan.
 
 **Next: [Housing →](06-housing.md)**
 

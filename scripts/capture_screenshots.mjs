@@ -67,10 +67,7 @@ const SHOTS = {
     ["housing-03-loans", "Compare Loans"],
     ["housing-04-rent-or-buy", "Rent Or Buy"],
   ],
-  Healthcare: [
-    ["healthcare-01-costs", "Costs"],
-    ["healthcare-02-insurance", "Insurance"],
-  ],
+  Healthcare: [["healthcare-01-overview", null]],
   Taxes: [
     ["taxes-01-overview", "Overview"],
     ["taxes-02-required", "Required Withdrawals", "figures", "Required Against Spending"],

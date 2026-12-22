@@ -308,6 +308,7 @@ button.tl-phase:hover { filter: brightness(1.2); }
 .tl-key { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); padding-left: 6px; }
 .tl-key .is-in::before, .tl-key .is-out::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 8px; vertical-align: middle; background: var(--green); border-radius: 2px; }
 .tl-key .is-out::before { height: 10px; background: #d2992270; }
+.tl-key .infotip { margin-left: 5px; }
 .tl-key .infotip { margin-left: 0; align-self: flex-start; }
 .tl-readout {
   position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--muted); padding: 0 10px; display: flex; flex-direction: column;

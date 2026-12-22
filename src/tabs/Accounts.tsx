@@ -4,12 +4,11 @@ import { useStore } from "../store";
 import type { Scenario } from "../types";
 import Balances from "./accounts/Balances";
 import Conversions from "./accounts/Conversions";
-import History from "./accounts/History";
 import Investments from "./accounts/Investments";
 import Saving from "./accounts/Saving";
 import Withdrawals from "./accounts/Withdrawals";
 
-type View = "balances" | "saving" | "investments" | "withdrawals" | "conversions" | "history";
+type View = "balances" | "saving" | "investments" | "withdrawals" | "conversions";
 
 export default function Accounts() {
   const scenario = useStore((s) => s.scenario);
@@ -23,7 +22,6 @@ function AccountsOf({ scenario }: { scenario: Scenario }) {
     { id: "investments", label: "Investments" },
     { id: "withdrawals", label: "Withdrawals" },
     { id: "conversions", label: "Roth Conversions" },
-    { id: "history", label: "History" },
   ];
   const view = useView("accounts", views);
   return (
@@ -34,7 +32,6 @@ function AccountsOf({ scenario }: { scenario: Scenario }) {
       {view === "investments" && <Investments scenario={scenario} />}
       {view === "withdrawals" && <Withdrawals scenario={scenario} />}
       {view === "conversions" && <Conversions scenario={scenario} />}
-      {view === "history" && <History scenario={scenario} />}
     </div>
   );
 }

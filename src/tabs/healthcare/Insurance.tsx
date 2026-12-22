@@ -18,18 +18,14 @@ export default function Insurance({ scenario: s }: { scenario: Scenario }) {
   const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
   const peak = cost.length ? Math.max(...cost) : 0;
   const anything = [...cost, ...subsidy].some((v) => v > 1);
-  const modeled = irmaa.enabled || (early && aca.enabled);
+  const buying = early && aca.enabled;
+  const modeled = irmaa.enabled || buying;
 
   return (
     <>
-      {modeled && <Figures items={[
-        { label: "Premiums In All", value: result ? fmtAbout(sum(cost)) : "…", sub: "after subsidies, in today's dollars" },
-        ...(early ? [{ label: "Subsidies In All", value: result ? fmtAbout(sum(subsidy)) : "…" }] : []),
-        ...(peak > 1 && result ? [{ label: "Most In One Year", value: fmtAbout(peak), sub: `at age ${result.ages[cost.indexOf(peak)]}` }] : []),
-      ]} />}
       <div className="columns">
         {early && (
-          <Section title="Before Medicare" info={A.aca}
+          <Section title="Insurance Before Medicare" info={A.aca}
             actions={<Switch label="Buy My Own" checked={aca.enabled} onChange={(enabled) => set({ enabled })}
               info="Marketplace insurance from retirement until 65, with the subsidy your income allows. Do not also list this premium as a cost." />}>
             {aca.enabled ? <>
@@ -63,15 +59,21 @@ export default function Insurance({ scenario: s }: { scenario: Scenario }) {
             </> : <p className="hint">Off. Premiums before 65 are not counted, unless you list them yourself.</p>}
           </Section>
         )}
-        <Section title="From 65" info={A.irmaa}>
+        <Section title="Medicare From 65" info={A.irmaa}>
           <Switch label="Add The Medicare Surcharge On High Incomes" checked={irmaa.enabled}
             onChange={(enabled) => setScenario({ ...s, irmaa: { ...irmaa, enabled } })} />
         </Section>
       </div>
       {modeled && (
-        <Section title="Insurance Cost Each Year" info={A.healthcareTrajectory}>
+        <Section title={buying ? "Insurance Cost Each Year" : "Medicare Surcharge Each Year"} info={A.healthcareTrajectory}>
+          <Figures items={[
+            { label: buying ? "Premiums In All" : "Surcharge In All", value: result ? fmtAbout(sum(cost)) : "…",
+              sub: buying ? "after subsidies, in today's dollars" : "in today's dollars" },
+            ...(buying ? [{ label: "Subsidies In All", value: result ? fmtAbout(sum(subsidy)) : "…" }] : []),
+            ...(peak > 1 && result ? [{ label: "Most In One Year", value: fmtAbout(peak), sub: `at age ${result.ages[cost.indexOf(peak)]}` }] : []),
+          ]} />
           {!result ? <Working /> : anything
-            ? <HealthcareCostChart result={result} axisMode={axisMode} retirementAge={s.retirement_age} coverageStartAge={from}
+            ? <HealthcareCostChart result={result} name={buying ? "Insurance After Subsidy" : "Medicare Surcharge"} axisMode={axisMode} retirementAge={s.retirement_age} coverageStartAge={from}
                 coverageEndAge={aca.coverage_end_age} birthYear={s.profile.birth_year} />
             : <p className="hint">Your income stays below the surcharge, so there is nothing extra to pay.</p>}
         </Section>

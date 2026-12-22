@@ -175,14 +175,14 @@ export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(pro
 
 export const HealthcareCostChart = React.memo(function HealthcareCostChart(props: {
   result: SimulateResult; axisMode: "age" | "year"; retirementAge: number;
-  coverageStartAge?: number; coverageEndAge?: number; birthYear?: number; height?: number;
+  name: string; coverageStartAge?: number; coverageEndAge?: number; birthYear?: number; height?: number;
 }) {
   const x = props.axisMode === "age" ? [...props.result.ages] : [...props.result.years];
   const net = props.result.healthcare?.net_cost_real ?? [];
   const sub = props.result.healthcare?.subsidy_real ?? [];
   const series: { name: string; values: number[]; color: string; fill?: boolean }[] = [];
   if (net.some((v) => v > 1))
-    series.push({ name: "Insurance After Subsidy", values: net, color: "#bc8cff", fill: true });
+    series.push({ name: props.name, values: net, color: "#bc8cff", fill: true });
   if (sub.some((v) => v > 1))
     series.push({ name: "ACA Subsidy", values: sub, color: "#3fb950", fill: false });
   const marks: LifeMark[] = [{ age: props.retirementAge, label: "Retire", color: "#d29922" }];

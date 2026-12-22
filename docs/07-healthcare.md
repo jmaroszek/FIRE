@@ -2,9 +2,9 @@
 
 For an early retiree, healthcare is the expense that does not behave. While you work, your employer hides part of the true cost. Leave before Medicare, and it comes back into view: you buy your own insurance, and the help you get with it depends on your income. In retirement that income is partly yours to choose.
 
-## Costs
+![Medical costs, insurance and what it costs each year](img/healthcare-01-overview.png)
 
-![Medical costs and long-term care](img/healthcare-01-costs.png)
+## Medical Costs
 
 These are the costs you pay yourself: prescriptions, dental work, copays, deductibles. They work like the rows on [Cash Flow](04-cash-flow.md), so drag a bar or open the row. Medical prices often rise faster than everything else, and you can set by how much. Standard Medicare premiums, about $2,900 a year from 65, belong here too. The guided setup adds them, and the app offers to add them to a plan that has none.
 
@@ -13,8 +13,6 @@ These are the costs you pay yourself: prescriptions, dental work, copays, deduct
 An HSA pays for these costs tax-free. How much of them it pays, and how much of it stays in cash, is set under Withdrawals on [Accounts](05-accounts.md).
 
 ## Insurance
-
-![Insurance before and after 65](img/healthcare-02-insurance.png)
 
 **Before Medicare**, enter what your own plan costs and what the benchmark plan costs where you live. The app works out the subsidy from your income in every future. The larger subsidies of 2021 to 2025 have expired, so help now ends abruptly at 400% of the poverty line. One dollar past it can cost you the whole subsidy.
 
