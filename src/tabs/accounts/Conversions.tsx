@@ -54,7 +54,7 @@ export default function Conversions({ scenario: s }: { scenario: Scenario }) {
           </>}
           {kind !== "none" && s.aca.enabled && <Switch label="Protect My Health Subsidy" checked={rule.protect_aca_subsidy ?? false}
             onChange={(v) => set({ protect_aca_subsidy: v })}
-            info="Before Medicare, converts less in years when more would push your income past the limit where the insurance subsidy ends." />}
+            info="Before Medicare, converts less, and spends Roth money before too much traditional money, to stay under the income limit where the insurance subsidy ends." />}
         </div>
       </Section>
       <BestChoice scenario={s} question="converting" />
