@@ -2,11 +2,11 @@
 // that it can follow a drag. Today's dollars, before tax, and without markets: the engine's
 // projection stays the answer, this is only the shape of the plan.
 
-import { childCostsAt, priceLevelAt } from "./family";
+import { childCostsAt } from "./family";
 import { housingDerived } from "./housing";
 import { partnerDates } from "./partner";
 import { claimingShare } from "./quickPlan";
-import { activeIn, lifeOf, startOf } from "./timeline";
+import { activeIn, lifeOf, startOf, priceLevelAt } from "./timeline";
 import type { FireEvent, Income, Scenario, SimulateResult } from "./types";
 
 const realRaise = (growth: number, mode: "nominal" | "real", inflation: number) =>

@@ -73,7 +73,10 @@ export function milestones(s: Scenario, result: SimulateResult): Milestone[] {
     add(atHome[0], `${c.name} Is Born`);
     if (college) add(college[0], `${c.name} Starts College`, `${fmtMoney(c.college_annual)} a year in today's dollars`);
   }
-  for (const m of s.relocations ?? []) add(m.start_age, m.name);
+  for (const m of s.relocations ?? []) {
+    const change = Math.round(m.spending_change * 100);
+    add(m.start_age, m.name, change ? `Living costs ${Math.abs(change)}% ${change < 0 ? "lower" : "higher"}` : undefined);
+  }
   if (s.retirement_age < PENALTY_FREE_AGE) {
     add(Math.ceil(PENALTY_FREE_AGE), "Retirement Accounts Open", "No early-withdrawal penalty after 59½");
   }

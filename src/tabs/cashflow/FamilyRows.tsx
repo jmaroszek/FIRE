@@ -3,10 +3,12 @@
 import { AgePoint, Bar, Point, Row, type Scale } from "../../components/Timeline";
 import { RowName, type Edit } from "../../components/StreamRow";
 import { Field, Figures, NameInput, NumberInput, PercentInput, Switch, fmtMoney, fmtPct } from "../../components/ui";
-import { ADULT_AGE, NO_COLLEGE_SAVINGS, childAges, collegeSavingUntil } from "../../family";
+import { fmtShort } from "../../format";
+import { ADULT_AGE, CHILDCARE_END_AGE, NO_COLLEGE_SAVINGS, childAges, collegeSavingUntil } from "../../family";
 import type { Child, CollegeSavings, Relocation, Scenario, SimulateResult } from "../../types";
 
 const HOME = "#e3b341";
+const CARE = "#db6d28";
 const COLLEGE = "#f0883e";
 const MOVE = "#a5d6ff";
 
@@ -15,6 +17,7 @@ export function ChildRow({ edit, scale, index, isNew }: { edit: Edit; scale: Sca
   const child = s.children![index];
   const id = `child-${index}`;
   const { home, college } = childAges(s, child);
+  const care = child.birth_year - s.profile.birth_year + CHILDCARE_END_AGE - 1;
   const patched = (patch: Partial<Child>): Scenario =>
     ({ ...s, children: s.children!.map((c, i) => (i === index ? { ...c, ...patch } : c)) });
   const up = (patch: Partial<Child>) => edit.save(patched(patch));
@@ -53,6 +56,10 @@ export function ChildRow({ edit, scale, index, isNew }: { edit: Edit; scale: Sca
       </>}>
       <Bar start={home[0]} end={home[1]} color={HOME} title={`${child.name} at home, until ${ADULT_AGE}`}
         selected={edit.open === id} onClick={toggle} onMove={move} onDone={edit.commit} />
+      {child.childcare_annual > 0 && care >= home[0] && <Bar start={home[0]} end={care} color={CARE}
+        title={`With childcare: ${fmtMoney(child.annual_cost + child.childcare_annual)} a year`}
+        label={(care + 1 - home[0]) / (scale.horizon + 1 - scale.now) > 0.07 ? fmtShort(child.annual_cost + child.childcare_annual) : undefined}
+        onClick={toggle} onMove={move} onDone={edit.commit} />}
       {college && <Bar start={college[0]} end={college[1]} color={COLLEGE} label={roomy ? "College" : undefined}
         title={`College: ${fmtMoney(child.college_annual)} a year`} onClick={toggle}
         onMove={move && ((start) => move(start - ADULT_AGE))} onDone={edit.commit} />}

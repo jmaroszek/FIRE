@@ -1,7 +1,6 @@
 // Children and the college fund: the defaults, and what a child costs at each of your ages.
 
-import { activeIn } from "./timeline";
-import type { Child, CollegeSavings, Relocation, Scenario } from "./types";
+import type { Child, CollegeSavings, Scenario } from "./types";
 
 export const ADULT_AGE = 18;
 export const CHILDCARE_END_AGE = 5;
@@ -49,11 +48,4 @@ export function collegeSavingUntil(s: Scenario): number | null {
     return college && college[1] >= now ? [college[0]] : [];
   });
   return starts.length ? Math.min(Math.max(...starts), s.retirement_age) - 1 : null;
-}
-
-/** Everyday prices where you live at `age`, against where you live today. */
-export function priceLevelAt(relocations: Relocation[] | undefined, age: number): number {
-  const latest = (relocations ?? []).filter((m) => activeIn({ start_age: m.start_age }, age))
-    .sort((a, b) => a.start_age - b.start_age).pop();
-  return 1 + (latest?.spending_change ?? 0);
 }

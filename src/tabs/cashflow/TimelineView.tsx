@@ -80,7 +80,7 @@ function PhaseRows({ edit, scale }: { edit: Edit; scale: Scale }) {
         <PhaseBar phases={phases.map((p) => ({ ...p, key: key(p) }))} selected={open ?? undefined}
           onSelect={(k) => setOpen(open === k ? null : k)} onMove={move} onDone={edit.commit} />
       </Row>
-      <Row className="tl-phase-costs" name={<span className="tl-quiet">Living costs in each<InfoTip text="Average living costs a year in that phase. Typing a new total scales every cost in the phase to match. Health, home and loan costs are not included." /></span>}>
+      <Row className="tl-phase-costs" name={<span className="tl-quiet">Living costs in each<InfoTip text="Average living costs a year in that phase. Typing a new total scales every cost in the phase to match. Health, home, loan and child costs are not included. After a move, prices there are counted." /></span>}>
         {phases.map((p) => (
           <span key={p.start} className="tl-phase-cost" style={{
             left: `${((p.start - scale.now) / (scale.horizon + 1 - scale.now)) * 100}%`,
@@ -224,7 +224,7 @@ function BenefitRow({ edit, scale, who, amount }: { edit: Edit; scale: Scale; wh
   const claimed = theirAge >= ss.claiming_age;
   const estimated = ss.benefit_mode === "estimated";
   return (
-    <Row open={edit.open === id} name={<RowName id={id} edit={edit}>{mine ? "Social Security" : "Partner's Social Security"}</RowName>}
+    <Row open={edit.open === id} name={<RowName id={id} edit={edit}>{mine ? "Social Security" : "Partner's Benefit"}</RowName>}
       amount={<span className="tl-fixed" title="Follows from the benefit at 67 and the claiming age">{fmtMoney(amount)}</span>}
       detail={<div className="fields">
         {!estimated && <Field label="Monthly At 67" info="On the ssa.gov statement, at full retirement age.">

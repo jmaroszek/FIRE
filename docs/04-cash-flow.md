@@ -37,13 +37,13 @@ Costs that live elsewhere, such as the [home](06-housing.md), medical costs and 
 
 ### Children
 
-Add a child you have or plan to have. The yearly cost runs until 18, childcare is added until kindergarten, and college follows if you help pay for it. All of it ends by itself, and the child tax credit is included. Drag the bar of a child who isn't born yet to see what waiting would do to the plan.
+Add a child you have or plan to have. The yearly cost runs until 18, childcare is added until kindergarten, and college follows if you help pay for it. All of it ends by itself, and the child tax credit is included. Drag the bar of a child who isn't born yet to see what waiting would do to the plan. The darker part of the bar is the childcare years, with what a year costs then.
 
 Once college is ahead, a College Fund row appears. That money pays for college first and is never counted as retirement money.
 
 ### Life Events
 
-Some things do not fit a yearly budget: a wedding, a car every ten years, an inheritance. Add them at the bottom and drag them to the right age. A move goes here too: say what living costs would be there and what the state would tax.
+Some things do not fit a yearly budget: a wedding, a car every ten years, an inheritance. Add them at the bottom and drag them to the right age. A move goes here too: say what living costs would be there and what the state would tax. The living costs above the timeline follow the move from that age on.
 
 ## Social Security
 

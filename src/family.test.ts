@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { childAges, childCostsAt, collegeSavingUntil, newChild, priceLevelAt } from "./family";
+import { childAges, childCostsAt, collegeSavingUntil, newChild } from "./family";
 import { rollForward } from "./rollForward";
-import { followRetirement } from "./timeline";
+import { averageSpending, followRetirement, priceLevelAt, setSpending } from "./timeline";
 import type { Child, Scenario } from "./types";
 
 const child = (over: Partial<Child> = {}): Child =>
@@ -53,4 +53,20 @@ it("a plan brought up to date restates children's costs and leaves the college b
   const later = rollForward(base, 2027);
   expect(later.children![0].annual_cost).toBe(10_300);
   expect(later.college_savings).toEqual({ balance: 1_000, contributed: null, annual_contribution: 1_030 });
+});
+
+describe("living costs after a move", () => {
+  const cost = { id: "a", name: "Needs", annual: 80_000, inflates: true, extra_inflation: 0, is_medical: false, essential: true };
+  const moved = plan({ expense_streams: [cost], relocations: [{ name: "Move", start_age: 60, spending_change: -0.2 }] });
+
+  it("are shown at the prices where you live then", () => {
+    expect(averageSpending(moved, 30, 59)).toBe(80_000);
+    expect(averageSpending(moved, 60, 90)).toBe(64_000);
+  });
+
+  it("come to exactly what is typed for the phase", () => {
+    const s = setSpending(moved, 60, 90, 50_000);
+    expect(averageSpending(s, 60, 90)).toBeCloseTo(50_000, 0);
+    expect(averageSpending(s, 30, 59)).toBe(80_000);
+  });
 });
