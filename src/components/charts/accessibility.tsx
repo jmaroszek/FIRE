@@ -212,12 +212,19 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
   // with real activity. The account name rides in the hovertemplate body (the
   // colored swatch alone doesn't say which account it is).
   const data: Data[] = [];
-  cIn.forEach((k, i) => data.push({
-    x, y: inv[k].map((v) => (v > 1 ? v : null)), type: "bar", name: CONTRIB_LABELS[k] ?? k,
-    legendgroup: "in",
-    ...(i === 0 ? { legendgrouptitle: { text: "Contributions" } } : {}),
+  // One legend entry for each kind of account. Above the line is money in, below it money out.
+  const named = new Set<string>();
+  const legendOf = (k: string) => {
+    const kind = k.startsWith("roth") ? "roth" : k;
+    const first = !named.has(kind);
+    named.add(kind);
+    return { legendgroup: kind, showlegend: first, name: CONTRIB_LABELS[kind] ?? "Cash" };
+  };
+  cIn.forEach((k) => data.push({
+    x, y: inv[k].map((v) => (v > 1 ? v : null)), type: "bar",
+    ...legendOf(k),
     marker: { color: (CONTRIB_COLORS[k] ?? "#8b949e") + "cc" },
-    hovertemplate: `${CONTRIB_LABELS[k] ?? k} %{y:$,.0f}<extra></extra>`,
+    hovertemplate: `Into ${CONTRIB_LABELS[k] ?? k} %{y:$,.0f}<extra></extra>`,
   } as Data));
   // a transparent marker carrying the year's total contributions — appears as a
   // "Total" row at the foot of the Contributions group in the unified tooltip.
@@ -228,16 +235,15 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
     });
     data.push({
       x, y: inTotal, type: "scatter", mode: "markers", name: "Total Contributions",
-      legendgroup: "in", showlegend: false, marker: { color: "rgba(0,0,0,0)" },
-      hovertemplate: "<b>Total %{y:$,.0f}</b><extra></extra>",
+      showlegend: false, marker: { color: "rgba(0,0,0,0)" },
+      hovertemplate: "<b>Total In %{y:$,.0f}</b><extra></extra>",
     } as Data);
   }
-  cOut.forEach((k, i) => data.push({
-    x, y: w[k].map((v) => (v > 1 ? -v : null)), type: "bar", name: SOURCE_LABELS[k as keyof typeof SOURCE_LABELS] ?? k,
-    legendgroup: "out",
-    ...(i === 0 ? { legendgrouptitle: { text: "Withdrawals" } } : {}),
+  cOut.forEach((k) => data.push({
+    x, y: w[k].map((v) => (v > 1 ? -v : null)), type: "bar",
+    ...legendOf(k),
     marker: { color: (SOURCE_COLORS[k] ?? "#8b949e") + "cc" },
-    customdata: w[k], hovertemplate: `${SOURCE_LABELS[k as keyof typeof SOURCE_LABELS] ?? k} %{customdata:$,.0f}<extra></extra>`,
+    customdata: w[k], hovertemplate: `From ${SOURCE_LABELS[k as keyof typeof SOURCE_LABELS] ?? k} %{customdata:$,.0f}<extra></extra>`,
   } as Data));
   if (cOut.length) {
     const outTotal = x.map((_, t) => {
@@ -246,23 +252,20 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
     });
     data.push({
       x, y: outTotal.map((v) => (v == null ? null : -v)), type: "scatter", mode: "markers",
-      name: "Total Withdrawals", legendgroup: "out", showlegend: false,
+      name: "Total Withdrawals", showlegend: false,
       marker: { color: "rgba(0,0,0,0)" }, customdata: outTotal,
-      hovertemplate: "<b>Total %{customdata:$,.0f}</b><extra></extra>",
+      hovertemplate: "<b>Total Out %{customdata:$,.0f}</b><extra></extra>",
     } as Data);
   }
   if (hasWork) data.push({
     x, y: wages.map((v) => (v > 1 ? v : null)), type: "scatter", mode: "lines",
     name: "Pay",
-    legendgroup: "income", legendgrouptitle: { text: "Income" },
     line: { color: FLOW_COLORS.wages, width: 2 },
     hovertemplate: "Work income %{y:$,.0f}<extra></extra>",
   });
   if (hasSS) data.push({
     x, y: ssInc.map((v) => (v > 1 ? v : null)), type: "scatter", mode: "lines",
     name: "Social Security",
-    legendgroup: "income",
-    ...(hasWork ? {} : { legendgrouptitle: { text: "Income" } }),
     line: { color: FLOW_COLORS.ss, width: 2, dash: "dot" },
     hovertemplate: "Social Security %{y:$,.0f}<extra></extra>",
   });
@@ -271,7 +274,7 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
   if (props.retirementAge) marks.push({ age: props.retirementAge, label: "Retire", color: "#d29922" });
   const rmdAge = props.birthYear != null ? rmdStartAge(props.birthYear) : 75;
   if (props.result.ages.some((age) => age >= rmdAge))
-    marks.push({ age: rmdAge, label: "RMDs", color: "#8b949e" });
+    marks.push({ age: rmdAge, label: "Required Withdrawals", color: "#8b949e" });
   const lsm = lifeStageMarkers(props.axisMode, props.birthYear, marks, props.result.ages[0]);
 
   return (
@@ -280,16 +283,16 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
       layout={{
         ...baseLayout, height: props.height ?? 420, hovermode: "x unified",
         barmode: "relative", bargap: 0.15,
-        // three titled groups need a column of their own
-        margin: { ...baseLayout.margin, b: 30, r: 8 }, legend: { orientation: "v", x: 1.02, y: 1 },
         shapes: [
           { type: "line", xref: "paper", x0: 0, x1: 1, y0: 0, y1: 0,
             line: { color: "#6e7681", width: 1 } },
           ...lsm.shapes,
         ],
-        annotations: lsm.annotations as Layout["annotations"],
+        annotations: [...lsm.annotations, ...([["Money In", 1, "top"], ["Money Out", 0, "bottom"]] as const).map(([text, y, yanchor]) => ({
+          text, xref: "paper", yref: "paper", x: 0.995, y, xanchor: "right", yanchor, showarrow: false, font: { color: "#8b949e", size: 11 },
+        }))] as Layout["annotations"],
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s" },
-        xaxis: baseLayout.xaxis,
+        xaxis: { ...baseLayout.xaxis, range: [x[0] - 0.6, x[x.length - 1] + 0.6] },
       }}
       config={config}
       style={{ width: "100%" }}

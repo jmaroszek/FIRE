@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { A } from "../assumptions";
 import { AnnualTaxRateChart, TradOverfundingChart } from "../components/charts";
-import { Field, Figures, InfoTip, NumberInput, PageHead, Section, Working, fmtAbout, fmtMoney, fmtPct, useView } from "../components/ui";
+import { Collapsible, Field, Figures, InfoTip, NumberInput, PageHead, Section, Working, fmtAbout, fmtMoney, fmtPct, useView } from "../components/ui";
 import { useFresh } from "../components/useFresh";
 import { rmdStartAge } from "../math";
 import { ladderSavingsKey, taxRegimeKey, useStore } from "../store";
@@ -81,7 +81,7 @@ function Required({ scenario: s }: { scenario: Scenario }) {
       <Section title="Required Against Spending" info={A.tradOverfunding}>
         <TradOverfundingChart result={result} axisMode={axisMode} birthYear={s.profile.birth_year} />
       </Section>
-      <Section title="Year By Year">
+      <Collapsible title="Year By Year">
         <div className="table-scroll"><table className="table fit is-figures">
           <thead><tr><th>Age</th><th>Withdrawal</th><th>Next Dollar Taxed At<InfoTip text="Federal and state together." /></th><th>Traditional Left</th></tr></thead>
           <tbody>
@@ -90,7 +90,7 @@ function Required({ scenario: s }: { scenario: Scenario }) {
             ))}
           </tbody>
         </table></div>
-      </Section>
+      </Collapsible>
     </>
   );
 }
