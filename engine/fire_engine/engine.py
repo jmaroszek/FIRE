@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field, replace
-from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -28,7 +27,6 @@ from . import taxes as taxmod
 from .accounts import (
     PortfolioState,
     apply_plan,
-    plan_withdrawals,
 )
 from .constants import (
     HSA_PENALTY_FREE_AGE,
@@ -37,6 +35,8 @@ from .constants import (
     SENIOR_DEDUCTION_AGE,
     rmd_start_age,
 )
+from .contributions import contribution_limits
+from .health_costs import irmaa_surcharge
 from .sampling import MarketPaths, sample_paths
 from .social_security import estimate_pia
 from .scenario import (
@@ -53,22 +53,11 @@ from .scenario import (
     WithdrawalSource,
     validate_invariants,
 )
+from .year_solver import YearInputs, YearRules, solve_year
 
 DATA_DIR = Path(__file__).parent / "data"
-FIXED_POINT_ITERATIONS = 6
 
 _rmd_cache: dict[int, float] | None = None
-
-
-@lru_cache(maxsize=None)
-def _raw_limits() -> dict:
-    return json.loads((DATA_DIR / "limits.json").read_text())["years"]
-
-
-def load_limits(plan_year: int | None = None) -> dict:
-    """Contribution limits for a plan starting in `plan_year` (newest when None)."""
-    years = _raw_limits()
-    return years[str(taxmod.nearest_published_year(years, plan_year))]
 
 
 def load_rmd_divisors() -> dict[int, float]:
@@ -523,119 +512,6 @@ def _waterfall_for_years(scenario: Scenario, T: int) -> list[list[WaterfallStep]
     return by_year
 
 
-def _contribution_limits(age: int, infl: np.ndarray, coverage: str,
-                         plan_year: int | None = None) -> dict[str, np.ndarray]:
-    lim = load_limits(plan_year)
-    k401 = lim["employee_401k"]
-    if 60 <= age <= 63:
-        k401 += lim["employee_401k_catchup_60_63"]
-    elif age >= 50:
-        k401 += lim["employee_401k_catchup_50"]
-    ira = lim["ira"] + (lim["ira_catchup_50"] if age >= 50 else 0)
-    hsa = lim["hsa_self_only"] if coverage == "self_only" else lim["hsa_family"]
-    if age >= 55:
-        hsa += lim["hsa_catchup_55"]
-    return {"401k": k401 * infl, "ira": ira * infl, "hsa": hsa * infl}
-
-
-_LIMIT_GROUP = {
-    AccountType.trad_401k: "401k",
-    AccountType.roth_401k: "401k",
-    AccountType.trad_ira: "ira",
-    AccountType.roth_ira: "ira",
-    AccountType.hsa: "hsa",
-}
-_PRETAX_TYPES = (AccountType.trad_401k, AccountType.trad_ira, AccountType.hsa)
-
-
-def _allocate_waterfall(
-    available: np.ndarray,
-    steps: list[WaterfallStep],
-    limits: dict[str, np.ndarray],
-    match_pct: float,
-    wages: np.ndarray,
-    infl: np.ndarray,
-    match_wages: np.ndarray | None = None,
-) -> tuple[dict[AccountType, np.ndarray], np.ndarray, np.ndarray]:
-    """Allocate positive free cash flow down the waterfall.
-
-    Returns (contributions by account type, pretax total, employer match).
-    Pure function of the inputs; capped by group limits and available cash.
-    The employer match is keyed off `match_wages` (the primary salary) so
-    secondary income streams don't inflate the match; defaults to `wages`.
-    """
-    if match_wages is None:
-        match_wages = wages
-    remaining = np.maximum(available, 0.0).copy()
-    group_left = {k: v.copy() for k, v in limits.items()}
-    contrib: dict[AccountType, np.ndarray] = {}
-
-    for step in steps:
-        group = _LIMIT_GROUP.get(step.account)
-        cap = group_left[group] if group else np.full_like(remaining, np.inf)
-        if step.kind == "to_match":
-            want = np.minimum(match_pct * match_wages, cap)
-        elif step.kind == "fixed":
-            want = np.minimum((step.amount or 0.0) * infl, cap)
-        else:  # max
-            want = cap
-        take = np.minimum(want, remaining)
-        contrib[step.account] = contrib.get(step.account, 0) + take
-        if group:
-            group_left[group] = cap - take
-        remaining -= take
-
-    pretax = sum(
-        (v for k, v in contrib.items() if k in _PRETAX_TYPES),
-        start=np.zeros_like(remaining),
-    )
-    employee_401k = sum(
-        (v for k, v in contrib.items() if k in (AccountType.trad_401k, AccountType.roth_401k)),
-        start=np.zeros_like(remaining),
-    )
-    # Dollar-for-dollar up to the cap: contributing less earns less.
-    match = np.minimum(employee_401k, match_pct * match_wages)
-    return contrib, pretax, match
-
-
-ACA_CLIFF_FPL = 4.0  # current law: no premium credit above 400% of the poverty line
-# Aim a little under the cliff when capping conversions: one dollar over costs the
-# whole credit, and real-world MAGI is never known to the dollar in December.
-ACA_CLIFF_MARGIN = 0.99
-
-# The enhanced 2021-2025 schedule, kept as a what-if for a legislated return.
-ENHANCED_ACA_PCT = ((0.0, 0.0), (1.5, 0.0), (2.0, 0.02), (2.5, 0.04), (3.0, 0.06), (4.0, 0.085))
-
-
-def _aca_subsidy(magi: np.ndarray, fpl: np.ndarray, benchmark: np.ndarray,
-                 actual: np.ndarray, rules: str,
-                 table: tuple[tuple[float, float], ...]) -> np.ndarray:
-    """Annual premium tax credit: the benchmark premium less the expected
-    contribution, never more than the premium actually paid.
-
-    `current_law` applies the plan year's applicable-percentage table and pays
-    nothing above 400% of the poverty line. `enhanced` is the 2021-2025 schedule,
-    capped at 8.5% of MAGI with no cliff. Below 100% FPL current law offers
-    Medicaid (in most states) instead of a credit; the lowest percentage stands
-    in for it, since either way the household pays close to nothing.
-    """
-    ratio = magi / np.maximum(fpl, 1.0)
-    xs, ys = zip(*(ENHANCED_ACA_PCT if rules == "enhanced" else table))
-    subsidy = np.clip(benchmark - np.interp(ratio, xs, ys) * magi, 0.0, actual)
-    if rules != "enhanced":
-        subsidy = np.where(ratio > ACA_CLIFF_FPL, 0.0, subsidy)
-    return subsidy
-
-
-def _irmaa_surcharge(magi: np.ndarray, brackets, infl: np.ndarray) -> np.ndarray:
-    """Step-function Medicare surcharge: the highest bracket whose (inflation-
-    scaled) threshold MAGI exceeds sets the annual Part B + D surcharge."""
-    surcharge = np.zeros_like(magi)
-    for b in brackets:  # brackets ascending; last exceeded wins
-        surcharge = np.where(magi > b.magi_threshold * infl, b.annual_surcharge * infl, surcharge)
-    return surcharge
-
-
 def _vpw_rate(years_left: int, real_return: float) -> float:
     """Share of the balance to spend this year so a constant real spend, taken at
     the start of each of `years_left` years, exhausts it: an annuity-due payout.
@@ -748,42 +624,43 @@ def run(
         if housing.sale_t is not None and 0 <= housing.sale_t < T and housing.sale_proceeds > 0:
             housing_windfall[housing.sale_t] = (housing.sale_account, housing.sale_proceeds)
 
-    # result arrays
-    nw = np.zeros((P, T + 1))
+    # result arrays, stored by year (Fortran order) because the loop and the summaries
+    # both work a year at a time
+    nw = np.zeros((P, T + 1), order="F")
     nw[:, 0] = state.total_net_worth() - liab_balance[0]
     pool_names = ("taxable", "trad", "roth", "hsa", "cash")
-    pools = {n: np.zeros((P, T + 1)) for n in pool_names}
+    pools = {n: np.zeros((P, T + 1), order="F") for n in pool_names}
     for n in pool_names:
         pools[n][:, 0] = getattr(state, n)
-    fail = np.zeros((P, T), dtype=bool)
-    taxes_paid = np.zeros((P, T))
-    spending_mult_out = np.ones((P, T))
-    conversions_out = np.zeros((P, T))
-    conv_marginal_rate = np.zeros((P, T))
-    conv_tax_out = np.zeros((P, T))
-    effective_rate_out = np.zeros((P, T))
-    rmds_out = np.zeros((P, T))
+    fail = np.zeros((P, T), dtype=bool, order="F")
+    taxes_paid = np.zeros((P, T), order="F")
+    spending_mult_out = np.ones((P, T), order="F")
+    conversions_out = np.zeros((P, T), order="F")
+    conv_marginal_rate = np.zeros((P, T), order="F")
+    conv_tax_out = np.zeros((P, T), order="F")
+    effective_rate_out = np.zeros((P, T), order="F")
+    rmds_out = np.zeros((P, T), order="F")
     contrib_pool_names = ("taxable", "trad", "roth", "hsa", "cash", "match")
-    contrib_pools_out = {n: np.zeros((P, T)) for n in contrib_pool_names}
-    ss_out = np.zeros((P, T))
-    expenses_out = np.zeros((P, T))
-    contributions_out = np.zeros((P, T))
-    port_return_out = np.zeros((P, T))
-    aca_subsidy_out = np.zeros((P, T))
-    net_health_cost_out = np.zeros((P, T))  # net ACA premium + IRMAA surcharge
-    shortfall_out = np.zeros((P, T))  # nominal unfunded need each year (depth of ruin)
-    penalty_out = np.zeros((P, T))  # nominal 10% early-withdrawal penalty paid each year
-    rebal_out = np.zeros((P, T))  # nominal LTCG realized by taxable-pool rebalancing
-    need_out = np.zeros((P, T))  # nominal gross withdrawal need each year (bridge demand)
-    gross_income_out = np.zeros((P, T))  # nominal gross income (wages, SS, investment, withdrawals)
-    wages_out = np.zeros((P, T))  # nominal active (work) income: primary salary + secondary streams
+    contrib_pools_out = {n: np.zeros((P, T), order="F") for n in contrib_pool_names}
+    ss_out = np.zeros((P, T), order="F")
+    expenses_out = np.zeros((P, T), order="F")
+    contributions_out = np.zeros((P, T), order="F")
+    port_return_out = np.zeros((P, T), order="F")
+    aca_subsidy_out = np.zeros((P, T), order="F")
+    net_health_cost_out = np.zeros((P, T), order="F")  # net ACA premium + IRMAA surcharge
+    shortfall_out = np.zeros((P, T), order="F")  # nominal unfunded need each year (depth of ruin)
+    penalty_out = np.zeros((P, T), order="F")  # nominal 10% early-withdrawal penalty paid each year
+    rebal_out = np.zeros((P, T), order="F")  # nominal LTCG realized by taxable-pool rebalancing
+    need_out = np.zeros((P, T), order="F")  # nominal gross withdrawal need each year (bridge demand)
+    gross_income_out = np.zeros((P, T), order="F")  # nominal gross income (wages, SS, investment, withdrawals)
+    wages_out = np.zeros((P, T), order="F")  # nominal active (work) income: primary salary + secondary streams
     withdrawals_out: dict[str, np.ndarray] = {}  # source -> (P, T) nominal amount drawn
     accessible_out: dict[str, np.ndarray] = {}
 
     zeros = np.zeros(P)
     # AGI-style MAGI (ordinary incl. taxable SS + LTCG) per year, recorded after
     # each year's fixed point converges — the base IRMAA reads two years later.
-    magi_hist = np.zeros((P, T))
+    magi_hist = np.zeros((P, T), order="F")
 
     # guardrails: per-path discretionary spending multiplier and the initial
     # withdrawal rate recorded in the retirement year
@@ -971,168 +848,64 @@ def run(
         # brokerage. The brokerage part is reinvested, so it raises the basis.
         taxable_interest = state.taxable * (
             w_tax[1] * scenario.market.bond_yield + w_tax[2] * np.maximum(paths.cash[:, t], 0.0))
-        cash_interest = np.maximum(state.cash * paths.cash[:, t], 0.0) + taxable_interest
+        interest = np.maximum(state.cash * paths.cash[:, t], 0.0) + taxable_interest
         dividends = state.taxable * w_tax[0] * div_yield
 
-        limits = _contribution_limits(age, infl, scenario.hsa.coverage,
+        limits = contribution_limits(age, infl, scenario.hsa.coverage,
                                       scenario.sim.start_year)
         conv_active = (conv_rule.kind != "none") and (conv_start <= age <= conv_end)
-        if conv_rule.kind != "fill_bracket":
-            bracket_top_nom = None
-        elif conv_rule.bracket_top == "custom":
-            bracket_top_nom = conv_rule.custom_top * infl
-        else:
-            bracket_top_nom = taxmod.ordinary_bracket_top(conv_rule.bracket_top, tables, infl)
-        std_nom = tables_eff.standard_deduction * infl
-
-        # Homeowners may itemize: mortgage interest plus property and state income
-        # tax up to the SALT cap. State tax and the cap's income phase-down come
-        # from the year's own tax bill, so the deduction converges in the loop
-        # below. The tax engine takes the larger of this and the standard deduction.
-        itemizes = housing is not None and scenario.housing.itemize_deductions
-        itemized_nom = zeros
-
-        # Bracket-filled decumulation ceiling (59.5+ only). The traditional
-        # spending draw is capped so its ordinary income tops out here; the
-        # ladder (above) then fills any room the spending draw leaves. Inert
-        # before 59.5, where traditional is locked behind the penalty anyway.
+        # Bracket-filled decumulation (59.5+ only) holds the traditional spending
+        # draw under a taxable-income ceiling; the ladder then fills any room left.
+        # Inert before 59.5, where traditional is locked behind the penalty anyway.
         wd_active = policy.mode == "bracket_filled" and age >= PENALTY_FREE_AGE
-        if not wd_active:
-            wd_top_nom = None
-        elif policy.bracket_top == "custom":
-            wd_top_nom = policy.custom_top * infl
-        else:
-            wd_top_nom = taxmod.ordinary_bracket_top(policy.bracket_top, tables, infl)
-
-        # ---- fixed-point: taxes <-> contributions <-> withdrawals <-> conversions
-        pretax = zeros
-        conv = zeros
-        contrib: dict[AccountType, np.ndarray] = {}
-        match = zeros
-        wplan = None
-        # health-cost feedback: the ACA subsidy (current-year MAGI) co-converges
-        # inside the fixed point; IRMAA keys off two-year-lagged MAGI (below), so
-        # it is a per-year constant except in the first two (no-history) years.
-        aca_subsidy = zeros
-        net_premium = zeros
-        irmaa_cost = zeros
-        aca_start_age = max(retirement_age, getattr(aca, "coverage_start_age", 0) or 0)
-        aca_active = aca.enabled and age >= aca_start_age and age < aca.coverage_end_age
+        itemizes = housing is not None and scenario.housing.itemize_deductions
+        # IRMAA keys off MAGI from two years prior (the statutory lag), so it is a
+        # known cost within the year: a conversion spike shows its surcharge two
+        # years later. Lagged MAGI is nominal history compared against current-year
+        # (inflation-scaled) thresholds, matching how the real brackets index. The
+        # first two sim years have no history and use current-year MAGI instead,
+        # solved with the rest of the year (only bites when the sim starts at 63+).
         irmaa_active = irmaa.enabled and age >= irmaa.start_age
-        # IRMAA keys off MAGI from two years prior (the statutory lag): the
-        # premium is a known constant within the year, not a fixed-point
-        # feedback — a conversion spike shows its surcharge two years later.
-        # Lagged MAGI is nominal history compared against current-year
-        # (inflation-scaled) thresholds, matching how the real brackets index.
-        # The first two sim years have no history and fall back to current-year
-        # MAGI inside the fixed point (documented; only bites when the sim
-        # starts at 63+ with IRMAA active).
         irmaa_lagged = irmaa_active and t >= 2
-        if irmaa_lagged:
-            irmaa_cost = _irmaa_surcharge(magi_hist[:, t - 2], irmaa_brackets, infl)
-        prev_state: tuple | None = None
-        for _ in range(FIXED_POINT_ITERATIONS):
-            w_ordinary = wplan.ordinary_income if wplan is not None else zeros
-            w_ltcg = wplan.ltcg_income if wplan is not None else zeros
-            w_penalty = wplan.penalty_base if wplan is not None else zeros
+        aca_active = (aca.enabled and max(retirement_age, aca.coverage_start_age or 0) <= age
+                      and age < aca.coverage_end_age)
 
-            # Income tax co-resolves the SS provisional-income test (the "tax
-            # torpedo") and LTCG stacking; see taxes.income_tax. Unpack the few
-            # pieces the cash-flow / MAGI / bracket-fill logic below still needs.
-            tax = taxmod.income_tax(
-                wages=wages, payroll_wages=earned, pretax=pretax, rmd=rmd, conversions=conv,
-                withdrawal_ordinary=w_ordinary, cash_interest=cash_interest,
-                dividends=dividends, withdrawal_ltcg=w_ltcg + rebal_gain,
-                withdrawal_penalty_base=w_penalty, ss_benefits=ss_nom,
-                tables=tables, tables_eff=tables_eff, infl=infl,
+        def _ceiling(name: str, custom: float) -> float:
+            return custom if name == "custom" else float(
+                taxmod.ordinary_bracket_top(name, tables, 1.0))
+
+        year = solve_year(
+            YearRules(
+                age=age, calendar_year=scenario.sim.start_year + t,
+                tables=tables, tables_eff=tables_eff,
                 state_rate=scenario.profile.state_tax_rate,
-                itemized=itemized_nom,
                 state_taxes_ss=scenario.profile.state_taxes_ss,
-            )
-            ordinary_excl_ss = tax.ordinary_excl_ss
-            ltcg = tax.ltcg
-            ordinary = tax.ordinary
-            fed = tax.federal
-            niit = tax.niit
-            state_tax = tax.state
-            total_tax = tax.total
-            if itemizes:
-                itemized_nom = housing.interest[t] + np.minimum(
-                    housing.property_tax[t] + state_tax,
-                    taxmod.salt_cap(scenario.sim.start_year + t, ordinary + ltcg))
-
-            # Health costs key off MAGI and feed back into cash flow, so they
-            # co-converge with taxes/withdrawals inside this fixed point. MAGI is
-            # AGI-based, so it must include capital gains (unlike `ordinary`).
-            # ACA MAGI also adds back untaxed Social Security; IRMAA uses AGI.
-            if aca_active:
-                aca_magi = ordinary_excl_ss + ltcg + ss_nom
-                fpl_nom = (aca.fpl_base_single or tables.aca_fpl_single) * infl
-                actual = aca.actual_annual * infl
-                aca_subsidy = _aca_subsidy(
-                    aca_magi, fpl_nom, aca.benchmark_annual * infl, actual,
-                    aca.subsidy_rules, tables.aca_applicable_pct)
-                net_premium = np.maximum(actual - aca_subsidy, 0.0)
-            if irmaa_active and not irmaa_lagged:
-                irmaa_cost = _irmaa_surcharge(ordinary + ltcg, irmaa_brackets, infl)
-
-            cash_flow = (wages + ss_nom + rmd - total_tax - oop_expenses - general_out
-                         - net_premium - irmaa_cost)
-            available = np.maximum(cash_flow, 0.0)
-            need = np.maximum(-cash_flow, 0.0)
-
-            # tax-advantaged contributions require earned income (IRS compensation
-            # rule); without wages, surplus flows to the unlimited steps (taxable)
-            limits_eff = {k: np.minimum(v, earned) for k, v in limits.items()}
-            contrib, pretax, match = _allocate_waterfall(
-                available, waterfall_by_year[t], limits_eff, regime.match_pct, wages, infl,
-                match_wages=primary_wages,
-            )
-
-            # headroom for the traditional+HSA spending draw before the ceiling:
-            # the ceiling less the involuntary ordinary income (wages, RMD, cash
-            # interest, taxable SS) already filling it. Subtracting this year's
-            # discretionary trad/HSA draw and the conversion keeps it a function
-            # of the converging base; co-converges like `conv` over the iterations.
-            if wd_active:
-                base_ordinary = ordinary - w_ordinary - conv
-                trad_cap = np.maximum(
-                    wd_top_nom + np.maximum(std_nom, itemized_nom) - base_ordinary, 0.0)
-            else:
-                trad_cap = None
-
-            wplan = plan_withdrawals(
-                state, need, age, policy.order_for_age(age, PENALTY_FREE_AGE),
-                cash_buffer_nominal=policy.cash_buffer * infl,
+                waterfall=waterfall_by_year[t], match_pct=regime.match_pct,
+                withdrawal_order=policy.order_for_age(age, PENALTY_FREE_AGE),
+                cash_buffer=policy.cash_buffer,
                 allow_early_trad=policy.allow_early_trad_with_penalty,
-                forced=forced or None,
-                trad_ordinary_cap=trad_cap,
-            )
-
-            if conv_active:
-                ordinary_excl_conv = ordinary - conv
-                if conv_rule.kind == "fixed":
-                    target = conv_rule.annual_amount * infl
-                else:
-                    target = np.maximum(bracket_top_nom + np.maximum(std_nom, itemized_nom)
-                                        - ordinary_excl_conv, 0.0)
-                if conv_rule.protect_aca_subsidy and aca_active:
-                    room = ACA_CLIFF_MARGIN * ACA_CLIFF_FPL * fpl_nom - (aca_magi - conv)
-                    target = np.minimum(target, np.maximum(room, 0.0))
-                conv = np.minimum(target, np.maximum(state.trad - wplan.takes[WithdrawalSource.trad], 0.0))
-
-            # The carried fixed-point state is (pretax, conv, wplan); PortfolioState
-            # isn't mutated until after the loop, so once this state stops changing
-            # the remaining iterations would reproduce it exactly. Break on exact
-            # equality — the result stays byte-identical to the full iteration sweep,
-            # we just skip the redundant passes once converged.
-            state_sig = (pretax, conv, wplan.ordinary_income,
-                         wplan.ltcg_income, wplan.penalty_base, itemized_nom)
-            if prev_state is not None and all(
-                np.array_equal(a, b) for a, b in zip(state_sig, prev_state)
-            ):
-                break
-            prev_state = state_sig
+                withdrawal_top=(_ceiling(policy.bracket_top, policy.custom_top)
+                                if wd_active else None),
+                conversion_amount=(conv_rule.annual_amount
+                                   if conv_active and conv_rule.kind == "fixed" else None),
+                conversion_top=(_ceiling(conv_rule.bracket_top, conv_rule.custom_top)
+                                if conv_active and conv_rule.kind == "fill_bracket" else None),
+                protect_aca_subsidy=conv_rule.protect_aca_subsidy,
+                aca=aca if aca_active else None,
+                irmaa_brackets=irmaa_brackets if irmaa_active and not irmaa_lagged else None,
+                mortgage_interest=housing.interest[t] if itemizes else None,
+                property_tax=housing.property_tax[t] if itemizes else 0.0,
+            ),
+            YearInputs(
+                state=state, infl=infl, wages=wages, earned=earned, match_wages=primary_wages,
+                ss_benefits=ss_nom, rmd=rmd, interest=interest, dividends=dividends,
+                rebalance_gain=rebal_gain, expenses=oop_expenses + general_out,
+                irmaa_cost=(irmaa_surcharge(magi_hist[:, t - 2], irmaa_brackets, infl)
+                            if irmaa_lagged else zeros),
+                limits=limits, forced=forced,
+            ),
+        )
+        wplan, need, conv = year.withdrawals, year.need, year.conversion
 
         # A percentage rule sets discretionary spending before the year's tax bill is
         # known, so late in a draw-down it can ask for slightly more than the accounts
@@ -1150,7 +923,7 @@ def run(
             prev_disc_real = disc_nom * spend_mult / np.maximum(infl, 1e-9)
 
         # ---- apply the converged plan
-        magi_hist[:, t] = ordinary + ltcg
+        magi_hist[:, t] = year.ordinary + year.ltcg
         apply_plan(state, wplan, age)
         # A path fails if spending went unfunded (hard shortfall) OR it could only
         # be funded by tapping traditional accounts before 59.5 and eating the 10%
@@ -1171,11 +944,11 @@ def run(
         # Roth conversions are excluded — an internal transfer, not new income. The
         # denominator for the lifetime effective tax rate.
         gross_income_out[:, t] = (
-            wages + ss_nom + rmd + cash_interest + dividends
+            wages + ss_nom + rmd + interest + dividends
             + wplan.ordinary_income + wplan.ltcg_income + rebal_gain)
         wages_out[:, t] = wages
         for _src, _amt in wplan.takes.items():
-            withdrawals_out.setdefault(_src.value, np.zeros((P, T)))[:, t] = _amt
+            withdrawals_out.setdefault(_src.value, np.zeros((P, T), order="F"))[:, t] = _amt
 
         # marginal federal+state tax rate on the next dollar of Roth conversion
         # (ordinary income): captures the bracket, the Social Security
@@ -1184,16 +957,16 @@ def run(
         # what filling the bracket one notch higher would actually cost.
         def _tax_at(ordinary_income: np.ndarray) -> np.ndarray:
             return taxmod.tax_on_income(
-                ordinary_income, ltcg, cash_interest, ss_nom, tables, tables_eff, infl,
+                ordinary_income, year.ltcg, interest, ss_nom, tables, tables_eff, infl,
                 scenario.profile.state_tax_rate, scenario.profile.state_taxes_ss,
-                itemized_nom).total
+                year.itemized).total
 
         bump = 1000.0 * infl
         # NIIT rides the readout too: the bumped ordinary income is not investment
         # income itself, but it raises MAGI and can drag more of the year's
         # dividends/interest/gains over the unindexed 3.8% threshold.
-        income_taxes = fed + niit + state_tax
-        conv_marginal_rate[:, t] = (_tax_at(ordinary_excl_ss + bump) - income_taxes) / bump
+        conv_marginal_rate[:, t] = (
+            _tax_at(year.ordinary_excl_ss + bump) - year.income_taxes) / bump
 
         # Tax attributable to THIS year's Roth conversion: the year's income tax
         # minus what it would have been with the conversion removed. The conversion
@@ -1202,17 +975,18 @@ def run(
         # the cash you must source to convert, distinct from the tax you'd owe
         # anyway. FICA/penalty don't depend on the conversion, so only fed+state move.
         if conv_active:
-            conv_tax_out[:, t] = np.maximum(income_taxes - _tax_at(ordinary_excl_ss - conv), 0.0)
+            conv_tax_out[:, t] = np.maximum(
+                year.income_taxes - _tax_at(year.ordinary_excl_ss - conv), 0.0)
 
         # average (effective) fed+state income-tax rate on the year's taxable
         # income — the much-lower companion line to the marginal rate, which is
         # what people actually pay and tends to match a personal tax sheet.
-        income_base = ordinary + ltcg
+        income_base = year.ordinary + year.ltcg
         effective_rate_out[:, t] = np.divide(
-            income_taxes, income_base, out=np.zeros(P), where=income_base > 1.0)
+            year.income_taxes, income_base, out=np.zeros(P), where=income_base > 1.0)
 
-        leftover = available
-        for acc_type, amount in contrib.items():
+        leftover = year.available
+        for acc_type, amount in year.contributions.items():
             leftover = leftover - amount
             if acc_type is AccountType.taxable:
                 state.taxable = state.taxable + amount
@@ -1233,8 +1007,8 @@ def run(
                 contrib_pools_out["cash"][:, t] += amount
         state.cash = state.cash + np.maximum(leftover, 0.0)
         contrib_pools_out["cash"][:, t] += np.maximum(leftover, 0.0)
-        state.trad = state.trad + match
-        contrib_pools_out["match"][:, t] = match
+        state.trad = state.trad + year.match
+        contrib_pools_out["match"][:, t] = year.match
 
         if conv_active:
             state.convert(conv, t)
@@ -1282,16 +1056,16 @@ def run(
         nw[:, t + 1] = state.total_net_worth() - liab_balance[t + 1]
         for n in pool_names:
             pools[n][:, t + 1] = getattr(state, n)
-        taxes_paid[:, t] = total_tax
+        taxes_paid[:, t] = year.total_tax
         rmds_out[:, t] = rmd
         spending_mult_out[:, t] = spend_mult
-        aca_subsidy_out[:, t] = aca_subsidy
-        net_health_cost_out[:, t] = net_premium + irmaa_cost
+        aca_subsidy_out[:, t] = year.aca_subsidy
+        net_health_cost_out[:, t] = year.net_premium + year.irmaa_cost
         ss_out[:, t] = ss_nom
         expenses_out[:, t] = expenses_nom
-        contributions_out[:, t] = sum(contrib.values(), start=zeros) + match
+        contributions_out[:, t] = sum(year.contributions.values(), start=zeros) + year.match
         for src, amount in state.accessible(age).items():
-            accessible_out.setdefault(src, np.zeros((P, T)))[:, t] = amount
+            accessible_out.setdefault(src, np.zeros((P, T), order="F"))[:, t] = amount
 
     # die-with-zero floor: did each path end with at least the legacy target (real)?
     legacy_target = scenario.sim.legacy_target

@@ -247,7 +247,7 @@ def test_every_table_year_is_well_formed():
 
 
 def test_limits_and_tax_tables_cover_the_same_years():
-    from fire_engine.engine import _raw_limits
+    from fire_engine.contributions import _raw_limits
     assert set(_raw_limits()) == set(taxes._raw_tax_data()["years"])
 
 

@@ -112,41 +112,48 @@ def _tax_tables(table_year: int) -> TaxTables:
     )
 
 
+_TOP_EDGE = 1e12  # stands in for the open-ended top bracket
+
+
+@lru_cache(maxsize=64)
+def _cumulative_schedule(thresholds: bytes, rates: bytes) -> tuple[np.ndarray, np.ndarray]:
+    """Bracket edges and the total tax due at each of them."""
+    edges = np.concatenate(([0.0], np.frombuffer(thresholds)[:-1], [_TOP_EDGE]))
+    return edges, np.concatenate(([0.0], np.cumsum(np.diff(edges) * np.frombuffer(rates))))
+
+
+def _schedule_tax(income: np.ndarray, thresholds: np.ndarray, rates: np.ndarray,
+                  infl: np.ndarray | float) -> np.ndarray:
+    """Tax from a bracket schedule whose thresholds scale with `infl`.
+
+    A bracket schedule is a piecewise-linear function of income, so interpolate
+    between the cumulative tax at each bracket edge instead of summing brackets.
+    """
+    edges, cumulative = _cumulative_schedule(thresholds.tobytes(), rates.tobytes())
+    return np.interp(income / infl, edges, cumulative) * infl
+
+
 def bracket_tax(income: np.ndarray, thresholds: np.ndarray, rates: np.ndarray,
                 infl: np.ndarray | float) -> np.ndarray:
-    """Piecewise tax on `income` with thresholds scaled by `infl`.
+    """Tax on `income` with thresholds scaled by `infl`.
 
     income: (P,) taxable income (already net of deductions, >= 0)
     infl:   (P,) or scalar cumulative inflation factor for the year
     """
-    income = np.atleast_1d(np.asarray(income, dtype=float))
-    infl = np.atleast_1d(np.asarray(infl, dtype=float))
-    # (P, B) scaled bracket bounds (infinite top bracket stays infinite)
-    inf_mask = np.isinf(thresholds[None, :])
-    upper = np.where(inf_mask, np.inf, thresholds[None, :] * infl[:, None])
-    lower = np.concatenate([np.zeros_like(upper[:, :1]), upper[:, :-1]], axis=1)
-    in_bracket = np.clip(income[:, None] - lower, 0.0, upper - lower)
-    return (in_bracket * rates[None, :]).sum(axis=1)
+    return _schedule_tax(np.atleast_1d(np.asarray(income, dtype=float)), thresholds, rates,
+                         np.asarray(infl, dtype=float))
 
 
 def ltcg_stacked_tax(ordinary_taxable: np.ndarray, ltcg_taxable: np.ndarray,
                      tables: TaxTables, infl: np.ndarray | float) -> np.ndarray:
-    """Tax on long-term gains stacked on top of ordinary taxable income.
-
-    Each LTCG bracket taxes the slice of gains falling between
-    max(threshold_lower, ordinary) and threshold_upper.
-    """
+    """Tax on long-term gains stacked on top of ordinary taxable income: the gains
+    schedule on everything, less the same schedule on the ordinary part below."""
     ordinary_taxable = np.atleast_1d(np.asarray(ordinary_taxable, dtype=float))
     ltcg_taxable = np.atleast_1d(np.asarray(ltcg_taxable, dtype=float))
-    infl = np.atleast_1d(np.asarray(infl, dtype=float))
-    inf_mask = np.isinf(tables.ltcg_thresholds[None, :])
-    upper = np.where(inf_mask, np.inf, tables.ltcg_thresholds[None, :] * infl[:, None])
-    lower = np.concatenate([np.zeros_like(upper[:, :1]), upper[:, :-1]], axis=1)
-    top = ordinary_taxable[:, None] + ltcg_taxable[:, None]
-    slice_lo = np.maximum(lower, ordinary_taxable[:, None])
-    slice_hi = np.minimum(upper, top)
-    taxed = np.clip(slice_hi - slice_lo, 0.0, None)
-    return (taxed * tables.ltcg_rates[None, :]).sum(axis=1)
+    infl = np.asarray(infl, dtype=float)
+    schedule = (tables.ltcg_thresholds, tables.ltcg_rates, infl)
+    return (_schedule_tax(ordinary_taxable + ltcg_taxable, *schedule)
+            - _schedule_tax(ordinary_taxable, *schedule))
 
 
 def federal_tax(ordinary_income: np.ndarray, ltcg_income: np.ndarray,

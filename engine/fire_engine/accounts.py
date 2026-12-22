@@ -76,6 +76,15 @@ class PortfolioState:
             elif acc.type is AccountType.cash:
                 self.cash += bal
 
+    def subset(self, idx: np.ndarray) -> "PortfolioState":
+        """A copy of the balances for some of the paths, for planning a year."""
+        sub = object.__new__(PortfolioState)
+        sub.n_paths = len(idx)
+        for name in ("taxable", "taxable_basis", "trad", "roth", "roth_contrib_basis",
+                     "conv_total", "conv_matured", "hsa", "cash"):
+            setattr(sub, name, getattr(self, name)[idx])
+        return sub
+
     def season_conversions(self, t: int) -> None:
         """At sim-year t, conversions made at t-5 (and scheduled pre-existing
         rungs) become penalty-free."""

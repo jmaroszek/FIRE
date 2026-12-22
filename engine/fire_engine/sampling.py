@@ -204,5 +204,8 @@ def sample_paths(scenario: Scenario, n_paths: int | None = None,
     # Per-path income shocks for any volatile income streams (engine applies the
     # per-stream sigma). Deterministic projections stay noise-free.
     income_z = None if deterministic else rng.standard_normal((stock.shape[0], n_years))
-    return MarketPaths(stock=stock, bond=bond, cash=cash,
-                       inflation=inflation, cum_inflation=cum, income_z=income_z)
+    # Stored by year (Fortran order): the engine reads one year at a time.
+    by_year = np.asfortranarray
+    return MarketPaths(stock=by_year(stock), bond=by_year(bond), cash=by_year(cash),
+                       inflation=by_year(inflation), cum_inflation=by_year(cum),
+                       income_z=None if income_z is None else by_year(income_z))

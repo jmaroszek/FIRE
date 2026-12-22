@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from fire_engine import Scenario, run
-from fire_engine.engine import _aca_subsidy, _irmaa_surcharge
+from fire_engine.health_costs import aca_subsidy, irmaa_surcharge
 from fire_engine.scenario import (
     ACAConfig,
     Account,
@@ -37,7 +37,7 @@ def _subsidy(ratios, rules, benchmark=100_000.0):
     fpl = np.full(len(ratios), 10_000.0)
     magi = np.array(ratios) * fpl
     big = np.full(len(ratios), benchmark)
-    out = _aca_subsidy(magi, fpl, big, big, rules, load_tax_tables(2026).aca_applicable_pct)
+    out = aca_subsidy(magi, fpl, big, big, rules, load_tax_tables(2026).aca_applicable_pct)
     return (big - out) / magi  # the expected contribution as a share of MAGI
 
 
@@ -50,7 +50,7 @@ def test_current_law_schedule_and_cliff():
     # Rev. Proc. 2025-25: 4.19% at 150% FPL, 6.60% at 200%, 9.96% from 300% to 400%
     assert np.allclose(_subsidy([1.5, 2.0, 3.0, 4.0], "current_law"),
                        [0.0419, 0.0660, 0.0996, 0.0996])
-    over = _aca_subsidy(np.array([40_001.0]), np.array([10_000.0]), np.array([12_000.0]),
+    over = aca_subsidy(np.array([40_001.0]), np.array([10_000.0]), np.array([12_000.0]),
                         np.array([12_000.0]), "current_law",
                         load_tax_tables(2026).aca_applicable_pct)
     assert over[0] == 0.0
@@ -61,7 +61,7 @@ def test_irmaa_surcharge_steps():
                 IRMAABracket(magi_threshold=133000, annual_surcharge=2640)]
     infl = np.ones(4)
     magi = np.array([90000, 120000, 140000, 200000])
-    out = _irmaa_surcharge(magi, brackets, infl)
+    out = irmaa_surcharge(magi, brackets, infl)
     assert np.allclose(out, [0.0, 1050, 2640, 2640])
 
 

@@ -37,3 +37,7 @@ Each entry below is its own commit, so any one of them can be reverted alone
   $40,000 through 2029 and $10,000 after, it now counts state income tax as well as
   property tax, interest counts on the first $750,000 of debt, and the $250,000 home-sale
   exclusion no longer grows with inflation (the law does not index it).
+- **Each year's taxes are now solved to about a dollar.** The loop that balances taxes,
+  withdrawals, conversions and health premiums stopped after six passes, which left the
+  yearly tax bill off by hundreds of dollars on many paths and by up to $6,000 on a few.
+  It now runs until it settles, and runs are still faster than before.
