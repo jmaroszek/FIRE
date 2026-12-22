@@ -34,6 +34,7 @@ from .constants import (
     HSA_PENALTY_FREE_AGE,
     LADDER_DEFAULT_END_AGE,
     PENALTY_FREE_AGE,
+    SENIOR_DEDUCTION_AGE,
     rmd_start_age,
 )
 from .sampling import MarketPaths, sample_paths
@@ -799,6 +800,9 @@ def run(
         # today's law. Only ordinary rates + the standard deduction differ, so
         # using tables_eff for every tax call below is safe.
         tables_eff = tables_sunset if (tax_regime is not None and age >= tax_regime.sunset_age) else tables
+        if age >= SENIOR_DEDUCTION_AGE:
+            tables_eff = replace(tables_eff, standard_deduction=(
+                tables_eff.standard_deduction + tables.additional_deduction_65))
         state.season_conversions(t)
         portfolio_start = state.total_net_worth()
 
@@ -1032,6 +1036,7 @@ def run(
                 tables=tables, tables_eff=tables_eff, infl=infl,
                 state_rate=scenario.profile.state_tax_rate,
                 itemized=itemized_nom,
+                state_taxes_ss=scenario.profile.state_taxes_ss,
             )
             ordinary_excl_ss = tax.ordinary_excl_ss
             ltcg = tax.ltcg
@@ -1160,16 +1165,18 @@ def run(
         # provisional-income "torpedo", and any long-term gains pushed out of the
         # 0% band. A finite difference around the converged plan — it tells you
         # what filling the bracket one notch higher would actually cost.
+        def _tax_at(ordinary_income: np.ndarray) -> np.ndarray:
+            return taxmod.tax_on_income(
+                ordinary_income, ltcg, cash_interest, ss_nom, tables, tables_eff, infl,
+                scenario.profile.state_tax_rate, scenario.profile.state_taxes_ss,
+                itemized_nom).total
+
         bump = 1000.0 * infl
-        ss_bumped = taxmod.taxable_social_security(ordinary_excl_ss + bump + ltcg, ss_nom, tables)
-        fed_b, ot_b, lt_b = taxmod.federal_tax(ordinary_excl_ss + bump + ss_bumped, ltcg, tables_eff, infl, itemized_nom)
         # NIIT rides the readout too: the bumped ordinary income is not investment
         # income itself, but it raises MAGI and can drag more of the year's
         # dividends/interest/gains over the unindexed 3.8% threshold.
-        niit_b = taxmod.niit_tax(ltcg + cash_interest,
-                                 ordinary_excl_ss + bump + ss_bumped + ltcg, tables)
-        tax_b = fed_b + niit_b + scenario.profile.state_tax_rate * (ot_b + lt_b)
-        conv_marginal_rate[:, t] = (tax_b - (fed + niit + state_tax)) / bump
+        income_taxes = fed + niit + state_tax
+        conv_marginal_rate[:, t] = (_tax_at(ordinary_excl_ss + bump) - income_taxes) / bump
 
         # Tax attributable to THIS year's Roth conversion: the year's income tax
         # minus what it would have been with the conversion removed. The conversion
@@ -1178,19 +1185,14 @@ def run(
         # the cash you must source to convert, distinct from the tax you'd owe
         # anyway. FICA/penalty don't depend on the conversion, so only fed+state move.
         if conv_active:
-            oe_nc = ordinary_excl_ss - conv
-            ss_nc = taxmod.taxable_social_security(oe_nc + ltcg, ss_nom, tables)
-            fed_nc, ot_nc, lt_nc = taxmod.federal_tax(oe_nc + ss_nc, ltcg, tables_eff, infl, itemized_nom)
-            niit_nc = taxmod.niit_tax(ltcg + cash_interest, oe_nc + ss_nc + ltcg, tables)
-            tax_nc = fed_nc + niit_nc + scenario.profile.state_tax_rate * (ot_nc + lt_nc)
-            conv_tax_out[:, t] = np.maximum((fed + niit + state_tax) - tax_nc, 0.0)
+            conv_tax_out[:, t] = np.maximum(income_taxes - _tax_at(ordinary_excl_ss - conv), 0.0)
 
         # average (effective) fed+state income-tax rate on the year's taxable
         # income — the much-lower companion line to the marginal rate, which is
         # what people actually pay and tends to match a personal tax sheet.
         income_base = ordinary + ltcg
         effective_rate_out[:, t] = np.divide(
-            fed + niit + state_tax, income_base, out=np.zeros(P), where=income_base > 1.0)
+            income_taxes, income_base, out=np.zeros(P), where=income_base > 1.0)
 
         leftover = available
         for acc_type, amount in contrib.items():

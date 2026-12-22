@@ -85,6 +85,11 @@ export default function Assumptions() {
               <PercentInput value={s.profile.state_tax_rate} step={0.5}
                 onChange={(v) => up({ profile: { ...s.profile, state_tax_rate: v } })} />
             </Field>
+            <Field label="State Taxes Social Security"
+              info="Most states exempt Social Security benefits. Check this only if yours taxes them.">
+              <input type="checkbox" checked={s.profile.state_taxes_ss ?? false}
+                onChange={(e) => up({ profile: { ...s.profile, state_taxes_ss: e.target.checked } })} />
+            </Field>
           </div>
           {horizons && horizons.cutoffs.length > 0 ? (
             <p className="hint" style={{ marginTop: 10 }}>

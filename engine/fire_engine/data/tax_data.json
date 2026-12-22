@@ -252,7 +252,10 @@
   },
   "fica": {
     "social_security_rate": 0.062,
-    "medicare_rate": 0.0145
+    "medicare_rate": 0.0145,
+    "_additional_medicare_comment": "0.9% on wages above the threshold (IRC 3101(b)(2)); like NIIT, the threshold is fixed in statute and not indexed.",
+    "additional_medicare_rate": 0.009,
+    "additional_medicare_threshold": 200000
   },
   "early_withdrawal_penalty": 0.1,
   "_niit_comment": "Net Investment Income Tax (IRC 1411): 3.8% on the lesser of net investment income and the MAGI excess over the threshold. The threshold is fixed in statute and NOT inflation-indexed — like the SS provisional bases below, it is compared against NOMINAL income unscaled, so an inflating retirement drifts more investment income into the 3.8% band.",

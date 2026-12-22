@@ -26,6 +26,8 @@ class Profile(BaseModel):
     birth_year: int = 2000
     horizon_age: int = 90
     state_tax_rate: float = 0.05
+    # Most states, Wisconsin included, exempt Social Security benefits.
+    state_taxes_ss: bool = False
     filing_status: Literal["single"] = "single"
 
 

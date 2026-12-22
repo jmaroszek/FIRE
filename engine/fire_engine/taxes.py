@@ -31,6 +31,8 @@ class TaxTables:
     ss_rate: float
     ss_wage_base: float
     medicare_rate: float
+    additional_medicare_rate: float  # 0.9% above a fixed nominal wage threshold
+    additional_medicare_threshold: float
     early_penalty: float
     ss_taxable_fraction: float  # statutory maximum (0.85) taxable share of benefits
     ss_base_lower: float  # provisional-income threshold where 50% taxation begins
@@ -91,6 +93,8 @@ def _tax_tables(table_year: int) -> TaxTables:
         ss_rate=raw["fica"]["social_security_rate"],
         ss_wage_base=ss["wage_base"],
         medicare_rate=raw["fica"]["medicare_rate"],
+        additional_medicare_rate=raw["fica"]["additional_medicare_rate"],
+        additional_medicare_threshold=raw["fica"]["additional_medicare_threshold"],
         early_penalty=raw["early_withdrawal_penalty"],
         ss_taxable_fraction=raw["ss_taxable_fraction"],
         ss_base_lower=raw["ss_provisional_base_lower"],
@@ -226,7 +230,53 @@ def fica_tax(wages: np.ndarray, tables: TaxTables, infl: np.ndarray | float) -> 
     wages = np.asarray(wages, dtype=float)
     infl = np.asarray(infl, dtype=float)
     ss = tables.ss_rate * np.minimum(wages, tables.ss_wage_base * infl)
-    return ss + tables.medicare_rate * wages
+    surtax = tables.additional_medicare_rate * np.maximum(
+        wages - tables.additional_medicare_threshold, 0.0)
+    return ss + tables.medicare_rate * wages + surtax
+
+
+@dataclass(frozen=True)
+class TaxOnIncome:
+    """Federal, NIIT and state income tax on one year's income. (P,) nominal."""
+    taxable_ss: np.ndarray
+    ordinary_taxable: np.ndarray
+    ltcg_taxable: np.ndarray
+    federal: np.ndarray
+    niit: np.ndarray
+    state: np.ndarray
+
+    @property
+    def total(self) -> np.ndarray:
+        return self.federal + self.niit + self.state
+
+
+def tax_on_income(
+    ordinary_excl_ss: np.ndarray, ltcg: np.ndarray, interest: np.ndarray,
+    ss_benefits: np.ndarray, tables: TaxTables, tables_eff: TaxTables,
+    infl: np.ndarray | float, state_rate: float, state_taxes_ss: bool = False,
+    itemized: np.ndarray | float = 0.0,
+) -> TaxOnIncome:
+    """Income tax given the year's income, before payroll tax and penalties.
+
+    The engine also calls this for its what-ifs (one more converted dollar, no
+    conversion at all), so every readout uses the same rules as the bill itself.
+    Most states exempt Social Security, so benefits leave the state base unless
+    `state_taxes_ss` is set.
+    """
+    taxable_ss = taxable_social_security(ordinary_excl_ss + ltcg, ss_benefits, tables)
+    ordinary = ordinary_excl_ss + taxable_ss
+    fed, ord_taxable, ltcg_taxable = federal_tax(ordinary, ltcg, tables_eff, infl, itemized)
+    # NIIT: investment income = LTCG (incl. qualified dividends) + interest;
+    # MAGI ~= AGI = ordinary (incl. taxable SS) + LTCG. Conversions and trad
+    # withdrawals are NOT investment income, but they raise MAGI — pulling more
+    # investment income over the unindexed threshold (captured here naturally).
+    niit = niit_tax(ltcg + interest, ordinary + ltcg, tables)
+    state_base = ord_taxable + ltcg_taxable
+    if not state_taxes_ss:
+        state_base = np.maximum(state_base - taxable_ss, 0.0)
+    return TaxOnIncome(taxable_ss=taxable_ss, ordinary_taxable=ord_taxable,
+                       ltcg_taxable=ltcg_taxable, federal=fed, niit=niit,
+                       state=state_rate * state_base)
 
 
 @dataclass(frozen=True)
@@ -263,6 +313,7 @@ def income_tax(
     infl: np.ndarray | float,
     state_rate: float,
     itemized: np.ndarray | float = 0.0,
+    state_taxes_ss: bool = False,
 ) -> IncomeTax:
     """Total income tax for one year, co-resolving the Social Security
     provisional-income test (the "tax torpedo") and LTCG stacking.
@@ -280,22 +331,15 @@ def income_tax(
         + rmd + conversions + withdrawal_ordinary + cash_interest
     )
     ltcg = dividends + withdrawal_ltcg
-    taxable_ss = taxable_social_security(ordinary_excl_ss + ltcg, ss_benefits, tables)
-    ordinary = ordinary_excl_ss + taxable_ss
-    fed, ord_taxable, ltcg_taxable = federal_tax(ordinary, ltcg, tables_eff, infl, itemized)
-    # NIIT: investment income = LTCG (incl. qualified dividends) + cash interest;
-    # MAGI ~= AGI = ordinary (incl. taxable SS) + LTCG. Conversions and trad
-    # withdrawals are NOT investment income, but they raise MAGI — pulling more
-    # investment income over the unindexed threshold (captured here naturally).
-    niit = niit_tax(ltcg + cash_interest, ordinary + ltcg, tables)
-    state = state_rate * (ord_taxable + ltcg_taxable)
+    on = tax_on_income(ordinary_excl_ss, ltcg, cash_interest, ss_benefits, tables,
+                       tables_eff, infl, state_rate, state_taxes_ss, itemized)
     fica = fica_tax(wages, tables, infl)
     penalty = tables.early_penalty * withdrawal_penalty_base
-    total = fed + niit + state + fica + penalty
     return IncomeTax(
-        ordinary_excl_ss=ordinary_excl_ss, ltcg=ltcg, taxable_ss=taxable_ss,
-        ordinary=ordinary, ordinary_taxable=ord_taxable, ltcg_taxable=ltcg_taxable,
-        federal=fed, niit=niit, state=state, fica=fica, penalty=penalty, total=total,
+        ordinary_excl_ss=ordinary_excl_ss, ltcg=ltcg, taxable_ss=on.taxable_ss,
+        ordinary=ordinary_excl_ss + on.taxable_ss, ordinary_taxable=on.ordinary_taxable,
+        ltcg_taxable=on.ltcg_taxable, federal=on.federal, niit=on.niit, state=on.state,
+        fica=fica, penalty=penalty, total=on.total + fica + penalty,
     )
 
 

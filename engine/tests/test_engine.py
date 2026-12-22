@@ -197,8 +197,8 @@ def test_rmd_forced_at_75():
     rmd = 1_000_000 / 24.6
     assert result.rmds[0, 0] == pytest.approx(rmd)
     assert result.pools["trad"][0, 1] == pytest.approx(1_000_000 - rmd)
-    # RMD is ordinary income: taxable = rmd - 16,100
-    taxable = rmd - 16100
+    # RMD is ordinary income: taxable = rmd - (16,100 + 2,050 for being 65 or older)
+    taxable = rmd - 18150
     fed = 12400 * 0.10 + (taxable - 12400) * 0.12
     state_tax = 0.05 * taxable
     assert result.taxes_paid[0, 0] == pytest.approx(fed + state_tax, rel=1e-6)
@@ -349,8 +349,9 @@ def test_social_security_torpedo_partial_taxation():
         provisional = 30,000 + 0.5*40,000 = 50,000 > $34k upper threshold
         taxable SS  = min(0.85*40k, 0.85*(50k-34k) + min(0.5*40k, 4,500))
                     = min(34,000, 13,600 + 4,500) = 18,100   (partial, not the cap)
-        ordinary    = 30,000 + 18,100 = 48,100; taxable = 48,100 - 16,100 = 32,000
-        federal tax = 12,400*10% + 19,600*12% = 3,592
+        deduction   = 16,100 + 2,050 (65 or older) = 18,150
+        ordinary    = 30,000 + 18,100 = 48,100; taxable = 48,100 - 18,150 = 29,950
+        federal tax = 12,400*10% + 17,550*12% = 3,346
     """
     s = Scenario(
         profile=Profile(birth_year=1951, horizon_age=76, state_tax_rate=0.0),
@@ -365,7 +366,7 @@ def test_social_security_torpedo_partial_taxation():
     result = run(s)
     t0 = 75 - s.start_age
     assert result.ss_income[0, t0] == pytest.approx(40000.0)
-    assert result.taxes_paid[0, t0] == pytest.approx(3592.0, abs=1.0)
+    assert result.taxes_paid[0, t0] == pytest.approx(3346.0, abs=1.0)
 
 
 def test_trinity_replication_bootstrap():

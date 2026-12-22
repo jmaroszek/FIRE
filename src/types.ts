@@ -310,6 +310,8 @@ export interface FireEvent {
 
 export interface Profile {
   birth_year: number; horizon_age: number; state_tax_rate: number;
+  /** Most states exempt Social Security benefits; true for the few that tax them. */
+  state_taxes_ss?: boolean;
   filing_status: "single";
 }
 

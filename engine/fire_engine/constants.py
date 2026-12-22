@@ -9,6 +9,7 @@ Age thresholds use the model's annual grain (see accounts.py / ASSUMPTIONS.md):
 PENALTY_FREE_AGE = 60           # annual-grain stand-in for 59.5: traditional and
                                 # Roth earnings become penalty-free this year
 HSA_PENALTY_FREE_AGE = 65       # HSA non-medical withdrawals become penalty-free
+SENIOR_DEDUCTION_AGE = 65       # the additional standard deduction starts
 RMD_START_AGE = 75              # forced minimum distributions (SECURE 2.0, born 1960+)
 
 

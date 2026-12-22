@@ -19,3 +19,6 @@ Each entry below is its own commit, so any one of them can be reverted alone
   slightly more than the whole balance, so unbounded plans were scored as failures almost
   every time (the example plan showed 5% success). It now spends the balance down exactly,
   and trims discretionary spending to cover the final tax bill.
+- **Smaller tax rules.** Social Security benefits no longer pay state tax by default (most
+  states exempt them; there is a checkbox for the few that do not). The additional standard
+  deduction from age 65 and the 0.9% Medicare surtax on wages over $200,000 are modeled.

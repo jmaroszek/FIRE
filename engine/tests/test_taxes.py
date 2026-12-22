@@ -146,7 +146,7 @@ def test_income_tax_ss_torpedo_and_ltcg_stacking(tables):
     # the decomposed pieces faithfully compose the standalone building blocks
     fed, ot, lt = taxes.federal_tax(r.ordinary, r.ltcg, tables, np.array([1.0]))
     assert r.federal[0] == pytest.approx(fed[0])
-    assert r.state[0] == pytest.approx(0.05 * (ot[0] + lt[0]))
+    assert r.state[0] == pytest.approx(0.05 * (ot[0] + lt[0] - r.taxable_ss[0]))
     assert r.total[0] == pytest.approx(r.federal[0] + r.state[0] + r.fica[0] + r.penalty[0])
 
 
@@ -249,3 +249,40 @@ def test_every_table_year_is_well_formed():
 def test_limits_and_tax_tables_cover_the_same_years():
     from fire_engine.engine import _raw_limits
     assert set(_raw_limits()) == set(taxes._raw_tax_data()["years"])
+
+
+def test_additional_medicare_tax_uses_an_unindexed_threshold(tables):
+    below = taxes.fica_tax(np.array([200_000.0]), tables, 1.0)
+    above = taxes.fica_tax(np.array([250_000.0]), tables, 1.0)
+    assert above[0] - below[0] == pytest.approx(50_000 * (0.0145 + 0.009))
+    # doubling the price level does not move the threshold
+    infl2 = taxes.fica_tax(np.array([250_000.0]), tables, 2.0)
+    assert infl2[0] == pytest.approx(250_000 * (0.062 + 0.0145) + 50_000 * 0.009)
+
+
+def test_state_exempts_social_security_by_default(tables):
+    args = (np.array([40_000.0]), np.array([0.0]), np.array([0.0]), np.array([30_000.0]),
+            tables, tables, 1.0, 0.05)
+    exempt = taxes.tax_on_income(*args)
+    taxed = taxes.tax_on_income(*args, state_taxes_ss=True)
+    assert taxed.federal[0] == exempt.federal[0]
+    assert taxed.state[0] - exempt.state[0] == pytest.approx(0.05 * exempt.taxable_ss[0])
+
+
+def test_senior_deduction_starts_at_65():
+    from fire_engine import example_scenario, run
+    from fire_engine.scenario import Account, AccountType
+    s = example_scenario()
+    s.profile.birth_year, s.retirement_age, s.sim.n_paths = 1962, 64, 1  # age 64 in 2026
+    s.profile.state_tax_rate = 0.0
+    s.social_security.haircut = 0.0
+    s.accounts = [Account(type=AccountType.trad_ira, balance=3_000_000)]
+    s.conversion_rule.kind = "fill_bracket"
+    s.conversion_rule.bracket_top = "std_deduction"
+    s.withdrawal_policy.bracket_top = "std_deduction"
+    s.expense_streams, s.medical_streams, s.income_streams = [], [], []
+    s.aca.enabled = False
+    r = run(s, deterministic=True)
+    real = r.conversions[0] / r.cum_inflation[0, :-1]
+    assert real[0] == pytest.approx(16_100, rel=1e-6)
+    assert real[1] == pytest.approx(16_100 + 2_050, rel=1e-6)
