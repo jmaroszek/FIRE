@@ -19,6 +19,7 @@ from .spending import (
 )
 from .health import ACAConfig, HSARule, IRMAAConfig, LTCConfig, SocialSecurity
 from .housing import HousingConfig
+from .partner import Partner
 from .events import Event
 
 
@@ -28,7 +29,6 @@ class Profile(BaseModel):
     state_tax_rate: float = 0.05
     # Most states, Wisconsin included, exempt Social Security benefits.
     state_taxes_ss: bool = False
-    filing_status: Literal["single"] = "single"
     # Whose death rates weigh the success rate by the odds of living that long.
     life_table: Literal["average", "male", "female"] = "average"
 
@@ -99,6 +99,8 @@ class Scenario(BaseModel):
     # the home equity rides a separate net-worth line and stays out of the
     # withdrawal / FIRE-success math.
     housing: HousingConfig = HousingConfig()
+    # A spouse filing jointly (off by default: one person filing as single).
+    partner: Partner = Field(default_factory=Partner)
     events: list[Event] = Field(default_factory=list)
     sim: SimSettings = SimSettings()
 

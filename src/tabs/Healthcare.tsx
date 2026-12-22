@@ -7,7 +7,9 @@ import {
 } from "../components/ui";
 import { useShallow } from "zustand/react/shallow";
 import { useStore } from "../store";
-import { COVERS_MEDICARE, MEDICARE_AGE, MEDICARE_PREMIUMS, medicarePremiums } from "../quickPlan";
+import { MEDICARE_AGE } from "../constants";
+import { partnerDates } from "../partner";
+import { COVERS_MEDICARE, MEDICARE_PREMIUMS, medicarePremiums } from "../quickPlan";
 import type { ExpenseStream, Scenario } from "../types";
 
 function Head({ id, children }: { id: string; children: React.ReactNode }) {
@@ -112,10 +114,11 @@ export default function Healthcare() {
             )}
             {!coversMedicare && (
               <p className="hint">
-                This list has no Medicare premiums. The standard ones cost about {fmtMoney(MEDICARE_PREMIUMS)} a year from {MEDICARE_AGE}.
+                This list has no Medicare premiums. The standard ones cost about {fmtMoney(MEDICARE_PREMIUMS)} a year{s.partner?.enabled ? " for each of you" : ""} from {MEDICARE_AGE}.
                 If your spending does not already include them,{" "}
                 <button type="button" className="link-action" onClick={() =>
-                  up({ medical_streams: [...(s.medical_streams ?? []), medicarePremiums()] })}>Add Medicare Premiums</button>
+                  up({ medical_streams: [...(s.medical_streams ?? []), medicarePremiums(),
+                    ...(s.partner?.enabled ? [medicarePremiums(partnerDates(s)!.offset)] : [])] })}>Add Medicare Premiums</button>
               </p>
             )}
           </Section>
@@ -169,12 +172,12 @@ export default function Healthcare() {
               </Field>
               <div className="premium-row premium-row-paired">
                 <Field label="Benchmark Premium"
-                  info="The second-lowest-cost Silver plan in your area - the plan the subsidy is computed against. Today's $/yr.">
+                  info="The second-lowest-cost Silver plan in your area - the plan the subsidy is computed against. Today's $/yr. With a partner, enter the price for two; each of you drops off at 65.">
                   <NumberInput value={s.aca.benchmark_annual} step={500}
                     onChange={(v) => up({ aca: { ...s.aca, benchmark_annual: v } })} />
                 </Field>
                 <Field label="Your Plan's Premium"
-                  info="The premium for the plan you actually expect to buy. Today's $/yr.">
+                  info="The premium for the plan you actually expect to buy. Today's $/yr. With a partner, enter the price for two.">
                   <NumberInput value={s.aca.actual_annual} step={500}
                     onChange={(v) => up({ aca: { ...s.aca, actual_annual: v } })} />
                 </Field>

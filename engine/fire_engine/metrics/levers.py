@@ -78,9 +78,17 @@ def _candidates(scenario: Scenario, earliest: int | None, locked: bool) -> list[
             lambda s: _scale_spending(s, 1 - SPENDING_CUT, retire, horizon))
         if retire < LATEST_RETIREMENT:
             add("work_longer", "Work one more year", set_field("", retirement_age=retire + 1))
-        if scenario.income.gross_salary > 0:
+        partner = scenario.partner
+        partner_age = scenario.sim.start_year - partner.birth_year
+        partner_earns = partner.enabled and partner.income.gross_salary > 0
+        if partner_earns and partner.retirement_age is not None \
+                and partner_age < partner.retirement_age < LATEST_RETIREMENT:
+            add("partner_works_longer", "Your partner works one more year",
+                set_field("partner", retirement_age=partner.retirement_age + 1))
+        if scenario.income.gross_salary > 0 or partner_earns:
             def earn_more(s: Scenario) -> None:
                 s.income.gross_salary *= 1 + RAISE
+                s.partner.income.gross_salary *= 1 + RAISE
                 for event in s.events:
                     if event.kind is EventKind.regime_change and event.overrides \
                             and event.overrides.gross_salary is not None:
@@ -119,6 +127,15 @@ def _candidates(scenario: Scenario, earliest: int | None, locked: bool) -> list[
     if has_benefit and age < ss.claiming_age < LATEST_CLAIM:
         add("claim_later", f"Claim Social Security at {LATEST_CLAIM} instead of {ss.claiming_age}",
             set_field("social_security", claiming_age=LATEST_CLAIM))
+    theirs = scenario.partner.social_security
+    if scenario.partner.enabled \
+            and (theirs.benefit_mode == "estimated" or theirs.monthly_at_fra > 0) \
+            and scenario.sim.start_year - scenario.partner.birth_year \
+            < theirs.claiming_age < LATEST_CLAIM:
+        def partner_claims_later(s: Scenario) -> None:
+            s.partner.social_security.claiming_age = LATEST_CLAIM
+        add("partner_claims_later", f"Your partner claims Social Security at {LATEST_CLAIM} "
+            f"instead of {theirs.claiming_age}", partner_claims_later)
 
     mix = scenario.allocation
     from_bonds = min(STOCK_SHIFT, mix.bonds)

@@ -16,7 +16,7 @@ The savings rate uses take-home pay as the denominator, not gross income. Contri
 
 ### Income
 
-The Income tile starts with your primary salary and the extras a job pays on top of it: an employer 401k match, an expected annual raise, and a yearly bonus with potential volatility. Beyond that, you can add any number of secondary income streams, each with its own active age range and year-to-year volatility. This may include a side hustle, rental income, a spouse's earnings, or a part-time barista-FI gig in early retirement. Tick SS Wages for pay you earn yourself. Those streams owe payroll tax, count toward Social Security, and can fund retirement accounts. Rent, pensions, and a spouse's pay do not.
+The Income tile starts with your primary salary and the extras a job pays on top of it: an employer 401k match, an expected annual raise, and a yearly bonus with potential volatility. Beyond that, you can add any number of secondary income streams, each with its own active age range and year-to-year volatility. This may include a side hustle, rental income, or a part-time barista-FI gig in early retirement. Tick SS Wages for pay you earn yourself. Those streams owe payroll tax, count toward Social Security, and can fund retirement accounts. Rent and pensions do not. A spouse's pay belongs in the Partner card on [Assumptions](03-assumptions.md#partner).
 
 ![Income streams and the income mix](img/cashflow-02-income.png)
 

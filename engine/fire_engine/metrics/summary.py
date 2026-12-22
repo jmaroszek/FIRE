@@ -126,6 +126,7 @@ def summarize(result: SimResult) -> dict:
         "success_ci": success_ci(result),
         "healthcare": healthcare_medians_real(result),
         "ss_estimated_monthly_at_fra": result.ss_estimated_monthly_at_fra,
+        "partner_ss_estimated_monthly_at_fra": result.partner_ss_estimated_monthly_at_fra,
         "ages": result.ages.tolist(),
         "years": result.years.tolist(),
         "sweep": sweep,

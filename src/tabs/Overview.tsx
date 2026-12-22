@@ -4,6 +4,7 @@ import { FanChart } from "../components/charts";
 import { Section, fmtMoney, fmtPct } from "../components/ui";
 import { fmtChance } from "../format";
 import { milestones, type Milestone } from "../milestones";
+import { partnerDates, partnerWorksLonger } from "../partner";
 import {
   currentSpending, firstYearDraw, foundations, invested, owed, ownedHome, savedAt, shortBeforeRetiring, stageOf, startAge,
   worthFan, type Stage,
@@ -69,7 +70,8 @@ function answerFor(stage: Stage, s: Scenario, result: SimulateResult | null,
     headline: standing == null ? WORKING
       : earliest == null ? <strong>Not by 70 on this path</strong>
       : <>As early as <strong>{earliest}</strong></>,
-    detail: plan + locked,
+    detail: plan + locked + (partnerWorksLonger(s)
+      ? ` Your partner keeps working until ${s.partner!.retirement_age}.` : ""),
   };
 }
 
@@ -87,11 +89,12 @@ function figuresFor(stage: Stage, s: Scenario, result: SimulateResult): Figure[]
           .filter(Boolean).join(", ")
       : "Everything in your accounts",
   };
-  const claim = Math.max(s.social_security.claiming_age, now);
+  // a couple's benefit is complete once both have claimed
+  const claim = Math.max(s.social_security.claiming_age, partnerDates(s)?.claims ?? 0, now);
   const benefit = result.ss_income_median_real[claim - now] ?? 0;
   const benefitFigure: Figure = {
     label: "Social Security", value: benefit > 0 ? `${about(benefit)}/yr` : "None",
-    sub: benefit > 0 ? (claim > now ? `From age ${claim}` : "Already claimed") : "Add it under Cash Flow",
+    sub: benefit > 0 ? (claim > now ? `${s.partner?.enabled ? "For both of you, from your" : "From"} age ${claim}` : "Already claimed") : "Add it under Cash Flow",
   };
 
   if (stage === "starting" || stage === "building") {

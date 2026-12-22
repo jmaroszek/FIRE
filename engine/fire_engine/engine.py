@@ -38,10 +38,10 @@ from .constants import (
     SENIOR_DEDUCTION_AGE,
     rmd_start_age,
 )
-from .contributions import contribution_limits
+from .contributions import contribution_limits, couple_limits, hsa_base_limit
 from .health_costs import irmaa_surcharge
+from .household import Household, household, social_security
 from .sampling import MarketPaths, sample_paths
-from .social_security import estimate_pia
 from .scenario import (
     AccountType,
     Allocation,
@@ -49,7 +49,6 @@ from .scenario import (
     ExpenseStream,
     IRMAABracket,
     ROTH_TYPES,
-    SS_CLAIMING_FACTORS,
     Scenario,
     TaxRegimeShock,
     WaterfallStep,
@@ -241,7 +240,10 @@ def _housing_schedule(scenario: Scenario, T: int) -> "HousingSchedule | None":
         costs = h.selling_costs_pct * value
         gain = max(value - paid_for_it - costs, 0.0)
         # the exclusion is a flat amount in the law, so inflation erodes it
-        cap_tax = h.cap_gains_rate * max(gain - h.cap_gains_exclusion, 0.0)
+        exclusion = h.cap_gains_exclusion
+        if household(scenario, scenario.retirement_age).joint(sale_t):
+            exclusion *= 2  # each spouse has one
+        cap_tax = h.cap_gains_rate * max(gain - exclusion, 0.0)
         sale_proceeds = max(value - payoff - costs - cap_tax, 0.0)
 
     return HousingSchedule(
@@ -350,6 +352,7 @@ class SimResult:
     # PIA (monthly benefit at FRA, today's $) estimated from the plan's covered
     # earnings — what the UI shows for the "estimate from my income" mode.
     ss_estimated_monthly_at_fra: float = 0.0
+    partner_ss_estimated_monthly_at_fra: float = 0.0
 
     @property
     def success_rate(self) -> float:
@@ -444,23 +447,32 @@ def _precompute_regimes(scenario: Scenario, retirement_age: int) -> list[YearReg
     return out
 
 
-def _expenses_for_year(scenario: Scenario, t: int, age: int,
-                       cum_infl: np.ndarray) -> tuple[np.ndarray, ...]:
+def _expenses_for_year(scenario: Scenario, t: int, age: int, cum_infl: np.ndarray,
+                       widowed: bool = False, home_streams: int = 0) -> tuple[np.ndarray, ...]:
     """(essential, discretionary, essential_medical, discretionary_medical),
     each (P,) nominal. Discretionary streams are subject to guardrail cuts.
 
     General expense_streams may still flag is_medical (deprecated fallback);
-    dedicated medical_streams are always essential medical and HSA-eligible."""
+    dedicated medical_streams are always essential medical and HSA-eligible.
+
+    One survivor of a couple spends less: a set share of the general budget and half of
+    the medical one. The last `home_streams` streams are the costs of running the home,
+    which do not change."""
+    living = scenario.partner.survivor_spending if widowed else 1.0
+    medical = 0.5 if widowed else 1.0
+    shared = len(scenario.expense_streams) - home_streams
     ess = np.zeros_like(cum_infl)
     disc = np.zeros_like(cum_infl)
     ess_med = np.zeros_like(cum_infl)
     disc_med = np.zeros_like(cum_infl)
-    for s in scenario.expense_streams:
+    for i, s in enumerate(scenario.expense_streams):
         if s.start_age is not None and age < s.start_age:
             continue
         if s.end_age is not None and age > s.end_age:
             continue
         amount = s.annual * (1 + s.extra_inflation) ** t
+        if widowed and i < shared:
+            amount *= medical if s.is_medical else living
         nominal = amount * cum_infl if s.inflates else np.full_like(cum_infl, amount)
         if s.essential:
             ess = ess + nominal
@@ -475,7 +487,7 @@ def _expenses_for_year(scenario: Scenario, t: int, age: int,
             continue
         if s.end_age is not None and age > s.end_age:
             continue
-        amount = s.annual * (1 + s.extra_inflation) ** t
+        amount = s.annual * (1 + s.extra_inflation) ** t * medical
         nominal = amount * cum_infl if s.inflates else np.full_like(cum_infl, amount)
         ess = ess + nominal
         ess_med = ess_med + nominal
@@ -599,15 +611,16 @@ def run(
     errors = validate_invariants(scenario)
     if errors:
         raise ValueError("invalid scenario: " + "; ".join(errors))
-    tables = taxmod.load_tax_tables(scenario.tables_year)
+    # A couple files jointly through the year of the first death, then the survivor alone.
+    tables_for = {joint: taxmod.load_tax_tables(scenario.tables_year, joint)
+                  for joint in (False, True)}
     # TCJA-sunset / regime-shock tables: same structure, higher ordinary rates
     # and a smaller standard deduction, applied only from the sunset age forward.
-    tables_sunset = (
-        replace(tables,
-                ordinary_rates=tables.ordinary_rates * tax_regime.bracket_rate_mult,
-                standard_deduction=tables.standard_deduction * tax_regime.std_deduction_mult)
-        if tax_regime is not None else tables
-    )
+    sunset_for = {
+        joint: replace(
+            tables, ordinary_rates=tables.ordinary_rates * tax_regime.bracket_rate_mult,
+            standard_deduction=tables.standard_deduction * tax_regime.std_deduction_mult)
+        for joint, tables in tables_for.items()} if tax_regime is not None else tables_for
     rmd_divisors = load_rmd_divisors()
     rmd_age = rmd_start_age(scenario.profile.birth_year)
     retirement_age = retirement_age if retirement_age is not None else scenario.retirement_age
@@ -622,6 +635,9 @@ def run(
         if 0 <= lost_age - start_age < T:
             regimes[lost_age - start_age].salary_real *= share
             regimes[lost_age - start_age].bonus_real *= share
+    home: Household = household(scenario, retirement_age)
+    for t in np.flatnonzero(~home.you_alive):
+        regimes[t].salary_real = regimes[t].bonus_real = 0.0
     # secondary income streams (side hustles, rental, barista) layered on the
     # primary salary; empty list -> single-salary behavior, unchanged.
     secondary_income = _secondary_income_schedule(scenario, scenario.inflation.mean)
@@ -652,23 +668,26 @@ def run(
     conv_end = conv_rule.end_age if conv_rule.end_age is not None else LADDER_DEFAULT_END_AGE
 
     ss = scenario.social_security
-    ss_factor = SS_CLAIMING_FACTORS.get(ss.claiming_age, 1.0)
     # Estimate the PIA from the plan's covered-earnings history (counts the
     # post-retirement $0 years an ssa.gov projection omits). Computed always so
     # the UI can show it alongside the manual figure; only *used* in estimated
     # mode. `regimes` already carries the real salary path with any overrides.
-    ss_estimated_monthly = estimate_pia(
-        scenario, [r.salary_real + r.bonus_real for r in regimes])
-    ss_monthly = ss_estimated_monthly if ss.benefit_mode == "estimated" else ss.monthly_at_fra
-    ss_annual_real = ss_monthly * 12 * ss_factor * ss.haircut
+    benefits = social_security(
+        scenario, home, [r.salary_real + r.bonus_real for r in regimes])
+    ss_annual_real = benefits.total
 
     policy = scenario.withdrawal_policy
     div_yield = scenario.market.dividend_yield
     expense_ratio = scenario.market.expense_ratio
     aca = scenario.aca
     irmaa = scenario.irmaa
-    irmaa_brackets = irmaa.brackets or [
-        IRMAABracket(magi_threshold=m, annual_surcharge=c) for m, c in tables.irmaa_tiers]
+
+    def surcharge_brackets(joint: bool, people: int) -> list[IRMAABracket]:
+        """Surcharge tiers for the household: each person on Medicare pays one."""
+        custom = irmaa.brackets if not home.couple else None
+        tiers = [(b.magi_threshold, b.annual_surcharge) for b in custom] if custom else (
+            tables_for[joint].irmaa_tiers)
+        return [IRMAABracket(magi_threshold=m, annual_surcharge=c * people) for m, c in tiers]
 
     liab_payments, liab_balance = _liability_schedule(scenario, T)
 
@@ -679,9 +698,11 @@ def run(
     # Carrying-cost streams are expanded onto a working copy; the original scenario
     # is returned in the result so the round-trip stays clean.
     original_scenario = scenario
+    home_streams = 0
     housing = _housing_schedule(scenario, T)
     if housing is not None:
         scenario = _expand_housing_streams(scenario)
+        home_streams = len(scenario.expense_streams) - len(original_scenario.expense_streams)
         liab_payments = liab_payments + housing.payment
         liab_balance = liab_balance + housing.mortgage_balance
     housing_forced: dict[int, tuple] = {}
@@ -765,7 +786,8 @@ def run(
         gross_income=gross_income_out,
         wages=wages_out,
         magi=magi_hist,
-        ss_estimated_monthly_at_fra=ss_estimated_monthly,
+        ss_estimated_monthly_at_fra=benefits.your_estimate,
+        partner_ss_estimated_monthly_at_fra=benefits.partner_estimate,
     )
 
     # guardrails: per-path discretionary spending multiplier and the initial
@@ -788,6 +810,10 @@ def run(
         last_shared = t_retire
         if ss.benefit_mode == "estimated":
             last_shared = min(last_shared, max(ss.claiming_age - start_age, 0))
+        if home.couple and scenario.partner.retirement_age is None \
+                and scenario.partner.social_security.benefit_mode == "estimated":
+            claims = scenario.partner.social_security.claiming_age - int(home.partner_ages[0])
+            last_shared = min(last_shared, max(claims, 0))
         if last_shared in shared.states:
             state = shared.resume(last_shared, result)
             first_year = last_shared
@@ -801,12 +827,19 @@ def run(
         # post-sunset years pay tax under the reverted regime; pre-sunset under
         # today's law. Only ordinary rates + the standard deduction differ, so
         # using tables_eff for every tax call below is safe.
-        tables_eff = tables_sunset if (tax_regime is not None and age >= tax_regime.sunset_age) else tables
-        if age >= SENIOR_DEDUCTION_AGE:
+        joint, widowed = home.joint(t), home.widowed(t)
+        tables = tables_for[joint]
+        tables_eff = sunset_for[joint] if (tax_regime is not None and age >= tax_regime.sunset_age) else tables
+        seniors = home.on_medicare(t, age, SENIOR_DEDUCTION_AGE)
+        if seniors:
             tables_eff = replace(tables_eff, standard_deduction=(
-                tables_eff.standard_deduction + tables.additional_deduction_65))
+                tables_eff.standard_deduction + seniors * tables.additional_deduction_65))
         state.season_conversions(t)
         portfolio_start = state.total_net_worth()
+        if t == home.last_year_together + 1:
+            # Half the brokerage was theirs, and its gains are wiped out at death.
+            state.taxable_basis = state.taxable_basis + 0.5 * np.maximum(
+                state.taxable - state.taxable_basis, 0.0)
 
         primary_wages = regime.salary_real * infl
         # annual bonus on the primary salary line: nominal value with optional
@@ -836,9 +869,13 @@ def run(
             secondary_wages = secondary_wages + amount
             if is_earned:
                 secondary_earned = secondary_earned + amount
-        wages = primary_wages + bonus_wages + secondary_wages
-        earned = primary_wages + bonus_wages + secondary_earned
-        ss_nom = ss_annual_real * infl if age >= ss.claiming_age else zeros
+        partner_wages = (home.partner_salary[t] + home.partner_bonus[t]) * infl
+        wages = primary_wages + bonus_wages + secondary_wages + partner_wages
+        own_earned = primary_wages + bonus_wages + secondary_earned
+        earned = own_earned + partner_wages
+        match_cap = (regime.match_pct * primary_wages
+                     + home.partner_match_pct * home.partner_salary[t] * infl)
+        ss_nom = ss_annual_real[t] * infl
 
         # RMD comes out of traditional accounts before anything else
         if age >= rmd_age:
@@ -865,7 +902,8 @@ def run(
             state.trad = state.trad + state.sepp
             state.sepp = np.zeros(P)
 
-        ess_nom, disc_nom, ess_med, disc_med = _expenses_for_year(scenario, t, age, infl)
+        ess_nom, disc_nom, ess_med, disc_med = _expenses_for_year(
+            scenario, t, age, infl, widowed, home_streams)
         # spending_scale flexes the controllable living-expense lever (used by the
         # max-sustainable-spend solver and the success surface). It leaves medical
         # streams unscaled (essential, ACA/IRMAA-coupled) and loan payments unscaled
@@ -995,6 +1033,14 @@ def run(
 
         limits = contribution_limits(age, infl, scenario.hsa.coverage,
                                       scenario.tables_year)
+        if home.couple:
+            nothing = {k: zeros for k in limits}
+            limits = couple_limits(
+                limits if home.you_alive[t] else nothing,
+                contribution_limits(int(home.partner_ages[t]), infl, scenario.hsa.coverage,
+                                    scenario.tables_year) if home.partner_alive[t] else nothing,
+                own_earned, partner_wages,
+                hsa_base_limit(scenario.hsa.coverage, scenario.tables_year) * infl)
         conv_active = (conv_rule.kind != "none") and (conv_start <= age <= conv_end)
         # Bracket-filled decumulation (59.5+ only) holds the traditional spending
         # draw under a taxable-income ceiling; the ladder then fills any room left.
@@ -1007,10 +1053,19 @@ def run(
         # (inflation-scaled) thresholds, matching how the real brackets index. The
         # first two sim years have no history and use current-year MAGI instead,
         # solved with the rest of the year (only bites when the sim starts at 63+).
-        irmaa_active = irmaa.enabled and age >= irmaa.start_age
-        irmaa_lagged = irmaa_active and t >= 2
+        surcharged = home.on_medicare(t, age, irmaa.start_age) if irmaa.enabled else 0
+        irmaa_brackets = surcharge_brackets(joint, surcharged) if surcharged else None
+        irmaa_lagged = surcharged > 0 and t >= 2
+        # Marketplace cover lasts from the last job in the household to Medicare. A
+        # couple's premium is for two, so one person pays half.
+        insured = sum(a < aca.coverage_end_age for a in home.ages_alive(t, age))
         aca_active = (aca.enabled and max(retirement_age, aca.coverage_start_age or 0) <= age
-                      and age < aca.coverage_end_age)
+                      and partner_wages[0] <= 0 and insured > 0)
+        aca_year = aca
+        if home.couple and aca_active:
+            aca_year = aca.model_copy(update={
+                "benchmark_annual": aca.benchmark_annual * insured / 2,
+                "actual_annual": aca.actual_annual * insured / 2, "fpl_base_single": 0.0})
 
         def _ceiling(name: str, custom: float) -> float:
             return custom if name == "custom" else float(
@@ -1022,7 +1077,7 @@ def run(
                 tables=tables, tables_eff=tables_eff,
                 state_rate=scenario.profile.state_tax_rate,
                 state_taxes_ss=scenario.profile.state_taxes_ss,
-                waterfall=waterfall_by_year[t], match_pct=regime.match_pct,
+                waterfall=waterfall_by_year[t],
                 withdrawal_order=policy.late_order if trad_open else policy.order,
                 cash_buffer=policy.cash_buffer,
                 allow_early_trad=policy.allow_early_trad_with_penalty,
@@ -1034,13 +1089,14 @@ def run(
                 conversion_top=(_ceiling(conv_rule.bracket_top, conv_rule.custom_top)
                                 if conv_active and conv_rule.kind == "fill_bracket" else None),
                 protect_aca_subsidy=conv_rule.protect_aca_subsidy,
-                aca=aca if aca_active else None,
-                irmaa_brackets=irmaa_brackets if irmaa_active and not irmaa_lagged else None,
+                aca=aca_year if aca_active else None,
+                irmaa_brackets=irmaa_brackets if not irmaa_lagged else None,
                 mortgage_interest=housing.interest[t] if itemizes else None,
                 property_tax=housing.property_tax[t] if itemizes else 0.0,
             ),
             YearInputs(
-                state=state, infl=infl, wages=wages, earned=earned, match_wages=primary_wages,
+                state=state, infl=infl, wages=wages, earned=earned,
+                partner_earned=partner_wages, match_cap=match_cap,
                 ss_benefits=ss_nom, rmd=rmd, interest=interest, dividends=dividends,
                 rebalance_gain=rebal_gain, expenses=oop_expenses + general_out,
                 irmaa_cost=(irmaa_surcharge(magi_hist[:, t - 2], irmaa_brackets, infl)

@@ -199,6 +199,7 @@ function derive(s: CompareSlot) {
     successRate: r.success_rate,
     successThreshold: sc.sim.success_threshold,
     retireAge: retire,
+    couple: sc.partner?.enabled ?? false,
     fiAge: fiAge(s),
     medianEnd: p50.length ? p50[p50.length - 1] : 0,
     medianShortfall: r.failure_magnitude?.median_total_shortfall_real ?? null,
@@ -232,6 +233,7 @@ interface Metric { label: string; show: (d: Derived) => string }
 const SUMMARY_GROUPS: { title: string; metrics: Metric[] }[] = [
   { title: "Plan", metrics: [
     { label: "Planned Retirement Age", show: (d) => String(d.retireAge) },
+    { label: "Filing", show: (d) => (d.couple ? "Married, Jointly" : "Single") },
     { label: "Success Threshold", show: (d) => fmtPct(d.successThreshold, 0) },
     { label: "Legacy Target", show: (d) => fmtMoney(d.legacy) },
   ] },

@@ -72,9 +72,9 @@ export const A = {
   tornado:
     "One-at-a-time sensitivity: each bar shows how far the success rate swings when that single input moves ±10% (retirement age moves ±2 years). The longest bar is the assumption that matters most — and the shortest ones you can stop worrying about. Note: Stock Volatility and Inflation only bite in Parametric market mode; in Bootstrap mode the historical data sets the spread, so those bars stay short.",
   aca:
-    "Optional pre-65 health-insurance modeling. When you retire before Medicare, marketplace premiums are offset by an income-based subsidy: the benchmark (second-lowest Silver) premium minus the share of income you are expected to pay, capped at your actual premium. The enhanced 2021-2025 credits have expired, so under current law that share runs from about 2% to 10% of income and the subsidy drops to zero one dollar above 400% of the poverty line. Income here (MAGI) includes Roth conversions and capital gains, so a conversion that crosses the line can cost the whole subsidy. Single filer, one benchmark premium.",
+    "Optional pre-65 health-insurance modeling. When you retire before Medicare, marketplace premiums are offset by an income-based subsidy: the benchmark (second-lowest Silver) premium minus the share of income you are expected to pay, capped at your actual premium. The enhanced 2021-2025 credits have expired, so under current law that share runs from about 2% to 10% of income and the subsidy drops to zero one dollar above 400% of the poverty line. Income here (MAGI) includes Roth conversions and capital gains, so a conversion that crosses the line can cost the whole subsidy. One benchmark premium, for both of you if the plan has a partner.",
   irmaa:
-    "Optional Medicare surcharge at 65+. Above income thresholds, Part B and D premiums carry an extra step-function charge (IRMAA). Uses the published single-filer tiers for your plan's start year, and your income from two years earlier, so a conversion spike shows its surcharge two years later.",
+    "Optional Medicare surcharge at 65+. Above income thresholds, Part B and D premiums carry an extra step-function charge (IRMAA). Uses the published tiers for your plan's start year and filing status, and your income from two years earlier, so a conversion spike shows its surcharge two years later.",
   stressTest:
     "What if your wages stopped for a few years — a layoff, a sabbatical, or your role being automated away? Re-runs the plan with salary zeroed for the chosen window (on the same market paths, so the change is pure income effect, not noise) and reports the hit to your success rate. A shock early in your career, when savings are thin, can fail outright — any year you can't cover essential spending counts as a failure, so this doubles as an emergency-fund check.",
   lifetimeTax:
@@ -140,7 +140,7 @@ export const A = {
   housingPmi:
     "Private mortgage insurance, charged when your down payment is under 20% (loan-to-value above 80%). It's an extra annual cost — a percent of the original loan — that automatically ends once you've paid the balance down to 78% of the home's value.",
   housingSale:
-    "Optionally sell or downsize at a chosen age: the home's equity, net of selling costs and any capital-gains tax above the $250k single-filer exclusion, is moved into a liquid account — turning home equity into spendable wealth late in the plan.",
+    "Optionally sell or downsize at a chosen age: the home's equity, net of selling costs and any capital-gains tax above the exclusion ($250k, or twice that for a couple), is moved into a liquid account — turning home equity into spendable wealth late in the plan.",
   earlyAccess:
     "Two legal ways to reach traditional money before 59½ without the 10% penalty. Rule of 55: if you leave your job in or after the year you turn 55, that employer's 401(k) opens. The app assumes your other traditional accounts were rolled into it first. 72(t) payments: at any age, commit to a level yearly payment until the later of five years and 59½. The payment is still taxable income, and changing it brings the penalty back.",
   longevity:

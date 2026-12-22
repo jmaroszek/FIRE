@@ -15,13 +15,13 @@ Everything is in today's dollars. We approximate SSA's wage indexing by
 assuming the national Average Wage Index grows with inflation, which lets a
 today's-$ earnings record map directly onto today's-$ bend points and the
 taxable maximum. This is slightly conservative if real wages rise faster than
-prices. The record is an individual one (single filer); spousal/survivor
-benefits, WEP/GPO, and non-covered pensions are out of scope. See
+prices. Each record is one person's; household.py adds spousal and survivor
+benefits. Non-covered pensions are out of scope. See
 docs/ASSUMPTIONS.md.
 """
 from __future__ import annotations
 
-from .scenario import Scenario
+from .scenario import Scenario, SocialSecurity
 from .taxes import TaxTables, load_tax_tables
 
 # The taxable maximum and bend points come from the plan year's tax table
@@ -43,8 +43,23 @@ def pia_from_aime(aime: float, tables: TaxTables | None = None) -> float:
     return pia
 
 
+def _averaging_years(died_at: int | None) -> int:
+    """How many years the average covers: 35, or for a death before 62 the years from
+    22 to the one before it, less five (20 CFR 404.211)."""
+    if died_at is None or died_at >= 62:
+        return SS_AIME_YEARS
+    return max(died_at - 22 - 5, 2)
+
+
+def _credits_required(died_at: int | None) -> int:
+    """40, or for a death before 62 one for each year after 21, never fewer than six."""
+    if died_at is None or died_at >= 62:
+        return SS_CREDITS_REQUIRED
+    return max(died_at - 22, 6)
+
+
 def aime_from_earnings(earnings_by_age: dict[int, float],
-                       tables: TaxTables | None = None) -> float:
+                       tables: TaxTables | None = None, died_at: int | None = None) -> float:
     """AIME (today's $) = the SS_AIME_YEARS highest annual earnings (each capped
     at the taxable maximum) summed and spread over that many years of months.
     Fewer than SS_AIME_YEARS working years means the average is divided by the
@@ -55,8 +70,8 @@ def aime_from_earnings(earnings_by_age: dict[int, float],
         (min(e, taxable_max) for e in earnings_by_age.values() if e > 0),
         reverse=True,
     )
-    top = capped[:SS_AIME_YEARS]
-    return sum(top) / (SS_AIME_YEARS * 12)
+    years = _averaging_years(died_at)
+    return sum(capped[:years]) / (years * 12)
 
 
 def work_credits(earnings_by_age: dict[int, float],
@@ -69,12 +84,15 @@ def work_credits(earnings_by_age: dict[int, float],
 
 
 def estimate_monthly_at_fra(earnings_by_age: dict[int, float],
-                            tables: TaxTables | None = None) -> float:
+                            tables: TaxTables | None = None,
+                            died_at: int | None = None) -> float:
     """PIA (today's $/month at FRA) straight from an earnings record. Zero for a
-    record short of 40 credits (about ten working years), which earns no benefit."""
-    if work_credits(earnings_by_age, tables) < SS_CREDITS_REQUIRED:
+    record short of 40 credits (about ten working years), which earns no benefit.
+    `died_at` gives the figure a survivor is paid on, which an early death judges
+    over fewer years."""
+    if work_credits(earnings_by_age, tables) < _credits_required(died_at):
         return 0.0
-    return pia_from_aime(aime_from_earnings(earnings_by_age, tables), tables)
+    return pia_from_aime(aime_from_earnings(earnings_by_age, tables, died_at), tables)
 
 
 def covered_earnings_by_age(
@@ -122,6 +140,11 @@ def covered_earnings_by_age(
             val = stream.annual * (1 + g) ** (age - first)
             earnings[age] = earnings.get(age, 0.0) + val
 
+    return _with_history(ss, start_age, earnings)
+
+
+def _with_history(ss: SocialSecurity, start_age: int,
+                  earnings: dict[int, float]) -> dict[int, float]:
     # 2. prior history fills only the years it doesn't already know about
     if ss.work_start_age is not None and ss.prior_avg_earnings > 0:
         for age in range(ss.work_start_age, start_age):
@@ -132,6 +155,13 @@ def covered_earnings_by_age(
         earnings[int(age)] = val
 
     return earnings
+
+
+def earnings_record(ss: SocialSecurity, start_age: int, pay: list[float]) -> dict[int, float]:
+    """Covered earnings by age for someone whose only pay in the plan is `pay`, one
+    amount a year from `start_age`."""
+    return _with_history(
+        ss, start_age, {start_age + t: p for t, p in enumerate(pay) if p > 0})
 
 
 def estimate_pia(scenario: Scenario, primary_salary_real: list[float]) -> float:

@@ -113,7 +113,9 @@ export function foundations(s: Scenario, result: SimulateResult | null = null): 
         + `with about ${fmtMoney(tight.median_penalty_real)} in penalties. More cash now would prevent it.`,
     });
   }
-  const full = s.income.gross_salary * s.income.employer_match_pct;
+  const spouse = s.partner?.enabled ? s.partner.income : null;
+  const full = s.income.gross_salary * s.income.employer_match_pct
+    + (spouse ? spouse.gross_salary * spouse.employer_match_pct : 0);
   const matched = result?.investing_real?.match?.[0];
   if (full > 0 && matched !== undefined) {
     const ok = matched >= full * 0.95;

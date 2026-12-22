@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { Scenario } from "./types";
 import { annualPayment } from "./housing";
+import { DEFAULT_PARTNER } from "./partner";
 import { DEFAULT_HOUSING } from "./types";
 import { rollForward, yearsBehind } from "./rollForward";
 
@@ -107,5 +108,15 @@ describe("rollForward", () => {
     expect(s).toMatchObject({ owned: true, owned_payment: Math.round(payment), owned_purchase_price: Math.round(price) });
     expect(s.owned_balance).toBe(Math.round(price * 0.8 * 1.065 - payment));
     expect(rollForward({ ...plan(), housing }, 2027).housing!.owned).toBe(false);
+  });
+
+  it("gives the partner their raises and adds the years to their record", () => {
+    const partner = { ...DEFAULT_PARTNER, enabled: true, birth_year: 1998, retirement_age: 30,
+      income: { ...DEFAULT_PARTNER.income, gross_salary: 50_000, real_growth: 0.05 } };
+    const p = rollForward({ ...plan(), partner }, 2029).partner!;
+    expect(p.income.gross_salary).toBe(Math.round(50_000 * 1.05 ** 3));
+    // paid at 28 and 29, in 2029 dollars, then retired at 30
+    expect(p.social_security.recorded_earnings).toEqual({
+      28: Math.round(50_000 * 1.03 ** 3), 29: Math.round(50_000 * 1.05 / 1.03 * 1.03 ** 3) });
   });
 });

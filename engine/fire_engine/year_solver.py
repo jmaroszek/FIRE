@@ -44,7 +44,6 @@ class YearRules:
     state_rate: float
     state_taxes_ss: bool
     waterfall: list[WaterfallStep]
-    match_pct: float
     withdrawal_order: list[WithdrawalSource]
     cash_buffer: float  # today's $
     allow_early_trad: bool
@@ -69,8 +68,9 @@ class YearInputs:
     state: PortfolioState
     infl: np.ndarray
     wages: np.ndarray
-    earned: np.ndarray
-    match_wages: np.ndarray
+    earned: np.ndarray  # wages that owe payroll tax
+    partner_earned: np.ndarray  # the partner's part of them
+    match_cap: np.ndarray  # most the employers will match
     ss_benefits: np.ndarray
     rmd: np.ndarray
     interest: np.ndarray
@@ -174,7 +174,8 @@ def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolutio
     # The tax bill resolves the Social Security provisional-income test and the
     # stacking of gains itself; see taxes.income_tax.
     tax = taxmod.income_tax(
-        wages=x.wages, payroll_wages=x.earned, pretax=pretax, rmd=x.rmd, conversions=conv,
+        wages=x.wages, payroll_wages=x.earned,
+        partner_wages=x.partner_earned, pretax=pretax, rmd=x.rmd, conversions=conv,
         withdrawal_ordinary=w_ordinary, cash_interest=x.interest,
         dividends=x.dividends, withdrawal_ltcg=w_ltcg + x.rebalance_gain,
         withdrawal_penalty_base=w_penalty, ss_benefits=x.ss_benefits,
@@ -198,7 +199,7 @@ def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolutio
     aca = rules.aca
     if aca is not None:
         aca_magi = tax.ordinary_excl_ss + tax.ltcg + x.ss_benefits
-        fpl = (aca.fpl_base_single or tables.aca_fpl_single) * infl
+        fpl = (aca.fpl_base_single or tables.aca_fpl) * infl
         premium = aca.actual_annual * infl
         subsidy = aca_credit(aca_magi, fpl, aca.benchmark_annual * infl, premium,
                              aca.subsidy_rules, tables.aca_applicable_pct)
@@ -215,8 +216,7 @@ def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolutio
     # without wages, surplus flows to the unlimited steps.
     limits = {k: np.minimum(v, x.earned) for k, v in x.limits.items()}
     contrib, new_pretax, match = allocate_waterfall(
-        available, rules.waterfall, limits, rules.match_pct, x.wages, infl,
-        match_wages=x.match_wages)
+        available, rules.waterfall, limits, x.match_cap, infl)
 
     # Room for ordinary income under a taxable-income ceiling, before this year's
     # discretionary traditional draw and conversion.

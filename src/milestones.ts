@@ -1,8 +1,9 @@
 // The turning points of a plan, in the order they happen. Pure and testable.
 
-import { PENALTY_FREE_AGE } from "./constants";
+import { MEDICARE_AGE, PENALTY_FREE_AGE } from "./constants";
 import { fmtMoney } from "./format";
 import { yearsToRepay } from "./housing";
+import { partnerDates } from "./partner";
 import { currentLoans, savedAt, startAge, worthFan } from "./stage";
 import type { Scenario, SimulateResult } from "./types";
 
@@ -19,7 +20,6 @@ const NET_WORTH_MARKS = [
 ];
 /** How many net worth marks to show: the next two, not the whole ladder. */
 const MARKS_SHOWN = 2;
-const MEDICARE_AGE = 65;
 
 const roundTo = (v: number, unit: number) => fmtMoney(Math.round(v / unit) * unit);
 
@@ -29,6 +29,12 @@ export function milestones(s: Scenario, result: SimulateResult): Milestone[] {
   const out: Milestone[] = [];
   const add = (age: number, label: string, detail?: string, major = false) => {
     if (age > now && age <= end) out.push({ age, label, detail, major });
+  };
+
+  const monthlyBenefit = (age: number) => {
+    const paid = result.ss_income_median_real[age - now];
+    if (!(paid > 0)) return undefined;
+    return `About ${roundTo(paid / 12, 100)} a month${s.partner?.enabled ? " for your household" : " in today's dollars"}`;
   };
 
   const loans = currentLoans(s);
@@ -64,12 +70,23 @@ export function milestones(s: Scenario, result: SimulateResult): Milestone[] {
   if (s.retirement_age < PENALTY_FREE_AGE) {
     add(Math.ceil(PENALTY_FREE_AGE), "Retirement Accounts Open", "No early-withdrawal penalty after 59½");
   }
-  add(MEDICARE_AGE, "Medicare Starts");
+  const partner = partnerDates(s);
+  add(MEDICARE_AGE, partner ? "Your Medicare Starts" : "Medicare Starts");
   const ss = s.social_security;
   if (ss.monthly_at_fra > 0 || ss.benefit_mode === "estimated") {
-    const paid = result.ss_income_median_real[ss.claiming_age - now];
-    add(ss.claiming_age, "Claim Social Security",
-      paid > 0 ? `About ${roundTo(paid / 12, 100)} a month in today's dollars` : undefined);
+    add(ss.claiming_age, partner ? "Claim Your Social Security" : "Claim Social Security", monthlyBenefit(ss.claiming_age));
+  }
+  if (partner) {
+    const p = s.partner!;
+    if (p.income.gross_salary > 0 && partner.retires !== s.retirement_age) add(partner.retires, "Your Partner Retires");
+    if (partner.medicare !== MEDICARE_AGE) add(partner.medicare, "Partner's Medicare Starts");
+    if (result.ss_income_median_real[partner.claims - now] > 0) {
+      add(partner.claims, "Partner Claims Social Security", monthlyBenefit(partner.claims));
+    }
+    if (partner.survivorFrom != null) {
+      add(partner.survivorFrom, p.first_death === "you" ? "Your Partner Lives On Alone" : "You Live On Alone",
+        ["Single tax rates", monthlyBenefit(partner.survivorFrom)].filter(Boolean).join(". "));
+    }
   }
   const rmd = result.rmd_schedule[0];
   if (rmd) add(rmd.age, "Required Withdrawals Begin", "Yearly minimums from traditional accounts");

@@ -8,7 +8,7 @@
 
 import { annualPayment } from "./housing";
 import type {
-  Allocation, ExpenseStream, FireEvent, HousingConfig, Income, IncomeStream, Liability, Scenario,
+  Allocation, ExpenseStream, FireEvent, HousingConfig, Income, IncomeStream, Liability, Partner, Scenario,
 } from "./types";
 
 /** Years between the plan's start and `year`; zero when the plan is current. */
@@ -83,6 +83,27 @@ function homeAfter(h: HousingConfig, years: number, oldAge: number, mean: number
     ...moved, owned: true, mortgage_rate: rate,
     owned_balance: Math.round(balance), owned_payment: Math.round(payment),
     owned_purchase_price: h.owned ? h.owned_purchase_price ?? h.home_price : Math.round(price),
+  };
+}
+
+/** The partner `years` on: their raises, and those years added to their earnings record. */
+function partnerAfter(p: Partner, years: number, startYear: number, yourAge: number, yourRetirement: number,
+                      mean: number, dollars: (v: number) => number): Partner {
+  const age = startYear - p.birth_year;
+  const stops = p.retirement_age ?? yourRetirement + age - yourAge;
+  const raise = realGrowth(p.income.real_growth, p.income.growth_mode, mean);
+  const record: Record<number, number> = {};
+  for (const [at, amount] of Object.entries(p.social_security.recorded_earnings ?? {})) record[Number(at)] = dollars(amount);
+  for (let t = 0; t < years && age + t < stops; t++) {
+    const pay = (p.income.gross_salary + (p.income.bonus ?? 0)) * raise ** t;
+    if (record[age + t] === undefined && pay > 0) record[age + t] = dollars(pay);
+  }
+  return {
+    ...p,
+    income: { ...p.income, gross_salary: dollars(p.income.gross_salary * raise ** years),
+      bonus: dollars((p.income.bonus ?? 0) * raise ** years) },
+    social_security: { ...p.social_security, monthly_at_fra: dollars(p.social_security.monthly_at_fra),
+      prior_avg_earnings: dollars(p.social_security.prior_avg_earnings ?? 0), recorded_earnings: record },
   };
 }
 
@@ -185,5 +206,6 @@ export function rollForward(s: Scenario, year: number): Scenario {
     },
     ltc: s.ltc && { ...s.ltc, annual_cost: Math.round(s.ltc.annual_cost * price * (1 + s.ltc.extra_inflation) ** years) },
     housing: s.housing && homeAfter(s.housing, years, oldAge, mean),
+    partner: s.partner && partnerAfter(s.partner, years, s.sim.start_year, oldAge, s.retirement_age, mean, dollars),
   };
 }

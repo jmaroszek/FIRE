@@ -58,8 +58,8 @@ retakes every picture from them.
 
 ## Your First Five Minutes
 
-A new install asks three short pages of questions: your age, your pay and spending, and what
-you own and owe. Rough numbers are fine. From those it builds a complete plan, with sensible
+A new install asks three short pages of questions: your age and whether you plan with a spouse,
+your pay and spending, and what you own and owe. Rough numbers are fine. From those it builds a complete plan, with sensible
 defaults for the rest, and opens on **Overview**. If you would rather look around first, you
 can open a filled-in example instead.
 
