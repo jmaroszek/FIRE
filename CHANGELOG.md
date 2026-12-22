@@ -76,3 +76,10 @@ Each entry below is its own commit, so any one of them can be reverted alone
   that adds the open plan to the comparison in one click.
 - Buttons and menus use the same typeface as the rest of the app, checkboxes line up with the
   fields beside them, and keyboard focus is visible.
+- **A way back to 1.0.** The first time 1.1 opens plans saved by 1.0, it copies all your data
+  to `backup-schema-10` inside the app's data folder (`%APPDATA%\fire-app`). Version 1.0 cannot
+  open a plan that 1.1 has saved, so to go back, copy that folder's contents over the originals.
+- **Safer saving.** Files are replaced in one step, so a crash cannot leave half a plan, and any
+  character works in a name or note. A plan called "A (copy)" is no longer listed under a
+  different name from the one shown as open, and names that differ only by case ask before
+  replacing each other.

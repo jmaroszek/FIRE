@@ -1124,17 +1124,18 @@ export const useStore = create<AppState>((set, get) => {
     saveAs: async (name) => {
       const scenario = get().scenario;
       if (!scenario) return;
-      const named = { ...scenario, name };
-      await api.saveScenario(name, named);
+      // the server drops characters that can't go in a file name
+      const { saved } = await api.saveScenario(name, { ...scenario, name });
+      const named = { ...scenario, name: saved };
       // Promote the current buffer to a named profile but leave the workspace
       // scratchpad untouched, so it stays available to switch back to.
       const names = (await api.listScenarios()).map((x) => x.name);
       // Saving under a new name keeps the edits there; the original goes back to
       // its own last save.
       writeDraft(get().savedAs, null);
-      writeDraft(name, null);
-      set({ scenario: named, savedAs: name, dirty: false, savedScenarios: names });
-      writeLastProfile(name);
+      writeDraft(saved, null);
+      set({ scenario: named, savedAs: saved, dirty: false, savedScenarios: names });
+      writeLastProfile(saved);
     },
 
     load: async (name) => {
@@ -1170,10 +1171,10 @@ export const useStore = create<AppState>((set, get) => {
     },
 
     createPlan: async (name) => {
-      await api.saveScenario(name, { ...await api.defaults(), name });
-      writeDraft(name, null);
+      const { saved } = await api.saveScenario(name, { ...await api.defaults(), name });
+      writeDraft(saved, null);
       set({ savedScenarios: (await api.listScenarios()).map((x) => x.name) });
-      await get().load(name);
+      await get().load(saved);
     },
 
     discardChanges: async () => {

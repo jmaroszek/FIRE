@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { planFileName } from "./format";
 import { rollForward, yearsBehind } from "./rollForward";
 import { useStore, type Tab } from "./store";
 import { tabForField, validateScenario } from "./validate";
@@ -104,10 +105,11 @@ function ScenarioBar() {
 
   const cancelNaming = () => { setNaming(null); setName(""); };
   const commit = () => {
-    const chosen = name.trim();
+    const chosen = planFileName(name);
     if (!chosen) return;
-    const taken = savedScenarios.includes(chosen) && !(naming === "save" && chosen === savedAs);
-    if (taken && !confirm(`Replace the saved plan "${chosen}"?`)) return;
+    const existing = savedScenarios.find((s) => s.toLowerCase() === chosen.toLowerCase());
+    const taken = existing && !(naming === "save" && existing === savedAs);
+    if (taken && !confirm(`Replace the saved plan "${existing}"?`)) return;
     void (naming === "new" ? createPlan(chosen) : saveAs(chosen));
     cancelNaming();
   };

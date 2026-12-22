@@ -27,6 +27,7 @@ from fire_engine.sampling import historical_meta, sample_paths
 from fire_engine.taxes import load_tax_tables
 
 import analyses
+import storage
 from analysis_pool import AnalysisPool
 
 APP_DATA = Path(os.environ.get("FIRE_DATA_DIR",
@@ -60,6 +61,10 @@ pool = AnalysisPool()
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
+    try:
+        storage.back_up_older_plans(APP_DATA, SCHEMA_VERSION)
+    except OSError as error:  # a failed copy must not keep the app from starting
+        print(f"could not back up older plans: {error}")
     yield
     pool.close()
 
@@ -229,7 +234,7 @@ def _load_compare_runs() -> list[dict]:
     if not COMPARE_RUNS_FILE.exists():
         return []
     try:
-        runs = json.loads(COMPARE_RUNS_FILE.read_text())
+        runs = json.loads(storage.read_text(COMPARE_RUNS_FILE))
     except (json.JSONDecodeError, OSError):
         return []
     return runs if isinstance(runs, list) else []
@@ -237,7 +242,7 @@ def _load_compare_runs() -> list[dict]:
 
 def _save_compare_runs(runs: list[dict]) -> None:
     APP_DATA.mkdir(parents=True, exist_ok=True)
-    COMPARE_RUNS_FILE.write_text(json.dumps(runs, indent=2))
+    storage.write_text(COMPARE_RUNS_FILE, json.dumps(runs, indent=2))
 
 
 @app.get("/compare-runs")
@@ -313,7 +318,7 @@ def delete_compare_run(run_id: str) -> dict:
 def get_workspace() -> Scenario:
     if not WORKSPACE_FILE.exists():
         raise HTTPException(404, "no workspace yet")
-    raw = json.loads(WORKSPACE_FILE.read_text())
+    raw = json.loads(storage.read_text(WORKSPACE_FILE))
     if raw.get("schema_version", 0) > SCHEMA_VERSION:
         raise HTTPException(409, "workspace was saved by a newer app version")
     return Scenario.model_validate(raw)
@@ -322,7 +327,8 @@ def get_workspace() -> Scenario:
 @app.put("/workspace")
 def save_workspace(scenario: Scenario) -> dict:
     APP_DATA.mkdir(parents=True, exist_ok=True)
-    WORKSPACE_FILE.write_text(scenario.model_dump_json(indent=2))
+    scenario.schema_version = SCHEMA_VERSION
+    storage.write_text(WORKSPACE_FILE, scenario.model_dump_json(indent=2))
     return {"saved": True}
 
 
@@ -334,7 +340,7 @@ def list_scenarios() -> list[dict]:
     out = []
     for f in sorted(SCENARIO_DIR.glob("*.json")):
         try:
-            raw = json.loads(f.read_text())
+            raw = json.loads(storage.read_text(f))
             out.append({"name": raw.get("name", f.stem),
                         "schema_version": raw.get("schema_version")})
         except (json.JSONDecodeError, OSError):
@@ -347,7 +353,7 @@ def get_scenario(name: str) -> Scenario:
     path = SCENARIO_DIR / f"{_safe_name(name)}.json"
     if not path.exists():
         raise HTTPException(404, f"scenario {name!r} not found")
-    raw = json.loads(path.read_text())
+    raw = json.loads(storage.read_text(path))
     if raw.get("schema_version", 0) > SCHEMA_VERSION:
         raise HTTPException(409, "scenario was saved by a newer app version")
     return Scenario.model_validate(raw)
@@ -357,8 +363,9 @@ def get_scenario(name: str) -> Scenario:
 def save_scenario(name: str, scenario: Scenario) -> dict:
     SCENARIO_DIR.mkdir(parents=True, exist_ok=True)
     scenario.name = _safe_name(name)
+    scenario.schema_version = SCHEMA_VERSION
     path = SCENARIO_DIR / f"{scenario.name}.json"
-    path.write_text(scenario.model_dump_json(indent=2))
+    storage.write_text(path, scenario.model_dump_json(indent=2))
     return {"saved": scenario.name}
 
 
@@ -382,7 +389,7 @@ class Category(BaseModel):
 @app.get("/categories")
 def get_categories() -> list[Category]:
     if CATEGORY_FILE.exists():
-        return [Category.model_validate(c) for c in json.loads(CATEGORY_FILE.read_text())]
+        return [Category.model_validate(c) for c in json.loads(storage.read_text(CATEGORY_FILE))]
     return [Category.model_validate(c) for c in DEFAULT_CATEGORIES]
 
 
@@ -392,7 +399,7 @@ def save_categories(categories: list[Category]) -> dict:
     if len(set(slugs)) != len(slugs):
         raise HTTPException(400, "duplicate category slugs")
     APP_DATA.mkdir(parents=True, exist_ok=True)
-    CATEGORY_FILE.write_text(json.dumps([c.model_dump() for c in categories], indent=2))
+    storage.write_text(CATEGORY_FILE, json.dumps([c.model_dump() for c in categories], indent=2))
     return {"saved": len(categories)}
 
 
@@ -412,7 +419,7 @@ class Snapshot(BaseModel):
 
 def _load_snapshots() -> list[dict]:
     if SNAPSHOT_FILE.exists():
-        return json.loads(SNAPSHOT_FILE.read_text())
+        return json.loads(storage.read_text(SNAPSHOT_FILE))
     return []
 
 
@@ -427,14 +434,14 @@ def add_snapshot(snap: Snapshot) -> dict:
     snaps = [s for s in _load_snapshots() if s["date"] != snap.date.isoformat()]
     snaps.append(json.loads(snap.model_dump_json()))
     snaps.sort(key=lambda s: s["date"])
-    SNAPSHOT_FILE.write_text(json.dumps(snaps, indent=2))
+    storage.write_text(SNAPSHOT_FILE, json.dumps(snaps, indent=2))
     return {"count": len(snaps)}
 
 
 @app.delete("/snapshots/{snap_date}")
 def delete_snapshot(snap_date: str) -> dict:
     snaps = [s for s in _load_snapshots() if s["date"] != snap_date]
-    SNAPSHOT_FILE.write_text(json.dumps(snaps, indent=2))
+    storage.write_text(SNAPSHOT_FILE, json.dumps(snaps, indent=2))
     return {"count": len(snaps)}
 
 

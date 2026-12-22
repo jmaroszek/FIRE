@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fmtInput, fmtMoney, fmtPct, fmtTipMoney, parseInput, stepInput } from "./format";
+import { fmtInput, fmtMoney, fmtPct, fmtTipMoney, parseInput, planFileName, stepInput } from "./format";
 
 describe("fmtMoney", () => {
   it("formats whole dollars with grouping", () => {
@@ -48,5 +48,12 @@ describe("numeric inputs", () => {
     expect(stepInput(0.65, 1, { step: 0.05 })).toBe(0.7);
     expect(stepInput(105, 1, { max: 105 })).toBe(105);
     expect(stepInput(200, -1, { step: 500, min: 0 })).toBe(0);
+  });
+});
+
+describe("planFileName", () => {
+  it("matches what the server stores", () => {
+    expect(planFileName(" Age 45, (frugal) ")).toBe("Age 45 frugal");
+    expect(planFileName("?!")).toBe("");
   });
 });

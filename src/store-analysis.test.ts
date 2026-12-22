@@ -370,8 +370,11 @@ describe("unsaved edits to a named plan", () => {
       if (path === "/scenarios") return Response.json(Object.keys(files).map((name) => ({ name })));
       if (path === "/workspace" && !init?.method) return new Response("{}", { status: 404 });
       if (path === "/defaults") return Response.json(scenario({ name: "Example" }));
-      const name = path.split("/")[2];
-      if (init?.method === "PUT" && name) files[name] = JSON.parse(String(init.body));
+      const name = decodeURIComponent(path.split("/")[2] ?? "").replace(/[^A-Za-z0-9 _-]/g, "");
+      if (init?.method === "PUT" && name) {
+        files[name] = { ...JSON.parse(String(init.body)), name };
+        return Response.json({ saved: name });
+      }
       if (init?.method === "DELETE") delete files[name];
       return Response.json(files[name] ?? { saved: true });
     }));
@@ -416,6 +419,15 @@ describe("unsaved edits to a named plan", () => {
     await store().load("A");
     await store().remove("A");
     expect([store().savedAs, store().scenario?.name]).toEqual(["", "Example"]);
+  });
+
+  it("a plan is open under the name it was stored as", async () => {
+    await store().load("A");
+    await store().saveAs("A (copy)");
+    expect([store().savedAs, store().scenario?.name]).toEqual(["A copy", "A copy"]);
+    expect(store().savedScenarios).toContain(store().savedAs);
+    await store().createPlan("Age 45, frugal");
+    expect(store().savedAs).toBe("Age 45 frugal");
   });
 
   it("a new plan starts from the example and leaves the others alone", async () => {

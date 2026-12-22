@@ -1,6 +1,7 @@
 """API tests against the FastAPI TestClient (uses a temp data dir)."""
 
 import importlib
+import json
 import os
 import sys
 from copy import deepcopy
@@ -373,3 +374,43 @@ def test_a_cancelled_analysis_stops_and_frees_its_worker():
             pool.close()
 
     assert asyncio.run(go()) < 8.0  # the whole sweep takes far longer
+
+
+def test_plans_from_an_older_version_are_backed_up_once(client, tmp_path):
+    import main as server_main
+    old = {**small_scenario(client), "schema_version": 10}
+    (tmp_path / "scenarios").mkdir()
+    # 1.0 wrote files in the Windows default encoding
+    old["name"] = "Café"
+    (tmp_path / "scenarios" / "Mine.json").write_text(
+        json.dumps(old, ensure_ascii=False), encoding="cp1252")
+    (tmp_path / "snapshots.json").write_text("[]")
+    before = (tmp_path / "scenarios" / "Mine.json").read_bytes()
+
+    with TestClient(server_main.app) as started:
+        assert started.get("/scenarios/Mine").json()["name"] == "Café"
+        assert started.put("/scenarios/Mine", json=old).status_code == 200
+    backup = tmp_path / "backup-schema-10"
+    assert (backup / "scenarios" / "Mine.json").read_bytes() == before
+    assert (backup / "snapshots.json").exists()
+    saved = json.loads((tmp_path / "scenarios" / "Mine.json").read_text(encoding="utf-8"))
+    assert saved["schema_version"] == server_main.SCHEMA_VERSION
+
+    with TestClient(server_main.app):
+        pass  # a second start leaves the backup alone
+    assert (backup / "scenarios" / "Mine.json").read_bytes() == before
+
+
+def test_a_new_install_makes_no_backup(client, tmp_path):
+    import main as server_main
+    client.put("/workspace", json=small_scenario(client))
+    with TestClient(server_main.app):
+        pass
+    assert [f.name for f in tmp_path.iterdir()] == ["workspace.json"]
+
+
+def test_any_character_in_a_plan_survives_saving(client):
+    plan = small_scenario(client)
+    plan["expense_streams"][0]["name"] = "Rent → mortgage 🏠"
+    assert client.put("/workspace", json=plan).status_code == 200
+    assert client.get("/workspace").json()["expense_streams"][0]["name"] == "Rent → mortgage 🏠"

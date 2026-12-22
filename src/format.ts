@@ -36,3 +36,6 @@ export function stepInput(
   const next = Number((v + direction * (limits.step ?? 1)).toFixed(10));
   return Math.min(limits.max ?? Infinity, Math.max(limits.min ?? -Infinity, next));
 }
+
+/** The name a plan is stored under: the server keeps only what is safe in a file name. */
+export const planFileName = (name: string) => name.replace(/[^A-Za-z0-9 _-]/g, "").trim();
