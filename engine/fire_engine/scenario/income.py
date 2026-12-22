@@ -15,7 +15,8 @@ class Income(BaseModel):
     real_growth: float = 0.005
     growth_mode: Literal["nominal", "real"] = "nominal"
     # Employer match as a fraction of gross salary (e.g. 0.04 = 4% of salary),
-    # contributed to trad_401k whenever the employee contributes anything to a 401k.
+    # paid into the traditional 401k dollar for dollar against the employee's own
+    # 401k contributions, up to this cap.
     employer_match_pct: float = 0.0
     # Annual bonus riding the primary salary line (today's $). It compounds at the
     # same raise as the salary, stops at retirement, and counts as the filer's own

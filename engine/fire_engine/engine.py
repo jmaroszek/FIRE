@@ -592,7 +592,8 @@ def _allocate_waterfall(
         (v for k, v in contrib.items() if k in (AccountType.trad_401k, AccountType.roth_401k)),
         start=np.zeros_like(remaining),
     )
-    match = np.where(employee_401k > 0, match_pct * match_wages, 0.0)
+    # Dollar-for-dollar up to the cap: contributing less earns less.
+    match = np.minimum(employee_401k, match_pct * match_wages)
     return contrib, pretax, match
 
 

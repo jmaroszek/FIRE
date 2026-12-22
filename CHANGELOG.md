@@ -27,3 +27,5 @@ Each entry below is its own commit, so any one of them can be reverted alone
 - **Bond interest in a brokerage account is taxed every year** as ordinary income. It was
   treated as untaxed growth until sale, which flattered bonds held outside retirement
   accounts. Dividend and bond yields are now editable on Assumptions.
+- **Employer match is earned dollar for dollar.** Contributing $1 used to collect the full
+  match.

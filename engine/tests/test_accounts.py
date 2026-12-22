@@ -251,3 +251,13 @@ def test_waterfall_scarce_cash_respects_order():
     assert contrib[AccountType.trad_401k][0] == pytest.approx(4000.0)
     assert contrib[AccountType.hsa][0] == pytest.approx(2000.0)
     assert contrib[AccountType.roth_ira][0] == pytest.approx(0.0)
+
+
+def test_match_is_dollar_for_dollar_up_to_the_cap():
+    infl = np.array([1.0, 1.0])
+    limits = _contribution_limits(age=26, infl=infl, coverage="self_only", plan_year=2026)
+    contrib, _, match = _allocate_waterfall(
+        np.array([1000.0, 50000.0]), default_waterfall(), limits,
+        match_pct=0.04, wages=np.array([100000.0, 100000.0]), infl=infl)
+    assert contrib[AccountType.trad_401k][0] == pytest.approx(1000.0)
+    assert match.tolist() == pytest.approx([1000.0, 4000.0])
