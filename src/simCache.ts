@@ -93,3 +93,10 @@ export function putCached(tag: string, input: unknown, value: unknown): void {
     } catch { /* not cacheable; recompute next time */ }
   }
 }
+
+/** Empty the cache to make room for something that matters, such as unsaved edits. */
+export function clearCache(): void {
+  if (!hasStorage()) return;
+  readIndex().forEach((k) => localStorage.removeItem(k));
+  writeIndex([]);
+}

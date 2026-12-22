@@ -198,9 +198,10 @@ type State = AnalysisState & { scenario: Scenario | null; simError: string | nul
 
 /** The one action behind every `run…` in the store. */
 export function createAnalysisRunner(
-  get: () => State, set: (patch: Partial<State>) => void, onError: (error: unknown) => void,
+  get: () => State, set: (patch: Partial<State>) => void,
+  onError: (name: AnalysisName, error: unknown, retry: () => void) => void,
 ) {
-  return async <N extends AnalysisName>(name: N, params: Params[N]): Promise<void> => {
+  const start = async <N extends AnalysisName>(name: N, params: Params[N]): Promise<void> => {
     const { scenario } = get();
     if (!scenario) return;
     const { key: keyOf, run } = ANALYSES[name];
@@ -227,7 +228,7 @@ export function createAnalysisRunner(
       const result = await run(scenario, params, show);
       if (result) show(result);
     } catch (error) {
-      if (wanted()) onError(error);
+      if (wanted()) onError(name, error, () => void start(name, params));
     } finally {
       if (running.get(name) === request) {
         running.delete(name);
@@ -235,4 +236,5 @@ export function createAnalysisRunner(
       }
     }
   };
+  return start;
 }

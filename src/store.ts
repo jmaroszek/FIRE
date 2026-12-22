@@ -3,9 +3,9 @@ import {
   cancelAnalysisRequests, clearAnalysisState, clearStaleAnalyses, createAnalysisRunner, sweepKey,
   type AnalysisState,
 } from "./analyses";
-import { api } from "./api";
+import { ApiError, INSTALLED, api } from "./api";
 import { COMPARE_PALETTE } from "./constants";
-import { getCached, setCacheSchemaVersion } from "./simCache";
+import { clearCache, getCached, setCacheSchemaVersion } from "./simCache";
 import {
   readTaxReminderDismissedYear,
   readTaxReminderEnabled,
@@ -98,7 +98,14 @@ interface AppState extends AnalysisState {
   result: SimulateResult | null;
   resultKey: string | null;
   simulating: boolean;
+  /** Why the plan on screen could not be calculated. */
   simError: string | null;
+  /** The engine stopped answering. The store keeps trying until it is back. */
+  engineLost: boolean;
+  /** Why the latest edits are not on disk. They are kept in memory and retried. */
+  saveError: string | null;
+  /** Other problems to tell the user about, until dismissed. */
+  notices: string[];
   savedScenarios: string[];
   compareRuns: SavedCompareRun[];
   compare: CompareSlot[];
@@ -123,6 +130,9 @@ interface AppState extends AnalysisState {
   dismissTaxReminder: (year: number) => void;
   resetTaxReminderDismissal: () => void;
   init: () => Promise<void>;
+  /** Tell the user that something they asked for failed. */
+  reportFailure: (error: unknown) => void;
+  dismissNotice: (notice: string) => void;
   setScenario: (s: Scenario) => void;
   patchScenario: (patch: Partial<Scenario>) => void;
   /** Whether the edit history has anything to step back/forward to — drives the
@@ -135,7 +145,7 @@ interface AppState extends AnalysisState {
   redo: () => void;
   /** Immediately write any pending workspace edit. Call on tab-hide / app-close.
    *  `sync` uses a keepalive request that survives a page teardown. */
-  flushWorkspace: (sync?: boolean) => void;
+  flushWorkspace: (sync?: boolean) => Promise<void>;
   runSweep: () => Promise<void>;
   runFreedom: () => Promise<void>;
   runHorizons: () => Promise<void>;
@@ -218,17 +228,65 @@ const DRAFTS_KEY = "fire:drafts";
 const readDrafts = (): Record<string, Scenario> => {
   try { return JSON.parse(localStorage.getItem(DRAFTS_KEY) ?? "{}") ?? {}; } catch { return {}; }
 };
-const writeDraft = (name: string, draft: Scenario | null): void => {
+/** Returns false when the draft could not be kept. */
+const writeDraft = (name: string, draft: Scenario | null): boolean => {
+  if (typeof localStorage === "undefined") return true;
+  const drafts = readDrafts();
+  if (draft) drafts[name] = draft; else delete drafts[name];
+  const write = () => localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
   try {
-    const drafts = readDrafts();
-    if (draft) drafts[name] = draft; else delete drafts[name];
-    localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
-  } catch { /* storage unavailable: edits stay in memory */ }
+    write();
+  } catch {
+    // Storage is full, almost always of cached results, which can be computed again.
+    try { clearCache(); write(); } catch { return false; }
+  }
+  return true;
 };
 
-/** The workspace scratchpad, or the example plan before anything was saved there. */
-const loadWorkspace = (): Promise<Scenario> =>
-  api.getWorkspace().catch(() => api.defaults());
+/** There is no such plan, or its file cannot be opened. Any other failure says nothing
+ *  about the file, so showing another plan in its place could later overwrite a good one. */
+const cannotBeOpened = (error: unknown) =>
+  error instanceof ApiError && (error.status === 404 || error.status === 409);
+
+const orNull = async <T>(request: Promise<T>): Promise<T | null> => {
+  try {
+    return await request;
+  } catch (error) {
+    if (cannotBeOpened(error)) return null;
+    throw error;
+  }
+};
+
+/** The workspace scratchpad, or the example plan when there is none to open. */
+const loadWorkspace = async (): Promise<Scenario> =>
+  (await orNull(api.getWorkspace())) ?? api.defaults();
+
+/** Where the user last was: that named plan, else the Workspace, else any plan that opens. */
+async function openFirstPlan(names: string[], last: string, onNewInstall: () => void) {
+  const named = async (name: string) => {
+    const scenario = await orNull(api.loadScenario(name));
+    return scenario && { scenario, savedAs: name };
+  };
+  const lastPlan = names.includes(last) ? await named(last) : null;
+  if (lastPlan) return lastPlan;
+  let isNew = names.length === 0;
+  try {
+    return { scenario: await api.getWorkspace(), savedAs: "" };
+  } catch (error) {
+    if (!cannotBeOpened(error)) throw error;
+    isNew &&= (error as ApiError).status === 404;
+  }
+  for (const name of names) {
+    const plan = await named(name);
+    if (plan) return plan;
+  }
+  if (isNew) onNewInstall();
+  return { scenario: await api.defaults(), savedAs: "" };
+}
+
+const RETRY_MS = 3000;
+const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 const resultInput = (s: Scenario, snapshots: Snapshot[]) =>
   scenarioForEngine(withRecordedEarnings(s, snapshots));
@@ -321,6 +379,55 @@ export const useStore = create<AppState>((set, get) => {
     return COMPARE_PALETTE.find((c) => !used.has(c)) ?? COMPARE_PALETTE[runs.length % COMPARE_PALETTE.length];
   };
 
+  // ---- when the engine stops answering
+  // What to run again once it is back, by kind, so that each runs once.
+  const afterReturn = new Map<string, () => void>();
+  const waitForEngine = async () => {
+    if (get().engineLost) return;
+    set({ engineLost: true });
+    for (;;) {
+      try { await api.health(); break; } catch { await pause(RETRY_MS / 2); }
+    }
+    set({ engineLost: false });
+    const again = [...afterReturn.values()];
+    afterReturn.clear();
+    again.forEach((run) => run());
+  };
+  /** A calculation failed: show why, or run it again when a lost engine returns. */
+  const calculationFailed = (kind: string, error: unknown, retry: () => void) => {
+    if (error instanceof ApiError && error.unreachable) {
+      afterReturn.set(kind, retry);
+      void waitForEngine();
+    } else set({ simError: messageOf(error) });
+  };
+
+  // ---- saving the workspace
+  // One save at a time, so an older one can never land on top of a newer one.
+  let saving: Promise<void> = Promise.resolve();
+  const savePending = (): Promise<void> => {
+    if (autosaveTimer) clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+    saving = saving.then(async () => {
+      const s = pendingWorkspace;
+      if (!s) return;
+      try {
+        await api.saveWorkspace(s);
+        if (pendingWorkspace === s) pendingWorkspace = null;
+        if (get().saveError) set({ saveError: null });
+      } catch (error) {
+        set({ saveError: messageOf(error) });
+        if (error instanceof ApiError && error.unreachable) void waitForEngine();
+        autosaveTimer ??= setTimeout(savePending, RETRY_MS);
+      }
+    });
+    return saving;
+  };
+  const saveWorkspaceSoon = (s: Scenario, delayMs = 500) => {
+    pendingWorkspace = s;
+    if (autosaveTimer) clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(savePending, delayMs);
+  };
+
   const scheduleSimulate = () => {
     const seq = ++simSeq;
     if (simTimer) clearTimeout(simTimer);
@@ -340,7 +447,7 @@ export const useStore = create<AppState>((set, get) => {
       } catch (e) {
         const current = get().scenario;
         if (seq === simSeq && current && resultInputKey(current, get().snapshots) === key) {
-          set({ simError: String(e) });
+          calculationFailed("simulate", e, scheduleSimulate);
         }
       } finally {
         if (seq === simSeq) set({ simulating: false });
@@ -348,7 +455,7 @@ export const useStore = create<AppState>((set, get) => {
     }, 250);
   };
 
-  const runAnalysis = createAnalysisRunner(get, set, (error) => set({ simError: String(error) }));
+  const runAnalysis = createAnalysisRunner(get, set, calculationFailed);
 
   // Mirror the module-level history stacks into reactive flags so the top-bar
   // undo/redo buttons enable/disable. Called after any stack mutation.
@@ -365,6 +472,9 @@ export const useStore = create<AppState>((set, get) => {
     resultKey: null,
     simulating: false,
     simError: null,
+    engineLost: false,
+    saveError: null,
+    notices: [],
     ...clearAnalysisState(),
     savedScenarios: [],
     compareRuns: [],
@@ -383,6 +493,14 @@ export const useStore = create<AppState>((set, get) => {
     taxBaseYear: null,
     taxReminderEnabled: readTaxReminderEnabled(),
     taxReminderDismissedYear: readTaxReminderDismissedYear(),
+
+    reportFailure: (error) => {
+      if (error instanceof DOMException && error.name === "AbortError") return; // superseded
+      if (error instanceof ApiError && error.unreachable) void waitForEngine();
+      const notice = messageOf(error);
+      if (!get().notices.includes(notice)) set({ notices: [...get().notices, notice] });
+    },
+    dismissNotice: (notice) => set({ notices: get().notices.filter((n) => n !== notice) }),
 
     setTab: (tab) => {
       if (tab !== get().tab) globalThis.scrollTo?.(0, 0);
@@ -403,15 +521,16 @@ export const useStore = create<AppState>((set, get) => {
     },
 
     init: async () => {
-      // the bundled engine exe takes a few seconds to unpack on cold start —
-      // poll before declaring it down
+      // The bundled engine takes a few seconds to start, and longer when a virus scanner
+      // looks at it first, so keep asking for a while before declaring it down.
+      const attempts = INSTALLED ? 60 : 15;
       let up = false;
       let schemaVersion = 0;
       let resultCacheVersion = 0;
       let datasetStartYear: number | null = null;
       let datasetEndYear: number | null = null;
       let taxBaseYear: number | null = null;
-      for (let i = 0; i < 15 && !up; i++) {
+      for (let i = 0; i < attempts && !up; i++) {
         try {
           // Fold schema + result-cache + dataset versions into every result-cache
           // key so a schema bump, a result-math change, OR a historical-data
@@ -427,7 +546,7 @@ export const useStore = create<AppState>((set, get) => {
             (schemaVersion * 1000 + resultCacheVersion) * 1000 + datasetVersion);
           up = true;
         } catch {
-          await new Promise((r) => setTimeout(r, 700));
+          await pause(700);
         }
       }
       set({ engineUp: up, schemaVersion, resultCacheVersion,
@@ -442,25 +561,19 @@ export const useStore = create<AppState>((set, get) => {
       // Reopen wherever the user last was: a named profile if it still exists,
       // otherwise the Workspace scratchpad (the persistent autosaved baseline).
       const last = readLastProfile();
-      let scenario: Scenario;
-      let savedAs = "";
-      let draft: Scenario | null = null;
+      let opened: { scenario: Scenario; savedAs: string };
       try {
-        if (last && names.includes(last)) {
-          scenario = await api.loadScenario(last);
-          savedAs = last;
-          draft = readDrafts()[last] ?? null;
-        } else {
-          scenario = await api.getWorkspace();
-        }
-      } catch (e) {
-        if (names.length === 0 && String(e).includes("404")) set({ setup: "first" });
-        scenario = names.length > 0
-          ? await api.loadScenario(names[0])
-          : await api.defaults();
-        savedAs = "";
+        opened = await openFirstPlan(names, last, () => set({ setup: "first" }));
+      } catch {
+        // Not a missing or unreadable plan. Opening another one in its place could save
+        // over it at the next edit.
+        set({ engineUp: false });
+        return;
       }
-      scenario = normalizeScenario(draft ?? scenario);
+      const { savedAs } = opened;
+      const draft = (savedAs && readDrafts()[savedAs]) || null;
+      api.fileProblems().then((found) => found.length && set({ notices: found })).catch(() => {});
+      const scenario = normalizeScenario(draft ?? opened.scenario);
       // Paint the projection plots immediately from the last run, if this exact
       // profile was simulated before — no spinner, no waiting on the engine. The
       // scheduleSimulate() below revalidates against the same cache (a hit, so a
@@ -502,17 +615,12 @@ export const useStore = create<AppState>((set, get) => {
       // is preserved and remains a place you can switch back to.
       const { savedAs } = get();
       if (savedAs !== "") {
-        writeDraft(savedAs, scenario);
+        const kept = writeDraft(savedAs, scenario);
+        const saveError = kept ? null : "This computer has no room left for the draft. Use Save to keep it.";
+        if (saveError !== get().saveError) set({ saveError });
         return;
       }
-      pendingWorkspace = scenario;
-      if (autosaveTimer) clearTimeout(autosaveTimer);
-      autosaveTimer = setTimeout(() => {
-        autosaveTimer = null;
-        const s = pendingWorkspace;
-        pendingWorkspace = null;
-        if (s) void api.saveWorkspace(s).catch(() => {});
-      }, 500);
+      saveWorkspaceSoon(scenario);
     },
 
     patchScenario: (patch) => {
@@ -541,16 +649,10 @@ export const useStore = create<AppState>((set, get) => {
       try { get().setScenario(next); } finally { restoringHistory = false; }
     },
 
-    flushWorkspace: (sync = false) => {
-      if (autosaveTimer) {
-        clearTimeout(autosaveTimer);
-        autosaveTimer = null;
-      }
-      const s = pendingWorkspace;
-      pendingWorkspace = null;
-      if (!s) return;
-      if (sync) api.saveWorkspaceSync(s);
-      else void api.saveWorkspace(s).catch(() => {});
+    flushWorkspace: async (sync = false) => {
+      if (!pendingWorkspace) return;
+      if (sync) api.saveWorkspaceSync(pendingWorkspace);
+      else await savePending();
     },
 
     runSweep: () => runAnalysis("sweep", null),
@@ -586,8 +688,9 @@ export const useStore = create<AppState>((set, get) => {
       // name === "" is the workspace scratchpad; a non-empty name is a saved
       // profile. Loading a named profile must NOT overwrite the workspace, so
       // the scratchpad survives and the user can switch back to it.
-      get().flushWorkspace();
-      const saved = name === "" ? await loadWorkspace() : await api.loadScenario(name);
+      await get().flushWorkspace();
+      // an edit still waiting to be saved is newer than the file
+      const saved = name === "" ? pendingWorkspace ?? await loadWorkspace() : await api.loadScenario(name);
       const draft = name === "" ? undefined : readDrafts()[name];
       const scenario = normalizeScenario(draft ?? saved);
       cancelAnalysisRequests();
@@ -619,7 +722,7 @@ export const useStore = create<AppState>((set, get) => {
     closeSetup: () => {
       const { setup, scenario } = get();
       set({ setup: null });
-      if (setup === "first" && scenario) void api.saveWorkspace(scenario).catch(() => {});
+      if (setup === "first" && scenario) saveWorkspaceSoon(scenario, 0);
     },
 
     finishSetup: async (plan, name) => {
@@ -733,8 +836,7 @@ export const useStore = create<AppState>((set, get) => {
         canRedo: false,
       });
       writeLastProfile("");
-      pendingWorkspace = scenario;
-      void api.saveWorkspace(scenario).catch(() => {});
+      saveWorkspaceSoon(scenario, 0);
       scheduleSimulate();
     },
 
@@ -766,7 +868,7 @@ export const useStore = create<AppState>((set, get) => {
 
     setCategories: (categories) => {
       set({ categories });
-      void api.saveCategories(categories).catch(() => {});
+      api.saveCategories(categories).catch(get().reportFailure);
     },
 
     addSnapshot: async (snap) => {

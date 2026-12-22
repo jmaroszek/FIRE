@@ -239,6 +239,8 @@ main { padding: 18px; max-width: 1500px; width: 100%; margin: 0 auto; }
   min-width: 0;
 }
 .maintenance-title { color: var(--amber); font-weight: 600; }
+.problem-banner { border-color: #7d2e2a; border-left-color: #f85149; background: #1f1516; }
+.problem-banner .maintenance-title { color: #f85149; }
 .maintenance-body {
   color: var(--fg);
   font-size: 13px;
