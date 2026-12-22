@@ -31,7 +31,7 @@ from fire_engine.taxes import load_tax_tables
 
 import analyses
 import storage
-from analysis_pool import AnalysisPool
+from analysis_pool import OUT_OF_RANGE, AnalysisPool
 
 APP_DATA = Path(os.environ.get("FIRE_DATA_DIR",
                                Path(os.environ.get("APPDATA", Path.home())) / "fire-app"))
@@ -94,11 +94,90 @@ def _value_error_handler(_request: Request, exc: ValueError) -> JSONResponse:
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
+@app.exception_handler(ArithmeticError)
+def _arithmetic_error_handler(_request: Request, exc: ArithmeticError) -> JSONResponse:
+    """An input so extreme that the math overflows or divides by zero."""
+    return JSONResponse(status_code=400, content={"detail": f"{OUT_OF_RANGE} ({exc})"})
+
+
+# Windows keeps these for devices, with any extension.
+_RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL",
+                   *(f"{port}{n}" for port in ("COM", "LPT") for n in range(1, 10))}
+MAX_NAME_LENGTH = 100
+
+
 def _safe_name(name: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9 _-]", "", name).strip()
     if not cleaned:
-        raise HTTPException(400, "invalid scenario name")
+        raise HTTPException(400, "A plan name needs at least one letter or number.")
+    if cleaned.upper() in _RESERVED_NAMES:
+        raise HTTPException(400, f'Windows does not allow a file called "{cleaned}". '
+                                 "Choose another plan name.")
+    if len(cleaned) > MAX_NAME_LENGTH:
+        raise HTTPException(400, f"A plan name can have at most {MAX_NAME_LENGTH} characters.")
     return cleaned
+
+
+# ---------------------------------------------------------------- data files
+# Reading never changes a file. A file that cannot be opened is reported to the page,
+# and moved aside, not overwritten, when something is next saved in its place.
+
+_file_problems: dict[str, str] = {}
+
+
+def _report_unreadable(path: Path, what: str) -> None:
+    _file_problems[path.name] = (
+        f"{what} could not be opened. The file may be damaged or from a newer version of "
+        f"FIRE. It is kept in {path.parent} as {path.name}, and saving will not erase it.")
+
+
+@app.get("/file-problems")
+def file_problems() -> list[str]:
+    """What could not be opened since the engine started, in words for the user."""
+    return list(_file_problems.values())
+
+
+def _check_plan(raw: Any) -> Scenario:
+    if not isinstance(raw, dict):
+        raise ValueError("not a plan")
+    if (raw.get("schema_version") or 0) > SCHEMA_VERSION:
+        raise ValueError("saved by a newer version of FIRE")
+    return Scenario.model_validate(raw)
+
+
+def _read_plan(path: Path, what: str) -> Scenario:
+    try:
+        return storage.read_json(path, _check_plan)
+    except storage.UnreadableFile as error:
+        _report_unreadable(path, what)
+        raise HTTPException(409, f"{what} could not be opened ({error})") from error
+
+
+def _write_plan(path: Path, plan: Scenario) -> None:
+    storage.keep_unreadable(path, _check_plan)
+    storage.write_text(path, plan.model_dump_json(indent=2))
+
+
+def _check_records(raw: Any) -> list[dict]:
+    if not (isinstance(raw, list) and all(isinstance(item, dict) for item in raw)):
+        raise ValueError("not a list of records")
+    return raw
+
+
+def _read_records(path: Path, what: str) -> list[dict] | None:
+    """The records in a data file, or None when there is none to use."""
+    if not path.exists():
+        return None
+    try:
+        return storage.read_json(path, _check_records)
+    except storage.UnreadableFile:
+        _report_unreadable(path, what)
+        return None
+
+
+def _write_records(path: Path, records: list[dict]) -> None:
+    storage.keep_unreadable(path, _check_records)
+    storage.write_text(path, json.dumps(records))
 
 
 # Data provenance, computed once: the bundled history's version + year range and
@@ -269,18 +348,11 @@ def _one_at_a_time(change):
 
 
 def _load_compare_runs() -> list[dict]:
-    if not COMPARE_RUNS_FILE.exists():
-        return []
-    try:
-        runs = json.loads(storage.read_text(COMPARE_RUNS_FILE))
-    except (json.JSONDecodeError, OSError):
-        return []
-    return runs if isinstance(runs, list) else []
+    return _read_records(COMPARE_RUNS_FILE, "Your saved runs") or []
 
 
 def _save_compare_runs(runs: list[dict]) -> None:
-    APP_DATA.mkdir(parents=True, exist_ok=True)
-    storage.write_text(COMPARE_RUNS_FILE, json.dumps(runs, indent=2))
+    _write_records(COMPARE_RUNS_FILE, runs)
 
 
 @app.get("/compare-runs")
@@ -359,17 +431,13 @@ def delete_compare_run(run_id: str) -> dict:
 def get_workspace() -> Scenario:
     if not WORKSPACE_FILE.exists():
         raise HTTPException(404, "no workspace yet")
-    raw = json.loads(storage.read_text(WORKSPACE_FILE))
-    if raw.get("schema_version", 0) > SCHEMA_VERSION:
-        raise HTTPException(409, "workspace was saved by a newer app version")
-    return Scenario.model_validate(raw)
+    return _read_plan(WORKSPACE_FILE, "Your Workspace plan")
 
 
 @app.put("/workspace")
 def save_workspace(scenario: Scenario) -> dict:
-    APP_DATA.mkdir(parents=True, exist_ok=True)
     scenario.schema_version = SCHEMA_VERSION
-    storage.write_text(WORKSPACE_FILE, scenario.model_dump_json(indent=2))
+    _write_plan(WORKSPACE_FILE, scenario)
     return {"saved": True}
 
 
@@ -377,15 +445,14 @@ def save_workspace(scenario: Scenario) -> dict:
 
 @app.get("/scenarios")
 def list_scenarios() -> list[dict]:
-    SCENARIO_DIR.mkdir(parents=True, exist_ok=True)
     out = []
     for f in sorted(SCENARIO_DIR.glob("*.json")):
         try:
             raw = json.loads(storage.read_text(f))
-            out.append({"name": raw.get("name", f.stem),
+            out.append({"name": raw.get("name") or f.stem,
                         "schema_version": raw.get("schema_version")})
-        except (json.JSONDecodeError, OSError):
-            continue
+        except (ValueError, OSError, AttributeError):
+            _report_unreadable(f, f'The plan "{f.stem}"')
     return out
 
 
@@ -394,19 +461,14 @@ def get_scenario(name: str) -> Scenario:
     path = SCENARIO_DIR / f"{_safe_name(name)}.json"
     if not path.exists():
         raise HTTPException(404, f"scenario {name!r} not found")
-    raw = json.loads(storage.read_text(path))
-    if raw.get("schema_version", 0) > SCHEMA_VERSION:
-        raise HTTPException(409, "scenario was saved by a newer app version")
-    return Scenario.model_validate(raw)
+    return _read_plan(path, f'The plan "{name}"')
 
 
 @app.put("/scenarios/{name}")
 def save_scenario(name: str, scenario: Scenario) -> dict:
-    SCENARIO_DIR.mkdir(parents=True, exist_ok=True)
     scenario.name = _safe_name(name)
     scenario.schema_version = SCHEMA_VERSION
-    path = SCENARIO_DIR / f"{scenario.name}.json"
-    storage.write_text(path, scenario.model_dump_json(indent=2))
+    _write_plan(SCENARIO_DIR / f"{scenario.name}.json", scenario)
     return {"saved": scenario.name}
 
 
@@ -429,9 +491,8 @@ class Category(BaseModel):
 
 @app.get("/categories")
 def get_categories() -> list[Category]:
-    if CATEGORY_FILE.exists():
-        return [Category.model_validate(c) for c in json.loads(storage.read_text(CATEGORY_FILE))]
-    return [Category.model_validate(c) for c in DEFAULT_CATEGORIES]
+    saved = _read_records(CATEGORY_FILE, "Your spending categories")
+    return [Category.model_validate(c) for c in (DEFAULT_CATEGORIES if saved is None else saved)]
 
 
 @app.put("/categories")
@@ -439,8 +500,7 @@ def save_categories(categories: list[Category]) -> dict:
     slugs = [c.slug for c in categories]
     if len(set(slugs)) != len(slugs):
         raise HTTPException(400, "duplicate category slugs")
-    APP_DATA.mkdir(parents=True, exist_ok=True)
-    storage.write_text(CATEGORY_FILE, json.dumps([c.model_dump() for c in categories], indent=2))
+    _write_records(CATEGORY_FILE, [c.model_dump() for c in categories])
     return {"saved": len(categories)}
 
 
@@ -459,9 +519,7 @@ class Snapshot(BaseModel):
 
 
 def _load_snapshots() -> list[dict]:
-    if SNAPSHOT_FILE.exists():
-        return json.loads(storage.read_text(SNAPSHOT_FILE))
-    return []
+    return _read_records(SNAPSHOT_FILE, "Your balance snapshots") or []
 
 
 @app.get("/snapshots")
@@ -472,11 +530,10 @@ def get_snapshots() -> list[dict]:
 @app.post("/snapshots")
 @_one_at_a_time
 def add_snapshot(snap: Snapshot) -> dict:
-    APP_DATA.mkdir(parents=True, exist_ok=True)
     snaps = [s for s in _load_snapshots() if s["date"] != snap.date.isoformat()]
     snaps.append(json.loads(snap.model_dump_json()))
     snaps.sort(key=lambda s: s["date"])
-    storage.write_text(SNAPSHOT_FILE, json.dumps(snaps, indent=2))
+    _write_records(SNAPSHOT_FILE, snaps)
     return {"count": len(snaps)}
 
 
@@ -484,7 +541,7 @@ def add_snapshot(snap: Snapshot) -> dict:
 @_one_at_a_time
 def delete_snapshot(snap_date: str) -> dict:
     snaps = [s for s in _load_snapshots() if s["date"] != snap_date]
-    storage.write_text(SNAPSHOT_FILE, json.dumps(snaps, indent=2))
+    _write_records(SNAPSHOT_FILE, snaps)
     return {"count": len(snaps)}
 
 

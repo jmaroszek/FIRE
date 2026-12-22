@@ -25,6 +25,7 @@ MAX_WORKERS = 4
 POLL_SECONDS = 0.02
 DISCONNECT_CHECK_SECONDS = 0.2
 CLIENT_CLOSED_REQUEST = 499
+OUT_OF_RANGE = "One of the plan's numbers is too extreme to calculate with."
 
 
 class _Cancelled(Exception):
@@ -60,6 +61,8 @@ def _worker_main(pipe: Connection) -> None:
             reply = ("cancelled", None)
         except ValueError as exc:
             reply = ("invalid", str(exc))
+        except ArithmeticError as exc:
+            reply = ("invalid", f"{OUT_OF_RANGE} ({exc})")
         except Exception as exc:  # report it; the worker is still usable
             reply = ("failed", f"{type(exc).__name__}: {exc}")
         pipe.send(reply)
@@ -96,7 +99,7 @@ class AnalysisPool:
         async with self._slots:
             if await http.is_disconnected():
                 raise HTTPException(CLIENT_CLOSED_REQUEST, "request cancelled")
-            worker = self._idle.pop() if self._idle else await run_in_threadpool(_Worker)
+            worker = self._take_idle() or await run_in_threadpool(_Worker)
             try:
                 status, value = await self._ask(worker, http, (analysis, request))
             except BaseException:
@@ -111,6 +114,15 @@ class AnalysisPool:
         if status == "cancelled":
             raise HTTPException(CLIENT_CLOSED_REQUEST, "request cancelled")
         raise RuntimeError(value)
+
+    def _take_idle(self) -> _Worker | None:
+        """A worker that is waiting for a job, passing over any that died meanwhile."""
+        while self._idle:
+            worker = self._idle.pop()
+            if worker.process.is_alive():
+                return worker
+            worker.stop()
+        return None
 
     @staticmethod
     async def _ask(worker: _Worker, http: Request, job: tuple) -> tuple[str, Any]:

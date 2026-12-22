@@ -444,3 +444,119 @@ def test_any_character_in_a_plan_survives_saving(client):
     plan["expense_streams"][0]["name"] = "Rent → mortgage 🏠"
     assert client.put("/workspace", json=plan).status_code == 200
     assert client.get("/workspace").json()["expense_streams"][0]["name"] == "Rent → mortgage 🏠"
+
+
+# ---------------------------------------------------------------- damaged files
+
+DAMAGED = ["", "{ not json", "[1, 2]", '"text"', '{"accounts": 5}']
+
+
+def kept_copies(folder: Path, name: str) -> list[str]:
+    return [f.read_text() for f in folder.glob(f"{name}.unreadable-*")]
+
+
+@pytest.mark.parametrize("damage", DAMAGED)
+def test_a_damaged_workspace_is_reported_and_never_erased(client, tmp_path, damage):
+    (tmp_path / "workspace.json").write_text(damage)
+    assert client.get("/workspace").status_code == 409
+    assert "Workspace" in client.get("/file-problems").json()[0]
+    assert (tmp_path / "workspace.json").read_text() == damage  # reading changes nothing
+    client.put("/workspace", json=small_scenario(client))
+    assert client.get("/workspace").status_code == 200
+    client.put("/workspace", json=small_scenario(client))  # a good file is simply replaced
+    assert kept_copies(tmp_path, "workspace.json") == [damage]
+
+
+def test_a_plan_from_a_newer_version_survives_saving_over_it(client, tmp_path):
+    newer = json.dumps({**small_scenario(client), "schema_version": 999, "new_idea": 1})
+    (tmp_path / "scenarios").mkdir()
+    (tmp_path / "scenarios" / "Plan.json").write_text(newer)
+    assert client.get("/scenarios/Plan").status_code == 409
+    assert client.put("/scenarios/Plan", json=small_scenario(client)).status_code == 200
+    assert kept_copies(tmp_path / "scenarios", "Plan.json") == [newer]
+    assert [s["name"] for s in client.get("/scenarios").json()] == ["Plan"]
+
+
+@pytest.mark.parametrize("damage", ["", "{}", "[1]", "[{"])
+@pytest.mark.parametrize("name, read, save", [
+    ("compare_runs.json", "/compare-runs", lambda c: c.post("/compare-runs", json={
+        "name": "Run", "scenario": small_scenario(c), "result": {}})),
+    ("snapshots.json", "/snapshots", lambda c: c.post("/snapshots", json={"date": "2026-01-01"})),
+    ("categories.json", "/categories", lambda c: c.put("/categories", json=[
+        {"slug": "home", "name": "Home"}])),
+])
+def test_damaged_records_are_reported_and_never_erased(client, tmp_path, damage, name, read, save):
+    (tmp_path / name).write_text(damage)
+    assert client.get(read).status_code == 200
+    assert len(client.get("/file-problems").json()) == 1
+    assert save(client).status_code == 200
+    assert len(client.get(read).json()) == 1
+    assert kept_copies(tmp_path, name) == [damage]
+
+
+def test_one_damaged_plan_does_not_hide_the_others(client, tmp_path):
+    client.put("/scenarios/Good", json=small_scenario(client))
+    for i, damage in enumerate(DAMAGED[:4]):
+        (tmp_path / "scenarios" / f"Bad {i}.json").write_text(damage)
+    assert [s["name"] for s in client.get("/scenarios").json()] == ["Good"]
+    assert len(client.get("/file-problems").json()) == 4
+
+
+def test_a_failed_write_keeps_the_old_file(client, tmp_path, monkeypatch):
+    import storage
+    client.put("/workspace", json=small_scenario(client))
+    before = (tmp_path / "workspace.json").read_text()
+
+    def disk_full(_fd):
+        raise OSError("no space left on device")
+    monkeypatch.setattr(storage.os, "fsync", disk_full)
+    with pytest.raises(OSError):
+        client.put("/workspace", json={**small_scenario(client), "retirement_age": 61})
+    assert (tmp_path / "workspace.json").read_text() == before
+
+
+@pytest.mark.parametrize("name", ["nul", "COM1", "x" * 101, "!!"])
+def test_names_that_cannot_be_files_are_refused(client, name):
+    response = client.put(f"/scenarios/{name}", json=small_scenario(client))
+    assert response.status_code == 400
+
+
+# ---------------------------------------------------------------- extreme inputs
+
+@pytest.mark.parametrize("section, field, value", [
+    ("profile", "horizon_age", 10**9), ("profile", "birth_year", -(10**9)),
+    ("sim", "n_paths", 10**9), ("inflation", "mean", -1.0),
+    ("income", "real_growth", 1e308), ("inflation", "sigma", -1.0),
+])
+def test_extreme_inputs_get_an_answer_not_a_crash(client, section, field, value):
+    s = small_scenario(client)
+    s[section][field] = value
+    for path, body in (("/simulate", s), ("/simulate/standing", {"scenario": s, "n_paths": 50})):
+        response = client.post(path, json=body)
+        assert response.status_code in (200, 400)
+        if response.status_code == 400:
+            assert response.json()["detail"]
+
+
+def test_a_worker_that_died_while_waiting_is_replaced():
+    import asyncio
+
+    import analyses
+    from analysis_pool import AnalysisPool
+    from fire_engine import example_scenario
+
+    class Page:
+        async def is_disconnected(self):
+            return False
+
+    async def scenario():
+        pool = AnalysisPool(size=1)
+        request = analyses.HorizonsRequest(scenario=example_scenario(), n_paths=20)
+        try:
+            first = await pool.run(Page(), analyses.horizons, request)
+            pool._idle[0].process.kill()
+            pool._idle[0].process.join()
+            assert await pool.run(Page(), analyses.horizons, request) == first
+        finally:
+            pool.close()
+    asyncio.run(scenario())
