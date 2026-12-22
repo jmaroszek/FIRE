@@ -67,6 +67,10 @@ function follow<T extends Ranged>(r: T, retire: number): T {
 const followAll = <T extends Ranged>(items: T[] | undefined, retire: number): T[] | undefined =>
   items?.some((r) => follow(r, retire) !== r) ? items.map((r) => follow(r, retire)) : items;
 
+const inOrder = <T extends { start_age: number }>(items: T[] | undefined): T[] | undefined =>
+  items?.some((r, i) => i > 0 && items[i - 1].start_age > r.start_age)
+    ? [...items].sort((a, b) => a.start_age - b.start_age) : items;
+
 /** Bring every range tied to retirement to the current retirement age. */
 export function followRetirement(s: Scenario): Scenario {
   const age = s.retirement_age;
@@ -74,8 +78,8 @@ export function followRetirement(s: Scenario): Scenario {
     expense_streams: followAll(s.expense_streams, age),
     medical_streams: followAll(s.medical_streams, age),
     income_streams: followAll(s.income_streams, age),
-    allocation_schedule: followAll(s.allocation_schedule, age),
-    pool_allocation_schedule: followAll(s.pool_allocation_schedule, age),
+    allocation_schedule: inOrder(followAll(s.allocation_schedule, age)),
+    pool_allocation_schedule: inOrder(followAll(s.pool_allocation_schedule, age)),
   };
   const same = (Object.keys(next) as (keyof typeof next)[]).every((k) => next[k] === s[k]);
   return same ? s : { ...s, ...next } as Scenario;

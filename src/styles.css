@@ -416,3 +416,40 @@ button.tl-phase:hover { filter: brightness(1.2); }
 .setup-note { grid-column: 1 / -1; margin: 0; }
 .setup-actions { justify-content: space-between; margin-top: 24px; }
 @media (max-width: 640px) { .setup-fields, .setup-loan { grid-template-columns: 1fr; } }
+
+/* ── Lists in an order ──────────────────────────────────────────────── */
+h4 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+.steps { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.steps li { display: flex; align-items: center; gap: 10px; }
+.steps.is-tight { margin: 0; gap: 2px; max-width: 340px; }
+.step-number { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--panel-2); color: var(--muted); font-size: 12px; font-weight: 600; }
+.step-name { flex: 1; }
+
+/* ── Accounts ───────────────────────────────────────────────────────── */
+.pool-bar { display: flex; gap: 2px; height: 34px; margin-bottom: 16px; border-radius: 8px; overflow: hidden; }
+.pool-bar span { flex-basis: 0; min-width: 4px; display: flex; align-items: center; padding: 0 12px; overflow: hidden; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.account-name { min-width: 160px; }
+.table.is-figures :is(td, th) { font-variant-numeric: tabular-nums; padding-right: 24px; }
+.record { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; }
+.record h4 { margin: 6px 0 -4px; }
+.mix { max-width: 720px; }
+.mix-bar { position: relative; display: flex; height: 36px; font-size: 13px; font-weight: 600; user-select: none; }
+.mix-bar > span:not(.mix-grip) { display: flex; align-items: center; padding-left: 14px; overflow: hidden; white-space: nowrap; }
+.mix-bar > span:first-child { border-radius: 8px 0 0 8px; }
+.mix-grip { position: absolute; top: -3px; bottom: -3px; width: 20px; margin-left: -10px; cursor: ew-resize; touch-action: none; }
+.mix-grip::after { content: ""; position: absolute; left: 8px; width: 4px; top: 0; bottom: 0; border-radius: 2px; background: var(--fg); }
+.mix-grip:hover::after { background: var(--accent); }
+.is-stocks { background: #2f6db5; } .is-bonds { background: #2c7d42; } .is-cash { background: #56606f; }
+.mix-shares { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 14px; }
+.mix-shares label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.mix-shares i { width: 10px; height: 10px; border-radius: 3px; }
+.account-mixes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 18px 40px; }
+.account-mixes .mix { margin: 8px 0 6px; }
+
+/* When a setting changes at an age. */
+.setting-phases { margin-bottom: 20px; }
+.timeline.is-plain { --name: 0px; --amount: 0px; background: none; border: none; padding: 10px 0 8px; overflow: visible; max-width: 860px; }
+.timeline.is-plain .tl-row { column-gap: 0; }
+.tl-phase.is-setting { background: var(--panel-2); border-right: 1px solid var(--panel); }
+.tl-phase.is-setting[aria-pressed="true"] { background: #1d3a5f; }
+.steps select { width: 172px; }
