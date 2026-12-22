@@ -71,7 +71,7 @@ export const HistogramChart = React.memo(function HistogramChart(props: {
           ? { xbins: { start: bins.start, end: bins.end, size: bins.size }, autobinx: false }
           : { nbinsx: 40 }),
         marker: { color, line: { color: "#1c2128", width: 0.5 } },
-        hovertemplate: `${hoverX}<br>%{y} paths<extra></extra>`,
+        hovertemplate: `${hoverX}<br>%{y} futures<extra></extra>`,
       } as Data]}
       layout={{
         ...baseLayout, height: props.height ?? 300, showlegend: false, bargap: 0.02,
@@ -82,7 +82,7 @@ export const HistogramChart = React.memo(function HistogramChart(props: {
           title: { text: props.xTitle },
           ...(bins ? { range: [bins.start, bins.end] } : {}),
         },
-        yaxis: { ...baseLayout.yaxis, title: { text: "Paths" } },
+        yaxis: { ...baseLayout.yaxis, title: { text: "Futures" } },
         title: { text: props.title, font: { size: 14 } },
       }}
       config={config}
@@ -112,12 +112,12 @@ export const RuinAgeChart = React.memo(function RuinAgeChart(props: {
         x: ages, y: counts, type: "bar",
         marker: { color: "#ff7b72" },
         customdata: cumulative,
-        hovertemplate: "Age %{x}<br>%{y} paths fail here<br>%{customdata} failed by this age<extra></extra>",
+        hovertemplate: "Age %{x}<br>%{y} futures run out here<br>%{customdata} have run out by this age<extra></extra>",
       }]}
       layout={{
         ...baseLayout, height: props.height ?? 300, showlegend: false, hovermode: "x",
         xaxis: { ...baseLayout.xaxis, title: { text: "Age At First Shortfall" } },
-        yaxis: { ...baseLayout.yaxis, title: { text: "Paths" } },
+        yaxis: { ...baseLayout.yaxis, title: { text: "Futures" } },
       }}
       config={config}
       style={{ width: "100%" }}
@@ -214,9 +214,8 @@ export const SurvivalChart = React.memo(function SurvivalChart(props: {
           ? [{ name: "Chance You Are Alive", values: props.result.longevity.alive, color: "#8b949e" }]
           : []),
       ]}
-      refLines={props.threshold != null ? [{ value: props.threshold, label: "Success Threshold", color: "#d29922" }] : []}
-      markers={lifeStageMarkers(props.axisMode, props.birthYear, [{ age: props.retirementAge, label: "Retire", color: "#d29922" }], props.result.ages[0])}
-      hideXTitle title="" />
+      refLines={props.threshold != null ? [{ value: props.threshold, label: "Your Target", color: "#d29922" }] : []}
+      markers={lifeStageMarkers(props.axisMode, props.birthYear, [{ age: props.retirementAge, label: "Retire", color: "#d29922" }], props.result.ages[0])} title="" />
   );
 });
 
@@ -247,7 +246,6 @@ export const HistoryChart = React.memo(function HistoryChart(props: {
         hovermode: "closest",
         xaxis: { ...baseLayout.xaxis, title: { text: "Year Retirement Began" }, showspikes: false },
         yaxis: { ...baseLayout.yaxis, title: { text: "Ending Net Worth (Today's $)" }, tickformat: "$.3~s", rangemode: "tozero" },
-        legend: { orientation: "h", y: -0.28 },
       }}
       config={config}
       style={{ width: "100%" }}

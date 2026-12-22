@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { A } from "../../assumptions";
 import { FrontierChart, FulfillmentChart, HistogramChart, discretionaryPlanSeries } from "../../components/charts";
-import { Field, Figures, NumberInput, PercentInput, Section, Working, fmtMoney, fmtPct } from "../../components/ui";
+import { Field, Figures, NumberInput, PercentInput, Section, Working, fmtAbout, fmtMoney, fmtPct } from "../../components/ui";
 import { useFresh } from "../../components/useFresh";
 import { niceStep, percentile } from "../../math";
 import { isRetired } from "../../stage";
@@ -30,7 +30,7 @@ export default function Room({ scenario: s, result }: { scenario: Scenario; resu
   return (
     <>
       <Figures items={[
-        { label: "Left Over At The End", value: fmtMoney(Math.max(0, left - s.sim.legacy_target)), sub: s.sim.legacy_target > 0 ? `beyond the ${fmtMoney(s.sim.legacy_target)} you want to leave` : "in a typical future", info: A.estateAboveLegacy },
+        { label: "Left Over At The End", value: fmtAbout(Math.max(0, left - s.sim.legacy_target)), sub: s.sim.legacy_target > 0 ? `beyond the ${fmtMoney(s.sim.legacy_target)} you want to leave` : "in a typical future", info: A.estateAboveLegacy },
         ...(yearly > 0 ? [{ label: "That Would Pay For", value: `${Math.round(left / yearly)} years`, sub: "of spending you never did", info: A.estateYears }] : []),
         ...(start > 0 ? [{ label: "Growth In Retirement", value: `${(left / start).toFixed(1)}×`, sub: left > start ? "you spent less than it earned" : "you used it, as planned", info: A.growthMultiple }] : []),
       ]} />
@@ -41,7 +41,7 @@ export default function Room({ scenario: s, result }: { scenario: Scenario; resu
       <Section title={`What Is Left At ${s.profile.horizon_age}`} info={A.endingBalance}>
         <HistogramChart values={ending} unit="money" uirevision="ending-real" title="" clampOverflow
           bins={{ start: Math.min(0, Math.floor(percentile(ending, 1) / size) * size), size, end: Math.ceil(top / size) * size }}
-          markers={[{ value: percentile(ending, 50), label: `Middle ${fmtMoney(percentile(ending, 50))}` }]} xTitle="Net worth, in today's dollars" />
+          markers={[{ value: percentile(ending, 50), label: `Middle ${fmtAbout(percentile(ending, 50))}` }]} xTitle="Net worth, in today's dollars" />
       </Section>
       <WhileActive scenario={s} result={result} />
     </>

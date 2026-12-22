@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { useStore, type Tab } from "../store";
-import { fmtInput, fmtMoney, fmtPct, parseInput, stepInput } from "../format";
+import { fmtAbout, fmtInput, fmtMoney, fmtPct, parseInput, stepInput } from "../format";
 
 // Re-exported so existing `import { fmtMoney, fmtPct } from "../components/ui"`
 // call sites keep working; the implementations live in ../format.
-export { fmtMoney, fmtPct };
+export { fmtAbout, fmtMoney, fmtPct };
 
 export function Section(props: {
   title: string; info?: string; children: React.ReactNode; actions?: React.ReactNode;

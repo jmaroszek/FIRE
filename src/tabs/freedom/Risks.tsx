@@ -1,6 +1,6 @@
 import { A } from "../../assumptions";
 import { HistoryChart, RuinAgeChart, SpendingDepthChart, SurvivalChart } from "../../components/charts";
-import { Figures, Section, fmtMoney, fmtPct } from "../../components/ui";
+import { Figures, Section, fmtAbout, fmtPct } from "../../components/ui";
 import { useStore } from "../../store";
 import type { Scenario, SimulateResult } from "../../types";
 
@@ -16,7 +16,7 @@ export default function Risks({ scenario: s, result }: { scenario: Scenario; res
     <>
       <Figures items={[
         { label: "Run Out Of Money", value: failing > 0 ? fmtPct(failing / total, 0) : "None", sub: `${failing} of ${total} futures`, info: A.failureSeverity },
-        ...(failing > 0 ? [{ label: "Typical Shortfall", value: fmtMoney(typical), sub: `worst tenth: ${fmtMoney(worst)}` }] : []),
+        ...(failing > 0 ? [{ label: "Typical Shortfall", value: fmtAbout(typical), sub: `worst tenth: ${fmtAbout(worst)}` }] : []),
         ...(history && history.total > 0 ? [{ label: "In Real History", value: `${history.survived} of ${history.total}`, sub: "starting years would have worked", info: A.history }] : []),
       ]} />
       <Section title="Share Of Futures Still Funded" info={A.survival}>

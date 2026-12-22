@@ -70,7 +70,7 @@ export const CompareChart = React.memo(function CompareChart(props: {
       layout={{
         ...baseLayout, height: props.height ?? 420, hovermode: "x unified", hoverlabel: HOVERLABEL,
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero" },
-        xaxis: { ...baseLayout.xaxis, title: { text: props.axisMode === "age" ? "Age" : "Year" } },
+        xaxis: { ...baseLayout.xaxis, },
       }}
       config={config}
       style={{ width: "100%" }}
@@ -98,7 +98,7 @@ export const CompareSurvivalChart = React.memo(function CompareSurvivalChart(pro
   }] : [];
   const annotations = threshold != null ? [{
     xref: "paper" as const, x: 0, y: threshold, xanchor: "left" as const, yanchor: "bottom" as const,
-    showarrow: false, text: "Success Threshold", font: { color: "#d29922", size: 10 },
+    showarrow: false, text: "Your Target", font: { color: "#d29922", size: 10 },
   }] : [];
   return (
     <Plot
@@ -107,7 +107,7 @@ export const CompareSurvivalChart = React.memo(function CompareSurvivalChart(pro
         ...baseLayout, height: props.height ?? 340, hovermode: "x unified", hoverlabel: HOVERLABEL,
         shapes, annotations: annotations as Layout["annotations"],
         yaxis: { ...baseLayout.yaxis, tickformat: ".0%", range: [0, 1.02] },
-        xaxis: { ...baseLayout.xaxis, title: { text: props.axisMode === "age" ? "Age" : "Year" } },
+        xaxis: { ...baseLayout.xaxis, },
       }}
       config={config}
       style={{ width: "100%" }}
@@ -151,10 +151,10 @@ export const CompareEndingDistChart = React.memo(function CompareEndingDistChart
       data={data}
       layout={{
         ...baseLayout, height: props.height ?? 360, hovermode: "x unified", hoverlabel: HOVERLABEL,
-        yaxis: { ...baseLayout.yaxis, tickformat: ".0%", range: [0, 1], title: { text: "Share Of Paths At Or Below" } },
+        yaxis: { ...baseLayout.yaxis, tickformat: ".0%", range: [0, 1], title: { text: "Share Of Futures" } },
         xaxis: { ...baseLayout.xaxis, tickformat: "$.3~s", rangemode: "tozero",
           ...(xMax > 0 ? { range: [0, xMax], autorange: false } : {}),
-          title: { text: "Real Ending Net Worth" } },
+          title: { text: "Net Worth At The End (Today's $)" } },
       }}
       config={config}
       style={{ width: "100%" }}
@@ -228,7 +228,7 @@ export const CompareSatisfactionChart = React.memo(function CompareSatisfactionC
       layout={{
         ...baseLayout, height: props.height ?? 340, hovermode: "x unified", hoverlabel: HOVERLABEL,
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero" },
-        xaxis: { ...baseLayout.xaxis, title: { text: props.axisMode === "age" ? "Age" : "Year" } },
+        xaxis: { ...baseLayout.xaxis, },
       }}
       config={config}
       style={{ width: "100%" }}
@@ -279,7 +279,7 @@ export const CompareBridgeChart = React.memo(function CompareBridgeChart(props: 
           ...(ymax > 0 ? { range: [0, ymax * 1.12], autorange: false } : { rangemode: "tozero" }),
         },
         xaxis: {
-          ...baseLayout.xaxis, title: { text: props.axisMode === "age" ? "Age" : "Year" },
+          ...baseLayout.xaxis,
           range: [minRetire - 3 + off, 59 + off],
         },
       }}

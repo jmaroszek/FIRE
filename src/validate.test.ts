@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Scenario } from "./types";
-import { validateScenario, hasErrors, tabForField } from "./validate";
+import { validateScenario, hasErrors, placeOf } from "./validate";
 
 // A minimal but internally-consistent scenario. validateScenario only reads the
 // fields below, so we build just those and cast — keeping each test focused on
@@ -145,22 +145,24 @@ describe("validateScenario", () => {
   });
 });
 
-describe("tabForField", () => {
+describe("placeOf", () => {
   it("maps field paths to the tab their input lives on", () => {
-    expect(tabForField("profile.birth_year")).toBe("assumptions");
-    expect(tabForField("sim.n_paths")).toBe("assumptions");
-    expect(tabForField("retirement_age")).toBe("cashflow");
-    expect(tabForField("income_streams[2]")).toBe("cashflow");
-    expect(tabForField("social_security.claiming_age")).toBe("cashflow");
-    expect(tabForField("allocation_schedule[1].allocation")).toBe("accounts");
-    expect(tabForField("pool_allocations.taxable")).toBe("accounts");
-    expect(tabForField("conversion_rule.custom_top")).toBe("accounts");
-    expect(tabForField("liabilities[Car Loan]")).toBe("accounts");
-    expect(tabForField("aca.coverage_end_age")).toBe("healthcare");
-    expect(tabForField("housing.sale_age")).toBe("housing");
+    expect(placeOf("profile.birth_year")?.tab).toBe("assumptions");
+    expect(placeOf("sim.n_paths")?.tab).toBe("assumptions");
+    expect(placeOf("retirement_age")?.tab).toBe("cashflow");
+    expect(placeOf("income_streams[2]")?.tab).toBe("cashflow");
+    expect(placeOf("social_security.claiming_age")?.tab).toBe("cashflow");
+    expect(placeOf("allocation_schedule[1].allocation")?.tab).toBe("accounts");
+    expect(placeOf("pool_allocations.taxable")?.tab).toBe("accounts");
+    expect(placeOf("conversion_rule.custom_top")?.tab).toBe("accounts");
+    expect(placeOf("liabilities[Car Loan]")?.tab).toBe("accounts");
+    expect(placeOf("aca.coverage_end_age")?.tab).toBe("healthcare");
+    expect(placeOf("housing.sale_age")?.tab).toBe("housing");
+    expect(placeOf("sim.n_paths")?.view).toBe("advanced");
+    expect(placeOf("sim.legacy_target")?.view).toBe("you");
   });
 
   it("returns null for fields with no clear home", () => {
-    expect(tabForField("unknown.thing")).toBeNull();
+    expect(placeOf("unknown.thing")).toBeNull();
   });
 });

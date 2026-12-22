@@ -38,7 +38,7 @@ export default function RentOrBuy({ scenario: s, h }: { scenario: Scenario; h: H
         { label: `After ${years} Years`, value: `${ahead >= 0 ? "Buying" : "Renting"} +${fmtMoney(Math.abs(ahead))}`, sub: "in today's dollars" },
         { label: "Return On Savings", value: fmtPct(investReturnReal), sub: "after inflation, as in your plan" },
       ]} />
-      <SeriesChart axisMode={axisMode} yFormat="money" title="" hideXTitle
+      <SeriesChart axisMode={axisMode} yFormat="money" title=""
         x={r.buyWealthReal.map((_, i) => (axisMode === "age" ? 0 : s.profile.birth_year) + h.purchase_age + i)}
         series={[
           { name: "Buy", values: r.buyWealthReal, color: "#3fb950" },

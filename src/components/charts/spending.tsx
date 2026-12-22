@@ -109,7 +109,7 @@ export const FulfillmentChart = React.memo(function FulfillmentChart(props: {
     <SeriesChart x={x} axisMode={props.axisMode} yFormat="money" legend height={props.height}
       series={[
         { name: "Planned Spending", values: spend, color: ACCENT, fill: true },
-        { name: "Enjoyment-Weighted Discretionary", values: weighted, color: "#f0883e" },
+        { name: "Extras, Counted By Enjoyment", values: weighted, color: "#f0883e" },
       ]}
       markers={retire}
       title="" />
@@ -166,7 +166,7 @@ export const SpendingDepthChart = React.memo(function SpendingDepthChart(props: 
       { x, y: fan.p25, type: "scatter", mode: "lines", name: "25th percentile",
         line: { color: "#f0883e", width: 1.5, dash: "dash" },
         customdata: dollars?.p25, hovertemplate: tip("25th pct", "p25") },
-      { x, y: fan.p50, type: "scatter", mode: "lines", name: "Median (50th)",
+      { x, y: fan.p50, type: "scatter", mode: "lines", name: "Typical",
         line: { color: ACCENT, width: 2 },
         customdata: dollars?.p50, hovertemplate: tip("Median", "p50") },
     ];
@@ -178,8 +178,7 @@ export const SpendingDepthChart = React.memo(function SpendingDepthChart(props: 
           shapes, annotations: annotations as Layout["annotations"],
           yaxis: { ...baseLayout.yaxis, tickformat: ".0%",
             range: [0, Math.max(1, props.cap) * 1.02], autorange: false },
-          xaxis: { ...baseLayout.xaxis,
-            title: { text: props.axisMode === "age" ? "Age" : "Year" } },
+          xaxis: { ...baseLayout.xaxis, },
         }}
         config={config}
         style={{ width: "100%" }}
@@ -211,7 +210,7 @@ export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(pro
     { x, y: fan.p25, type: "scatter", mode: "lines", name: "Worst 25%",
       line: { color: "#ff7b72", width: 1.5, dash: "dash" },
       hovertemplate: "Worst 25%: %{y:$,.0f}<extra></extra>" },
-    { x, y: fan.p50, type: "scatter", mode: "lines", name: "Median",
+    { x, y: fan.p50, type: "scatter", mode: "lines", name: "Typical",
       line: { color: ACCENT, width: 2 },
       hovertemplate: "Median: %{y:$,.0f}<extra></extra>" },
   ];
@@ -223,8 +222,7 @@ export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(pro
         showlegend: false, margin: { l: 58, r: 16, t: 18, b: 36 },
         shapes: markers.shapes, annotations: markers.annotations as Layout["annotations"],
         yaxis: { ...baseLayout.yaxis, tickformat: "$.2~s", rangemode: "tozero" },
-        xaxis: { ...baseLayout.xaxis,
-          title: { text: props.axisMode === "age" ? "Age" : "Year" } },
+        xaxis: { ...baseLayout.xaxis, },
       }}
       config={config}
       style={{ width: "100%" }}
@@ -241,7 +239,7 @@ export const HealthcareCostChart = React.memo(function HealthcareCostChart(props
   const sub = props.result.healthcare?.subsidy_real ?? [];
   const series: { name: string; values: number[]; color: string; fill?: boolean }[] = [];
   if (net.some((v) => v > 1))
-    series.push({ name: "Net Cost (Premium − Subsidy + IRMAA)", values: net, color: "#bc8cff", fill: true });
+    series.push({ name: "Insurance After Subsidy", values: net, color: "#bc8cff", fill: true });
   if (sub.some((v) => v > 1))
     series.push({ name: "ACA Subsidy", values: sub, color: "#3fb950", fill: false });
   const marks: LifeMark[] = [{ age: props.retirementAge, label: "Retire", color: "#d29922" }];

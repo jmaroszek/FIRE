@@ -1,7 +1,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { A } from "../../assumptions";
 import { SweepGainChart } from "../../components/charts";
-import { Figures, ProgressBar, Section, Working, fmtMoney, fmtPct } from "../../components/ui";
+import { Figures, ProgressBar, Section, Working, fmtAbout, fmtMoney, fmtPct } from "../../components/ui";
 import { useFresh } from "../../components/useFresh";
 import { PENALTY_FREE_AGE } from "../../constants";
 import { isRetired } from "../../stage";
@@ -64,8 +64,8 @@ export default function Verdict({ scenario: s }: { scenario: Scenario }) {
         <Section title="Your FIRE Number" info={A.fireMc}>
           {freedom ? <>
             <Figures items={[
-              { label: "25 Times Your Spending", value: fmtMoney(freedom.fire_number_simple), sub: `${fmtMoney(freedom.annual_retirement_expenses)} a year`, info: A.fireSimple },
-              { label: retired ? "From Your Simulation" : "To Stop Work Today", value: freedom.fire_number_mc == null ? "Out of reach" : fmtMoney(freedom.fire_number_mc),
+              { label: "25 Times Your Spending", value: fmtAbout(freedom.fire_number_simple), sub: `${fmtMoney(freedom.annual_retirement_expenses)} a year`, info: A.fireSimple },
+              { label: retired ? "From Your Simulation" : "To Stop Work Today", value: freedom.fire_number_mc == null ? "Out of reach" : fmtAbout(freedom.fire_number_mc),
                 sub: `for ${fmtPct(freedom.success_threshold, 0)} success, with your mix of accounts`,
                 info: !retired && now < PENALTY_FREE_AGE ? "This can be far above 25 times your spending when much of your savings cannot be used before 59½ without a penalty." : undefined },
             ]} />
@@ -76,7 +76,7 @@ export default function Verdict({ scenario: s }: { scenario: Scenario }) {
           {freedom && coast ? <>
             <Figures items={[
               { label: "Saved Now", value: fmtMoney(freedom.current_total) },
-              { label: "Enough To Stop Saving", value: coast.coast_number != null ? fmtMoney(coast.coast_number) : "–",
+              { label: "Enough To Stop Saving", value: coast.coast_number != null ? fmtAbout(coast.coast_number) : "–",
                 sub: `growing ${fmtPct(coast.assumed_real_return)} a year after inflation` },
             ]} />
             <ProgressBar fraction={coast.progress ?? 0} />

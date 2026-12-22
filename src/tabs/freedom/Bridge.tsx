@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { A } from "../../assumptions";
 import { AccessibilityFanChart, HistogramChart } from "../../components/charts";
-import { Collapsible, Field, Figures, NumberInput, Section, Working, fmtMoney, fmtPct } from "../../components/ui";
+import { Collapsible, Field, Figures, NumberInput, Section, Working, fmtAbout, fmtPct } from "../../components/ui";
 import { PENALTY_FREE_AGE } from "../../constants";
 import { median } from "../../math";
 import { bridgeCrashKey, useStore } from "../../store";
@@ -43,8 +43,8 @@ export default function Bridge({ scenario: s, result, bridge }: {
     <>
       <Figures items={[
         { label: "Money Lasts To 59½", value: fmtPct(1 - (bridge.bridge_break_rate ?? 0), 0), sub: "of futures, without a penalty", info: A.bridgeHolds },
-        { label: `Needed For The First ${bridge.bridge_funding_years} Years`, value: fmtMoney(need), sub: `with ${fmtMoney(bridge.bridge_funding_tax_real ?? 0)} of tax`, info: A.bridgeFunding },
-        { label: "Reachable At Retirement", value: fmtMoney(have), sub: need > 0 ? `${(have / need).toFixed(1)}× what you need` : undefined, info: A.bridgeLiquidAvailable },
+        { label: `Needed For The First ${bridge.bridge_funding_years} Years`, value: fmtAbout(need), sub: `with ${fmtAbout(bridge.bridge_funding_tax_real ?? 0)} of tax`, info: A.bridgeFunding },
+        { label: "Reachable At Retirement", value: fmtAbout(have), sub: need > 0 ? `${(have / need).toFixed(1)}× what you need` : undefined, info: A.bridgeLiquidAvailable },
         ...(draw != null ? [{ label: "Used Each Year", value: fmtPct(draw, 0), sub: "of the money you can reach", info: A.bridgeDrawRate }] : []),
       ]} />
       <Section title="Money You Can Reach Without A Penalty" info={A.bridgeConfidence}>
@@ -70,7 +70,7 @@ export default function Bridge({ scenario: s, result, bridge }: {
       </Section>
       {lowest.length > 0 && <Collapsible title="How Low It Gets" info={A.bridgeMinAccessible}>
         <HistogramChart values={lowest} unit="money" color="rgba(63,185,80,0.5)" title=""
-          markers={[{ value: median(lowest), label: `Middle ${fmtMoney(median(lowest))}` }]} bins={{ start: 0, size: 50000, end: 500000 }} clampOverflow
+          markers={[{ value: median(lowest), label: `Middle ${fmtAbout(median(lowest))}` }]} bins={{ start: 0, size: 50000, end: 500000 }} clampOverflow
           xTitle="Lowest reachable balance before 59½ ($500k and more together)" />
       </Collapsible>}
     </>

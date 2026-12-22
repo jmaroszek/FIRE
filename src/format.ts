@@ -17,6 +17,10 @@ export const fmtShort = (v: number): string => {
   return `$${n.toLocaleString("en-US", { maximumFractionDigits: unit && Math.abs(n) < 100 ? 1 : 0 })}${unit}`;
 };
 
+/** A simulated amount, rounded to three figures: more would promise a precision it does not have. */
+export const fmtAbout = (v: number | null | undefined): string =>
+  fmtMoney(v == null || !isFinite(v) ? v : Number(v.toPrecision(3)));
+
 /** Percent of a fraction, e.g. 0.05 → "5.0%". Null/non-finite → em dash. */
 export const fmtPct = (v: number | null | undefined, digits = 1): string =>
   v == null || !isFinite(v) ? "—" : `${(v * 100).toFixed(digits)}%`;

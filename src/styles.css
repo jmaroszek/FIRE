@@ -525,3 +525,4 @@ h4 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
 .summary-table td, .summary-table th { padding-right: 40px; }
 .summary-label { color: var(--muted); }
 .summary-group td { font-weight: 600; padding-top: 18px; }
+.issue-list { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }

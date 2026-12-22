@@ -5,7 +5,7 @@ import {
   CompareSurvivalChart, CompareSweepChart, yearsToFiNum,
 } from "../components/charts";
 import { useShallow } from "zustand/react/shallow";
-import { PageHead, Section, fmtMoney, fmtPct, useView } from "../components/ui";
+import { PageHead, Section, fmtAbout, fmtMoney, fmtPct, useView } from "../components/ui";
 import { median } from "../math";
 import { runName } from "../planDiff";
 import { firstYearDraw, isRetired } from "../stage";
@@ -62,7 +62,6 @@ function ScenarioChip({ slot, focused, onFocus, onNotes }: {
 
 const preview = (text: string): string => {
   const trimmed = text.trim();
-  if (!trimmed) return "No description yet.";
   return trimmed.length > 180 ? `${trimmed.slice(0, 180).trim()}...` : trimmed;
 };
 
@@ -81,11 +80,11 @@ function RunNotesModal({ run, onClose }: { run: CompareSlot | SavedCompareRun; o
         </div>
         <div className="run-meta">
           <span>{fmtDate(run.created_at)}</span>
-          <span>{run.sim_n_paths.toLocaleString()} trials</span>
+          <span>{run.sim_n_paths.toLocaleString()} futures</span>
           <span>Seed {run.seed}</span>
           {run.source_scenario_name && <span>{run.source_scenario_name}</span>}
         </div>
-        <p className="run-description-full">{run.description.trim() || "No description yet."}</p>
+        <p className="run-description-full">{run.description.trim()}</p>
       </div>
     </div>
   );
@@ -207,7 +206,7 @@ function derive(s: CompareSlot) {
       && (e.overrides?.gross_salary != null || e.overrides?.salary_real_growth != null)).length,
     savingsRate: workWage > workTax ? Math.max(0, 1 - workSpend / (workWage - workTax)) : null,
     activeShare,
-    spendStrat: sc.spending_strategy.kind === "constant_dollar" ? "Steady Paycheck" : "Percent Of Portfolio",
+    spendStrat: sc.spending_strategy.kind === "constant_dollar" ? "Follow The Plan" : "Percent Of Savings",
     spendDetail: spendDetailLabel(sc),
     equity: al.stocks,
     cagr,
@@ -229,50 +228,50 @@ const SUMMARY_GROUPS: { title: string; metrics: Metric[] }[] = [
   { title: "Plan", metrics: [
     { label: "Planned Retirement Age", show: (d) => String(d.retireAge) },
     { label: "Filing", show: (d) => (d.couple ? "Married, Jointly" : "Single") },
-    { label: "Success Threshold", show: (d) => fmtPct(d.successThreshold, 0) },
-    { label: "Legacy Target", show: (d) => fmtMoney(d.legacy) },
+    { label: "Success To Aim For", show: (d) => fmtPct(d.successThreshold, 0) },
+    { label: "Leave Behind At Least", show: (d) => fmtMoney(d.legacy) },
   ] },
   { title: "Outcomes", metrics: [
-    { label: "FIRE Number", show: (d) => d.mcNumber != null ? fmtMoney(d.mcNumber) : (d.mcPending ? "…" : "—") },
-    { label: "Earliest FI Age", show: (d) => d.fiAge },
-    { label: "Success Probability", show: (d) => fmtPct(d.successRate) },
-    { label: "Retirement Bridge Holds", show: (d) => d.bridgeHolds != null ? fmtPct(d.bridgeHolds, 0) : "—" },
-    { label: "Median Shortfall If It Fails", show: (d) => fmtMoney(d.medianShortfall) },
-    { label: "Median Worst Drawdown", show: (d) => fmtPct(d.maxDD, 0) },
-    { label: "Real Median Ending Net Worth", show: (d) => fmtMoney(d.medianEnd) },
+    { label: "FIRE Number", show: (d) => d.mcNumber != null ? fmtAbout(d.mcNumber) : (d.mcPending ? "…" : "—") },
+    { label: "Earliest Age That Works", show: (d) => d.fiAge },
+    { label: "Success", show: (d) => fmtPct(d.successRate) },
+    { label: "Money Lasts To 59½", show: (d) => d.bridgeHolds != null ? fmtPct(d.bridgeHolds, 0) : "—" },
+    { label: "Typical Shortfall If It Fails", show: (d) => fmtAbout(d.medianShortfall) },
+    { label: "Typical Worst Drop", show: (d) => fmtPct(d.maxDD, 0) },
+    { label: "Left At The End", show: (d) => fmtAbout(d.medianEnd) },
   ] },
   { title: "Income", metrics: [
-    { label: "Average Gross Income While Working", show: (d) => fmtMoney(d.income) },
+    { label: "Average Pay While Working", show: (d) => fmtAbout(d.income) },
     { label: "Income Changes", show: (d) => String(d.incomeChanges) },
-    { label: "Secondary Income Sources", show: (d) => String(d.secondaryStreams) },
+    { label: "Other Income Sources", show: (d) => String(d.secondaryStreams) },
     { label: "Social Security At 67", show: (d) => d.ssLabel },
   ] },
   { title: "Spending", metrics: [
-    { label: "Total While Working", show: (d) => fmtMoney(d.workSpend) },
-    { label: "Discretionary While Working", show: (d) => fmtMoney(d.discWork) },
-    { label: "Total In Retirement", show: (d) => fmtMoney(d.retSpend) },
-    { label: "Discretionary In Retirement", show: (d) => fmtMoney(d.discRet) },
-    { label: "Retirement Strategy", show: (d) => d.spendStrat },
-    { label: "Strategy Settings", show: (d) => d.spendDetail },
-    { label: "Median Years In A Spending Cut", show: (d) => d.yearsInCut != null ? d.yearsInCut.toFixed(0) : "—" },
-    { label: "Lifetime Net Healthcare Cost", show: (d) => fmtMoney(d.healthcareCost) },
+    { label: "Total While Working", show: (d) => fmtAbout(d.workSpend) },
+    { label: "Extras While Working", show: (d) => fmtMoney(d.discWork) },
+    { label: "Total In Retirement", show: (d) => fmtAbout(d.retSpend) },
+    { label: "Extras In Retirement", show: (d) => fmtMoney(d.discRet) },
+    { label: "Spending Rule", show: (d) => d.spendStrat },
+    { label: "Rule Settings", show: (d) => d.spendDetail },
+    { label: "Typical Years Spending Is Cut", show: (d) => d.yearsInCut != null ? d.yearsInCut.toFixed(0) : "—" },
+    { label: "Lifetime Insurance And Surcharges", show: (d) => fmtAbout(d.healthcareCost) },
     { label: "Share Spent Through Age 75", show: (d) => fmtPct(d.activeShare, 0) },
   ] },
   { title: "Portfolio", metrics: [
     { label: "Savings Rate In Last Working Year", show: (d) => fmtPct(d.savingsRate, 0) },
-    { label: "Equity Allocation", show: (d) => fmtPct(d.equity, 0) },
-    { label: "Assumed Real Return (CAGR)", show: (d) => fmtPct(d.cagr, 1) },
-    { label: "Scheduled Allocation Changes", show: (d) => String(d.allocChanges) },
+    { label: "Share In Stocks", show: (d) => fmtPct(d.equity, 0) },
+    { label: "Return After Inflation", show: (d) => fmtPct(d.cagr, 1) },
+    { label: "Later Mix Changes", show: (d) => String(d.allocChanges) },
   ] },
   { title: "Withdrawals", metrics: [
-    { label: "Roth Conversion Strategy", show: (d) => d.roth },
-    { label: "First-Year Draw — All Savings", show: (d) => fmtPct(d.withdrawRate, 1) },
-    { label: "Early Draw — Penalty-Free Savings Only", show: (d) => fmtPct(d.withdrawRateLiquid, 1) },
+    { label: "Roth Conversions", show: (d) => d.roth },
+    { label: "First-Year Draw", show: (d) => fmtPct(d.withdrawRate, 1) },
+    { label: "First Draw On Money You Can Reach", show: (d) => fmtPct(d.withdrawRateLiquid, 1) },
   ] },
   { title: "Taxes", metrics: [
     { label: "Average Effective Tax Rate", show: (d) => fmtPct(d.effTax, 1) },
-    { label: "Real Median Lifetime Tax", show: (d) => fmtMoney(d.lifetimeTaxMed) },
-    { label: "RMDs As Share Of Spending After 75", show: (d) => fmtPct(d.rmdRatio, 0) },
+    { label: "Lifetime Tax", show: (d) => fmtAbout(d.lifetimeTaxMed) },
+    { label: "Required Withdrawals Against Spending After 75", show: (d) => fmtPct(d.rmdRatio, 0) },
   ] },
 ];
 
@@ -400,12 +399,12 @@ function SavedRunLibrary() {
                   <span className="saved-run-main">
                     <span className="saved-run-title">
                       {run.name}
-                      {stale && <span className="badge">Older Engine</span>}
+                      {stale && <span className="badge">From An Older Version</span>}
                     </span>
-                    <span className="saved-run-preview">{preview(run.description)}</span>
+                    {run.description.trim() && <span className="saved-run-preview">{preview(run.description)}</span>}
                   </span>
                   <span className="saved-run-meta">
-                    {run.sim_n_paths.toLocaleString()} trials · seed {run.seed}
+                    {run.sim_n_paths.toLocaleString()} futures · seed {run.seed}
                   </span>
                 </summary>
                 <div className="saved-run-body">
@@ -427,7 +426,7 @@ function SavedRunLibrary() {
                     </div>
                   ) : (
                     <>
-                      <p className="run-description-full">{run.description.trim() || "No description yet."}</p>
+                      <p className="run-description-full">{run.description.trim()}</p>
                       <div className="run-meta">
                         <span>Saved {fmtDate(run.created_at)}</span>
                         <span>Source {run.source_scenario_name || "Workspace"}</span>
@@ -524,8 +523,8 @@ function BridgeTable({ slots, focus }: { slots: CompareSlot[]; focus: string | n
             <tr key={slot.id} className={focus && focus !== slot.id ? "is-dimmed" : ""}>
               <td><span className="scenario-chip-dot" style={{ background: slot.color }} />{slot.name}</td>
               {b?.has_bridge ? <>
-                <td>{fmtPct(1 - (b.bridge_break_rate ?? 0), 0)}</td><td>{fmtMoney(b.bridge_funding_total_real)}</td>
-                <td>{fmtMoney(b.at_retirement?.accessible_real)} ({fmtPct(b.at_retirement?.pct_accessible ?? 0, 0)})</td>
+                <td>{fmtPct(1 - (b.bridge_break_rate ?? 0), 0)}</td><td>{fmtAbout(b.bridge_funding_total_real)}</td>
+                <td>{fmtAbout(b.at_retirement?.accessible_real)} ({fmtPct(b.at_retirement?.pct_accessible ?? 0, 0)})</td>
                 <td>{fmtPct(liquidWithdrawalRate(slot), 1)}</td>
               </> : <td colSpan={4} className="detail-word">{b ? "Retires after 59½" : "Save it again to see this"}</td>}
             </tr>

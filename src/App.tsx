@@ -3,7 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { planFileName } from "./format";
 import { rollForward, yearsBehind } from "./rollForward";
 import { useStore, type Tab } from "./store";
-import { tabForField, validateScenario } from "./validate";
+import { placeOf, validateScenario } from "./validate";
 import { ErrorBoundary } from "./ErrorBoundary";
 import Overview from "./tabs/Overview";
 import Assumptions from "./tabs/Assumptions";
@@ -157,17 +157,17 @@ function ScenarioBar() {
       <div className="scenario-bar">
         <select className="scenario-switch" value={savedAs} title="Switch plan"
           onChange={(e) => { const v = e.target.value; if (v !== savedAs) void load(v); }}>
-          <option value="">Workspace</option>
+          <option value="">Unsaved Plan</option>
           {savedScenarios.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
         <span className={`status-dot ${dirty ? "is-dirty" : "is-clean"}`}
           title={dirty
             ? (savedAs
                 ? "Changes since your last save under this name. They are kept as a draft until you Save or discard them."
-                : "Unsaved working changes — auto-saved to the Workspace, but not yet kept under a name. Use Save As… to name it.")
+                : "This plan has no name yet. It is kept on this computer. Save gives it a name.")
             : (savedAs
-                ? "Saved — no changes since your last save under this name."
-                : "Workspace is up to date — every edit is auto-saved here.")} />
+                ? "Saved. Nothing has changed since."
+                : "Every change is kept as you make it.")} />
 
         <button className={dirty ? "" : "ghost"}
           onClick={() => (savedAs ? void saveAs(savedAs) : (setName(scenario.name), setNaming(true)))}>
@@ -191,7 +191,7 @@ function ScenarioBar() {
               )}
               {savedAs && (
                 <button className="ghost" onClick={() => {
-                  if (confirm(`Delete saved scenario "${savedAs}"?`)) void remove(savedAs);
+                  if (confirm(`Delete the plan "${savedAs}"?`)) void remove(savedAs);
                   setMenuOpen(false);
                 }}>Delete</button>
               )}
@@ -215,16 +215,16 @@ function ScenarioBar() {
               <span className="field-label">Description</span>
               <textarea rows={6} value={runDescription}
                 onChange={(e) => setRunDescription(e.target.value)}
-                placeholder="What assumptions, tradeoffs, or decision context does this run represent?" />
+                placeholder="What are you trying out here?" />
             </label>
             <div className="run-summary">
-              <span>Trials <strong>{scenario.sim.n_paths.toLocaleString()}</strong></span>
+              <span>Futures <strong>{scenario.sim.n_paths.toLocaleString()}</strong></span>
               <span>Seed <strong>{scenario.sim.seed}</strong></span>
-              <span>Source <strong>{savedAs || "Workspace"}</strong></span>
+              <span>Source <strong>{savedAs || "Unsaved Plan"}</strong></span>
             </div>
             {!canSaveRun && (
               <p className="hint">
-                Run a fresh simulation before saving. The saved artifact should match the current inputs exactly.
+                The results are still being worked out.
               </p>
             )}
             <div className="modal-actions">
@@ -240,9 +240,8 @@ function ScenarioBar() {
   );
 }
 
-/** Non-blocking advisory banner for inputs that would make the projection
- *  meaningless (errors) or are probably mistakes (warnings). Re-appears whenever
- *  the set of issues changes, even after a dismiss. */
+/** Inputs that would make the results meaningless, or are probably mistakes. Comes back
+ *  whenever the set of issues changes, even after a dismiss. */
 function ValidationBanner() {
   const scenario = useStore((s) => s.scenario);
   const setTab = useStore((s) => s.setTab);
@@ -250,45 +249,24 @@ function ValidationBanner() {
   const sig = issues.map((i) => `${i.level}:${i.field}`).join("|");
   const [dismissed, setDismissed] = useState("");
   if (!issues.length || sig === dismissed) return null;
-
   const errors = issues.filter((i) => i.level === "error");
-  const warnings = issues.filter((i) => i.level === "warning");
-  const isError = errors.length > 0;
-  const accent = isError ? "#f85149" : "#d29922";
-
   return (
-    <div role="alert" style={{
-      margin: "0 0 12px", padding: "10px 14px", borderRadius: 6,
-      borderLeft: `3px solid ${accent}`, background: "#1c2128", color: "#c9d1d9",
-      fontSize: 13, lineHeight: 1.5,
-    }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-        <strong style={{ color: accent }}>
-          {isError
-            ? `${errors.length} input ${errors.length === 1 ? "issue" : "issues"} — results may be meaningless`
-            : `${warnings.length} input ${warnings.length === 1 ? "warning" : "warnings"}`}
-        </strong>
-        <button className="ghost" style={{ color: "#8b949e" }}
-          title="Dismiss until the inputs change" onClick={() => setDismissed(sig)}>✕</button>
+    <div className={`maintenance-banner${errors.length ? " problem-banner" : ""}`} role="alert">
+      <div className="maintenance-copy">
+        <div className="maintenance-title">{errors.length ? "The results can't be trusted yet" : "Worth a second look"}</div>
+        <ul className="issue-list">
+          {[...errors, ...issues.filter((i) => i.level === "warning")].map((i) => {
+            const place = placeOf(i.field);
+            return (
+              <li key={`${i.level}:${i.field}`}>
+                {i.message}{" "}
+                {place && <button type="button" className="link-action" onClick={() => setTab(place.tab as Tab, place.view)}>Open {place.label}</button>}
+              </li>
+            );
+          })}
+        </ul>
       </div>
-      <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-        {[...errors, ...warnings].map((i) => {
-          const tab = tabForField(i.field);
-          return (
-            <li key={`${i.level}:${i.field}`}>
-              {tab ? (
-                <a href="#" title={`Open the ${tab} tab`}
-                  style={{ color: "#8b949e", textDecoration: "underline dotted" }}
-                  onClick={(e) => { e.preventDefault(); setTab(tab as Tab); }}>
-                  {i.field}
-                </a>
-              ) : (
-                <span style={{ color: "#8b949e" }}>{i.field}</span>
-              )} — {i.message}
-            </li>
-          );
-        })}
-      </ul>
+      <button className="ghost" aria-label="Dismiss" title="Hide until the inputs change" onClick={() => setDismissed(sig)}>✕</button>
     </div>
   );
 }

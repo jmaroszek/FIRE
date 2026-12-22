@@ -115,8 +115,8 @@ export const ACCENT = "#58a6ff";
 export const baseLayout: Partial<Layout> = {
   paper_bgcolor: "transparent",
   plot_bgcolor: "transparent",
-  font: { color: FG, size: 12 },
-  margin: { l: 70, r: 20, t: 30, b: 45 },
+  font: { color: FG, size: 12, family: "Inter, system-ui, sans-serif" },
+  margin: { l: 60, r: 16, t: 24, b: 62 },
   // themed hover spikeline (was an off-theme white/red default under x-unified hover).
   // showspikes + spikemode are required — without them Plotly's unified-hover line
   // falls back to its default white/red styling and ignores spikecolor. Snap to the
@@ -128,7 +128,8 @@ export const baseLayout: Partial<Layout> = {
   },
   yaxis: { gridcolor: GRID, zeroline: false },
   showlegend: true,
-  legend: { orientation: "h", y: -0.18 },
+  // held to the bottom edge, so it never meets an axis title however tall the chart is
+  legend: { orientation: "h", yref: "container", y: 0, yanchor: "bottom", x: 0 },
   hoverlabel: {
     bgcolor: "#1c2128", bordercolor: "#2d333b",
     font: { color: FG, size: 12 },
