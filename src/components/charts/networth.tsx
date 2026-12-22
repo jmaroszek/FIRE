@@ -121,8 +121,7 @@ export const FanChart = React.memo(function FanChart(props: {
       onMouseLeave={() => setTip(null)}>
       <Plot
         data={data}
-        onInitialized={(_, gd) => { gdRef.current = gd; }}
-        onUpdate={(_, gd) => { gdRef.current = gd; }}
+        onDraw={(gd) => { gdRef.current = gd; }}
         layout={{
           ...baseLayout, shapes, annotations: annotations as Layout["annotations"],
           height: props.height ?? 420,
