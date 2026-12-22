@@ -1,5 +1,5 @@
 import type {
-  BridgeCrashResult, Category, CompareRunCreate, CompareRunPatch, FreedomResult,
+  BridgeCrashResult, CompareRunCreate, CompareRunPatch, FreedomResult,
   HorizonsResult, LadderSavingsResult, LeversResult, MaxSpendResult, SavedCompareRun, Scenario,
   SensitivityResult, SimulateResult, Snapshot, StressEarliestResult, StressResult,
   SurfaceResult, SweepResult, TaxRegimeResult,
@@ -182,9 +182,6 @@ export const api = {
     }),
   deleteCompareRun: (id: string) =>
     req<{ deleted: string }>(`/compare-runs/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  categories: () => req<Category[]>("/categories"),
-  saveCategories: (categories: Category[]) =>
-    req<{ saved: number }>("/categories", { method: "PUT", body: JSON.stringify(categories) }),
   snapshots: () => req<Snapshot[]>("/snapshots"),
   addSnapshot: (snap: Snapshot) =>
     req<{ count: number }>("/snapshots", { method: "POST", body: JSON.stringify(snap) }),

@@ -59,7 +59,7 @@ Converting stops when required withdrawals begin at 75.
 
 ## History
 
-Record your balances and spending about once a year, and this view shows how you are doing against the plan.
+Record your balances and what you spent about once a year, and this view shows how you are doing against the plan.
 
 **Next: [Housing →](06-housing.md)**
 

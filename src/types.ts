@@ -705,12 +705,6 @@ export interface Snapshot {
   note?: string;
 }
 
-export interface Category {
-  slug: string; // permanent identifier; never renamed or reused
-  name: string; // display name, freely editable
-  essential: boolean;
-}
-
 export interface SavedCompareRun {
   id: string;
   name: string;

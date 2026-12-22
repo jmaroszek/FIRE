@@ -266,7 +266,7 @@ export function Working({ children = "Working it out…" }: { children?: React.R
 export function PercentInput(props: {
   value: number; onChange: (v: number) => void; step?: number;
   /** Limits in percent, as typed. */
-  min?: number; max?: number;
+  min?: number; max?: number; label?: string;
 }) {
   return (
     <NumberInput
@@ -275,6 +275,7 @@ export function PercentInput(props: {
       min={props.min}
       max={props.max}
       suffix="%"
+      label={props.label}
       onChange={(v) => props.onChange(v / 100)}
     />
   );

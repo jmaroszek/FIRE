@@ -106,7 +106,7 @@ The most important tests are not snapshots. They are small, hand-checkable claim
 - Account tests cover Roth seasoning, withdrawal order, cost basis, contribution waterfalls, RMDs, HSA behavior, taxable rebalancing gains, and bracket-filled withdrawals.
 - Modeling tests cover compounding, mortgage amortization, spend-down, spending guardrails, Social Security estimates, ACA and IRMAA feedback, bridge failures, and the historical bootstrap.
 - Invariant tests check that disabled features are real no-ops, that conservation holds where it should, and that a Trinity-style 4% rule replication lands in the expected neighborhood.
-- API and frontend tests cover validation errors, saved scenarios, saved runs, snapshots, categories, formatting, input validation, and stale-analysis handling.
+- API and frontend tests cover validation errors, saved scenarios, saved runs, snapshots, formatting, input validation, and stale-analysis handling.
 
 Validation happens on both sides of the wire. The frontend warns about questionable inputs without getting in your way. The engine rejects inputs that make the simulation meaningless or unsafe to run, such as an impossible horizon or an allocation that does not sum to 100%, and the API returns a clean 400 instead of a mysterious crash.
 

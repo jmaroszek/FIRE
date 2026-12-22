@@ -45,6 +45,9 @@ Each entry below is its own commit, so any one of them can be reverted alone
   Slow charts are only worked out in the view you have open.
 - **Far less text.** Explanations moved behind the info marks, names are in plain words, and
   simulated amounts are rounded to what they can honestly claim.
+- **A yearly record takes one spending total.** It used to ask for thirteen categories, which is
+  budgeting and not planning. Records you already have are kept and added up. Records and their
+  charts are together under History on Accounts.
 - **Warnings say where to fix the problem** and take you there.
 
 ### Reliability, security and speed
