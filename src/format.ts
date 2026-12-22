@@ -11,6 +11,12 @@ export const fmtMoney = (v: number | null | undefined, digits = 0): string =>
         maximumFractionDigits: digits, minimumFractionDigits: 0,
       });
 
+/** An amount where room is short: 38500 → "$38.5k", 1200000 → "$1.2M". */
+export const fmtShort = (v: number): string => {
+  const [n, unit] = Math.abs(v) >= 999_500 ? [v / 1e6, "M"] : Math.abs(v) >= 1000 ? [v / 1e3, "k"] : [v, ""];
+  return `$${n.toLocaleString("en-US", { maximumFractionDigits: unit && Math.abs(n) < 100 ? 1 : 0 })}${unit}`;
+};
+
 /** Percent of a fraction, e.g. 0.05 → "5.0%". Null/non-finite → em dash. */
 export const fmtPct = (v: number | null | undefined, digits = 1): string =>
   v == null || !isFinite(v) ? "—" : `${(v * 100).toFixed(digits)}%`;
