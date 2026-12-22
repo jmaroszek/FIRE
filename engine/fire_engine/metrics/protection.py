@@ -15,7 +15,7 @@ from ..engine import run
 from ..family import family
 from ..household import household
 from ..sampling import MarketPaths, sample_paths
-from ..scenario import Event, EventKind, IncomeStream, Scenario
+from ..scenario import Event, EventKind, IncomeStream, Scenario, require_runnable
 
 LIFE_STEP = 25_000.0
 INCOME_STEP = 1_000.0
@@ -110,6 +110,7 @@ def protection(scenario: Scenario, n_paths: int = 500) -> dict:
     """For each person who works: the cover that keeps the plan where it is, or None
     when nothing would. `people` is empty once nobody works. A plan too weak to keep
     gets no answer, except what one parent's children would need."""
+    require_runnable(scenario)
     paths = sample_paths(scenario, n_paths=n_paths)
     base = run(scenario, paths=paths).success_rate
     target = min(base, scenario.sim.success_threshold)

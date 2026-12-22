@@ -62,5 +62,6 @@ from .core import (
     SimSettings,
     Scenario,
     example_scenario,
+    require_runnable,
     validate_invariants,
 )

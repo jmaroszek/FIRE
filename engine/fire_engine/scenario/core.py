@@ -178,6 +178,12 @@ class Scenario(BaseModel):
         return year - self.sim.start_year
 
 
+def require_runnable(scenario: Scenario) -> None:
+    errors = validate_invariants(scenario)
+    if errors:
+        raise ValueError("invalid scenario: " + "; ".join(errors))
+
+
 def validate_invariants(scenario: Scenario) -> list[str]:
     """Hard, engine-breaking input errors (empty list = safe to run).
 

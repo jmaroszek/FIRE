@@ -15,7 +15,7 @@ import numpy as np
 from ..constants import LADDER_DEFAULT_END_AGE
 from ..engine import SimResult, run
 from ..sampling import sample_paths
-from ..scenario import AccountType, Scenario, WaterfallStep
+from ..scenario import AccountType, Scenario, WaterfallStep, require_runnable
 from .longevity import chance_alive, longevity_odds
 from .distributions import lifetime_tax
 
@@ -187,6 +187,7 @@ def choice(scenario: Scenario, question: Question, n_paths: int = 1000) -> dict:
     """Every version of one decision. `options` is empty when the question does not apply.
     `matters` is False when the plan's own choice is about as good as the best.
     `first_death` is set when the comparison had to assume one."""
+    require_runnable(scenario)
     options = _OPTIONS[question](scenario)
     if len(options) < 2:
         return {"question": question, "options": [], "best": None, "matters": False,

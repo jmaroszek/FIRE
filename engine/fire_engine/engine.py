@@ -54,7 +54,7 @@ from .scenario import (
     TaxRegimeShock,
     WaterfallStep,
     WithdrawalSource,
-    validate_invariants,
+    require_runnable,
 )
 from .year_solver import YearInputs, YearRules, solve_year
 
@@ -641,9 +641,7 @@ def run(
 ) -> SimResult:
     if before_run is not None:
         before_run()
-    errors = validate_invariants(scenario)
-    if errors:
-        raise ValueError("invalid scenario: " + "; ".join(errors))
+    require_runnable(scenario)
     # A couple files jointly through the year of the first death, then the survivor alone.
     # A parent who files alone is a head of household while a child depends on them.
     tables_for = {status: taxmod.load_tax_tables(scenario.tables_year, status)
