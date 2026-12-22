@@ -59,6 +59,9 @@ Each entry below is its own commit, so any one of them can be reverted alone
   matched retirement keep the same results until you move it.
 - **Every tab is split into short views** with one question each, in place of one long page.
   Slow charts are only worked out in the view you have open.
+- **A long budget opens folded.** With more than six living costs, Cash Flow shows each section as one
+  bar with its total, and the rest is a click away. Long yearly tables are folded too. Folding no
+  longer counts as a change to the plan.
 - **Far less text.** Explanations moved behind the info marks, names are in plain words, and
   simulated amounts are rounded to what they can honestly claim.
 - **A yearly record takes one spending total.** It used to ask for thirteen categories, which is

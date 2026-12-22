@@ -29,11 +29,11 @@ The salary row holds your raise, your employer's match, a bonus, and new salarie
 
 ### Living Costs
 
-One line called "Living Costs" is enough for a rough answer. Real categories make the plan easier to trust. Sections group them however you like and fold away, and typing a section's total scales what is in it.
+One line called "Living Costs" is enough for a rough answer. Real categories make the plan easier to trust. Sections group them however you like, and typing a section's total scales what is in it. A plan with more than six costs opens with its sections folded. Press a section's name to see each cost.
 
 Each cost is either essential or flexible, and that does real work. Flexible spending can be trimmed after a bad market. Essentials never are, and a year in which they cannot be paid counts as a failure.
 
-Costs that live elsewhere, such as the [home](06-housing.md), medical costs and loans, are shown in gray with a link, so nothing is counted twice.
+Costs that live elsewhere, such as the [home](06-housing.md), medical costs and loans, are listed under Set On Other Tabs. Open it to see them in gray with a link, so nothing is counted twice.
 
 ### Children
 

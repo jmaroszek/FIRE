@@ -16,8 +16,7 @@ export const TradOverfundingChart = React.memo(function TradOverfundingChart(pro
   const rmd = props.result.rmds_median_real ?? [];
   const rmdAge = props.birthYear != null ? rmdStartAge(props.birthYear) : 75;
   if (!rmd.length || rmd.every((v) => v < 1))
-    return <p className="hint">No projected RMDs on the median path — your traditional
-      balance is drained before {rmdAge} (the ladder defused it) or the horizon ends before then.</p>;
+    return <p className="hint">Nothing is required in a typical future. The traditional accounts are empty by {rmdAge}, or the plan ends first.</p>;
   const ages = props.result.ages;
   const spend = props.result.expenses_median_real;
   // RMDs only begin at the SECURE 2.0 start age, so that's where the story starts.
@@ -68,7 +67,7 @@ export const AnnualTaxRateChart = React.memo(function AnnualTaxRateChart(props: 
   const rmdAge = props.birthYear != null ? rmdStartAge(props.birthYear) : 75;
   const marks: LifeMark[] = [
     { age: props.retirementAge, label: "Retire", color: "#d29922" },
-    { age: rmdAge, label: `RMD ${rmdAge}`, color: "#8b949e" },
+    { age: rmdAge, label: `Required ${rmdAge}`, color: "#8b949e" },
   ];
   if (props.claimingAge) marks.push({ age: props.claimingAge, label: "Social Security", color: "#56d364" });
   const lsm = lifeStageMarkers(props.axisMode, props.birthYear, marks, props.result.ages[0]);

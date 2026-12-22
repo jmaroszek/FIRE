@@ -271,7 +271,7 @@ export default function Overview() {
           info={`The line is the middle of all simulated futures. Half of them land in the darker band and nine in ten in the lighter one.${
             s.housing?.enabled ? " Includes your home, less its mortgage." : ""}`}>
           {worth ? (
-            <FanChart result={worth} axisMode={st.axisMode} display="real" height={430} compact
+            <FanChart result={worth} axisMode={st.axisMode} display="real" height={340} compact
               retirementMarker={stage === "retired" ? null : axisAge(s.retirement_age)}
               snapshots={st.snapshots} startYear={s.sim.start_year} birthYear={s.profile.birth_year} />
           ) : <Working />}

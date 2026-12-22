@@ -247,6 +247,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 .collapsible > summary::-webkit-details-marker { display: none; }
 .collapsible > summary h3 { margin-right: auto; }
 .collapsible { padding-block: 14px; }
+.card .figures + .collapsible { margin-top: 16px; }
 .collapsible[open] > summary { margin-bottom: 16px; }
 .collapsible[open] > summary .chev { transform: rotate(90deg); }
 .chev { display: inline-block; color: var(--muted); font-size: 11px; transition: transform 0.12s ease; }
@@ -254,6 +255,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 .columns.is-tight { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .hint, .note { color: var(--muted); max-width: 72ch; margin: 0; }
 .note { margin: 16px 0; padding-left: 12px; border-left: 2px solid var(--amber); color: var(--fg); }
+.note.is-wide { max-width: none; margin: 0; }
 .error { color: var(--red); font-size: 13px; white-space: pre-wrap; }
 .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 
@@ -308,6 +310,7 @@ line.spikeline:not([stroke-dasharray]) { display: none !important; }
 .tl-open:is(:hover, :focus-visible) .tl-where { display: inline; }
 .is-elsewhere .tl-open { padding-left: 25px; color: var(--muted); }
 .tl-quiet { color: var(--muted); font-size: 13px; padding-left: 6px; }
+.tl-names { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tl-heading { font-size: 16px; font-weight: 600; padding-left: 6px; }
 .tl-heading.is-small { font-size: 14px; }
 .tl-fixed { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; padding: 5px 9px; white-space: nowrap; }

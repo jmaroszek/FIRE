@@ -1,6 +1,6 @@
 import { A } from "../../assumptions";
 import { BestChoice } from "../../components/BestChoice";
-import { Field, Figures, InfoTip, NumberInput, Section, Switch, Working, fmtAbout, fmtMoney, fmtPct } from "../../components/ui";
+import { Collapsible, Field, Figures, InfoTip, NumberInput, Section, Switch, Working, fmtAbout, fmtMoney, fmtPct } from "../../components/ui";
 import { useStore } from "../../store";
 import type { Scenario } from "../../types";
 import { BRACKETS } from "./Withdrawals";
@@ -19,7 +19,10 @@ export default function Conversions({ scenario: s }: { scenario: Scenario }) {
     : to === "fill_bracket" ? { kind: to, bracket_top: rule.bracket_top === "custom" ? "12" : rule.bracket_top } : { kind: to });
   const from = rule.start_age ?? Math.max(s.retirement_age, now);
   const until = rule.end_age ?? 72;
-  const rows = result?.ladder_schedule ?? [];
+  const all = result?.ladder_schedule ?? [];
+  // a few dollars converted in a late year is noise
+  const most = Math.max(0, ...all.map((r) => r.amount_real));
+  const rows = all.filter((r) => r.amount_real >= most / 50);
   const rmd = result?.rmd_schedule[0];
   return (
     <>
@@ -59,14 +62,14 @@ export default function Conversions({ scenario: s }: { scenario: Scenario }) {
       </Section>
       <BestChoice scenario={s} question="converting" />
       {!result ? <Working /> : rows.length > 0 ? (
-      <Section title="Year By Year" info="The middle outcome, in today's dollars.">
+      <Section title="What Gets Converted" info="The middle outcome, in today's dollars.">
           <Figures items={[
-            { label: "Converted In All", value: fmtAbout(rows.reduce((a, r) => a + r.amount_real, 0)) },
-            { label: "Tax Paid To Convert", value: fmtAbout(rows.reduce((a, r) => a + r.conversion_tax_real, 0)) },
+            { label: "Converted In All", value: fmtAbout(all.reduce((a, r) => a + r.amount_real, 0)) },
+            { label: "Tax Paid To Convert", value: fmtAbout(all.reduce((a, r) => a + r.conversion_tax_real, 0)) },
             ...(rmd ? [{ label: `First Required Withdrawal, At ${rmd.age}`, value: fmtAbout(rmd.amount_real),
               sub: <button type="button" className="link-action" onClick={() => setTab("taxes", "required")}>See them all</button> }] : []),
           ]} />
-          <div className="table-scroll"><table className="table is-figures">
+          <Collapsible title="Year By Year"><div className="table-scroll"><table className="table is-figures">
             <thead><tr>
               <th>Age</th><th>Converted</th>
               <th>Tax<InfoTip text="The extra income tax this conversion causes. It is paid from cash and brokerage money, not out of the conversion." /></th>
@@ -83,7 +86,7 @@ export default function Conversions({ scenario: s }: { scenario: Scenario }) {
                 </tr>
               ))}
             </tbody>
-          </table></div>
+          </table></div></Collapsible>
         </Section>
       ) : kind !== "none" && <p className="hint">Nothing is converted in the typical outcome. There may be no traditional money, or no room under the limit.</p>}
     </>

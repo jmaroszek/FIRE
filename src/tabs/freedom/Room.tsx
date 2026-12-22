@@ -38,12 +38,14 @@ export default function Room({ scenario: s, result }: { scenario: Scenario; resu
         {sweep ? <FrontierChart sweep={sweep} axisMode={st.axisMode} birthYear={s.profile.birth_year} retirementMarker={marker}
           annualExpenses={freedom?.annual_retirement_expenses} /> : <Working />}
       </Section>}
+      <div className="columns">
       <Section title={`What Is Left At ${s.profile.horizon_age}`} info={A.endingBalance}>
         <HistogramChart values={ending} unit="money" uirevision="ending-real" title="" clampOverflow
           bins={{ start: Math.min(0, Math.floor(percentile(ending, 1) / size) * size), size, end: Math.ceil(top / size) * size }}
           markers={[{ value: percentile(ending, 50), label: `Middle ${fmtAbout(percentile(ending, 50))}` }]} xTitle="Net worth, in today's dollars" />
       </Section>
       <WhileActive scenario={s} result={result} />
+      </div>
     </>
   );
 }
