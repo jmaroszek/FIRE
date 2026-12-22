@@ -480,15 +480,15 @@ def _expenses_for_year(scenario: Scenario, t: int, age: int,
 
 
 def _secondary_income_schedule(scenario: Scenario, mean_infl: float
-                               ) -> list[list[tuple[float, float]]]:
-    """Per simulation year, the list of (real_value, vol) for each secondary
+                               ) -> list[list[tuple[float, float, bool]]]:
+    """Per simulation year, the list of (real_value, vol, earned) for each secondary
     income stream active that year. Real values compound from the stream's start
     at its own growth; nominal conversion and per-path volatility are applied in
     the loop. Empty inner lists (the default, no streams) reproduce single-salary
     behavior exactly."""
     T = scenario.n_years
     start_age = scenario.start_age
-    by_year: list[list[tuple[float, float]]] = [[] for _ in range(T)]
+    by_year: list[list[tuple[float, float, bool]]] = [[] for _ in range(T)]
     for stream in scenario.income_streams:
         g = stream.effective_real_growth(mean_infl)
         s_age = stream.start_age if stream.start_age is not None else start_age
@@ -498,7 +498,7 @@ def _secondary_income_schedule(scenario: Scenario, mean_infl: float
             age = start_age + t
             if s_age <= age <= e_age:
                 real_val = stream.annual * (1 + g) ** max(t - t_start, 0)
-                by_year[t].append((real_val, stream.vol))
+                by_year[t].append((real_val, stream.vol, stream.ss_covered))
     return by_year
 
 
@@ -821,14 +821,21 @@ def run(
             bonus_wages = zeros
         # secondary streams: nominal value with optional per-path lognormal noise
         # (mean-1, so the expected income is unchanged); primary stays predictable.
+        # Only the filer's own wages (ss_covered) owe payroll tax and support
+        # retirement contributions; rent, pensions and a spouse's pay do not.
         secondary_wages = zeros
-        for real_val, vol in secondary_income[t]:
+        secondary_earned = zeros
+        for real_val, vol, is_earned in secondary_income[t]:
             if vol > 0.0 and income_z is not None:
                 mult = np.exp(income_z[:, t] * vol - 0.5 * vol * vol)
             else:
                 mult = 1.0
-            secondary_wages = secondary_wages + real_val * infl * mult
+            amount = real_val * infl * mult
+            secondary_wages = secondary_wages + amount
+            if is_earned:
+                secondary_earned = secondary_earned + amount
         wages = primary_wages + bonus_wages + secondary_wages
+        earned = primary_wages + bonus_wages + secondary_earned
         ss_nom = ss_annual_real * infl if age >= ss.claiming_age else zeros
 
         # RMD comes out of traditional accounts before anything else
@@ -1029,7 +1036,7 @@ def run(
             # torpedo") and LTCG stacking; see taxes.income_tax. Unpack the few
             # pieces the cash-flow / MAGI / bracket-fill logic below still needs.
             tax = taxmod.income_tax(
-                wages=wages, pretax=pretax, rmd=rmd, conversions=conv,
+                wages=wages, payroll_wages=earned, pretax=pretax, rmd=rmd, conversions=conv,
                 withdrawal_ordinary=w_ordinary, cash_interest=cash_interest,
                 dividends=dividends, withdrawal_ltcg=w_ltcg + rebal_gain,
                 withdrawal_penalty_base=w_penalty, ss_benefits=ss_nom,
@@ -1068,7 +1075,7 @@ def run(
 
             # tax-advantaged contributions require earned income (IRS compensation
             # rule); without wages, surplus flows to the unlimited steps (taxable)
-            limits_eff = {k: np.minimum(v, wages) for k, v in limits.items()}
+            limits_eff = {k: np.minimum(v, earned) for k, v in limits.items()}
             contrib, pretax, match = _allocate_waterfall(
                 available, waterfall_by_year[t], limits_eff, regime.match_pct, wages, infl,
                 match_wages=primary_wages,

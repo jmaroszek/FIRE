@@ -139,3 +139,17 @@ def test_income_volatility_is_seeded_and_spreads_outcomes():
     steady = run(_worker([IncomeStream(name="Variable gig", annual=40000, vol=0.0)],
                          n_paths=400))
     assert ending.mean() == pytest.approx(steady.net_worth[:, -1].mean(), rel=0.02)
+
+
+def test_only_earned_streams_owe_payroll_tax_and_allow_contributions():
+    rent = run(_worker([IncomeStream(name="Rental", annual=50000)], salary=0))
+    gig = run(_worker([IncomeStream(name="Gig", annual=50000, ss_covered=True)], salary=0))
+    fica = 0.0765 * 50000
+    assert rent.wages[0, 0] == gig.wages[0, 0] == pytest.approx(50000)
+    # rent funds no 401k/IRA/HSA, so it is taxed in full; compare against plain tax
+    assert rent.contrib_pools["trad"][0, 0] == 0.0
+    assert rent.contrib_pools["roth"][0, 0] == 0.0
+    assert gig.contrib_pools["roth"][0, 0] > 0.0
+    federal = 12400 * 0.10 + (50000 - 16100 - 12400) * 0.12
+    assert rent.taxes_paid[0, 0] == pytest.approx(federal)
+    assert gig.taxes_paid[0, 0] > fica

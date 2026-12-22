@@ -511,7 +511,7 @@ export default function CashFlow() {
         </div>
         {(s.income_streams ?? []).length > 0 && (
           <table className="table fit">
-            <thead><tr><th>Name</th><th>$ / Yr</th><th>Ages<InfoTip text={ageRangeTip} /></th><th>Raise / Yr</th><th>Volatility</th><th>SS Wages<InfoTip text="Check if this is your own FICA/self-employment-taxed income (a bonus, consulting, a side business) — it then counts toward your Social Security earnings record. Leave off for rental, dividends, pensions, or a spouse's wages." /></th><th /></tr></thead>
+            <thead><tr><th>Name</th><th>$ / Yr</th><th>Ages<InfoTip text={ageRangeTip} /></th><th>Raise / Yr</th><th>Volatility</th><th>SS Wages<InfoTip text="Check if this is your own FICA/self-employment-taxed income (a bonus, consulting, a side business) — it then pays payroll tax, counts toward your Social Security earnings record, and allows retirement contributions. Leave off for rental, dividends, pensions, or a spouse's wages." /></th><th /></tr></thead>
             <tbody>
               {(s.income_streams ?? []).map((inc, i) => (
                 <tr key={i}>

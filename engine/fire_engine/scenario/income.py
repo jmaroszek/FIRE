@@ -35,8 +35,9 @@ class IncomeStream(BaseModel):
     """A secondary income source layered on top of the primary salary (`income`):
     a side hustle, rental, consulting, or a spouse's wages. Unlike the primary
     salary it does NOT carry the employer 401k match (the match anchors to
-    `income`), but it does count as earned income that raises the IRA/401k
-    contribution headroom while it is active.
+    `income`). Streams marked `ss_covered` are the filer's own wages: they owe
+    payroll tax and raise the IRA/401k contribution headroom. The rest is taxed
+    as ordinary income only.
 
     Active over [start_age, end_age] (inclusive; defaults: from sim start, to
     horizon), so a stream can run before, during, or after retirement — modeling
@@ -53,7 +54,8 @@ class IncomeStream(BaseModel):
     growth_mode: Literal["nominal", "real"] = "nominal"
     vol: float = 0.0  # per-path lognormal volatility of this stream's annual income
     # True only for the filer's own FICA/SE-taxed wages (a bonus, consulting,
-    # self-employment) — counts toward the Social Security earnings record.
+    # self-employment) — owes payroll tax, counts toward the Social Security
+    # earnings record, and allows retirement contributions.
     # Leave False for portfolio income, rent, pensions, or a spouse's wages.
     ss_covered: bool = False
 

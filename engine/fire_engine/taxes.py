@@ -314,6 +314,7 @@ def income_tax(
     state_rate: float,
     itemized: np.ndarray | float = 0.0,
     state_taxes_ss: bool = False,
+    payroll_wages: np.ndarray | None = None,
 ) -> IncomeTax:
     """Total income tax for one year, co-resolving the Social Security
     provisional-income test (the "tax torpedo") and LTCG stacking.
@@ -324,7 +325,8 @@ def income_tax(
     everything else) is then stacked on top — a flat fraction would hide that
     torpedo from bracket-management decisions. `tables` carries the statutory
     SS/FICA/penalty params; `tables_eff` carries the (possibly sunset-adjusted)
-    brackets used for the income tax itself. Pure — array inputs are (P,) nominal.
+    brackets used for the income tax itself. `payroll_wages` is the part of `wages`
+    that owes FICA (all of it when omitted). Pure — array inputs are (P,) nominal.
     """
     ordinary_excl_ss = (
         np.maximum(wages - pretax, 0.0)
@@ -333,7 +335,7 @@ def income_tax(
     ltcg = dividends + withdrawal_ltcg
     on = tax_on_income(ordinary_excl_ss, ltcg, cash_interest, ss_benefits, tables,
                        tables_eff, infl, state_rate, state_taxes_ss, itemized)
-    fica = fica_tax(wages, tables, infl)
+    fica = fica_tax(wages if payroll_wages is None else payroll_wages, tables, infl)
     penalty = tables.early_penalty * withdrawal_penalty_base
     return IncomeTax(
         ordinary_excl_ss=ordinary_excl_ss, ltcg=ltcg, taxable_ss=on.taxable_ss,
