@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   expenseGroups,
-  moveExpenseWithinSection,
   removeExpenseSection,
   scenarioForEngine,
-  sortExpensesWithinSections,
 } from "./expenseSections";
 import type { ExpenseStream, Scenario } from "./types";
 
@@ -41,37 +39,11 @@ const scenario = (): Scenario => ({
   ],
 } as unknown as Scenario);
 
-const ids = (s: Scenario) => s.expense_streams.map((e) => e.id);
-
 describe("expense section helpers", () => {
   it("groups unsectioned streams first and preserves manual sections", () => {
     const groups = expenseGroups(scenario());
     expect(groups.map((g) => g.name)).toEqual(["Unsectioned", "Baseline", "Later"]);
     expect(groups[2].collapsed).toBe(true);
-  });
-
-  it("sorts by amount within each section without moving streams across sections", () => {
-    const sorted = sortExpensesWithinSections(scenario(), (a, b) => b.annual - a.annual);
-    expect(ids(sorted)).toEqual(["u1", "b2", "b1", "l2", "l1"]);
-    expect(sorted.expense_streams.map((e) => e.section_id)).toEqual([null, "base", "base", "later", "later"]);
-  });
-
-  it("sorts by age within each section without moving streams across sections", () => {
-    const sorted = sortExpensesWithinSections(scenario(),
-      (a, b) => (a.start_age ?? 0) - (b.start_age ?? 0) || b.annual - a.annual);
-    expect(ids(sorted)).toEqual(["u1", "b2", "b1", "l2", "l1"]);
-  });
-
-  it("sorts essential streams first within each section", () => {
-    const sorted = sortExpensesWithinSections(scenario(),
-      (a, b) => Number(b.essential) - Number(a.essential) || b.annual - a.annual);
-    expect(ids(sorted)).toEqual(["u1", "b1", "b2", "l2", "l1"]);
-  });
-
-  it("moves rows only inside their current section", () => {
-    const moved = moveExpenseWithinSection(scenario(), "b2", -1);
-    expect(ids(moved)).toEqual(["u1", "b2", "b1", "l1", "l2"]);
-    expect(moveExpenseWithinSection(moved, "b2", -1)).toBe(moved);
   });
 
   it("removing a section keeps its streams as unsectioned", () => {

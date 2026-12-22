@@ -118,16 +118,8 @@ export const FulfillmentChart = React.memo(function FulfillmentChart(props: {
 
 export const SpendingDepthChart = React.memo(function SpendingDepthChart(props: {
   result: SimulateResult; axisMode: "age" | "year"; retirementAge: number;
-  enabled: boolean; floor: number; cap: number; birthYear?: number;
+  floor: number; cap: number; birthYear?: number;
 }) {
-  if (!props.enabled)
-    return (
-      <p className="hint">
-        Spending guardrails are off, so discretionary spending follows the plan exactly
-        (a flat 100%). Enable Spending Guardrails on the Freedom tab to see how a bad
-        market would flex spending year to year.
-      </p>
-    );
   const x = props.axisMode === "age" ? [...props.result.ages] : [...props.result.years];
   const refs = [{ value: 1, label: "Plan (100%)", color: "#8b949e" }];
   if (props.floor > 0) refs.push({ value: props.floor, label: "Floor", color: "#8b949e" });

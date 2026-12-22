@@ -280,19 +280,6 @@ export function PercentInput(props: {
   );
 }
 
-export function Stat(props: { label: string; value: string; sub?: string; info?: string }) {
-  return (
-    <div className="stat">
-      <div className="stat-label">
-        {props.label}
-        {props.info && <InfoTip text={props.info} />}
-      </div>
-      <div className="stat-value">{props.value}</div>
-      {props.sub && <div className="stat-sub">{props.sub}</div>}
-    </div>
-  );
-}
-
 export function ProgressBar({ fraction }: { fraction: number }) {
   const pct = Math.max(0, Math.min(1, fraction)) * 100;
   return (

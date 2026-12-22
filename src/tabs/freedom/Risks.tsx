@@ -25,7 +25,7 @@ export default function Risks({ scenario: s, result }: { scenario: Scenario; res
       {failing > 0 && <Section title="When The Money Runs Out" info={A.ruinAge}><RuinAgeChart data={result.age_at_ruin} /></Section>}
       {history && history.total > 0 && <Section title="If You Had Started In" info={A.history}><HistoryChart data={history} /></Section>}
       {flexible && <Section title="How Far Flexible Spending Moves" info={A.spendingDepth}>
-        <SpendingDepthChart result={result} axisMode={axisMode} retirementAge={s.retirement_age} enabled floor={floor} cap={cap} birthYear={s.profile.birth_year} />
+        <SpendingDepthChart result={result} axisMode={axisMode} retirementAge={s.retirement_age} floor={floor} cap={cap} birthYear={s.profile.birth_year} />
       </Section>}
     </>
   );

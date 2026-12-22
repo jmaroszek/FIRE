@@ -21,11 +21,6 @@ function emphasis(slot: CompareSlot, focusId: string | null | undefined): { widt
   return slot.id === focusId ? { width: 3.25, opacity: 1 } : { width: 2, opacity: 0.16 };
 }
 
-/** Bar fill for a slot under focus: non-focused bars fade via an alpha suffix. */
-function barColor(slot: CompareSlot, focusId: string | null | undefined): string {
-  return !focusId || slot.id === focusId ? slot.color : slot.color + "33";
-}
-
 /** Numeric years-to-FI for a slot: the earliest swept retirement age clearing the
  *  success threshold, minus the start age. null while the sweep is pending or if
  *  no age through 70 clears it. Shared with the Compare table's string formatter. */
@@ -286,53 +281,5 @@ export const CompareBridgeChart = React.memo(function CompareBridgeChart(props: 
       config={config}
       style={{ width: "100%" }}
     />
-  );
-});
-
-// One compact horizontal-bar chart per headline metric, scenarios sharing their
-// stable colors. Missing values (e.g. a pending sweep) simply leave that bar out.
-const MetricBars = React.memo(function MetricBars(props: {
-  slots: CompareSlot[]; title: string;
-  values: (number | null)[]; tickformat: string; hover: string;
-} & FocusProp) {
-  return (
-    <Plot
-      data={[{
-        type: "bar", orientation: "h",
-        x: props.values, y: props.slots.map((s) => s.name),
-        marker: { color: props.slots.map((s) => barColor(s, props.focusId)) },
-        hovertemplate: `%{x:${props.hover}}<extra>%{y}</extra>`,
-      } as Data]}
-      layout={{
-        ...baseLayout, height: 54 + props.slots.length * 30, showlegend: false,
-        hovermode: "closest", hoverlabel: HOVERLABEL, margin: { l: 8, r: 14, t: 28, b: 26 },
-        xaxis: { ...baseLayout.xaxis, showspikes: false, tickformat: props.tickformat, rangemode: "tozero" },
-        yaxis: { ...baseLayout.yaxis, automargin: true, autorange: "reversed" },
-        title: { text: props.title, font: { size: 13 } },
-      }}
-      config={config}
-      style={{ width: "100%" }}
-    />
-  );
-});
-
-// Headline scorecard: four always-available metrics as small bar charts, for an
-// at-a-glance ranking that complements the precise numbers in the table.
-export const CompareScorecard = React.memo(function CompareScorecard(props: { slots: CompareSlot[] } & FocusProp) {
-  const last = (slot: CompareSlot, key: "p50" | "p25") => {
-    const arr = slot.result.fan.real[key];
-    return arr.length ? arr[arr.length - 1] : null;
-  };
-  return (
-    <div className="compare-scorecard">
-      <MetricBars slots={props.slots} focusId={props.focusId} title="Success Probability"
-        values={props.slots.map((s) => s.result.success_rate)} tickformat=".0%" hover=".0%" />
-      <MetricBars slots={props.slots} focusId={props.focusId} title="Years To FI"
-        values={props.slots.map(yearsToFiNum)} tickformat="d" hover=".0f" />
-      <MetricBars slots={props.slots} focusId={props.focusId} title="Median Ending Net Worth (Real)"
-        values={props.slots.map((s) => last(s, "p50"))} tickformat="$.2s" hover="$,.0f" />
-      <MetricBars slots={props.slots} focusId={props.focusId} title="Lifetime Tax (Median, Real)"
-        values={props.slots.map((s) => s.result.lifetime_tax?.median_real ?? null)} tickformat="$.2s" hover="$,.0f" />
-    </div>
   );
 });

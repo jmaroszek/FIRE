@@ -495,7 +495,7 @@ function Charts({ slots, focus }: { slots: CompareSlot[]; focus: string | null }
   return (
     <>
       <div className="columns">
-        {slots.some((c) => c.sweep) && <Section title="Success At Each Retirement Age" info={A.sweep}><CompareSweepChart {...shared} height={340} /></Section>}
+        {slots.some((c) => c.sweep) && <Section title="Success At Each Retirement Age" info="Where a line crosses the target is the earliest age that works for that run."><CompareSweepChart {...shared} height={340} /></Section>}
         <Section title="Share Of Futures Still Funded" info={A.survival}><CompareSurvivalChart {...shared} height={340} /></Section>
         <Section title="Net Worth" info="The middle outcome of each run, in today's dollars."><CompareChart {...shared} height={340} /></Section>
         <Section title="What Is Left At The End"

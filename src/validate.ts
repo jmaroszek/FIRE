@@ -258,7 +258,7 @@ export function validateScenario(s: Scenario): ValidationIssue[] {
   return out;
 }
 
-/** True if any issue is an error (the result should not be trusted at all). */
+/** True when the result cannot be trusted at all. */
 export const hasErrors = (issues: ValidationIssue[]): boolean =>
   issues.some((i) => i.level === "error");
 
