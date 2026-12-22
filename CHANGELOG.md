@@ -92,3 +92,11 @@ Each entry below is its own commit, so any one of them can be reverted alone
 - Assumptions moved to the end of the plan tabs, since most people never need to change it.
 - Someone already retired is no longer warned about their retirement age, and the top bar
   says Retired instead of offering to change it.
+- **New: guided setup.** A new install, and New Plan in the ⋯ menu, now ask three short pages
+  of questions and build your plan from a blank one. Before, both started from the example, so
+  its glidepath, side income and Roth settings stayed in your plan unless you found and removed
+  them. You can still explore the example instead.
+- When pay does not cover spending, Overview says so and by how much, rather than only
+  showing a 0% success rate.
+- Clicking or tabbing into a number selects it, so typing replaces it. New digits could land
+  after the old ones.

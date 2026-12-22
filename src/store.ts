@@ -185,8 +185,15 @@ interface AppState {
   runBridgeCrash: (drop: number, years: number) => Promise<void>;
   saveAs: (name: string) => Promise<void>;
   load: (name: string) => Promise<void>;
-  /** Save a fresh copy of the example plan under this name and open it. */
-  createPlan: (name: string) => Promise<void>;
+  /** The guided setup: on first launch, or for a new named plan. Null when closed. */
+  setup: null | "first" | "new";
+  openSetup: () => void;
+  /** Leave the setup. On first launch that keeps the example plan. */
+  closeSetup: () => void;
+  /** Open the plan the setup built, saved under `name`, or as the Workspace when null. */
+  finishSetup: (plan: Scenario, name: string | null) => Promise<void>;
+  /** Save this plan under a new name and open it. */
+  createPlan: (name: string, plan: Scenario) => Promise<void>;
   /** Drop the unsaved edits to the open plan and go back to its last save. */
   discardChanges: () => Promise<void>;
   remove: (name: string) => Promise<void>;
@@ -589,6 +596,7 @@ export const useStore = create<AppState>((set, get) => {
 
   return {
     tab: "overview",
+    setup: null,
     scenario: null,
     savedAs: "",
     dirty: false,
@@ -716,7 +724,8 @@ export const useStore = create<AppState>((set, get) => {
         } else {
           scenario = await api.getWorkspace();
         }
-      } catch {
+      } catch (e) {
+        if (names.length === 0 && String(e).includes("404")) set({ setup: "first" });
         scenario = names.length > 0
           ? await api.loadScenario(names[0])
           : await api.defaults();
@@ -1223,8 +1232,29 @@ export const useStore = create<AppState>((set, get) => {
       if (get().savedAs === name) await get().load("");
     },
 
-    createPlan: async (name) => {
-      const { saved } = await api.saveScenario(name, { ...await api.defaults(), name });
+    openSetup: () => set({ setup: "new" }),
+
+    closeSetup: () => {
+      const { setup, scenario } = get();
+      set({ setup: null });
+      if (setup === "first" && scenario) void api.saveWorkspace(scenario).catch(() => {});
+    },
+
+    finishSetup: async (plan, name) => {
+      if (name) await get().createPlan(name, plan);
+      else {
+        writeLastProfile("");
+        set({ savedAs: "" });
+        get().setScenario({ ...plan, name: "My Plan" });
+        clearUndoHistory();
+        refreshHistoryFlags();
+      }
+      // a plan just built has no earlier version to compare with
+      set({ setup: null, tab: "overview", dirty: false });
+    },
+
+    createPlan: async (name, plan) => {
+      const { saved } = await api.saveScenario(name, { ...plan, name });
       writeDraft(saved, null);
       set({ savedScenarios: (await api.listScenarios()).map((x) => x.name) });
       await get().load(saved);

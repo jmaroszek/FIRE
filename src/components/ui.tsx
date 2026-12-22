@@ -145,9 +145,15 @@ export function NumberInput(props: {
   ungrouped?: boolean;
 }) {
   const [text, setText] = useState<string | null>(null);
+  const input = React.useRef<HTMLInputElement>(null);
+  const editing = text !== null;
+  // Dropping the thousands separators on focus loses the browser's selection, and
+  // the next digits would land after the old number instead of replacing it.
+  React.useLayoutEffect(() => { if (editing) input.current?.select(); }, [editing]);
   return (
     <span className="numwrap">
       <input
+        ref={input}
         type="text"
         inputMode="decimal"
         className="num"

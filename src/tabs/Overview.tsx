@@ -3,7 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { FanChart } from "../components/charts";
 import { Section, fmtMoney, fmtPct } from "../components/ui";
 import { milestones, type Milestone } from "../milestones";
-import { currentSpending, foundations, invested, owed, stageOf, startAge, type Stage } from "../stage";
+import { currentSpending, foundations, invested, owed, shortBeforeRetiring, stageOf, startAge, type Stage } from "../stage";
 import { leversKey, maxSpendKey, sweepKey, useStore } from "../store";
 import type { LeverMove, LeversResult, MaxSpendResult, Scenario, SimulateResult, SweepResult } from "../types";
 import { verdictTone } from "../verdict";
@@ -33,6 +33,15 @@ function answerFor(stage: Stage, s: Scenario, result: SimulateResult | null,
       headline: safe == null ? "Working it out…"
         : <>{spend?.retirement_capped ? "At least" : "About"} <strong>{about(safe)}</strong> a year</>,
       detail: rate == null ? "" : `You plan to spend ${about(planned)}. That ${works}, and your target is ${target}.`,
+    };
+  }
+  const short = result && shortBeforeRetiring(s, result);
+  if (short) {
+    return {
+      question: "When could you retire?",
+      headline: <strong>First, spend less than you earn</strong>,
+      detail: `At age ${short.age} you spend about ${about(short.gap)} more than you bring home, and your savings run out. `
+        + "Once pay covers spending, the plan can start to grow.",
     };
   }
   const plan = rate == null ? "" : `Your plan to retire at ${s.retirement_age} ${works}. Your target is ${target}.`;

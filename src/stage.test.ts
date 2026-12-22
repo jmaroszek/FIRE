@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { milestones, yearsToRepay } from "./milestones";
-import { currentSpending, foundations, isRetired, stageOf } from "./stage";
+import { currentSpending, foundations, isRetired, shortBeforeRetiring, stageOf } from "./stage";
 import type { Scenario, SimulateResult } from "./types";
 
 const plan = (patch: Partial<Scenario> = {}): Scenario => ({
@@ -55,6 +55,17 @@ describe("foundations", () => {
   it("leaves out what does not apply", () => {
     expect(Object.keys(byId(plan({ expense_streams: [] })))).toEqual([]);
     expect(byId(plan({ liabilities: [loan] })).debt.ok).toBe(true);
+  });
+});
+
+describe("shortBeforeRetiring", () => {
+  const run = (alive: number[]) => ({ survival_curve: alive, expenses_median_real: [50, 50, 50, 50],
+    taxes_median_real: [11, 11, 11, 11], wages_median_real: [58, 58, 58, 0] }) as unknown as SimulateResult;
+
+  it("finds spending ahead of pay, but not running out in retirement", () => {
+    expect(shortBeforeRetiring(plan({ retirement_age: 33 }), run([1, 0, 0, 0]))).toEqual({ age: 31, gap: 3 });
+    expect(shortBeforeRetiring(plan({ retirement_age: 33 }), run([1, 1, 1, 0]))).toBeNull();
+    expect(shortBeforeRetiring(plan({ retirement_age: 30 }), run([0, 0, 0, 0]))).toBeNull();
   });
 });
 

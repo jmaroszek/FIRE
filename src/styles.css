@@ -1230,3 +1230,20 @@ line.spikeline:not([stroke-dasharray]) { display: none !important; }
 .basics li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; padding: 9px 0; }
 .basic-mark { text-align: center; font-weight: 700; color: var(--green); }
 .is-todo .basic-mark { color: var(--amber); }
+
+/* ── Guided setup ───────────────────────────────────────────────────── */
+button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+.setup { background: rgba(1, 4, 9, 0.88); }
+.setup-card { width: min(680px, 100%); padding: 28px 32px; }
+.setup-step { margin: 0; color: var(--accent); font-size: 12px; font-weight: 600; }
+.setup-card h2 { margin: 2px 0 14px; font-size: 26px; outline: none; }
+.setup-card h3 { margin: 22px 0 8px; font-size: 14px; }
+.setup-lead { margin: 0 0 18px; color: var(--muted); max-width: 56ch; }
+.setup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; }
+.setup-fields :is(input, select), .setup-loan input { width: 100%; max-width: none; }
+.setup-fields .numwrap, .setup-loan .numwrap { width: 100%; }
+.setup-loan { display: grid; grid-template-columns: 1.4fr 1fr 0.8fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 10px; }
+.setup-add { padding-left: 0; }
+.setup-error { margin: 16px 0 0; color: var(--red); }
+.setup-actions { justify-content: space-between; margin-top: 24px; }
+@media (max-width: 640px) { .setup-fields, .setup-loan { grid-template-columns: 1fr; } }

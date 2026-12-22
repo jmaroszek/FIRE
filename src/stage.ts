@@ -1,7 +1,7 @@
 // Where someone is on the way to and through retirement. The Overview asks a
 // different question at each stage. Pure, so the rules are testable.
 
-import type { Scenario } from "./types";
+import type { Scenario, SimulateResult } from "./types";
 
 export type Stage = "starting" | "building" | "near" | "retired";
 
@@ -34,6 +34,17 @@ export function stageOf(s: Scenario): Stage {
   if (isRetired(s)) return "retired";
   if (s.retirement_age - startAge(s) <= NEAR_YEARS) return "near";
   return invested(s) - owed(s) < currentSpending(s) ? "starting" : "building";
+}
+
+/** When spending outruns pay while still working: the age most futures run dry, and
+ *  how much that year is short. Every later answer depends on fixing this first. */
+export function shortBeforeRetiring(s: Scenario, result: SimulateResult): { age: number; gap: number } | null {
+  const working = s.retirement_age - startAge(s);
+  const i = result.survival_curve.slice(0, Math.max(working, 0)).findIndex((alive) => alive < 0.5);
+  if (i < 0) return null;
+  const gap = (result.expenses_median_real[i] ?? 0) + (result.taxes_median_real[i] ?? 0)
+    - (result.wages_median_real[i] ?? 0);
+  return gap > 0 ? { age: startAge(s) + i, gap } : null;
 }
 
 export interface Foundation {

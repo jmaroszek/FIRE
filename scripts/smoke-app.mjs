@@ -24,7 +24,11 @@ const page = await target.page();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 try {
-  await page.waitForSelector(".plan-status", { timeout: 90_000 });
+  // A new install asks a few questions first; the example has something on every tab.
+  await page.waitForSelector(".setup-card", { timeout: 90_000 });
+  await page.screenshot({ path: `${out}/setup.png` });
+  await page.evaluate(() => [...document.querySelectorAll(".setup-card button")]
+    .find((b) => b.textContent.includes("Example")).click());
   await page.waitForFunction(() => /\d%/.test(document.querySelector(".plan-status-rate").textContent),
     { timeout: 60_000 });
   for (const tab of TABS) {

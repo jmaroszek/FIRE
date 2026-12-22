@@ -426,14 +426,21 @@ describe("unsaved edits to a named plan", () => {
     await store().saveAs("A (copy)");
     expect([store().savedAs, store().scenario?.name]).toEqual(["A copy", "A copy"]);
     expect(store().savedScenarios).toContain(store().savedAs);
-    await store().createPlan("Age 45, frugal");
+    await store().createPlan("Age 45, frugal", scenario());
     expect(store().savedAs).toBe("Age 45 frugal");
   });
 
-  it("a new plan starts from the example and leaves the others alone", async () => {
+  it("the guided setup saves a new plan and leaves the others alone", async () => {
     await store().load("A");
-    await store().createPlan("Fresh");
-    expect([store().savedAs, store().scenario?.name]).toEqual(["Fresh", "Fresh"]);
+    store().openSetup();
+    await store().finishSetup(scenario({ retirement_age: 58 }), "Fresh");
+    expect([store().savedAs, store().scenario?.name, store().setup]).toEqual(["Fresh", "Fresh", null]);
+    expect(store().scenario?.retirement_age).toBe(58);
     expect(files.A.name).toBe("A");
+  });
+
+  it("the first setup fills the workspace and cannot be undone into the example", async () => {
+    await store().finishSetup(scenario({ retirement_age: 58 }), null);
+    expect([store().savedAs, store().scenario?.name, store().canUndo]).toEqual(["", "My Plan", false]);
   });
 });

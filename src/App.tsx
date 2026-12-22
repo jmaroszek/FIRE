@@ -15,6 +15,7 @@ import Taxes from "./tabs/Taxes";
 import Freedom from "./tabs/Freedom";
 import Compare from "./tabs/Compare";
 import Settings from "./tabs/Settings";
+import GuidedSetup from "./components/GuidedSetup";
 import PlanStatus from "./components/PlanStatus";
 import { shouldShowTaxMaintenanceReminder, taxMaintenanceCycleYear } from "./taxMaintenance";
 
@@ -73,15 +74,15 @@ function UndoRedoControls() {
 function ScenarioBar() {
   const {
     scenario, savedAs, dirty, savedScenarios, result, resultKey, simulating,
-    saveAs, load, remove, createPlan, discardChanges, saveCurrentRun, canSaveCurrentRun,
+    saveAs, load, remove, openSetup, discardChanges, saveCurrentRun, canSaveCurrentRun,
   } = useStore(useShallow((s) => ({
     scenario: s.scenario, savedAs: s.savedAs, dirty: s.dirty, savedScenarios: s.savedScenarios,
     result: s.result, resultKey: s.resultKey, simulating: s.simulating,
     saveAs: s.saveAs, load: s.load, remove: s.remove,
-    createPlan: s.createPlan, discardChanges: s.discardChanges,
+    openSetup: s.openSetup, discardChanges: s.discardChanges,
     saveCurrentRun: s.saveCurrentRun, canSaveCurrentRun: s.canSaveCurrentRun,
   })));
-  const [naming, setNaming] = useState<null | "save" | "new">(null);
+  const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [savingRun, setSavingRun] = useState(false);
@@ -104,14 +105,14 @@ function ScenarioBar() {
   const [runSaving, setRunSaving] = useState(false);
   if (!scenario) return null;
 
-  const cancelNaming = () => { setNaming(null); setName(""); };
+  const cancelNaming = () => { setNaming(false); setName(""); };
   const commit = () => {
     const chosen = planFileName(name);
     if (!chosen) return;
     const existing = savedScenarios.find((s) => s.toLowerCase() === chosen.toLowerCase());
-    const taken = existing && !(naming === "save" && existing === savedAs);
+    const taken = existing && existing !== savedAs;
     if (taken && !confirm(`Replace the saved plan "${existing}"?`)) return;
-    void (naming === "new" ? createPlan(chosen) : saveAs(chosen));
+    void saveAs(chosen);
     cancelNaming();
   };
   const canSaveRun = Boolean(result && resultKey && !simulating && canSaveCurrentRun());
@@ -137,13 +138,13 @@ function ScenarioBar() {
   if (naming) {
     return (
       <div className="scenario-bar">
-        <input autoFocus value={name} placeholder={naming === "new" ? "New Plan Name" : "Plan Name"}
+        <input autoFocus value={name} placeholder="Plan Name"
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") commit();
             if (e.key === "Escape") cancelNaming();
           }} />
-        <button disabled={!name.trim()} onClick={commit}>{naming === "new" ? "Create" : "Save"}</button>
+        <button disabled={!name.trim()} onClick={commit}>Save</button>
         <button className="ghost" aria-label="Cancel" onClick={cancelNaming}>✕</button>
       </div>
     );
@@ -167,7 +168,7 @@ function ScenarioBar() {
                 : "Workspace is up to date — every edit is auto-saved here.")} />
 
         <button className={dirty ? "" : "ghost"}
-          onClick={() => (savedAs ? void saveAs(savedAs) : (setName(scenario.name), setNaming("save")))}>
+          onClick={() => (savedAs ? void saveAs(savedAs) : (setName(scenario.name), setNaming(true)))}>
           Save
         </button>
         <span className="overflow" ref={menuRef}>
@@ -176,10 +177,10 @@ function ScenarioBar() {
             <span className="overflow-menu">
               <button className="ghost" onClick={openSaveRun}>Save Run…</button>
               <button className="ghost" onClick={() => {
-                setName(`${scenario.name} copy`); setNaming("save"); setMenuOpen(false);
+                setName(`${scenario.name} copy`); setNaming(true); setMenuOpen(false);
               }}>Save As…</button>
-              <button className="ghost" title="Start another plan from the example. Your other plans stay as they are."
-                onClick={() => { setName(""); setNaming("new"); setMenuOpen(false); }}>New Plan…</button>
+              <button className="ghost" title="Answer a few questions to start another plan. Your other plans stay as they are."
+                onClick={() => { openSetup(); setMenuOpen(false); }}>New Plan…</button>
               {savedAs && dirty && (
                 <button className="ghost" onClick={() => {
                   if (confirm(`Discard your unsaved changes to "${savedAs}"?`)) void discardChanges();
@@ -356,6 +357,7 @@ function StalePlanBanner() {
 }
 
 export default function App() {
+  const firstRun = useStore((s) => s.setup === "first");
   const { tab, setTab, init, engineUp, sidebarCollapsed, setSidebarCollapsed } = useStore(useShallow((s) => ({
     tab: s.tab, setTab: s.setTab, init: s.init, engineUp: s.engineUp,
     sidebarCollapsed: s.sidebarCollapsed, setSidebarCollapsed: s.setSidebarCollapsed,
@@ -447,7 +449,7 @@ export default function App() {
           <PlanStatus />
           <ScenarioBar />
         </div>
-        <main>
+        {!firstRun && <main>
           <TaxMaintenanceBanner />
           <StalePlanBanner />
           <ValidationBanner />
@@ -463,8 +465,9 @@ export default function App() {
             {tab === "compare" && <Compare />}
             {tab === "settings" && <Settings />}
           </ErrorBoundary>
-        </main>
+        </main>}
       </div>
+      <GuidedSetup />
     </div>
   );
 }
