@@ -25,6 +25,9 @@ export const fmtAbout = (v: number | null | undefined): string =>
 export const fmtPct = (v: number | null | undefined, digits = 1): string =>
   v == null || !isFinite(v) ? "—" : `${(v * 100).toFixed(digits)}%`;
 
+/** A success rate that never rounds up to certainty: 0.9997 → "over 99.9%". */
+export const fmtRate = (v: number): string => (v < 1 && v >= 0.9995 ? "over 99.9%" : fmtPct(v));
+
 /** How far a rate moved, in points: -0.173 → "17.3 points lower". */
 export const fmtMove = (delta: number, digits = 1): string => {
   const points = Math.abs(delta * 100).toFixed(digits);

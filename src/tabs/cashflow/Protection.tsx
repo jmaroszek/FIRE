@@ -19,7 +19,7 @@ function figures({ life, work }: Person) {
   ];
 }
 
-/** The insurance that would keep the plan as safe as it is if a paycheck ended for good. */
+/** The insurance that would keep the plan at its target if a paycheck ended for good. */
 export default function Protection({ scenario: s }: { scenario: Scenario }) {
   const { raw, computed, run } = useStore(useShallow((st) => ({
     raw: st.protection, computed: st.protectionComputedKey, run: st.runProtection,
@@ -28,7 +28,7 @@ export default function Protection({ scenario: s }: { scenario: Scenario }) {
   const people = (result?.people ?? []).filter((p) => p.life || p.work);
   if (result && !people.length && !result.plan_too_weak) return null;
   return (
-    <Section title="If It Stopped For Good" info="The cover that would keep your plan as safe as it is now after a death or an illness that ends work.">
+    <Section title="If It Stopped For Good" info={`The cover that keeps your plan at ${fmtPct(result?.target ?? s.sim.success_threshold, 0)} success after a death or an illness that ends work.`}>
       {!result ? <Working /> : <>
         {people.map((p) => (
           <div key={p.who} className="protect">

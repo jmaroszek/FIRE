@@ -9,7 +9,7 @@ Each entry below is its own commit, so any one of them can be reverted alone
   paychecks and retirement dates, two Social Security benefits with the spousal top-up, and
   Medicare at each age. It can also plan for the years after the first death, when the
   survivor files as single and keeps the larger benefit. The guided setup asks whether the
-  plan is for one or two, and the details are under Partner on Assumptions. Plans for
+  plan is for one or two and whose the retirement accounts are, and the details are under Partner on Assumptions. Plans for
   one person give exactly the results they gave before.
 - **Children.** A child, born or planned, brings their own yearly cost, childcare until
   kindergarten and college, and all of it ends by itself. The child tax credit, head of
@@ -21,7 +21,7 @@ Each entry below is its own commit, so any one of them can be reverted alone
   401(k) and IRA savings belong to whoever earned them, so couples with different ages see
   different results.
 - **Moving.** From any age, or from retirement, a plan can use another state tax rate and
-  another cost of living.
+  another cost of living. The living costs shown for each phase follow the move.
 - **A survivor pays for health insurance at once.** When the only earner in a couple died before
   retiring, marketplace premiums used to wait for the retirement age that was planned.
 - **Compare a big decision every way at once.** When to claim Social Security (both of you,
@@ -57,6 +57,8 @@ Each entry below is its own commit, so any one of them can be reverted alone
 - **Compare is two views.** Saved runs, a switch to take each one in or out, and the table of
   what is different are on one page. The charts are on the other.
 - **Light colors.** Settings has Dark, Light and Same As My Computer. Dark is still the default.
+- **Charts keep an honest scale.** What Matters Most always spans at least 10 points of success, so
+  a tiny effect no longer looks like a large one.
 - **Half a screen is enough.** The window can shrink to 720 wide. The navigation then opens over
   the page.
 - **Warnings say where to fix the problem** and take you there.

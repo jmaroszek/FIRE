@@ -15,8 +15,10 @@ const TITLES: Record<Question, string> = {
 function gain(best: ChoiceOption, now: ChoiceOption): string {
   const safer = best.outlasts_you - now.outlasts_you;
   const more = best.left_behind - now.left_behind;
+  // enough digits that the two shares do not read the same
+  const digits = fmtPct(best.outlasts_you, 0) === fmtPct(now.outlasts_you, 0) ? 1 : 0;
   const parts = [
-    ...(safer >= 0.005 ? [`the money outlasts you in ${fmtPct(best.outlasts_you, 0)} of futures instead of ${fmtPct(now.outlasts_you, 0)}`] : []),
+    ...(safer >= 0.005 ? [`the money outlasts you in ${fmtPct(best.outlasts_you, digits)} of futures instead of ${fmtPct(now.outlasts_you, digits)}`] : []),
     ...(Math.abs(more) >= 1000 ? [`about ${fmtAbout(Math.abs(more))} ${more > 0 ? "more" : "less"} is left behind`] : []),
   ];
   const text = parts.join(", and ");
@@ -46,7 +48,7 @@ export function BestChoice({ scenario: s, question }: { scenario: Scenario; ques
           <div className="table-scroll"><table className="table fit is-figures">
             <thead><tr><th>Option</th><th>Money Outlasts You</th>
               <th>Left Behind<InfoTip text="The middle outcome in today's dollars, after the tax still owed on it, weighed by the ages you might die at." /></th>
-              <th>Tax Over Your Life</th><th /></tr></thead>
+              <th>Tax Over Your Life<InfoTip text="Less tax does not always leave more. Tax paid early also gives up its growth, and Left Behind counts that." /></th><th /></tr></thead>
             <tbody>
               {result.options.map((o) => (
                 <tr key={o.id} className={o === best && result.matters ? "is-best" : ""}>

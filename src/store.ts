@@ -330,10 +330,13 @@ const compareSlotFromRun = (run: SavedCompareRun): CompareSlot => ({
   scenario: run.scenario,
   result: run.result,
   sweep: run.sweep,
-  sweepPending: false,
+  sweepPending: !run.sweep && filling.has(run.id),
   mcNumber: run.mcNumber,
-  mcPending: false,
+  mcPending: run.mcNumber == null && filling.has(run.id),
 });
+
+/** Runs whose retirement-age curve or FIRE number is being worked out. */
+const filling = new Set<string>();
 
 const activeCompareSlots = (runs: SavedCompareRun[]): CompareSlot[] =>
   runs.filter((r) => r.active).map(compareSlotFromRun);
@@ -365,10 +368,10 @@ export const useStore = create<AppState>((set, get) => {
 
   // The retirement-age curve and FIRE number are worked out after a run is saved. If the
   // app closed before they finished, opening the run in Compare picks them up again.
-  const filling = new Set<string>();
   const fillCompareRun = async ({ id, scenario, sweep, mcNumber }: SavedCompareRun) => {
     if (filling.has(id) || (sweep && mcNumber != null)) return;
     filling.add(id);
+    setCompareRuns(get().compareRuns);
     const save = async (patch: Promise<Parameters<typeof api.patchCompareRun>[1]>) =>
       replaceCompareRun(await api.patchCompareRun(id, await patch));
     await Promise.allSettled([
@@ -376,6 +379,7 @@ export const useStore = create<AppState>((set, get) => {
       !sweep && save(api.sweepForRun(scenario).then((computed) => ({ sweep: computed }))),
     ]);
     filling.delete(id);
+    setCompareRuns(get().compareRuns);
   };
 
   const activationColor = (id: string): string => {
