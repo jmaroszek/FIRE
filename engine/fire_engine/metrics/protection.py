@@ -48,9 +48,16 @@ def _without_your_side_work(s: Scenario) -> None:
         if not (i.ss_covered and i.start_age is not None and i.start_age > s.start_age)]
 
 
+def _children_after_a_death(s: Scenario) -> None:
+    """A child planned for later is not born after a death at the end of this year. One
+    due next year may already be on the way."""
+    s.children = [c for c in s.children if c.birth_year <= s.sim.start_year + 1]
+
+
 def _after_death(scenario: Scenario, who: str) -> Scenario:
     """`who` dies at the end of this year."""
     s = scenario.model_copy(deep=True)
+    _children_after_a_death(s)
     s.partner.first_death = who
     s.partner.first_death_age = s.start_age if who == "you" else _partner_age(s)
     if who == "you":
@@ -71,6 +78,8 @@ def _with_payout(s: Scenario, amount: float) -> Scenario:
 def _life_for_children(scenario: Scenario) -> dict | None:
     """For one parent there is no plan left to test, only children to raise: what they
     still cost, less what there is. Nobody depends on this pay when there are none."""
+    scenario = scenario.model_copy(deep=True)
+    _children_after_a_death(scenario)
     if not scenario.children:
         return None
     kids = family(scenario)

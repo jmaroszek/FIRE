@@ -190,3 +190,16 @@ def test_income_cover_is_the_same_whichever_partner_is_the_only_earner():
     [partner] = protection(s, 2)["people"]
     assert partner["work"]["income"] == you["work"]["income"]
     assert partner["life"]["cover"] == you["life"]["cover"]
+
+
+def test_a_child_only_planned_is_not_born_after_a_death():
+    def life(*born):
+        s = with_partner(children=[Child(birth_year=y, annual_cost=20_000) for y in born])
+        return protection(s, 2)["people"][0]["life"]["cover"]
+    assert life(2030) == life()
+    assert life(2028) > life()  # may already be on the way
+
+
+def test_one_parent_needs_no_cover_for_a_child_only_planned():
+    assert protection(steady(children=[Child(birth_year=2030, annual_cost=20_000)]), 2)[
+        "people"][0]["life"] is None

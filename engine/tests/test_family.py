@@ -276,3 +276,8 @@ def test_health_cover_ends_with_the_partners_job_when_it_was_the_only_one(gig, p
     r = one(s)
     paid = r.net_health_cost[0] + r.aca_subsidy[0]
     assert paid[:5] == pytest.approx([0, 0, 0, premium, premium])
+
+
+def test_no_survivor_benefit_for_a_child_born_long_after_the_death():
+    s = widowed_with([Child(birth_year=2030)])
+    assert social_security(s, household(s, 60), [0.0] * s.n_years).childrens.sum() == 0.0

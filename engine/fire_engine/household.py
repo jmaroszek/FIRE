@@ -210,7 +210,10 @@ def social_security(scenario: Scenario, home: Household, salary_real: list[float
         # What the survivor and the children are paid on this record shares one family
         # limit. The survivor's own benefit is outside it (20 CFR 404.403).
         limit = 12 * family_maximum(dead_full, load_tax_tables(scenario.tables_year))
-        wanted = CHILD_SURVIVOR_SHARE * 12 * dead_full * family(scenario).minors
+        # A child born after the year that follows a death is not the dead parent's.
+        theirs = scenario.model_copy(update={"children": [
+            c for c in scenario.children if c.birth_year <= scenario.sim.start_year + last + 1]})
+        wanted = CHILD_SURVIVOR_SHARE * 12 * dead_full * family(theirs).minors
         room = np.maximum(limit * ss.haircut - np.maximum(survivor - own_only, 0.0), 0.0)
         childrens = np.where(after, np.minimum(wanted * ss.haircut, room), 0.0)
     return Benefits(yours, partners, your_estimate, partner_estimate, childrens)

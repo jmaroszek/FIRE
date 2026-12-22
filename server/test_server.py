@@ -690,7 +690,7 @@ def test_a_plan_too_old_for_the_age_charts_gets_empty_ones(client):
 
 def test_choice_and_protection_endpoints(client):
     s = client.get("/defaults").json()
-    s["children"] = [{"birth_year": 2028, "annual_cost": 10000}]
+    s["children"] = [{"birth_year": 2020, "annual_cost": 10000}]
     s["relocations"] = [{"start_age": 50, "state_tax_rate": 0.0}]
     r = client.post("/simulate/choice",
                     json={"scenario": s, "question": "saving", "n_paths": 50}).json()
