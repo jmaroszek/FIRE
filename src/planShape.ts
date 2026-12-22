@@ -2,6 +2,7 @@
 // that it can follow a drag. Today's dollars, before tax, and without markets: the engine's
 // projection stays the answer, this is only the shape of the plan.
 
+import { childCostsAt, priceLevelAt } from "./family";
 import { housingDerived } from "./housing";
 import { partnerDates } from "./partner";
 import { claimingShare } from "./quickPlan";
@@ -123,8 +124,9 @@ export function moneyByYear(s: Scenario, benefits: Benefits): { income: number[]
     const theirs = dates && age >= dates.claims ? benefits.partner : 0;
     income.push(earned + (alone ? Math.max(yours, theirs) : yours + theirs));
 
-    let out = 0;
-    for (const e of s.expense_streams) if (activeIn(e, age)) out += e.annual * (alone ? spouse!.survivor_spending : 1);
+    let out = childCostsAt(s, age);
+    const living = priceLevelAt(s.relocations, age) * (alone ? spouse!.survivor_spending : 1);
+    for (const e of s.expense_streams) if (activeIn(e, age)) out += e.annual * living;
     for (const e of s.medical_streams ?? []) {
       if (activeIn(e, age)) out += e.annual * (1 + e.extra_inflation) ** t * (alone ? 0.5 : 1);
     }

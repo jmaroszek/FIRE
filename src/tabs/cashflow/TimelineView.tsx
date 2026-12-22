@@ -13,6 +13,7 @@ import {
   expenseGroups, expenseTotalAt, moveExpenseSection, newExpenseSection, newExpenseStream, removeExpenseSection,
   type ExpenseGroup,
 } from "../../expenseSections";
+import { newChild } from "../../family";
 import { fmtShort } from "../../format";
 import { housingDerived } from "../../housing";
 import { partnerDates } from "../../partner";
@@ -22,6 +23,7 @@ import {
   addPhase, averageSpending, copyStream, endOf, lanesOf, lifeOf, movePhase, ownPhases, phasesOf, setSectionTotal,
   setSpending, startOf, type Lane, type Phase,
 } from "../../timeline";
+import { ChildRow, CollegeFundRow, MoveRow, newMove } from "./FamilyRows";
 import type { AccountType, ExpenseStream, FireEvent, IncomeStream, Scenario, SimulateResult } from "../../types";
 
 const COLORS = { pay: "#39c5cf", income: "#3fb950", benefit: "#f778ba", cost: "#58a6ff", elsewhere: "#6e7a8a" };
@@ -447,6 +449,7 @@ export default function TimelineView({ scenario }: { scenario: Scenario }) {
     setScenario({ ...s, expense_streams: [...s.expense_streams, stream] });
     show(`cost-${stream.id}`);
   };
+  const children = s.children ?? [];
   const groups = expenseGroups(s);
   const sections = (s.expense_sections ?? []).length;
   const home = s.housing ? housingDerived(s.housing, life.now, life.horizon) : null;
@@ -483,6 +486,14 @@ export default function TimelineView({ scenario }: { scenario: Scenario }) {
         <CostGroup key={group.id ?? "none"} edit={edit} scale={scale} group={group} sections={sections} added={added}
           onAdd={() => addCost(group.id)} />
       ))}
+      <GroupHead title={<span className="tl-heading">Children<InfoTip text="What a child adds to the budget. It ends by itself when they are grown. The child tax credit and other tax savings are included. Drag a child who is not born yet." /></span>}>
+        <button type="button" className="ghost add" onClick={() => {
+          setScenario({ ...s, children: [...children, newChild(s)] });
+          show(`child-${children.length}`);
+        }}>+ Child</button>
+      </GroupHead>
+      {children.map((_, i) => <ChildRow key={i} edit={edit} scale={scale} index={i} isNew={added === `child-${i}`} />)}
+      <CollegeFundRow edit={edit} scale={scale} result={known} />
       <ElsewhereRows edit={edit} scale={scale} />
 
       <GroupHead title={<span className="tl-heading">Life Events<InfoTip text={A.events} /></span>}>
@@ -492,6 +503,11 @@ export default function TimelineView({ scenario }: { scenario: Scenario }) {
             show(`event-${s.events.length}`);
           }}>+ {label}</button>
         ))}
+        <button type="button" className="ghost add" onClick={() => {
+          const at = (s.relocations ?? []).length;
+          setScenario({ ...s, relocations: [...(s.relocations ?? []), newMove(s)] });
+          show(`move-${at}`);
+        }}>+ Move</button>
       </GroupHead>
       {(home?.events ?? []).map((e) => (
         <Row key={e.name} className="is-elsewhere"
@@ -500,6 +516,7 @@ export default function TimelineView({ scenario }: { scenario: Scenario }) {
           <Point age={e.age} color={COLORS.elsewhere} title={e.name} />
         </Row>
       ))}
+      {(s.relocations ?? []).map((_, i) => <MoveRow key={i} edit={edit} scale={scale} index={i} isNew={added === `move-${i}`} />)}
       {events.map(({ ev, index }) => (
         <EventRow key={index} edit={edit} scale={scale} ev={ev} index={index} isNew={added === `event-${index}`} />
       ))}

@@ -206,6 +206,11 @@ export function rollForward(s: Scenario, year: number): Scenario {
     },
     ltc: s.ltc && { ...s.ltc, annual_cost: Math.round(s.ltc.annual_cost * price * (1 + s.ltc.extra_inflation) ** years) },
     housing: s.housing && homeAfter(s.housing, years, oldAge, mean),
+    ...(s.children ? { children: s.children.map((c) => ({ ...c, annual_cost: dollars(c.annual_cost),
+      childcare_annual: dollars(c.childcare_annual), college_annual: dollars(c.college_annual) })) } : {}),
+    // The balance is left for the owner to update, like every account.
+    ...(s.college_savings ? { college_savings: { ...s.college_savings,
+      annual_contribution: dollars(s.college_savings.annual_contribution) } } : {}),
     partner: s.partner && partnerAfter(s.partner, years, s.sim.start_year, oldAge, s.retirement_age, mean, dollars),
   };
 }

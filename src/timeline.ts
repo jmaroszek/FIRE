@@ -80,6 +80,7 @@ export function followRetirement(s: Scenario): Scenario {
     income_streams: followAll(s.income_streams, age),
     allocation_schedule: inOrder(followAll(s.allocation_schedule, age)),
     pool_allocation_schedule: inOrder(followAll(s.pool_allocation_schedule, age)),
+    relocations: followAll(s.relocations, age),
   };
   const same = (Object.keys(next) as (keyof typeof next)[]).every((k) => next[k] === s[k]);
   return same ? s : { ...s, ...next } as Scenario;

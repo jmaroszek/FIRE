@@ -1,4 +1,5 @@
 import { A } from "../../assumptions";
+import { BestChoice } from "../../components/BestChoice";
 import { Field, Figures, InfoTip, NumberInput, Section, Switch, Working, fmtAbout, fmtMoney, fmtPct } from "../../components/ui";
 import { PENALTY_FREE_AGE } from "../../constants";
 import { useStore } from "../../store";
@@ -57,8 +58,9 @@ export default function Conversions({ scenario: s }: { scenario: Scenario }) {
             info="Before Medicare, converts less in years when more would push your income past the limit where the insurance subsidy ends." />}
         </div>
       </Section>
+      <BestChoice scenario={s} question="converting" />
       {!result ? <Working /> : rows.length > 0 ? (
-        <Section title="Year By Year" info="The middle outcome, in today's dollars.">
+      <Section title="Year By Year" info="The middle outcome, in today's dollars.">
           <Figures items={[
             { label: "Converted In All", value: fmtAbout(rows.reduce((a, r) => a + r.amount_real, 0)) },
             { label: "Tax Paid To Convert", value: fmtAbout(rows.reduce((a, r) => a + r.conversion_tax_real, 0)) },

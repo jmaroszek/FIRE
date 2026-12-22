@@ -8,8 +8,8 @@
 import { api, movePaths } from "./api";
 import { scenarioForEngine } from "./expenseSections";
 import type {
-  BridgeCrashResult, FreedomResult, HorizonsResult, LadderSavingsResult, LeversResult,
-  MaxSpendResult, Scenario, SensitivityResult, StressResult, SurfaceResult, SweepResult,
+  BridgeCrashResult, ChoiceResult, FreedomResult, HorizonsResult, LadderSavingsResult, LeversResult,
+  MaxSpendResult, ProtectionResult, Question, Scenario, SensitivityResult, StressResult, SurfaceResult, SweepResult,
   TaxRegimeResult,
 } from "./types";
 
@@ -25,6 +25,8 @@ interface Results {
   taxregime: TaxRegimeResult;
   laddersavings: LadderSavingsResult;
   bridgecrash: BridgeCrashResult;
+  choice: ChoiceResult;
+  protection: ProtectionResult;
 }
 
 /** What an analysis needs besides the plan; null for most. */
@@ -40,6 +42,8 @@ interface Params {
   taxregime: { sunsetAge: number };
   laddersavings: null;
   bridgecrash: { drop: number; years: number };
+  choice: { question: Question };
+  protection: null;
 }
 
 export type AnalysisName = keyof Results;
@@ -131,6 +135,10 @@ export const bridgeCrashKey = (s: Scenario, drop: number, years: number) => anal
   n_paths: s.sim?.n_paths ?? null,
 });
 
+export const choiceKey = (s: Scenario, question: Question) => analysisKey({ scenario: analysisScenario(s), question });
+
+export const protectionKey = (s: Scenario) => analysisKey({ scenario: analysisScenario(s), protection: true });
+
 interface Analysis<N extends AnalysisName> {
   /** Identifies everything the result depends on. */
   key: (s: Scenario, params: Params[N]) => string;
@@ -167,6 +175,8 @@ const ANALYSES: { [N in AnalysisName]: Analysis<N> } = {
     key: (s, p) => bridgeCrashKey(s, p.drop, p.years),
     run: (s, p) => api.bridgeCrash(s, p.drop, p.years),
   },
+  choice: { key: (s, p) => choiceKey(s, p.question), run: (s, p) => api.choice(s, p.question) },
+  protection: { key: protectionKey, run: (s) => api.protection(s) },
 };
 
 const NAMES = Object.keys(ANALYSES) as AnalysisName[];

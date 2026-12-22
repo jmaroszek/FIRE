@@ -36,9 +36,15 @@ Each cost is either essential or flexible, and that does real work. Flexible spe
 
 Costs that live elsewhere, such as the [home](06-housing.md), medical costs and loans, are shown in gray with a link, so nothing is counted twice.
 
+### Children
+
+Add a child you have or plan to have. The yearly cost runs until 18, childcare is added until kindergarten, and college follows if you help pay for it. All of it ends by itself, and the child tax credit is included. Drag the bar of a child who isn't born yet to see what waiting would do to the plan.
+
+Once college is ahead, a College Fund row appears. That money pays for college first and is never counted as retirement money.
+
 ### Life Events
 
-Some things do not fit a yearly budget: a wedding, a car every ten years, an inheritance. Add them at the bottom and drag them to the right age.
+Some things do not fit a yearly budget: a wedding, a car every ten years, an inheritance. Add them at the bottom and drag them to the right age. A move goes here too: say what living costs would be there and what the state would tax.
 
 ## Social Security
 
@@ -46,7 +52,7 @@ Some things do not fit a yearly budget: a wedding, a car every ten years, an inh
 
 Type the figure for age 67 from your ssa.gov statement, or let the app estimate it. The statement quietly assumes you keep working until you claim. An early retiree will not, and every year without pay drags the real benefit down. The estimate uses your 35 best years in this plan, including the ones at zero.
 
-The trust fund is expected to run short in the 2030s, so the Demo counts on 75% of its benefit. Below that, click the age at which to claim: $1,470 a month at 62, $2,100 at 67, or $2,604 at 70.
+The trust fund is expected to run short in the 2030s, so the Demo counts on 75% of its benefit. Below that, click the age at which to claim: $1,470 a month at 62, $2,100 at 67, or $2,604 at 70. The app also tries every age on the same futures and says which one is best, or that it hardly matters.
 
 ## Retirement Spending
 
@@ -70,6 +76,8 @@ For the Demo, spending reacts when withdrawals are off by 20%, moves by 25% at a
 ![A year without pay](img/cashflow-04-pay-stops.png)
 
 A layoff, a sabbatical, or an illness: this runs the plan again without your pay for a while. For the Demo, one lost year at 41 drops success from 88.2% to 70.9%, a reminder of how much early retirement depends on steady income along the way. Find Out searches for the age at which you could then retire.
+
+Below it is the harder version: what if a paycheck ended for good? The app works out the life insurance and the disability income that would keep the plan as safe as it is now. Count what you already have through work toward it.
 
 **Next: [Accounts →](05-accounts.md)**
 

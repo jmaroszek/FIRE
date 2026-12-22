@@ -5,6 +5,7 @@ import { activeIn } from "../timeline";
 import { useStore } from "../store";
 import type { Scenario } from "../types";
 import PayStops from "./cashflow/PayStops";
+import Protection from "./cashflow/Protection";
 import RetirementSpending from "./cashflow/RetirementSpending";
 import SocialSecurity from "./cashflow/SocialSecurity";
 import TimelineView from "./cashflow/TimelineView";
@@ -33,7 +34,7 @@ function CashFlowOf({ scenario }: { scenario: Scenario }) {
       </>}
       {view === "social" && <SocialSecurity scenario={scenario} />}
       {view === "spending" && <RetirementSpending scenario={scenario} />}
-      {view === "stress" && <PayStops scenario={scenario} />}
+      {view === "stress" && <><PayStops scenario={scenario} /><Protection scenario={scenario} /></>}
     </div>
   );
 }

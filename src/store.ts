@@ -15,7 +15,7 @@ import {
 import { normalizeExpenseOrganization, scenarioForEngine } from "./expenseSections";
 import { followRetirement } from "./timeline";
 import type {
-  CompareRunPatch, SavedCompareRun, Scenario, SimulateResult, Snapshot, SweepResult,
+  CompareRunPatch, Question, SavedCompareRun, Scenario, SimulateResult, Snapshot, SweepResult,
 } from "./types";
 import { DEFAULT_HOUSING } from "./types";
 
@@ -159,6 +159,8 @@ interface AppState extends AnalysisState {
   runStress: (shockAge: number, duration: number) => Promise<void>;
   runTaxRegime: (sunsetAge: number) => Promise<void>;
   runLadderSavings: () => Promise<void>;
+  runChoice: (question: Question) => Promise<void>;
+  runProtection: () => Promise<void>;
   runBridgeCrash: (drop: number, years: number) => Promise<void>;
   saveAs: (name: string) => Promise<void>;
   load: (name: string) => Promise<void>;
@@ -683,6 +685,8 @@ export const useStore = create<AppState>((set, get) => {
     runStress: (shockAge, duration) => runAnalysis("stress", { shockAge, duration }),
     runTaxRegime: (sunsetAge) => runAnalysis("taxregime", { sunsetAge }),
     runLadderSavings: () => runAnalysis("laddersavings", null),
+    runChoice: (question) => runAnalysis("choice", { question }),
+    runProtection: () => runAnalysis("protection", null),
     runBridgeCrash: (drop, years) => runAnalysis("bridgecrash", { drop, years }),
 
     saveAs: async (name) => {

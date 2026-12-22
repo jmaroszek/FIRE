@@ -1,5 +1,5 @@
 import type {
-  BridgeCrashResult, CompareRunCreate, CompareRunPatch, FreedomResult,
+  BridgeCrashResult, ChoiceResult, ProtectionResult, Question, CompareRunCreate, CompareRunPatch, FreedomResult,
   HorizonsResult, LadderSavingsResult, LeversResult, MaxSpendResult, SavedCompareRun, Scenario,
   SensitivityResult, SimulateResult, Snapshot, StressEarliestResult, StressResult,
   SurfaceResult, SweepResult, TaxRegimeResult,
@@ -144,6 +144,12 @@ export const api = {
       scenario: scenarioForEngine(scenario), sunset_age: sunsetAge, bracket_rate_mult: bracketRateMult,
       std_deduction_mult: stdDeductionMult, n_paths: nPaths,
     }),
+  /** Sent as is, so that each option comes back as a plan with its sections and ids kept. */
+  choice: (scenario: Scenario, question: Question, nPaths = 1000) =>
+    newestPost<ChoiceResult>("choice", "/simulate/choice", { scenario, question, n_paths: nPaths }),
+  protection: (scenario: Scenario, nPaths = 500) =>
+    newestPost<ProtectionResult>("protection", "/simulate/protection",
+      { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   /** Data files the engine could not open, each described in a sentence. */
   fileProblems: () => req<string[]>("/file-problems"),
   getWorkspace: () => req<Scenario>("/workspace"),

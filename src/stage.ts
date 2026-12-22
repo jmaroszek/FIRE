@@ -1,6 +1,7 @@
 // Where someone is on the way to and through retirement. The Overview asks a
 // different question at each stage. Pure, so the rules are testable.
 
+import { childCostsAt } from "./family";
 import { fmtChance, fmtMoney } from "./format";
 import type { FanSeries, Scenario, SimulateResult } from "./types";
 
@@ -52,12 +53,12 @@ export function firstYearDraw(s: Scenario, result: SimulateResult): { amount: nu
   return { amount, saved, rate: saved > 0 ? amount / saved : null };
 }
 
-/** Living and medical spending in the first year of the plan, without loans or tax. */
+/** Living, medical and children's costs in the first year of the plan, without loans or tax. */
 export function currentSpending(s: Scenario): number {
   const age = startAge(s);
   return [...s.expense_streams, ...s.medical_streams]
     .filter((e) => (e.start_age ?? age) <= age && (e.end_age ?? Infinity) >= age)
-    .reduce((sum, e) => sum + e.annual, 0);
+    .reduce((sum, e) => sum + e.annual, childCostsAt(s, age));
 }
 
 export function stageOf(s: Scenario): Stage {

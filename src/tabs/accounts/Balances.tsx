@@ -14,6 +14,7 @@ export default function Balances({ scenario: s }: { scenario: Scenario }) {
   const now = s.sim.start_year - s.profile.birth_year;
   const pools = poolBalances(s.accounts);
   const assets = Object.values(pools).reduce((a, b) => a + b, 0);
+  const couple = s.partner?.enabled ?? false;
   const loans = s.liabilities ?? [];
   const debt = owed(s);
   const mortgage = s.housing ? housingDerived(s.housing, now, s.profile.horizon_age)?.mortgage : null;
@@ -55,12 +56,18 @@ export default function Balances({ scenario: s }: { scenario: Scenario }) {
         )}
         {s.accounts.length > 0 ? (
           <table className="table fit">
-            <thead><tr><th>Account</th><th>Balance</th>
+            <thead><tr><th>Account</th>{couple && <th>Owner<InfoTip text="Penalty-free access at 59½ and required withdrawals follow the owner's age." /></th>}<th>Balance</th>
               <th>Tax-Free Part<InfoTip text={`Brokerage: ${A.costBasis} Roth: ${A.rothBasis}`} /></th><th /></tr></thead>
             <tbody>
               {s.accounts.map((a, i) => (
                 <tr key={i}>
                   <td className="account-name">{ACCOUNT_LABELS[a.type]}</td>
+                  {couple && <td>{/^(trad|roth)/.test(a.type) && (
+                    <select aria-label={`Owner of ${ACCOUNT_LABELS[a.type]}`} value={a.owner ?? "you"}
+                      onChange={(e) => upAccount(i, { owner: e.target.value as Account["owner"] })}>
+                      <option value="you">You</option><option value="partner">Partner</option>
+                    </select>
+                  )}</td>}
                   <td><NumberInput money label={`${ACCOUNT_LABELS[a.type]} balance`} value={a.balance} step={1000} min={0} onChange={(v) => upAccount(i, { balance: v })} /></td>
                   <td>
                     {a.type === "taxable" && <span className="pair">

@@ -6,6 +6,8 @@ export type AccountType =
 export interface Account {
   type: AccountType;
   balance: number;
+  /** Whose it is, for traditional and Roth in a couple: age rules follow the owner. */
+  owner?: "you" | "partner";
   cost_basis?: number | null;
   roth_contribution_basis?: number;
   roth_conversions?: Record<string, number>;
@@ -117,6 +119,39 @@ export interface ExpenseSection {
 export interface LifePhase {
   name: string;
   start_age: number;
+}
+
+/** A child, born or planned. Costs are in today's dollars and end by themselves. */
+export interface Child {
+  name: string;
+  birth_year: number;
+  /** Each year through 17. */
+  annual_cost: number;
+  /** On top of that, through 4. */
+  childcare_annual: number;
+  /** Your share of a year of college, from the year they turn 18. */
+  college_annual: number;
+  college_years: number;
+}
+
+/** A 529 plan, shared by all children. It pays for college and nothing else. */
+export interface CollegeSavings {
+  balance: number;
+  /** What was put in; null = the whole balance. */
+  contributed?: number | null;
+  annual_contribution: number;
+}
+
+/** A move that holds from an age until the next one. */
+export interface Relocation {
+  name: string;
+  start_age: number;
+  starts_at_retirement?: boolean;
+  /** Null keeps what applied before the move. */
+  state_tax_rate?: number | null;
+  state_taxes_ss?: boolean | null;
+  /** Everyday costs there against where you live today: -0.15 is 15% cheaper. */
+  spending_change: number;
 }
 
 export interface Liability {
@@ -418,6 +453,9 @@ export interface Scenario {
   /** Primary residence; absent = treated as disabled (default config). */
   housing?: HousingConfig;
   partner?: Partner;
+  children?: Child[];
+  college_savings?: CollegeSavings;
+  relocations?: Relocation[];
   events: FireEvent[];
   sim: SimSettings;
 }
@@ -524,6 +562,8 @@ export interface SimulateResult {
     survived: boolean[]; window: number; start_age: number;
   };
   success_ci: { rate: number; lo: number; hi: number; n_paths: number };
+  /** The college fund by year, and the typical share of college it pays for. */
+  college?: { fund_real: number[]; covered: number } | null;
   healthcare: { net_cost_real?: number[]; subsidy_real?: number[] };
   // lifetime tax / income / inflation surfacing (ride every /simulate)
   ss_income_median_real: number[];
@@ -691,6 +731,46 @@ export interface LadderSavingsResult {
   with_ladder_real: number;
   without_ladder_real: number;
   saved_real: number;
+}
+
+export type Question = "claiming" | "saving" | "converting";
+
+/** One version of a decision, tried on the same markets as the others. */
+export interface ChoiceOption {
+  id: string;
+  label: string;
+  current: boolean;
+  success: number;
+  outlasts_you: number;
+  left_behind: number;
+  lifetime_tax: number;
+  /** The whole plan with this option chosen. */
+  scenario: Scenario;
+}
+
+export interface ChoiceResult {
+  question: Question;
+  /** Empty when the question does not apply to the plan. */
+  options: ChoiceOption[];
+  best: number | null;
+  /** False when the plan's own choice is about as good as the best. */
+  matters: boolean;
+  /** The death the comparison had to assume for a couple whose plan has none. */
+  first_death: { who: "you" | "partner"; age: number } | null;
+}
+
+export interface ProtectionResult {
+  base_success: number;
+  target: number;
+  /** The plan fails too often for "keep it as safe as it is" to mean anything. */
+  plan_too_weak: boolean;
+  people: {
+    who: "you" | "partner";
+    pay: number;
+    /** Null when nobody depends on this pay. `cover` is null when no amount is enough. */
+    life: { cover: number | null; success_without: number | null } | null;
+    work: { income: number | null; success_without: number } | null;
+  }[];
 }
 
 export interface Snapshot {
