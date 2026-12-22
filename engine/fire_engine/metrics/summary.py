@@ -11,6 +11,7 @@ from .distributions import (
     age_at_ruin, ending_balance_distribution, failure_magnitude, lifetime_tax,
     max_drawdown_distribution, sequence_scatter, spending_distribution,
 )
+from .longevity import longevity_odds
 from .success import success_ci
 from .timeseries import (
     accessibility_fan, accessibility_medians_real, effective_rate_median,
@@ -117,6 +118,7 @@ def summarize(result: SimResult) -> dict:
         "ending_balance": ending_balance_distribution(result),
         "spending_distribution": spending_distribution(result),
         "age_at_ruin": age_at_ruin(result),
+        "longevity": longevity_odds(result),
         "max_drawdown": max_drawdown_distribution(result),
         "sequence_scatter": sequence_scatter(result),
         "success_ci": success_ci(result),

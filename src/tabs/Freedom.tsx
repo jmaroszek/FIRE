@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { A } from "../assumptions";
 import {
-  AccessibilityFanChart, FrontierChart, FulfillmentChart, HistogramChart, RuinAgeChart,
+  AccessibilityFanChart, FrontierChart, FulfillmentChart, HistogramChart, HistoryChart, RuinAgeChart,
   SpendingDepthChart, SurfaceHeatmap, SurvivalChart, SweepGainChart, TornadoChart,
   discretionaryPlanSeries,
 } from "../components/charts";
@@ -171,6 +171,11 @@ export default function Freedom() {
               <Stat label="Monte Carlo 95% Interval"
                 value={`${fmtPct(result.success_ci.lo)} – ${fmtPct(result.success_ci.hi)}`}
                 sub={`Sampling error across ${result.success_ci.n_paths.toLocaleString()} paths`} info={A.successCi} />
+              {result.longevity && (
+                <Stat label="Money Outlasts You" value={fmtPct(result.longevity.money_outlasts_you)}
+                  sub={`${fmtPct(result.longevity.alive_at_horizon, 0)} chance of reaching ${s.profile.horizon_age}`}
+                  info={A.longevity} />
+              )}
             </>
           ) : <p className="hint">Simulation pending…</p>}
         </Section>
@@ -284,6 +289,18 @@ export default function Freedom() {
               <RuinAgeChart data={result.age_at_ruin} />
             </Section>
           </div>
+
+          {result.history && result.history.total > 0 && (
+            <Section title="Tested Against Actual History" info={A.history}>
+              <p className="hint">
+                Your plan would have worked in{" "}
+                <strong>{result.history.survived} of {result.history.total}</strong>{" "}
+                starting years, with retirement beginning
+                between {result.history.retirement_years[0]} and {result.history.retirement_years[result.history.total - 1]}.
+              </p>
+              <HistoryChart data={result.history} />
+            </Section>
+          )}
 
           {(s.spending_strategy.kind !== "constant_dollar" || s.guardrails.enabled) && (
             <Section title="Realized Spending" info={A.spendingDepth}>

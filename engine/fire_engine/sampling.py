@@ -182,12 +182,7 @@ def sample_paths(scenario: Scenario, n_paths: int | None = None,
                     # rescale growth factors, so the geometric mean lands on target
                     series[:] = (1 + series) * (1 + target) / (1 + hist_cagr) - 1
 
-    cash_real = np.full_like(inflation, market.cash.real_cagr)
-
-    stock = (1 + stock_real) * (1 + inflation) - 1
-    bond = (1 + bond_real) * (1 + inflation) - 1
-    # A savings balance does not shrink when prices fall: floor its return at zero.
-    cash = np.maximum((1 + cash_real) * (1 + inflation) - 1, 0.0)
+    stock, bond, cash = _nominal_returns(scenario, stock_real, bond_real, inflation)
 
     # Crash events replace that year's sampled returns.
     for event in scenario.events:
@@ -199,11 +194,43 @@ def sample_paths(scenario: Scenario, n_paths: int | None = None,
                 if event.bond_return is not None:
                     bond[:, t] = event.bond_return
 
-    cum = np.ones((stock.shape[0], n_years + 1))
-    np.cumprod(1 + inflation, axis=1, out=cum[:, 1:])
     # Per-path income shocks for any volatile income streams (engine applies the
     # per-stream sigma). Deterministic projections stay noise-free.
     income_z = None if deterministic else rng.standard_normal((stock.shape[0], n_years))
+    return _market_paths(stock, bond, cash, inflation, income_z)
+
+
+def historical_cohorts(scenario: Scenario) -> tuple[np.ndarray, MarketPaths]:
+    """The plan lived through actual history: one path per calendar start year
+    with a complete record, returns and inflation in the order they happened.
+
+    Returns the first calendar year of each path and the paths. Crash events and the
+    mean shift are left out, because these are the real years.
+    """
+    hist = load_historical()
+    n_years = scenario.n_years
+    n_cohorts = max(len(hist["inflation"]) - n_years + 1, 0)
+    idx = np.arange(n_cohorts)[:, None] + np.arange(n_years)[None, :]
+    inflation = hist["inflation"][idx]
+    returns = _nominal_returns(scenario, hist["stock_real"][idx], hist["bond_real"][idx],
+                               inflation)
+    first_years = historical_meta()["start_year"] + np.arange(n_cohorts)
+    return first_years, _market_paths(*returns, inflation)
+
+
+def _nominal_returns(scenario: Scenario, stock_real: np.ndarray, bond_real: np.ndarray,
+                     inflation: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    stock = (1 + stock_real) * (1 + inflation) - 1
+    bond = (1 + bond_real) * (1 + inflation) - 1
+    # A savings balance does not shrink when prices fall: floor its return at zero.
+    cash = np.maximum((1 + scenario.market.cash.real_cagr) * (1 + inflation) - 1, 0.0)
+    return stock, bond, cash
+
+
+def _market_paths(stock: np.ndarray, bond: np.ndarray, cash: np.ndarray,
+                  inflation: np.ndarray, income_z: np.ndarray | None = None) -> MarketPaths:
+    cum = np.ones((stock.shape[0], stock.shape[1] + 1))
+    np.cumprod(1 + inflation, axis=1, out=cum[:, 1:])
     # Stored by year (Fortran order): the engine reads one year at a time.
     by_year = np.asfortranarray
     return MarketPaths(stock=by_year(stock), bond=by_year(bond), cash=by_year(cash),

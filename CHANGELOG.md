@@ -45,3 +45,7 @@ Each entry below is its own commit, so any one of them can be reverted alone
   same machine). Working years that several retirement ages share are simulated once.
 - **New: penalty-free early access.** Accounts > Withdrawal Policy can use the Rule of 55
   or a level 72(t) payment to reach traditional money before 59½.
+- **New: Money Outlasts You.** The Freedom tab now also weighs each failure by the odds
+  of being alive to see it, using Social Security death rates.
+- **New: Tested Against Actual History.** The plan is run from every start year with
+  enough data, back to 1871, and shows which retirement years would have run short.

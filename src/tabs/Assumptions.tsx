@@ -76,6 +76,15 @@ export default function Assumptions() {
               <NumberInput value={s.profile.horizon_age} step={1} min={50} max={105}
                 onChange={(v) => up({ profile: { ...s.profile, horizon_age: v } })} />
             </Field>
+            <Field label="Longevity Table"
+              info="Death rates used for the Money Outlasts You figure and the Chance You Are Alive line on Freedom. The success rate itself always runs to your Plan To age.">
+              <select value={s.profile.life_table ?? "average"}
+                onChange={(e) => up({ profile: { ...s.profile, life_table: e.target.value as any } })}>
+                <option value="average">Average</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+            </Field>
             <Field label="Legacy (Today's $)" info={A.legacy}>
               <NumberInput value={s.sim.legacy_target} step={10000} min={0}
                 onChange={(v) => up({ sim: { ...s.sim, legacy_target: v } })} />
@@ -102,7 +111,7 @@ export default function Assumptions() {
                 </span>
               ))}{" "}
               success
-              <InfoTip text="How much work your horizon choice is doing: success probability if the money had to last to each age, from one simulation run to the latest cutoff on shared market paths. There is no mortality table — pick a horizon you'd be comfortable outliving." />
+              <InfoTip text="How much work your horizon choice is doing: success probability if the money had to last to each age, from one simulation run to the latest cutoff on shared market paths. Pick a horizon you'd be comfortable outliving." />
             </p>
           ) : horizonsLoading ? (
             <p className="hint" style={{ marginTop: 10 }}>Computing horizon sensitivity…</p>

@@ -110,6 +110,7 @@ def simulate(scenario: Scenario) -> dict:
     result = run(scenario)
     summary = m.summarize(result)
     summary["scenario_name"] = scenario.name
+    summary["history"] = m.history_test(scenario)
     return summary
 
 

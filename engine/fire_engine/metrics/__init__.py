@@ -48,6 +48,11 @@ from .distributions import (
     failure_magnitude,
     lifetime_tax,
 )
+from .longevity import (
+    chance_alive,
+    history_test,
+    longevity_odds,
+)
 from .surfaces import (
     max_sustainable_spend,
     success_surface,

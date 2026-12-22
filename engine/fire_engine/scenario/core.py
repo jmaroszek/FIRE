@@ -29,6 +29,8 @@ class Profile(BaseModel):
     # Most states, Wisconsin included, exempt Social Security benefits.
     state_taxes_ss: bool = False
     filing_status: Literal["single"] = "single"
+    # Whose death rates weigh the success rate by the odds of living that long.
+    life_table: Literal["average", "male", "female"] = "average"
 
 
 class SimSettings(BaseModel):

@@ -319,6 +319,8 @@ export interface Profile {
   /** Most states exempt Social Security benefits; true for the few that tax them. */
   state_taxes_ss?: boolean;
   filing_status: "single";
+  /** Death rates used to weigh failures by the odds of living that long. */
+  life_table?: "average" | "male" | "female";
 }
 
 export interface SimSettings {
@@ -457,6 +459,15 @@ export interface SimulateResult {
   spending_distribution: { total_real: number[]; years_in_cut: number[] };
   age_at_ruin: {
     ages: number[]; counts: number[]; success_paths: number; total_paths: number;
+  };
+  longevity?: {
+    /** Chance of being alive at each simulated age, given alive today. */
+    alive: number[]; alive_at_horizon: number; money_outlasts_you: number;
+  };
+  /** The plan run through each stretch of actual market history. */
+  history?: {
+    retirement_years: number[]; ending_real: number[]; failed_age: (number | null)[];
+    survived: number; total: number;
   };
   max_drawdown: number[];
   sequence_scatter: {
