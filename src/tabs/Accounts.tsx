@@ -801,7 +801,9 @@ export default function Accounts() {
             </tbody>
           </table>
         ) : (
-          <p className="hint">No conversions in the median path. Pick a strategy above to build penalty-free income for the bridge years.</p>
+          <p className="hint">{result
+            ? "No conversions in the median path. Pick a strategy above to build penalty-free income for the bridge years."
+            : "Simulation pending…"}</p>
         )}
       </Section>
 

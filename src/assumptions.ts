@@ -78,7 +78,7 @@ export const A = {
   stressTest:
     "What if your wages stopped for a few years — a layoff, a sabbatical, or your role being automated away? Re-runs the plan with salary zeroed for the chosen window (on the same market paths, so the change is pure income effect, not noise) and reports the hit to your success rate. A shock early in your career, when savings are thin, can fail outright — any year you can't cover essential spending counts as a failure, so this doubles as an emergency-fund check.",
   lifetimeTax:
-    "The median total of every dollar of tax (federal + state + FICA + penalties) you pay across the whole plan, in today's dollars, and as a share of lifetime spending. This is the scoreboard for all the tax machinery — the ladder, withdrawal ordering, conversion targets. Lower is better, but only down to the point where chasing it starts shrinking lifestyle. Differences below ~1% are within the model's precision (flat state rate, no AMT/NIIT) — don't optimize past it.",
+    "The median total of every dollar of tax (federal + state + FICA + penalties) you pay across the whole plan, in today's dollars, and as a share of lifetime spending. This is the scoreboard for all the tax machinery — the ladder, withdrawal ordering, conversion targets. Lower is better, but only down to the point where chasing it starts shrinking lifestyle. Differences below ~1% are within the model's precision (flat state rate, no AMT or credits) — don't optimize past it.",
   effLifetimeTax:
     "The share of all the income you earn over your life that goes to income tax — total tax (federal + state + FICA + penalties) ÷ total gross income, on the median path. Far below your marginal rate; the honest 'how much of everything went to tax' number, and a fairer cross-plan comparison than the raw dollar total when incomes differ.",
   ladderSavings:
@@ -92,7 +92,7 @@ export const A = {
   spendingDepth:
     "On the median path, how far guardrails flexed discretionary spending below (or above) plan each year, as a percentage of planned discretionary. A shallow, brief dip is a livable adjustment; a deep, chronic one is years of quiet belt-tightening the success rate alone hides. The floor and cap lines are your guardrail bounds (a cap above 100% means you've allowed spending the surplus).",
   failureSeverity:
-    "Among only the paths that run short, how bad the shortfall is: the median total unmet spending (today's dollars) and how many years it lasts. A binary success rate treats a $500 miss at 89 and a decade-long collapse identically — this separates the survivable trims from the catastrophes.",
+    "Among only the paths where money actually ran out, how bad the shortfall is: the median total unmet spending (today's dollars) and how many years it lasts. A binary success rate treats a $500 miss at 89 and a decade-long collapse identically — this separates the survivable trims from the catastrophes.",
   bridgeDrawRate:
     "The share of your penalty-free accessible money you draw each year during the bridge (retirement to 59½), averaged across those years. High means the liquid runway is strained and a bad sequence could exhaust it before the locked accounts open; low is comfortable headroom. Each year is capped at 100% so the final, intentionally-drained year can't distort the average.",
   accountFlows:

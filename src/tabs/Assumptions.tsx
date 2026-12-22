@@ -15,7 +15,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export default function Assumptions() {
-  const { scenario } = useStore();
+  const { scenario, result } = useStore();
   const setScenario = useStore((s) => s.setScenario);
   const datasetStartYear = useStore((s) => s.datasetStartYear);
   const datasetEndYear = useStore((s) => s.datasetEndYear);
@@ -293,7 +293,9 @@ export default function Assumptions() {
               <tr><td colSpan={2} className="snap-head" style={{ margin: 0 }}>Tax & Health</td></tr>
               <Row label="Conversion Ladder" value={convLabel} />
               <Row label="Social Security"
-                value={`${fmtMoney(s.social_security.monthly_at_fra)}/mo @ ${s.social_security.claiming_age}`} />
+                value={`${s.social_security.benefit_mode === "estimated"
+                ? (result ? `${fmtMoney(result.ss_estimated_monthly_at_fra)}/mo est.` : "estimated")
+                : `${fmtMoney(s.social_security.monthly_at_fra)}/mo`} @ ${s.social_security.claiming_age}`} />
               <Row label="ACA Subsidy" value={s.aca.enabled ? "On" : "Off"} />
               <Row label="IRMAA" value={s.irmaa.enabled ? "On" : "Off"} />
               <Row label="HSA Utilization" value={fmtPct(s.hsa.utilization, 0)} />

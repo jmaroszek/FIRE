@@ -464,8 +464,8 @@ export default function CashFlow() {
             : "primary salary"} />
         <HeroStat tone="amber" label="Planned Spending" value={`${fmtMoney(plannedSpendNow)}/yr`}
           sub="all expenses" />
-        <HeroStat tone="green" label="Savings Rate" value={fmtPct(savingsRate, 0)}
-          sub={`${fmtMoney(contribNow)}/yr of ${fmtMoney(afterTaxIncomeNow)} take-home`}
+        <HeroStat tone="green" label="Savings Rate" value={result ? fmtPct(savingsRate, 0) : "—"}
+          sub={result ? `${fmtMoney(contribNow)}/yr of ${fmtMoney(afterTaxIncomeNow)} take-home` : "computing…"}
           info="This year's modeled contributions (all destinations) as a share of after-tax (take-home) income — gross minus modeled income and payroll tax." />
       </HeroRow>
 
@@ -783,12 +783,12 @@ export default function CashFlow() {
       {/* ───────────── SPENDING IN RETIREMENT ───────────── */}
       <Head id="cf-retire">Spending In Retirement</Head>
       <HeroRow>
-        <HeroStat label="Median Retirement Spend" value={`${fmtMoney(medianRetSpend)}/yr`}
+        <HeroStat label="Median Retirement Spend" value={result ? `${fmtMoney(medianRetSpend)}/yr` : "—"}
           sub={`typical annual spending, age ${s.retirement_age}+`} />
-        <HeroStat tone="green" label="Spent In Active Years" value={fmtPct(goGoShare, 0)}
+        <HeroStat tone="green" label="Spent In Active Years" value={result ? fmtPct(goGoShare, 0) : "—"}
           sub="share of lifetime spending through age 75"
           info="Bill-Perkins lens: how much of your modeled lifetime spending lands in the high-energy (active) years through 75 vs later." />
-        <HeroStat tone="amber" label="Lifetime Retirement Spending" value={fmtMoney(lifetimeRetSpend)}
+        <HeroStat tone="amber" label="Lifetime Retirement Spending" value={result ? fmtMoney(lifetimeRetSpend) : "—"}
           sub={`age ${s.retirement_age}–${s.profile.horizon_age}, today's $`} />
       </HeroRow>
 
@@ -797,6 +797,7 @@ export default function CashFlow() {
           const ss = s.social_security;
           const estimated = ss.benefit_mode === "estimated";
           const estMonthly = result?.ss_estimated_monthly_at_fra ?? 0;
+          const pending = estimated && !result;
           const baseMonthly = estimated ? estMonthly : ss.monthly_at_fra;
           return (
         <div className="ss-body">
@@ -881,10 +882,10 @@ export default function CashFlow() {
                   <tr key={age}>
                     <td className="ss-note">{note}</td>
                     <td>{age}</td>
-                    <td>{fmtMoney(monthly)}</td>
-                    <td>{fmtMoney(monthly * 12)}</td>
+                    <td>{pending ? "…" : fmtMoney(monthly)}</td>
+                    <td>{pending ? "…" : fmtMoney(monthly * 12)}</td>
                     <td className="ss-delta">{factor === 1 ? "—" : `${factor > 1 ? "+" : ""}${Math.round((factor - 1) * 100)}%`}</td>
-                    <td>{fmtMoney(monthly * 12 * years)}</td>
+                    <td>{pending ? "…" : fmtMoney(monthly * 12 * years)}</td>
                   </tr>
                 );
               })}

@@ -251,6 +251,7 @@ export default function Freedom() {
 
       {/* ───────────── UNDERSAVING ───────────── */}
       <Head id="freedom-under">Undersaving — Could It Fall Short?</Head>
+      {!result && <p className="hint">Simulation pending…</p>}
       {result && (
         <>
           {result.failure_magnitude.failing_paths > 0 ? (
@@ -258,7 +259,7 @@ export default function Freedom() {
               <Section title="Paths That Run Short" info={A.failureSeverity}>
                 <Stat label="Of All Monte Carlo Paths"
                   value={fmtPct(result.failure_magnitude.failing_paths / result.failure_magnitude.total_paths, 0)}
-                  sub={`${result.failure_magnitude.failing_paths} of ${result.failure_magnitude.total_paths} paths`} />
+                  sub={`${result.failure_magnitude.failing_paths} of ${result.failure_magnitude.total_paths} paths; other failures needed a penalized early withdrawal`} />
               </Section>
               <Section title="Median Shortfall" info={A.failureSeverity}>
                 <Stat label="Among Failing Paths (Today's $)"

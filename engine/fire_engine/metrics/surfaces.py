@@ -8,7 +8,7 @@ import numpy as np
 
 from ..constants import FIRE_MULTIPLE, PENALTY_FREE_AGE
 from ..engine import SimResult, run
-from ..sampling import MarketPaths, sample_paths
+from ..sampling import MarketPaths, historical_real_cagr, sample_paths
 from ..scenario import Event, EventKind, RegimeOverrides, Scenario, TaxRegimeShock
 from .common import DEFAULT_PERCENTILES, _flow_deflator, percentile_fan
 from .success import run_by_retirement_age
@@ -195,17 +195,15 @@ def sensitivity_tornado(scenario: Scenario, n_paths: int = 2000,
     retirement age, and balances reuse one shared path set; market/inflation
     perturbations resample (they change the paths themselves). Bars sorted by
     swing — the answer to 'which assumption should I sweat?'."""
-    # The market-CAGR bars only "bite" in bootstrap mode when mean-shift is on
-    # (otherwise raw history ignores the entered CAGRs), so _market_perturbed
-    # forces it on. To keep the whole chart on ONE baseline, the base and every
-    # other bar must honor that same setting — otherwise the mean-shift flip
-    # re-centers returns and floats the market bars off the "base" line (a
-    # zero-allocation asset would show a sliver offset from base instead of
-    # collapsing onto it). Only matters in bootstrap mode; parametric is untouched.
+    # The market bars move the mean return, which in bootstrap mode needs the mean
+    # shift on. When it is off, shift to history's own averages: that changes nothing,
+    # so the base matches the headline success rate and the bars move from there.
     tscenario = scenario
     if scenario.market.mode == "bootstrap" and not scenario.market.bootstrap_mean_shift:
         tscenario = scenario.model_copy(deep=True)
         tscenario.market.bootstrap_mean_shift = True
+        tscenario.market.stocks.real_cagr = historical_real_cagr("stock_real")
+        tscenario.market.bonds.real_cagr = historical_real_cagr("bond_real")
 
     base_paths = sample_paths(tscenario, n_paths=n_paths)
     base = run(tscenario, paths=base_paths).success_rate

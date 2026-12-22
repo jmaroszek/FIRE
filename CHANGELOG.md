@@ -56,3 +56,8 @@ Each entry below is its own commit, so any one of them can be reverted alone
   separate worker processes, and changing an input cancels work nobody is waiting for.
   Before, every slider move started four more long calculations that all competed with the
   main projection, which could stall the app for minutes.
+- **Sensitivity Analysis starts from your real success rate.** It used to switch to the
+  typed-in return assumptions, so its baseline could sit ten points below the headline.
+- Smaller interface fixes: ages in the Cash Flow tables are no longer cut off, info tips
+  open on touch, results show a dash instead of $0 while computing, and the Assumptions
+  summary shows the estimated Social Security benefit when that mode is on.

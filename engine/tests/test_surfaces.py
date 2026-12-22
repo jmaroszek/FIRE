@@ -186,3 +186,11 @@ def test_tax_regime_reversion_raises_tax_and_cannot_raise_success():
     res = m.tax_regime_stress(s, sunset_age=s.retirement_age, n_paths=300)
     assert res["stressed_lifetime_tax_real"] >= res["base_lifetime_tax_real"]
     assert res["stressed_success"] <= res["base_success"] + 1e-9
+
+
+def test_tornado_base_is_the_headline_success_rate():
+    s = example_scenario()
+    s.market.stocks.real_cagr = 0.02  # ignored by the plan while mean shift is off
+    paths = sample_paths(s, n_paths=300)
+    res = m.sensitivity_tornado(s, n_paths=300)
+    assert res["base_success"] == pytest.approx(run(s, paths=paths).success_rate)

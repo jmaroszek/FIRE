@@ -658,7 +658,10 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
 .table input { max-width: 110px; }
 .table .numwrap input { max-width: 88px; }
 .agecell { white-space: nowrap; }
-.table .agecell .numwrap input { max-width: 46px; }
+/* two- and three-digit ages need the whole box, so drop the spinner arrows */
+.table .agecell .numwrap input { max-width: 46px; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.table .agecell .numwrap input::-webkit-inner-spin-button,
+.table .agecell .numwrap input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .namecell input { max-width: none; width: 190px; }
 .cpicell .numwrap input { max-width: 56px; }
 
@@ -905,7 +908,7 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
   color: var(--fg);
 }
 
-.infotip { color: var(--muted); margin-left: 6px; cursor: help; font-size: 12px; }
+.infotip { color: var(--muted); margin-left: 6px; cursor: help; font-size: 12px; text-transform: none; }
 .infotip-body {
   position: fixed;
   z-index: 100;

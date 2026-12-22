@@ -218,7 +218,7 @@ export const SurvivalChart = React.memo(function SurvivalChart(props: {
       ]}
       refLines={props.threshold != null ? [{ value: props.threshold, label: "Success Threshold", color: "#d29922" }] : []}
       markers={lifeStageMarkers(props.axisMode, props.birthYear, [{ age: props.retirementAge, label: "Retire", color: "#d29922" }])}
-      title="" />
+      hideXTitle title="" />
   );
 });
 

@@ -103,6 +103,11 @@ def load_historical() -> dict[str, np.ndarray]:
     return _historical_cache
 
 
+def historical_real_cagr(series: str) -> float:
+    """Geometric average real return of "stock_real" or "bond_real" over all history."""
+    return float(np.expm1(np.mean(np.log1p(load_historical()[series]))))
+
+
 def _ar1_inflation(scenario: Scenario, n_paths: int, n_years: int,
                    rng: np.random.Generator) -> np.ndarray:
     m = scenario.inflation
@@ -175,10 +180,10 @@ def sample_paths(scenario: Scenario, n_paths: int | None = None,
             bond_real = hist["bond_real"][idx]
             inflation = hist["inflation"][idx]  # joint rows: keep historical inflation
             if market.bootstrap_mean_shift:
-                for series, target in ((stock_real, market.stocks.real_cagr),
-                                       (bond_real, market.bonds.real_cagr)):
-                    hist_cagr = np.expm1(np.mean(np.log1p(
-                        hist["stock_real"] if series is stock_real else hist["bond_real"])))
+                for name, series, target in (
+                        ("stock_real", stock_real, market.stocks.real_cagr),
+                        ("bond_real", bond_real, market.bonds.real_cagr)):
+                    hist_cagr = historical_real_cagr(name)
                     # rescale growth factors, so the geometric mean lands on target
                     series[:] = (1 + series) * (1 + target) / (1 + hist_cagr) - 1
 

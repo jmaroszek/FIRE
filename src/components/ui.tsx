@@ -80,22 +80,33 @@ export function InfoTip({ text }: { text: string }) {
   // or require scrollbars
   const [pos, setPos] = useState<{ x: number; y: number; above: boolean } | null>(null);
   const ref = React.useRef<HTMLSpanElement>(null);
+  const show = () => {
+    const r = ref.current!.getBoundingClientRect();
+    const above = r.bottom > window.innerHeight - 190;
+    setPos({
+      x: Math.max(8, Math.min(r.left - 20, window.innerWidth - 320)),
+      y: above ? r.top - 8 : r.bottom + 8,
+      above,
+    });
+  };
+  const hide = () => setPos(null);
   return (
     <span
       ref={ref}
       className="infotip"
-      onMouseEnter={() => {
-        const r = ref.current!.getBoundingClientRect();
-        const above = r.bottom > window.innerHeight - 190;
-        setPos({
-          x: Math.max(8, Math.min(r.left - 20, window.innerWidth - 320)),
-          y: above ? r.top - 8 : r.bottom + 8,
-          above,
-        });
+      role="note"
+      aria-label={text}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onClick={(e) => {
+        // works on touch screens, and keeps a tap inside a <label> or <summary>
+        // from also focusing the input or folding the card
+        e.preventDefault();
+        e.stopPropagation();
+        show();
       }}
-      onMouseLeave={() => setPos(null)}
     >
-      ⓘ
+      <span aria-hidden="true">ⓘ</span>
       {pos && (
         <span
           className="infotip-body"
