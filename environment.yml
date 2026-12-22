@@ -8,7 +8,7 @@ dependencies:
   - rust>=1.77
   - numpy>=1.26
   - pydantic>=2.5
-  - fastapi>=0.115
+  - fastapi>=0.140
   - uvicorn>=0.30
   - pandas>=2.2
   - pillow>=10
