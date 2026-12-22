@@ -458,3 +458,4 @@ h4 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
 .tl-empty { padding: 14px 6px 0; }
 .numwrap.is-wide { width: 170px; }
 .is-current td { font-weight: 600; }
+.numwrap.is-year { width: 84px; }
