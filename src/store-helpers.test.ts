@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Scenario } from "./types";
-import { normalizeScenario, sweepKey } from "./store";
+import { normalizeScenario, sweepKey, withRecordedEarnings } from "./store";
 
 // normalizeScenario enforces the "every expense stream inflates at base CPI"
 // invariant (the per-stream inflation control was removed from the UI); medical
@@ -79,4 +79,17 @@ describe("sweepKey", () => {
     const b = { name: "X", retirement_age: 45, allocation: { stocks: 0.7 } } as unknown as Scenario;
     expect(sweepKey(a)).not.toBe(sweepKey(b));
   });
+});
+
+it("the earnings record keeps the years a plan was rolled past, and a snapshot's pay wins", () => {
+  const year = new Date().getFullYear();
+  const s = {
+    profile: { birth_year: year - 40 }, inflation: { mean: 0.03 },
+    social_security: { benefit_mode: "estimated", recorded_earnings: { 37: 50_000, 38: 52_000 } },
+  } as unknown as Scenario;
+  const snapshot = { date: `${year - 2}-06-15`, balances: {}, earnings: 60_000 };
+  expect(withRecordedEarnings(s, []).social_security.recorded_earnings).toEqual({ 37: 50_000, 38: 52_000 });
+  const record = withRecordedEarnings(s, [snapshot]).social_security.recorded_earnings!;
+  expect(record[37]).toBe(50_000);
+  expect(record[38]).toBeCloseTo(60_000 * 1.03 ** 2);
 });

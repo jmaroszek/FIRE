@@ -50,11 +50,12 @@ export function normalizeScenario(s: Scenario): Scenario {
  * the stored scenario stays clean and the map can't go stale against snapshots.
  * Past nominal earnings are grown to today's dollars by the assumed mean inflation,
  * mirroring the Lifestyle Creep chart's deflation. */
-function withRecordedEarnings(s: Scenario, snapshots: Snapshot[]): Scenario {
+export function withRecordedEarnings(s: Scenario, snapshots: Snapshot[]): Scenario {
   if (s.social_security?.benefit_mode !== "estimated") return s;
   const nowYear = new Date().getFullYear();
   const infl = s.inflation.mean;
-  const recorded: Record<number, number> = {};
+  // the plan holds the pay of the years it was rolled past; a record of what was paid wins
+  const recorded: Record<number, number> = { ...s.social_security.recorded_earnings };
   for (const snap of snapshots) {
     if (!snap.earnings || snap.earnings <= 0) continue;
     const snapYear = new Date(snap.date).getFullYear();

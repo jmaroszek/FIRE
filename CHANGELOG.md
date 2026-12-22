@@ -36,6 +36,12 @@ Each entry below is its own commit, so any one of them can be reverted alone
 - **A Roth account that has lost money is counted once.** When losses took it below what was
   put in, contributions and conversions could both be withdrawn from the same dollars.
 
+- **Estimated Social Security keeps the years a plan has moved past.** Once a plan was brought
+  up to date, the pay of the years in between was left out of the estimate, so it came out low.
+- **Older versions say so when a plan is too new for them.** They would have opened it and
+  dropped the children, moves and account owners. This version first copies plans saved by an
+  older one to a `backup-schema` folder beside them.
+
 ### A reworked interface
 
 - **Cash Flow is one timeline.** Pay, costs, one-time events and the phases of life are bars
