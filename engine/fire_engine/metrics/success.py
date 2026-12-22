@@ -108,10 +108,14 @@ def fire_number_mc(scenario: Scenario, n_paths: int = 1000,
         return run(scenario, paths=paths, retirement_age=retire_now,
                    balance_scale=scale).success_rate
 
+    # Give up only at a portfolio no plan should need. Someone just starting out can
+    # be hundreds of times short, which is an answer worth showing, not a blank.
+    spend = annual_retirement_expenses(scenario, scenario.retirement_age)
+    ceiling = max(200.0, 100 * spend / current_total)
     lo, hi = 0.05, 1.0
     while success(hi) < threshold:
         lo, hi = hi, hi * 2
-        if hi > 200:
+        if hi > ceiling:
             return None
     if success(lo) >= threshold:
         hi = lo

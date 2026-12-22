@@ -217,6 +217,13 @@ def test_fire_number_mc_scales_above_current_balance_when_short():
     assert run(s, retirement_age=s.start_age, balance_scale=at).success_rate >= 0.90
 
 
+def test_fire_number_mc_answers_someone_just_starting_out():
+    # $1,000 saved is about 600 times short: the search used to stop at 200 times.
+    fire = m.fire_number_mc(_mc_scenario(balance=1_000), n_paths=8)
+    assert fire is not None
+    assert 450_000 < fire < 750_000
+
+
 def test_fire_number_mc_scales_below_five_percent_when_overfunded():
     # The far-over-funded case: even 5% of today's balance is plenty, so the search
     # must descend below the 0.05 floor. The FIRE number is still the same ~600k.

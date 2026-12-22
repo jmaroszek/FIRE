@@ -15,8 +15,6 @@ AGE = 60
 
 def plan(**changes) -> Scenario:
     s = example_scenario()
-    # the newest tax tables, so both runs use the same ones
-    s.sim.start_year, s.profile.birth_year = 2027, 2001
     s.guardrails.enabled = False
     for name, value in changes.items():
         setattr(s, name, value)
@@ -65,6 +63,20 @@ def test_a_home_already_bought_is_not_bought_again(sale_age, loan_type):
     s.housing.loan_type = loan_type
     s.housing.sale_age = sale_age
     assert_same_years_left(s)
+
+
+def test_a_later_home_sale_brings_money_in():
+    s = plan()
+    s.housing.enabled = True
+    s.housing.purchase_age, s.housing.sale_age = 45, 70
+    aged = aged_to(s, AGE)
+    kept = aged.model_copy(deep=True)
+    kept.events = [ev for ev in kept.events if ev.name != "Home Sale"]
+    sold, unsold = (
+        run(x, paths=sample_paths(x, deterministic=True), retirement_age=AGE) for x in (aged, kept))
+    gain = ((sold.net_worth - unsold.net_worth) / sold.cum_inflation)[0]
+    assert gain[70 - AGE] == 0
+    assert gain[71 - AGE] > 200_000
 
 
 def test_a_home_bought_later_costs_the_same():

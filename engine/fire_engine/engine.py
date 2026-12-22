@@ -594,7 +594,7 @@ def run(
     errors = validate_invariants(scenario)
     if errors:
         raise ValueError("invalid scenario: " + "; ".join(errors))
-    tables = taxmod.load_tax_tables(scenario.sim.start_year)
+    tables = taxmod.load_tax_tables(scenario.tables_year)
     # TCJA-sunset / regime-shock tables: same structure, higher ordinary rates
     # and a smaller standard deduction, applied only from the sunset age forward.
     tables_sunset = (
@@ -989,7 +989,7 @@ def run(
         dividends = state.taxable * w_tax[0] * div_yield
 
         limits = contribution_limits(age, infl, scenario.hsa.coverage,
-                                      scenario.sim.start_year)
+                                      scenario.tables_year)
         conv_active = (conv_rule.kind != "none") and (conv_start <= age <= conv_end)
         # Bracket-filled decumulation (59.5+ only) holds the traditional spending
         # draw under a taxable-income ceiling; the ladder then fills any room left.

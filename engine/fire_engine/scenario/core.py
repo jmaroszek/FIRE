@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
 from .enums import SCHEMA_VERSION, AccountType
 from .market import (
@@ -101,6 +101,17 @@ class Scenario(BaseModel):
     housing: HousingConfig = HousingConfig()
     events: list[Event] = Field(default_factory=list)
     sim: SimSettings = SimSettings()
+
+    # Set when a plan is moved to a later start but its dollars stay as they were.
+    _tables_year: int | None = PrivateAttr(default=None)
+
+    @property
+    def tables_year(self) -> int:
+        """The year whose published brackets and limits match this plan's dollars."""
+        return self._tables_year if self._tables_year is not None else self.sim.start_year
+
+    def keep_tax_tables_of(self, other: "Scenario") -> None:
+        self._tables_year = other.tables_year
 
     @property
     def start_age(self) -> int:

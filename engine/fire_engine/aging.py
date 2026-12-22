@@ -46,6 +46,7 @@ def aged_to(scenario: Scenario, age: int) -> Scenario:
         scenario, [r.salary_real + r.bonus_real for r in regimes])
     s.social_security.recorded_earnings = {a: v for a, v in record.items() if a < age}
     _keep_last_allocation(scenario, s, age)
+    s.keep_tax_tables_of(scenario)
     s.sim.start_year = scenario.profile.birth_year + age
     return s
 
@@ -88,7 +89,7 @@ def _settle_home(scenario: Scenario, s: Scenario, years: int, prices: float) -> 
         s.events.append(Event(
             kind=EventKind.one_time_flow, name="Home Sale",
             age=scenario.start_age + home.sale_t, account=home.sale_account,
-            amount=home.sale_proceeds / (1.0 + mean) ** home.sale_t))
+            amount=-home.sale_proceeds / (1.0 + mean) ** home.sale_t))  # negative = money in
 
 
 def _keep_last_allocation(scenario: Scenario, s: Scenario, age: int) -> None:

@@ -138,4 +138,4 @@ def estimate_pia(scenario: Scenario, primary_salary_real: list[float]) -> float:
     """End-to-end estimate of `monthly_at_fra` (today's $) for a scenario."""
     return estimate_monthly_at_fra(
         covered_earnings_by_age(scenario, primary_salary_real),
-        load_tax_tables(scenario.sim.start_year))
+        load_tax_tables(scenario.tables_year))

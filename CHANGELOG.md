@@ -45,6 +45,7 @@ Each entry below is its own commit, so any one of them can be reverted alone
     benefit spent $40,000 a year.
   - The Coast number no longer takes out today's loans again, or buys the home again, at the
     coast age. It also counts the medical price growth and the earnings record until then.
+    A home sale after that age counts as money in.
   - A side job that began before today no longer blanks out your earlier earnings record,
     which could cut the estimated Social Security benefit by more than a third.
   - Moving an old plan to this year keeps job changes, loans and income that began in between.

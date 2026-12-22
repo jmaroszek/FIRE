@@ -24,8 +24,7 @@ const realGrowth = (growth: number, mode: "nominal" | "real", inflation: number)
 function jobAfter(s: Scenario, years: number, lastChange: number): { income: Income; allocation?: Allocation } {
   const mean = s.inflation.mean;
   const yearOf = (e: FireEvent) =>
-    e.year != null ? e.year - s.sim.start_year
-      : (e.age ?? Infinity) - (s.sim.start_year - s.profile.birth_year);
+    (e.age != null ? s.profile.birth_year + e.age : e.year ?? Infinity) - s.sim.start_year;
   const changes = s.events
     .filter((e) => e.kind === "regime_change" && e.overrides && yearOf(e) >= 0 && yearOf(e) <= lastChange)
     .sort((a, b) => yearOf(a) - yearOf(b));
