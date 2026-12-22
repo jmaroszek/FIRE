@@ -1,6 +1,7 @@
 import { A } from "../../assumptions";
 import { HealthcareCostChart } from "../../components/charts";
 import { Field, Figures, NumberInput, Section, Switch, Working, fmtAbout } from "../../components/ui";
+import { partnerDates } from "../../partner";
 import { useStore } from "../../store";
 import type { Scenario } from "../../types";
 
@@ -12,7 +13,12 @@ export default function Insurance({ scenario: s }: { scenario: Scenario }) {
   const set = (patch: Partial<Scenario["aca"]>) => setScenario({ ...s, aca: { ...aca, ...patch } });
   const now = s.sim.start_year - s.profile.birth_year;
   const early = now < aca.coverage_end_age;
-  const from = aca.coverage_start_age > 0 ? aca.coverage_start_age : s.retirement_age;
+  // cover from a job lasts until the last of you stops working
+  const partner = partnerDates(s);
+  const partnerStops = partner && s.partner!.income.gross_salary > 0 ? partner.retires : null;
+  const youStop = partnerStops != null && s.income.gross_salary <= 0 ? now : s.retirement_age;
+  const jobsEnd = Math.min(Math.max(youStop, partnerStops ?? 0), aca.coverage_end_age);
+  const from = Math.max(aca.coverage_start_age, jobsEnd);
   const cost = result?.healthcare?.net_cost_real ?? [];
   const subsidy = result?.healthcare?.subsidy_real ?? [];
   const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
@@ -37,7 +43,7 @@ export default function Insurance({ scenario: s }: { scenario: Scenario }) {
                   <NumberInput money value={aca.benchmark_annual} step={500} min={0} onChange={(v) => set({ benchmark_annual: v })} />
                 </Field>
                 <Field label="From Age" info="Later than retirement if you have cover from elsewhere until then.">
-                  <NumberInput className="is-age" lazy value={from} step={1} min={s.retirement_age} max={aca.coverage_end_age}
+                  <NumberInput className="is-age" lazy value={from} step={1} min={jobsEnd} max={aca.coverage_end_age}
                     onChange={(v) => set({ coverage_start_age: Math.round(v) })} />
                 </Field>
                 <Field label="Until Age" info="Medicare starts at 65.">
@@ -73,7 +79,7 @@ export default function Insurance({ scenario: s }: { scenario: Scenario }) {
             ...(peak > 1 && result ? [{ label: "Most In One Year", value: fmtAbout(peak), sub: `at age ${result.ages[cost.indexOf(peak)]}` }] : []),
           ]} />
           {!result ? <Working /> : anything
-            ? <HealthcareCostChart result={result} name={buying ? "Insurance After Subsidy" : "Medicare Surcharge"} axisMode={axisMode} retirementAge={s.retirement_age} coverageStartAge={from}
+            ? <HealthcareCostChart result={result} name={buying ? "Insurance After Subsidy" : "Medicare Surcharge"} axisMode={axisMode} retirementAge={s.retirement_age}
                 coverageEndAge={aca.coverage_end_age} birthYear={s.profile.birth_year} />
             : <p className="hint">Your income stays below the surcharge, so there is nothing extra to pay.</p>}
         </Section>
