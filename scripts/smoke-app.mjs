@@ -8,10 +8,12 @@ const TABS = ["Assumptions", "Cash Flow", "Accounts", "Housing", "Healthcare", "
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 async function connect() {
+  let last;
   for (let i = 0; i < 60; i++) {
-    try { return await puppeteer.connect({ browserURL, defaultViewport: null }); } catch { await pause(1000); }
+    try { return await puppeteer.connect({ browserURL, defaultViewport: null }); }
+    catch (error) { last = error; await pause(1000); }
   }
-  throw new Error("the app window never opened");
+  throw new Error("could not reach the app window", { cause: last });
 }
 
 const browser = await connect();

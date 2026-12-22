@@ -16,16 +16,37 @@ if (-not $exe) { throw "the app was not installed" }
 
 # A separate data folder, and a debugging port so the script can drive the window.
 $env:FIRE_DATA_DIR = Join-Path $out "data"
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"
+# WebView2 reads extra arguments from the environment or, for an elevated app such as
+# one started by a CI runner, from this per-app policy.
+$arguments = "--remote-debugging-port=9222"
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $arguments
+$policy = "HKLM:/SOFTWARE/Policies/Microsoft/Edge/WebView2/AdditionalBrowserArguments"
+New-Item -Path $policy -Force | Out-Null
+New-ItemProperty -Path $policy -Name $exe.Name -Value $arguments -Force | Out-Null
 $app = Start-Process $exe.FullName -PassThru
 Push-Location $root
 try {
     node scripts/smoke-app.mjs $out
     if ($LASTEXITCODE -ne 0) { throw "the app did not work" }
 } catch {
-    Get-Process | Where-Object { $_.Name -match "fire" } | Format-Table Id, Name | Out-Host
+    # Enough to tell a broken app from a window the script could not reach.
+    Get-Process | Where-Object { $_.Name -match "fire" } |
+        Format-Table Id, Name, MainWindowTitle | Out-Host
+    Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" |
+        ForEach-Object { Write-Host $_.CommandLine }
+    Get-NetTCPConnection -State Listen -LocalPort 8765, 9222 -ErrorAction SilentlyContinue |
+        Format-Table LocalAddress, LocalPort, OwningProcess | Out-Host
+    curl.exe -s -m 5 http://127.0.0.1:9222/json/list | Out-Host
+    try {
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+        $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+        $image = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+        [System.Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
+        $image.Save((Join-Path $out "desktop.png"))
+    } catch { Write-Host "no desktop picture: $_" }
     throw
 } finally {
+    Remove-ItemProperty -Path $policy -Name $exe.Name
     Pop-Location
 }
 
