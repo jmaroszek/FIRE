@@ -50,7 +50,7 @@ export const SeriesChart = React.memo(function SeriesChart(props: {
           ticksuffix: props.yFormat === "multiplier" ? "×" : undefined,
           rangemode: "tozero", ...(empty ? { range: [0, 1000] } : {}),
         },
-        xaxis: { ...baseLayout.xaxis, },
+        xaxis: baseLayout.xaxis,
         title: { text: props.title, font: { size: 14 } },
       }}
       config={config}
@@ -103,7 +103,7 @@ export const PercentileFanChart = React.memo(function PercentileFanChart(props: 
           ticksuffix: props.yFormat === "multiplier" ? "×" : undefined,
           ...(props.yRange ? { range: props.yRange, autorange: false } : {}),
         },
-        xaxis: { ...baseLayout.xaxis, showspikes: false, },
+        xaxis: { ...baseLayout.xaxis, showspikes: false },
         title: { text: props.title, font: { size: 14 } },
       }}
       config={config}

@@ -3,7 +3,7 @@ import { A } from "../../assumptions";
 import { HistogramChart, WealthFlowsChart } from "../../components/charts";
 import { MixEditor, mixLabel, type Mix } from "../../components/MixEditor";
 import { SettingPhases, addSegment } from "../../components/SettingPhases";
-import { Collapsible, Figures, Section, Switch, Working, fmtMoney, fmtPct } from "../../components/ui";
+import { Collapsible, Figures, Section, Switch, Working, fmtAbout, fmtPct } from "../../components/ui";
 import { POOL_LABELS } from "../../labels";
 import { median, percentile } from "../../math";
 import { currentSpending, invested } from "../../stage";
@@ -22,10 +22,10 @@ export default function Investments({ scenario: s }: { scenario: Scenario }) {
   return (
     <>
       <Figures items={[
-        { label: `Typical Balance At ${s.profile.horizon_age}`, value: result ? fmtMoney(ending) : "…", sub: "in today's dollars" },
+        { label: `Typical Balance At ${s.profile.horizon_age}`, value: result ? fmtAbout(ending) : "…", sub: "in today's dollars" },
         // measured against almost nothing, a multiple says nothing
         ...(assets > currentSpending(s) ? [{ label: "Growth", value: result ? `${(ending / assets).toFixed(1)}×` : "…", sub: "what you have now" }] : []),
-        { label: "Worst Fall To Expect", value: result ? fmtPct(fall, 0) : "…", sub: `${fmtMoney(fall * assets)} of what you have now`, info: A.drawdown },
+        { label: "Worst Fall To Expect", value: result ? fmtPct(fall, 0) : "…", sub: `${fmtAbout(fall * assets)} of what you have now`, info: A.drawdown },
       ]} />
       <OverallMix scenario={s} />
       <AccountMixes scenario={s} />
@@ -36,7 +36,7 @@ export default function Investments({ scenario: s }: { scenario: Scenario }) {
         {result ? <>
           <Figures items={([["Typical", 50], ["1 In 4", 75], ["1 In 10", 90], ["1 In 20", 95]] as const).map(([label, p]) => {
             const drop = percentile(result.max_drawdown, p);
-            return { label, value: `−${fmtPct(drop, 0)}`, sub: `−${fmtMoney(drop * assets)} today` };
+            return { label, value: `−${fmtPct(drop, 0)}`, sub: `−${fmtAbout(drop * assets)} today` };
           })} />
           <HistogramChart values={result.max_drawdown} unit="percent" color="rgba(210,153,34,0.55)" title="" xTitle="Deepest fall, after inflation" />
         </> : <Working />}

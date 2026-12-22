@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { A } from "../../assumptions";
 import { SeriesChart } from "../../components/charts";
-import { Field, Figures, NumberInput, Section, fmtMoney, fmtPct } from "../../components/ui";
+import { Field, Figures, NumberInput, Section, fmtAbout, fmtPct } from "../../components/ui";
 import { rentVsBuy } from "../../housing";
 import { useStore } from "../../store";
 import type { HousingConfig, Scenario } from "../../types";
@@ -35,7 +35,7 @@ export default function RentOrBuy({ scenario: s, h }: { scenario: Scenario; h: H
       <Figures items={[
         { label: "Better After", value: r.breakEvenYear != null ? `${r.breakEvenYear} years` : "Never",
           sub: r.breakEvenYear != null ? `buying wins from age ${h.purchase_age + r.breakEvenYear}` : "renting stays ahead" },
-        { label: `After ${years} Years`, value: `${ahead >= 0 ? "Buying" : "Renting"} +${fmtMoney(Math.abs(ahead))}`, sub: "in today's dollars" },
+        { label: `After ${years} Years`, value: `${ahead >= 0 ? "Buying" : "Renting"} +${fmtAbout(Math.abs(ahead))}`, sub: "in today's dollars" },
         { label: "Return On Savings", value: fmtPct(investReturnReal), sub: "after inflation, as in your plan" },
       ]} />
       <SeriesChart axisMode={axisMode} yFormat="money" title=""

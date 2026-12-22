@@ -1,5 +1,5 @@
 import { A } from "../../assumptions";
-import { Field, Figures, InfoTip, NumberInput, Section, Switch, Working, fmtMoney, fmtPct } from "../../components/ui";
+import { Field, Figures, InfoTip, NumberInput, Section, Switch, Working, fmtAbout, fmtMoney, fmtPct } from "../../components/ui";
 import { PENALTY_FREE_AGE } from "../../constants";
 import { useStore } from "../../store";
 import type { Scenario } from "../../types";
@@ -60,9 +60,9 @@ export default function Conversions({ scenario: s }: { scenario: Scenario }) {
       {!result ? <Working /> : rows.length > 0 ? (
         <Section title="Year By Year" info="The middle outcome, in today's dollars.">
           <Figures items={[
-            { label: "Converted In All", value: fmtMoney(rows.reduce((a, r) => a + r.amount_real, 0)) },
-            { label: "Tax Paid To Convert", value: fmtMoney(rows.reduce((a, r) => a + r.conversion_tax_real, 0)) },
-            ...(rmd ? [{ label: `First Required Withdrawal, At ${rmd.age}`, value: fmtMoney(rmd.amount_real),
+            { label: "Converted In All", value: fmtAbout(rows.reduce((a, r) => a + r.amount_real, 0)) },
+            { label: "Tax Paid To Convert", value: fmtAbout(rows.reduce((a, r) => a + r.conversion_tax_real, 0)) },
+            ...(rmd ? [{ label: `First Required Withdrawal, At ${rmd.age}`, value: fmtAbout(rmd.amount_real),
               sub: <button type="button" className="link-action" onClick={() => setTab("taxes", "required")}>See them all</button> }] : []),
           ]} />
           <div className="table-scroll"><table className="table is-figures">

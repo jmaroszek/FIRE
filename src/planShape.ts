@@ -51,15 +51,33 @@ export interface Benefits {
   partner: number;
 }
 
-/** Yearly Social Security from the ages you both claim. An estimated benefit needs a result. */
+/** Share of a spousal benefit paid when it starts at this age: 25/36 of a percent less for
+ *  each month before 67, and 5/12 beyond three years. */
+const spouseShare = (age: number) => {
+  const months = Math.max(67 - age, 0) * 12;
+  return 1 - Math.min(months, 36) * 25 / 3600 - Math.max(months - 36, 0) * 5 / 1200;
+};
+
+/** Yearly Social Security once you have both claimed, with the lower earner brought up to half
+ *  of the other's full benefit. An estimated benefit needs a result. */
 export function benefitsOf(s: Scenario, result: SimulateResult | null): Benefits {
-  const yearly = (ss: Scenario["social_security"], estimate: number | undefined) =>
-    (ss.benefit_mode === "estimated" ? estimate ?? 0 : ss.monthly_at_fra)
-    * 12 * claimingShare(ss.claiming_age) * (s.social_security.haircut ?? 1);
+  const monthly = (ss: Scenario["social_security"], estimate: number | undefined) =>
+    (ss.benefit_mode === "estimated" ? estimate ?? 0 : ss.monthly_at_fra);
+  const yearly = 12 * (s.social_security.haircut ?? 1);
+  const claim = s.social_security.claiming_age;
+  const full = monthly(s.social_security, result?.ss_estimated_monthly_at_fra);
+  const own = full * claimingShare(claim);
+  const dates = partnerDates(s);
+  if (!dates) return { own: own * yearly, partner: 0 };
+  const theirs = s.partner!.social_security;
+  const theirFull = monthly(theirs, result?.partner_ss_estimated_monthly_at_fra);
+  const both = Math.max(claim, dates.claims);
+  const topUp = (mine: number, claimed: number, other: number, from: number) =>
+    Math.max(other / 2 - mine * Math.max(claimingShare(claimed), 1), 0) * spouseShare(from);
   return {
-    own: yearly(s.social_security, result?.ss_estimated_monthly_at_fra),
-    partner: s.partner?.enabled
-      ? yearly(s.partner.social_security, result?.partner_ss_estimated_monthly_at_fra) : 0,
+    own: (own + topUp(full, claim, theirFull, both)) * yearly,
+    partner: (theirFull * claimingShare(theirs.claiming_age)
+      + topUp(theirFull, theirs.claiming_age, full, both - dates.offset)) * yearly,
   };
 }
 

@@ -80,7 +80,7 @@ export const AccessibilityChart = React.memo(function AccessibilityChart(props: 
         // order (set by trace order in `data`) is unchanged.
         legend: { ...baseLayout.legend, traceorder: "reversed" },
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s" },
-        xaxis: { ...baseLayout.xaxis, },
+        xaxis: baseLayout.xaxis,
       }}
       config={config}
       style={{ width: "100%" }}
@@ -253,7 +253,7 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
   }
   if (hasWork) data.push({
     x, y: wages.map((v) => (v > 1 ? v : null)), type: "scatter", mode: "lines",
-    name: "Active Income (Work)",
+    name: "Pay",
     legendgroup: "income", legendgrouptitle: { text: "Income" },
     line: { color: FLOW_COLORS.wages, width: 2 },
     hovertemplate: "Work income %{y:$,.0f}<extra></extra>",
@@ -278,17 +278,18 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
     <Plot
       data={data}
       layout={{
-        ...baseLayout, height: props.height ?? 380, hovermode: "x unified",
+        ...baseLayout, height: props.height ?? 420, hovermode: "x unified",
         barmode: "relative", bargap: 0.15,
+        // three titled groups need a column of their own
+        margin: { ...baseLayout.margin, b: 30, r: 8 }, legend: { orientation: "v", x: 1.02, y: 1 },
         shapes: [
           { type: "line", xref: "paper", x0: 0, x1: 1, y0: 0, y1: 0,
             line: { color: "#6e7681", width: 1 } },
           ...lsm.shapes,
         ],
         annotations: lsm.annotations as Layout["annotations"],
-        yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s",
-          title: { text: "Today's Dollars" } },
-        xaxis: { ...baseLayout.xaxis, },
+        yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s" },
+        xaxis: baseLayout.xaxis,
       }}
       config={config}
       style={{ width: "100%" }}
@@ -316,7 +317,7 @@ export const WealthFlowsChart = React.memo(function WealthFlowsChart(props: {
         legend: { ...baseLayout.legend, traceorder: "reversed" },
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero",
           title: { text: "Balance (Today's $)" } },
-        xaxis: { ...baseLayout.xaxis, },
+        xaxis: baseLayout.xaxis,
       }}
       config={config}
       style={{ width: "100%" }}

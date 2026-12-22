@@ -52,7 +52,7 @@ export const TradOverfundingChart = React.memo(function TradOverfundingChart(pro
         ...baseLayout, height: props.height ?? 320, hovermode: "x unified", barmode: "stack",
         legend: { ...baseLayout.legend, traceorder: "normal" },
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero" },
-        xaxis: { ...baseLayout.xaxis, dtick: 1, },
+        xaxis: { ...baseLayout.xaxis, dtick: 1 },
       }}
       config={config}
       style={{ width: "100%" }}
@@ -93,7 +93,7 @@ export const AnnualTaxRateChart = React.memo(function AnnualTaxRateChart(props: 
           title: { text: "Annual Tax" } },
         yaxis2: { tickformat: ".0%", overlaying: "y", side: "right", rangemode: "tozero",
           gridcolor: "transparent", automargin: true, title: { text: "Rate", standoff: 8 } },
-        xaxis: { ...baseLayout.xaxis, },
+        xaxis: baseLayout.xaxis,
       }}
       config={config}
       style={{ width: "100%" }}

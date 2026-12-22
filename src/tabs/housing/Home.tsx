@@ -1,6 +1,6 @@
 import { A } from "../../assumptions";
 import { Axis, Bar, Row, Timeline } from "../../components/Timeline";
-import { Choice, Field, Figures, NumberInput, PercentInput, Section, Switch, fmtMoney, fmtPct } from "../../components/ui";
+import { Choice, Field, Figures, NumberInput, PercentInput, Section, Switch, fmtAbout, fmtMoney, fmtPct } from "../../components/ui";
 import { useDraft } from "../../components/useDraft";
 import { amortize, yearsToRepay } from "../../housing";
 import { ACCOUNT_LABELS } from "../../labels";
@@ -43,7 +43,7 @@ export default function Home({ scenario, h: saved }: { scenario: Scenario; h: Ho
           { label: "Interest In All", value: fmtMoney(loan.totalInterest), sub: `over ${h.loan_term_years} years` },
         ]),
         { label: "Upkeep, Tax, Insurance", value: fmtMoney(yearly), sub: "a year" },
-        ...(life.retire > life.now ? [{ label: "Equity At Retirement", value: equity != null ? fmtMoney(equity) : "…", info: A.housingEquity }] : []),
+        ...(life.retire > life.now ? [{ label: "Equity At Retirement", value: equity != null ? fmtAbout(equity) : "…", info: A.housingEquity }] : []),
       ]} />
       <Timeline scale={scale} className="is-short">
         <Row name={null} className="tl-axis"><Axis /></Row>

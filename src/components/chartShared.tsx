@@ -214,7 +214,7 @@ export function lifeStageMarkers(axisMode: "age" | "year", birthYear: number | u
   const shapes: Partial<Shape>[] = [];
   const annotations: any[] = [];
   for (const m of marks) {
-    if (m.age < firstAge) continue; // already behind you: it would stretch the axis
+    if (m.age <= firstAge) continue; // today or behind you: nothing to mark
     const xv = axisMode === "age" ? m.age : m.age + (birthYear ?? 0);
     shapes.push({
       type: "line", x0: xv, x1: xv, y0: 0, y1: 1, yref: "paper",

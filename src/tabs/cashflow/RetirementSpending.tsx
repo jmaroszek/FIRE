@@ -1,7 +1,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { A } from "../../assumptions";
 import { SpendingPreviewChart } from "../../components/charts";
-import { Choice, Field, Figures, PercentInput, Section, Switch, Working, fmtMoney, fmtPct } from "../../components/ui";
+import { Choice, Field, Figures, PercentInput, Section, Switch, Working, fmtAbout, fmtMoney, fmtPct } from "../../components/ui";
 import { useFresh } from "../../components/useFresh";
 import { PENALTY_FREE_AGE } from "../../constants";
 import { housingDerived } from "../../housing";
@@ -43,17 +43,17 @@ export default function RetirementSpending({ scenario: s }: { scenario: Scenario
   const steady = ss.kind === "constant_dollar";
   const loans = (s.liabilities ?? []).some((l) => l.balance > 0) || (home?.mortgage.loanToday ?? 0) > 0;
   const limit = (amount: number, plan: number, capped?: boolean) => ({
-    value: `${fmtMoney(amount)}`,
+    value: `${fmtAbout(amount)}`,
     sub: `a year. You plan ${fmtMoney(plan)}${loans ? ", with loan payments" : ""}.${capped ? " The search stops here." : ""}`,
   });
 
   return (
     <>
       <Figures items={[
-        { label: "Typical Year In Retirement", value: result ? fmtMoney(median(later)) : "…", sub: `age ${from} to ${s.profile.horizon_age}` },
+        { label: "Typical Year In Retirement", value: result ? fmtAbout(median(later)) : "…", sub: `age ${from} to ${s.profile.horizon_age}` },
         { label: `Spent By ${HEALTHY_UNTIL}`, value: result && total > 0 ? fmtPct(early / total, 0) : "…", sub: "of all your spending from today",
           info: "Bill Perkins' idea: money buys more while you are healthy enough to use it." },
-        { label: "Whole Retirement", value: result ? fmtMoney(later.reduce((a, b) => a + b, 0)) : "…", sub: "in today's dollars" },
+        { label: "Whole Retirement", value: result ? fmtAbout(later.reduce((a, b) => a + b, 0)) : "…", sub: "in today's dollars" },
       ]} />
       <Section title="The Most You Could Spend" info={A.maxSpendRetire}>
         {max ? <Figures items={[

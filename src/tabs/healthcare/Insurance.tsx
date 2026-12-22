@@ -1,6 +1,6 @@
 import { A } from "../../assumptions";
 import { HealthcareCostChart } from "../../components/charts";
-import { Field, Figures, NumberInput, Section, Switch, Working, fmtMoney } from "../../components/ui";
+import { Field, Figures, NumberInput, Section, Switch, Working, fmtAbout } from "../../components/ui";
 import { useStore } from "../../store";
 import type { Scenario } from "../../types";
 
@@ -23,9 +23,9 @@ export default function Insurance({ scenario: s }: { scenario: Scenario }) {
   return (
     <>
       {modeled && <Figures items={[
-        { label: "Premiums In All", value: result ? fmtMoney(sum(cost)) : "…", sub: "after subsidies, in today's dollars" },
-        ...(early ? [{ label: "Subsidies In All", value: result ? fmtMoney(sum(subsidy)) : "…" }] : []),
-        ...(peak > 1 && result ? [{ label: "Most In One Year", value: fmtMoney(peak), sub: `at age ${result.ages[cost.indexOf(peak)]}` }] : []),
+        { label: "Premiums In All", value: result ? fmtAbout(sum(cost)) : "…", sub: "after subsidies, in today's dollars" },
+        ...(early ? [{ label: "Subsidies In All", value: result ? fmtAbout(sum(subsidy)) : "…" }] : []),
+        ...(peak > 1 && result ? [{ label: "Most In One Year", value: fmtAbout(peak), sub: `at age ${result.ages[cost.indexOf(peak)]}` }] : []),
       ]} />}
       <div className="columns">
         {early && (

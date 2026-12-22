@@ -1,5 +1,7 @@
 import { A } from "../../assumptions";
 import { Choice, Field, Figures, NumberInput, Section, fmtMoney } from "../../components/ui";
+import { partnerDates } from "../../partner";
+import { benefitsOf } from "../../planShape";
 import { claimingShare } from "../../quickPlan";
 import { useStore } from "../../store";
 import type { Scenario } from "../../types";
@@ -19,6 +21,8 @@ export default function SocialSecurity({ scenario: s }: { scenario: Scenario }) 
   const monthlyAt = (age: number) => atFull * claimingShare(age) * (ss.haircut ?? 1);
   const money = (v: number) => (pending ? "…" : fmtMoney(v));
   const monthly = monthlyAt(ss.claiming_age);
+  const setTab = useStore((st) => st.setTab);
+  const dates = partnerDates(s);
   const best = Math.max(monthlyAt(70), 1);
 
   return (
@@ -76,6 +80,14 @@ export default function SocialSecurity({ scenario: s }: { scenario: Scenario }) 
             { label: `Monthly From ${ss.claiming_age}`, value: money(monthly) },
             { label: "Yearly", value: money(monthly * 12) },
             { label: `Total By ${s.profile.horizon_age}`, value: money(monthly * 12 * Math.max(0, s.profile.horizon_age - ss.claiming_age)) },
+          ]} />
+        </Section>
+      )}
+      {dates && (
+        <Section title="Your Partner's Benefit" actions={<button type="button" onClick={() => setTab("assumptions", "partner")}>Change</button>}>
+          <Figures items={[
+            { label: `Monthly ${dates.claims <= now ? "Now" : `From Your Age ${dates.claims}`}`, value: result ? fmtMoney(benefitsOf(s, result).partner / 12) : "…",
+              sub: `claimed at ${s.partner!.social_security.claiming_age}` },
           ]} />
         </Section>
       )}

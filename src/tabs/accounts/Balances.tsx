@@ -1,5 +1,5 @@
 import { A } from "../../assumptions";
-import { Figures, NameInput, InfoTip, NumberInput, PercentInput, Section, fmtMoney, fmtPct } from "../../components/ui";
+import { Figures, NameInput, InfoTip, NumberInput, PercentInput, Section, fmtAbout, fmtMoney, fmtPct } from "../../components/ui";
 import { housingDerived, yearsToRepay } from "../../housing";
 import { ACCOUNT_LABELS, POOL_LABELS } from "../../labels";
 import { owed } from "../../stage";
@@ -32,7 +32,7 @@ export default function Balances({ scenario: s }: { scenario: Scenario }) {
       <Figures items={[
         { label: "Net Worth", value: fmtMoney(assets - debt), info: "Your accounts minus your loans. A home and its mortgage are left out." },
         ...(debt > 0 ? [{ label: "Accounts", value: fmtMoney(assets) }, { label: "Loans", value: fmtMoney(debt) }] : []),
-        ...(withHome?.length ? [{ label: `At ${s.profile.horizon_age}, With Your Home`, value: fmtMoney(withHome[withHome.length - 1]),
+        ...(withHome?.length ? [{ label: `At ${s.profile.horizon_age}, With Your Home`, value: fmtAbout(withHome[withHome.length - 1]),
           info: "The middle outcome in today's dollars, home equity included. A home adds to your wealth but never pays for your spending here." }] : []),
       ]} />
       <Section title="Accounts" info="The app plans with five kinds of money: brokerage, traditional, Roth, HSA and cash. Accounts of the same kind are added together."

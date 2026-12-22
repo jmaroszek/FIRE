@@ -132,7 +132,7 @@ export const FanChart = React.memo(function FanChart(props: {
             range: [0, Math.max(...(props.compact ? [] : fan.p75.filter((v) => isFinite(v))),
                                 ...fan.p50.filter((v) => isFinite(v))) * (props.compact ? 1.5 : 1.1)],
             autorange: false },
-          xaxis: { ...baseLayout.xaxis, },
+          xaxis: baseLayout.xaxis,
           ...(props.compact ? { margin: { ...baseLayout.margin, t: 24 } } : {}),
           title: props.compact ? undefined : { text: `Net Worth (${props.display === "real" ? "Today's" : "Nominal"} $)`, font: { size: 14 } },
         }}

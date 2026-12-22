@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { A } from "../assumptions";
 import { AnnualTaxRateChart, TradOverfundingChart } from "../components/charts";
-import { Field, Figures, InfoTip, NumberInput, PageHead, Section, Working, fmtMoney, fmtPct, useView } from "../components/ui";
+import { Field, Figures, InfoTip, NumberInput, PageHead, Section, Working, fmtAbout, fmtMoney, fmtPct, useView } from "../components/ui";
 import { useFresh } from "../components/useFresh";
 import { rmdStartAge } from "../math";
 import { ladderSavingsKey, taxRegimeKey, useStore } from "../store";
@@ -41,10 +41,10 @@ function TaxOverview({ scenario: s }: { scenario: Scenario }) {
   return (
     <>
       <Figures items={[
-        { label: "Tax Over Your Life", value: fmtMoney(result.lifetime_tax.median_real), sub: `${fmtPct(result.lifetime_tax.as_pct_of_spending, 0)} of what you spend`, info: A.lifetimeTax },
+        { label: "Tax Over Your Life", value: fmtAbout(result.lifetime_tax.median_real), sub: `${fmtPct(result.lifetime_tax.as_pct_of_spending, 0)} of what you spend`, info: A.lifetimeTax },
         { label: "Share Of Income", value: fmtPct(result.lifetime_tax.effective_rate), info: A.effLifetimeTax },
-        ...(converts ? [{ label: "Saved By Roth Conversions", value: saved ? fmtMoney(saved.saved_real) : "…",
-          sub: saved ? `${fmtMoney(saved.without_ladder_real)} without them` : undefined, info: A.ladderSavings }] : []),
+        ...(converts ? [{ label: "Saved By Roth Conversions", value: saved ? fmtAbout(saved.saved_real) : "…",
+          sub: saved ? `${fmtAbout(saved.without_ladder_real)} without them` : undefined, info: A.ladderSavings }] : []),
       ]} />
       <Section title="Tax Rate Each Year" info={A.marginalCurve}>
         <AnnualTaxRateChart result={result} axisMode={axisMode} retirementAge={s.retirement_age}
@@ -67,15 +67,15 @@ function Required({ scenario: s }: { scenario: Scenario }) {
     </Section>;
   }
   const first = rows[0];
-  const spending = result.expenses_median_real[first.age - (s.sim.start_year - s.profile.birth_year)] ?? 0;
-  const extra = Math.max(first.amount_real - spending, 0);
+  const spendingAt = (age: number) => result.expenses_median_real[age - (s.sim.start_year - s.profile.birth_year)] ?? 0;
+  const over = rows.find((r) => r.amount_real > spendingAt(r.age));
   return (
     <>
       <Figures items={[
-        { label: `First One, At ${first.age}`, value: fmtMoney(first.amount_real), info: `From ${from} the IRS makes you withdraw part of your traditional accounts each year and pay income tax on it.` },
-        { label: "Your Spending Then", value: fmtMoney(spending) },
-        { label: "More Than You Need", value: fmtMoney(extra), sub: extra > 0 ? <>Taxed anyway. <button type="button" className="link-action"
-          onClick={() => setTab("accounts", "conversions")}>Convert more, earlier</button></> : "all of it gets spent" },
+        { label: `First One, At ${first.age}`, value: fmtAbout(first.amount_real), info: `From ${from} the IRS makes you withdraw part of your traditional accounts each year and pay income tax on it.` },
+        { label: "Your Spending Then", value: fmtAbout(spendingAt(first.age)) },
+        { label: "More Than You Spend", value: over ? `From ${over.age}` : "Never", sub: over ? <>Taxed all the same. <button type="button" className="link-action"
+          onClick={() => setTab("accounts", "conversions")}>Convert more, earlier</button></> : "you use all of it" },
       ]} />
       <Section title="Required Against Spending" info={A.tradOverfunding}>
         <TradOverfundingChart result={result} axisMode={axisMode} birthYear={s.profile.birth_year} />
@@ -111,8 +111,8 @@ function LawChange({ scenario: s }: { scenario: Scenario }) {
       {stress ? <Figures items={[
         { label: "Success Today", value: fmtPct(stress.base_success) },
         { label: "With Higher Taxes", value: fmtPct(stress.stressed_success), sub: `${stress.delta >= 0 ? "+" : ""}${fmtPct(stress.delta)} change` },
-        { label: "More Tax Over Your Life", value: fmtMoney(stress.stressed_lifetime_tax_real - stress.base_lifetime_tax_real),
-          sub: `on top of ${fmtMoney(stress.base_lifetime_tax_real)}` },
+        { label: "More Tax Over Your Life", value: fmtAbout(stress.stressed_lifetime_tax_real - stress.base_lifetime_tax_real),
+          sub: `on top of ${fmtAbout(stress.base_lifetime_tax_real)}` },
       ]} /> : <Working />}
     </Section>
   );

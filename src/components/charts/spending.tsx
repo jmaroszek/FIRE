@@ -178,7 +178,7 @@ export const SpendingDepthChart = React.memo(function SpendingDepthChart(props: 
           shapes, annotations: annotations as Layout["annotations"],
           yaxis: { ...baseLayout.yaxis, tickformat: ".0%",
             range: [0, Math.max(1, props.cap) * 1.02], autorange: false },
-          xaxis: { ...baseLayout.xaxis, },
+          xaxis: baseLayout.xaxis,
         }}
         config={config}
         style={{ width: "100%" }}
@@ -222,7 +222,7 @@ export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(pro
         showlegend: false, margin: { l: 58, r: 16, t: 18, b: 36 },
         shapes: markers.shapes, annotations: markers.annotations as Layout["annotations"],
         yaxis: { ...baseLayout.yaxis, tickformat: "$.2~s", rangemode: "tozero" },
-        xaxis: { ...baseLayout.xaxis, },
+        xaxis: baseLayout.xaxis,
       }}
       config={config}
       style={{ width: "100%" }}

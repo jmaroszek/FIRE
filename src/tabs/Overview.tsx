@@ -54,12 +54,13 @@ function answerFor(stage: Stage, s: Scenario, result: SimulateResult | null,
   const plan = rate == null ? "" : `Your plan to retire at ${s.retirement_age} ${works}. Your target is ${target}.`;
   if (stage === "near") {
     const years = s.retirement_age - startAge(s);
+    const sooner = standing?.base_earliest_age;
     const tone = rate == null ? null : verdictTone(rate, s.sim.success_threshold);
     return {
       question: `Are you ready to retire in ${years} ${years === 1 ? "year" : "years"}?`,
       headline: tone == null ? WORKING
         : <strong>{tone === "good" ? "Yes, you are on track" : tone === "close" ? "Nearly" : "Not yet"}</strong>,
-      detail: plan,
+      detail: plan + (sooner != null && sooner < s.retirement_age ? ` You could retire as early as ${sooner} and still meet it.` : ""),
     };
   }
   const earliest = standing?.base_earliest_age ?? null;
