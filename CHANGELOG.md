@@ -15,3 +15,7 @@ Each entry below is its own commit, so any one of them can be reverted alone
   marketplace subsidies now stop at 400% of the poverty line and expect a larger share of
   income below it. The app still assumed the enhanced schedule. You can switch to it as a
   what-if on Healthcare, and the conversion ladder has a new option to stay under the cliff.
+- **Variable % spending no longer fails by design.** In its last year the rule asked for
+  slightly more than the whole balance, so unbounded plans were scored as failures almost
+  every time (the example plan showed 5% success). It now spends the balance down exactly,
+  and trims discretionary spending to cover the final tax bill.

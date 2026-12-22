@@ -146,8 +146,8 @@ def test_percent_portfolio_spends_fixed_fraction_and_never_depletes():
 
 
 def test_vpw_rate_matches_annuity_factor():
-    n, rr = 70 - 46, 0.03
-    rate = rr / (1 - (1 + rr) ** (-n))  # annuity payout factor at the retirement year
+    n, rr = 70 - 46 + 1, 0.03  # ages 46..70 inclusive, spent at the start of each year
+    rate = rr / (1 - (1 + rr) ** (-n)) / (1 + rr)  # annuity-due payout factor
     s = _pct_strategy_scenario(1_000_000, 50000, False, SpendingStrategy(
         kind="percent_portfolio", rate_mode="vpw", vpw_real_return=0.03, bounded=False))
     r = run(s)

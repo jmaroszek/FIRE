@@ -633,6 +633,16 @@ def _irmaa_surcharge(magi: np.ndarray, brackets, infl: np.ndarray) -> np.ndarray
     return surcharge
 
 
+def _vpw_rate(years_left: int, real_return: float) -> float:
+    """Share of the balance to spend this year so a constant real spend, taken at
+    the start of each of `years_left` years, exhausts it: an annuity-due payout.
+    The last year spends everything (rate 1.0), never more."""
+    n = max(years_left, 1)
+    if real_return <= 0:
+        return 1.0 / n
+    return real_return / ((1.0 - (1.0 + real_return) ** -n) * (1.0 + real_return))
+
+
 def run(
     scenario: Scenario,
     paths: MarketPaths | None = None,
@@ -857,12 +867,12 @@ def run(
             # can't actually take (forcing the bridge to break). accessible() unlocks
             # trad/Roth-growth at 59.5 and seasoned ladder conversions before that,
             # so post-59.5 this equals total net worth.
-            pct_base = sum(state.accessible(age).values())
+            #
+            # The year's RMD has already left the traditional pool but is money in
+            # hand, so it stays in the base.
+            pct_base = sum(state.accessible(age).values()) + rmd
             if strat.rate_mode == "vpw":
-                # annuity payout factor: rate rises with age as the horizon nears
-                n = max(scenario.profile.horizon_age - age, 1)
-                r = strat.vpw_real_return
-                rate = (r / (1.0 - (1.0 + r) ** (-n))) if r > 0 else 1.0 / n
+                rate = _vpw_rate(scenario.profile.horizon_age - age + 1, strat.vpw_real_return)
             else:
                 rate = strat.rate
             disc_target = np.maximum(rate * pct_base - ess_nom, 0.0)
@@ -1101,6 +1111,21 @@ def run(
             ):
                 break
             prev_state = state_sig
+
+        # A percentage rule sets discretionary spending before the year's tax bill is
+        # known, so late in a draw-down it can ask for slightly more than the accounts
+        # hold after tax. The rule is a budget, not a commitment: trim discretionary
+        # (down to its floor) before calling the year unfunded.
+        if t >= t_retire and strat.kind == "percent_portfolio":
+            disc_floor = strat.floor_mult * disc_nom if strat.bounded else 0.0
+            flexible = np.maximum(disc_nom * spend_mult - disc_floor, 0.0)
+            trimmed = np.minimum(wplan.shortfall, flexible)
+            wplan.shortfall = wplan.shortfall - trimmed
+            need = need - trimmed
+            expenses_nom = expenses_nom - trimmed
+            spend_mult = spend_mult - np.divide(
+                trimmed, disc_nom, out=np.zeros(P), where=disc_nom > 1.0)
+            prev_disc_real = disc_nom * spend_mult / np.maximum(infl, 1e-9)
 
         # ---- apply the converged plan
         magi_hist[:, t] = ordinary + ltcg
