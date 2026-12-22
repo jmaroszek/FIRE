@@ -24,3 +24,6 @@ Each entry below is its own commit, so any one of them can be reverted alone
   deduction from age 65 and the 0.9% Medicare surtax on wages over $200,000 are modeled.
 - **Side income is taxed for what it is.** Rent, pensions, and a spouse's pay no longer pay
   your payroll tax or allow 401(k) and IRA contributions; streams marked SS Wages still do.
+- **Bond interest in a brokerage account is taxed every year** as ordinary income. It was
+  treated as untaxed growth until sale, which flattered bonds held outside retirement
+  accounts. Dividend and bond yields are now editable on Assumptions.

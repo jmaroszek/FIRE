@@ -48,6 +48,8 @@ export interface MarketModel {
   bootstrap_mean_block: number;
   bootstrap_mean_shift: boolean;
   dividend_yield: number;
+  /** Interest paid by bonds in the brokerage, taxed as ordinary income each year. */
+  bond_yield?: number;
   /** Weighted fund expense ratio (e.g. 0.0005 = 0.05%); drags the invested return. */
   expense_ratio: number;
 }

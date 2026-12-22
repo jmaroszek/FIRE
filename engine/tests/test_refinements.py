@@ -32,7 +32,7 @@ def _grow_scenario(expense_ratio: float = 0.0) -> Scenario:
                            stocks={"real_cagr": 0.05, "vol": 0.0},
                            bonds={"real_cagr": 0.05, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0, expense_ratio=expense_ratio),
+                           dividend_yield=0.0, bond_yield=0.0, expense_ratio=expense_ratio),
         **FROZEN,
     )
 
@@ -61,7 +61,7 @@ def _legacy_scenario(legacy: float) -> Scenario:
                            stocks={"real_cagr": 0.0, "vol": 0.0},
                            bonds={"real_cagr": 0.0, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         **FROZEN,
     )
 

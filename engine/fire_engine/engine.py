@@ -964,7 +964,12 @@ def run(
         else:
             rebal_gain = zeros
 
-        cash_interest = state.cash * paths.cash[:, t]
+        # Interest is taxed the year it is paid, wherever it is held outside a
+        # retirement account: the cash pool, and the bond and cash slices of the
+        # brokerage. The brokerage part is reinvested, so it raises the basis.
+        taxable_interest = state.taxable * (
+            w_tax[1] * scenario.market.bond_yield + w_tax[2] * np.maximum(paths.cash[:, t], 0.0))
+        cash_interest = np.maximum(state.cash * paths.cash[:, t], 0.0) + taxable_interest
         dividends = state.taxable * w_tax[0] * div_yield
 
         limits = _contribution_limits(age, infl, scenario.hsa.coverage,
@@ -1244,7 +1249,7 @@ def run(
                 state.taxable = state.taxable + amount
                 state.taxable_basis = state.taxable_basis + amount
 
-        state.taxable_basis = state.taxable_basis + dividends
+        state.taxable_basis = state.taxable_basis + dividends + taxable_interest
 
         # ---- growth and recording
         # Asset location: each invested pool earns its own blended return. The

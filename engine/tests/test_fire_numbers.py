@@ -26,7 +26,7 @@ def _flat_market(stocks: float, bonds: float = 0.0, cash: float = 0.0) -> Market
         stocks={"real_cagr": stocks, "vol": 0.0},
         bonds={"real_cagr": bonds, "vol": 0.0},
         cash={"real_cagr": cash, "vol": 0.0},
-        dividend_yield=0.0,
+        dividend_yield=0.0, bond_yield=0.0,
     )
 
 

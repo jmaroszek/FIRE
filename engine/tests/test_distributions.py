@@ -32,7 +32,7 @@ def _frozen_market(stock: float = 0.05, bond: float = 0.05) -> dict:
                            stocks={"real_cagr": stock, "vol": 0.0},
                            bonds={"real_cagr": bond, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
 

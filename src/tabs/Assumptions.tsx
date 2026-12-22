@@ -204,6 +204,16 @@ export default function Assumptions() {
             <PercentInput value={s.market.expense_ratio} step={0.01}
               onChange={(v) => up({ market: { ...s.market, expense_ratio: v } })} />
           </Field>
+          <Field label="Dividend Yield"
+            info="Qualified dividends paid by stocks in your brokerage account, taxed each year. Part of the stock return, not extra.">
+            <PercentInput value={s.market.dividend_yield} step={0.1}
+              onChange={(v) => up({ market: { ...s.market, dividend_yield: v } })} />
+          </Field>
+          <Field label="Bond Yield"
+            info="Interest paid by bonds in your brokerage account, taxed as ordinary income each year. Part of the bond return, not extra. This is why bonds usually belong in a traditional account.">
+            <PercentInput value={s.market.bond_yield ?? 0.04} step={0.1}
+              onChange={(v) => up({ market: { ...s.market, bond_yield: v } })} />
+          </Field>
         </div>
 
         {(datasetEndYear != null || taxBaseYear != null) && (

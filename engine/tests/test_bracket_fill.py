@@ -23,7 +23,7 @@ NO_GROWTH = dict(
                        stocks={"real_cagr": 0.0, "vol": 0.0},
                        bonds={"real_cagr": 0.0, "vol": 0.0},
                        cash={"real_cagr": 0.0, "vol": 0.0},
-                       dividend_yield=0.0),
+                       dividend_yield=0.0, bond_yield=0.0),
     inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
 )
 

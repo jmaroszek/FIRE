@@ -29,7 +29,7 @@ FROZEN_MARKET = dict(
                        stocks={"real_cagr": 0.05, "vol": 0.0},
                        bonds={"real_cagr": 0.05, "vol": 0.0},
                        cash={"real_cagr": 0.0, "vol": 0.0},
-                       dividend_yield=0.0),
+                       dividend_yield=0.0, bond_yield=0.0),
     inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
 )
 
@@ -66,7 +66,7 @@ def test_spend_down_exact_and_failure_year():
                            stocks={"real_cagr": 0.0, "vol": 0.0},
                            bonds={"real_cagr": 0.0, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
     result = run(s)
@@ -190,7 +190,7 @@ def test_rmd_forced_at_75():
                            stocks={"real_cagr": 0.0, "vol": 0.0},
                            bonds={"real_cagr": 0.0, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
     result = run(s)
@@ -224,7 +224,7 @@ def test_horizon_sensitivity_spend_down():
                            stocks={"real_cagr": 0.0, "vol": 0.0},
                            bonds={"real_cagr": 0.0, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
     out = horizon_sensitivity(s, cutoff_ages=[85, 90, 100], n_paths=3)
@@ -247,7 +247,7 @@ def test_rmd_starts_at_73_for_pre_1960_births():
                            stocks={"real_cagr": 0.0, "vol": 0.0},
                            bonds={"real_cagr": 0.0, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
     result = run(s)
@@ -454,7 +454,7 @@ def test_late_order_trad_first_preserves_roth():
                                stocks={"real_cagr": 0.0, "vol": 0.0},
                                bonds={"real_cagr": 0.0, "vol": 0.0},
                                cash={"real_cagr": 0.0, "vol": 0.0},
-                               dividend_yield=0.0),
+                               dividend_yield=0.0, bond_yield=0.0),
             inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
         )
 
@@ -494,7 +494,7 @@ def test_port_return_is_nominal_blend():
                            stocks={"real_cagr": 0.08, "vol": 0.0},
                            bonds={"real_cagr": 0.02, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.03, persistence=0.0, sigma=0.0, initial=0.03),
     )
     result = run(s)
@@ -526,7 +526,7 @@ def test_port_return_follows_allocation_regime_change():
                            stocks={"real_cagr": 0.08, "vol": 0.0},
                            bonds={"real_cagr": 0.02, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
     result = run(s)
@@ -556,7 +556,7 @@ def test_salary_regime_event_after_retirement_never_fires():
                            stocks={"real_cagr": 0.0, "vol": 0.0},
                            bonds={"real_cagr": 0.0, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
     result = run(s)
@@ -576,7 +576,7 @@ def _scale_base() -> dict:
                            stocks={"real_cagr": 0.0, "vol": 0.0},
                            bonds={"real_cagr": 0.0, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
 
