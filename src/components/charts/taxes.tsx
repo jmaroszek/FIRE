@@ -32,16 +32,16 @@ export const TradOverfundingChart = React.memo(function TradOverfundingChart(pro
   // don't need. The spending line overlays so the split point stays legible.
   const withinSpend = rmdS.map((v, i) => Math.min(v, spendS[i] ?? 0));
   const surplus = rmdS.map((v, i) => Math.max(v - (spendS[i] ?? 0), 0));
-  // Legend reads top-down: Spending, RMD Within Spending, Forced Surplus. Bars
+  // Legend reads top-down: Spending, Covers Spending, More Than You Spend. Bars
   // still stack within-then-surplus regardless of where the line trace sits.
   const data: Data[] = [
     { x, y: spendS, type: "scatter", mode: "lines", name: "Spending",
       line: { color: ACCENT, width: 2 },
       hovertemplate: "Spending %{y:$,.0f}<extra></extra>" },
-    { x, y: withinSpend, type: "bar", name: "RMD Within Spending",
+    { x, y: withinSpend, type: "bar", name: "Covers Spending",
       marker: { color: "rgba(210,153,34,0.55)" },
       hovertemplate: "Within spending %{y:$,.0f}<extra></extra>" },
-    { x, y: surplus, type: "bar", name: "Forced Surplus",
+    { x, y: surplus, type: "bar", name: "More Than You Spend",
       marker: { color: "rgba(248,81,73,0.75)" },
       hovertemplate: "Forced surplus %{y:$,.0f}<extra></extra>" },
   ];
@@ -50,13 +50,9 @@ export const TradOverfundingChart = React.memo(function TradOverfundingChart(pro
       data={data}
       layout={{
         ...baseLayout, height: props.height ?? 320, hovermode: "x unified", barmode: "stack",
-        // extra bottom room so the x-axis title clears the (reversed) legend
-        margin: { ...baseLayout.margin, b: 72 },
-        // stacked charts default to a reversed legend; force normal order and centre it
-        legend: { orientation: "h", y: -0.32, x: 0.5, xanchor: "center", traceorder: "normal" },
+        legend: { ...baseLayout.legend, traceorder: "normal" },
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero" },
-        xaxis: { ...baseLayout.xaxis, dtick: 1,
-          title: { text: props.axisMode === "age" ? "Age" : "Year", standoff: 8 } },
+        xaxis: { ...baseLayout.xaxis, dtick: 1 },
       }}
       config={config}
       style={{ width: "100%" }}
@@ -74,17 +70,17 @@ export const AnnualTaxRateChart = React.memo(function AnnualTaxRateChart(props: 
     { age: props.retirementAge, label: "Retire", color: "#d29922" },
     { age: rmdAge, label: `RMD ${rmdAge}`, color: "#8b949e" },
   ];
-  if (props.claimingAge) marks.push({ age: props.claimingAge, label: "SS", color: "#56d364" });
+  if (props.claimingAge) marks.push({ age: props.claimingAge, label: "Social Security", color: "#56d364" });
   const lsm = lifeStageMarkers(props.axisMode, props.birthYear, marks, props.result.ages[0]);
   const data: Data[] = [
-    { x, y: props.result.taxes_median_real, type: "bar", name: "Annual Tax ($)", yaxis: "y1",
+    { x, y: props.result.taxes_median_real, type: "bar", name: "Tax", yaxis: "y1",
       marker: { color: "rgba(88,166,255,0.45)" }, hovertemplate: "Tax %{y:$,.0f}<extra></extra>" },
     { x, y: props.result.marginal_rate_median ?? [], type: "scatter", mode: "lines",
-      name: "Marginal Rate", yaxis: "y2", line: { color: "#f0883e", width: 2 },
-      hovertemplate: "Marginal %{y:.1%}<extra></extra>" },
+      name: "Rate On The Next Dollar", yaxis: "y2", line: { color: "#f0883e", width: 2 },
+      hovertemplate: "Next dollar %{y:.1%}<extra></extra>" },
     { x, y: props.result.effective_rate_median ?? [], type: "scatter", mode: "lines",
-      name: "Effective Rate", yaxis: "y2", line: { color: "#3fb950", width: 2 },
-      hovertemplate: "Effective %{y:.1%}<extra></extra>" },
+      name: "Share Of Income", yaxis: "y2", line: { color: "#3fb950", width: 2 },
+      hovertemplate: "Share of income %{y:.1%}<extra></extra>" },
   ];
   return (
     <Plot
@@ -93,11 +89,10 @@ export const AnnualTaxRateChart = React.memo(function AnnualTaxRateChart(props: 
         ...baseLayout, height: props.height ?? 340, hovermode: "x unified",
         margin: { ...baseLayout.margin, r: 64 },
         shapes: lsm.shapes, annotations: lsm.annotations as Layout["annotations"],
-        yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero",
-          title: { text: "Annual Tax" } },
+        yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero" },
         yaxis2: { tickformat: ".0%", overlaying: "y", side: "right", rangemode: "tozero",
-          gridcolor: "transparent", automargin: true, title: { text: "Rate", standoff: 8 } },
-        xaxis: { ...baseLayout.xaxis, title: { text: props.axisMode === "age" ? "Age" : "Year" } },
+          gridcolor: "transparent", automargin: true },
+        xaxis: baseLayout.xaxis,
       }}
       config={config}
       style={{ width: "100%" }}

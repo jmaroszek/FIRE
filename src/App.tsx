@@ -3,7 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { planFileName } from "./format";
 import { rollForward, yearsBehind } from "./rollForward";
 import { useStore, type Tab } from "./store";
-import { tabForField, validateScenario } from "./validate";
+import { placeOf, validateScenario } from "./validate";
 import { ErrorBoundary } from "./ErrorBoundary";
 import Overview from "./tabs/Overview";
 import Assumptions from "./tabs/Assumptions";
@@ -22,6 +22,8 @@ import { INSTALLED } from "./api";
 import { shouldShowTaxMaintenanceReminder, taxMaintenanceCycleYear } from "./taxMaintenance";
 
 /** The answer first, then what goes into it, then the deeper tools. */
+const NARROW = "(max-width: 1040px)";
+
 const GROUPS: { label: string | null; tabs: { id: Tab; label: string }[] }[] = [
   { label: null, tabs: [{ id: "overview", label: "Overview" }] },
   { label: "Your Plan", tabs: [
@@ -157,17 +159,17 @@ function ScenarioBar() {
       <div className="scenario-bar">
         <select className="scenario-switch" value={savedAs} title="Switch plan"
           onChange={(e) => { const v = e.target.value; if (v !== savedAs) void load(v); }}>
-          <option value="">Workspace</option>
+          <option value="">Unsaved Plan</option>
           {savedScenarios.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
         <span className={`status-dot ${dirty ? "is-dirty" : "is-clean"}`}
           title={dirty
             ? (savedAs
                 ? "Changes since your last save under this name. They are kept as a draft until you Save or discard them."
-                : "Unsaved working changes — auto-saved to the Workspace, but not yet kept under a name. Use Save As… to name it.")
+                : "This plan has no name yet. It is kept on this computer. Save gives it a name.")
             : (savedAs
-                ? "Saved — no changes since your last save under this name."
-                : "Workspace is up to date — every edit is auto-saved here.")} />
+                ? "Saved. Nothing has changed since."
+                : "Every change is kept as you make it.")} />
 
         <button className={dirty ? "" : "ghost"}
           onClick={() => (savedAs ? void saveAs(savedAs) : (setName(scenario.name), setNaming(true)))}>
@@ -191,7 +193,7 @@ function ScenarioBar() {
               )}
               {savedAs && (
                 <button className="ghost" onClick={() => {
-                  if (confirm(`Delete saved scenario "${savedAs}"?`)) void remove(savedAs);
+                  if (confirm(`Delete the plan "${savedAs}"?`)) void remove(savedAs);
                   setMenuOpen(false);
                 }}>Delete</button>
               )}
@@ -215,16 +217,16 @@ function ScenarioBar() {
               <span className="field-label">Description</span>
               <textarea rows={6} value={runDescription}
                 onChange={(e) => setRunDescription(e.target.value)}
-                placeholder="What assumptions, tradeoffs, or decision context does this run represent?" />
+                placeholder="What are you trying out here?" />
             </label>
             <div className="run-summary">
-              <span>Trials <strong>{scenario.sim.n_paths.toLocaleString()}</strong></span>
+              <span>Futures <strong>{scenario.sim.n_paths.toLocaleString()}</strong></span>
               <span>Seed <strong>{scenario.sim.seed}</strong></span>
-              <span>Source <strong>{savedAs || "Workspace"}</strong></span>
+              <span>Source <strong>{savedAs || "Unsaved Plan"}</strong></span>
             </div>
             {!canSaveRun && (
               <p className="hint">
-                Run a fresh simulation before saving. The saved artifact should match the current inputs exactly.
+                The results are still being worked out.
               </p>
             )}
             <div className="modal-actions">
@@ -240,9 +242,8 @@ function ScenarioBar() {
   );
 }
 
-/** Non-blocking advisory banner for inputs that would make the projection
- *  meaningless (errors) or are probably mistakes (warnings). Re-appears whenever
- *  the set of issues changes, even after a dismiss. */
+/** Inputs that would make the results meaningless, or are probably mistakes. Comes back
+ *  whenever the set of issues changes, even after a dismiss. */
 function ValidationBanner() {
   const scenario = useStore((s) => s.scenario);
   const setTab = useStore((s) => s.setTab);
@@ -250,45 +251,24 @@ function ValidationBanner() {
   const sig = issues.map((i) => `${i.level}:${i.field}`).join("|");
   const [dismissed, setDismissed] = useState("");
   if (!issues.length || sig === dismissed) return null;
-
   const errors = issues.filter((i) => i.level === "error");
-  const warnings = issues.filter((i) => i.level === "warning");
-  const isError = errors.length > 0;
-  const accent = isError ? "#f85149" : "#d29922";
-
   return (
-    <div role="alert" style={{
-      margin: "0 0 12px", padding: "10px 14px", borderRadius: 6,
-      borderLeft: `3px solid ${accent}`, background: "#1c2128", color: "#c9d1d9",
-      fontSize: 13, lineHeight: 1.5,
-    }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-        <strong style={{ color: accent }}>
-          {isError
-            ? `${errors.length} input ${errors.length === 1 ? "issue" : "issues"} — results may be meaningless`
-            : `${warnings.length} input ${warnings.length === 1 ? "warning" : "warnings"}`}
-        </strong>
-        <button className="ghost" style={{ color: "#8b949e" }}
-          title="Dismiss until the inputs change" onClick={() => setDismissed(sig)}>✕</button>
+    <div className={`maintenance-banner${errors.length ? " problem-banner" : ""}`} role="alert">
+      <div className="maintenance-copy">
+        <div className="maintenance-title">{errors.length ? "The results can't be trusted yet" : "Worth a second look"}</div>
+        <ul className="issue-list">
+          {[...errors, ...issues.filter((i) => i.level === "warning")].map((i) => {
+            const place = placeOf(i.field);
+            return (
+              <li key={`${i.level}:${i.field}`}>
+                {i.message}{" "}
+                {place && <button type="button" className="link-action" onClick={() => setTab(place.tab as Tab, place.view)}>Open {place.label}</button>}
+              </li>
+            );
+          })}
+        </ul>
       </div>
-      <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-        {[...errors, ...warnings].map((i) => {
-          const tab = tabForField(i.field);
-          return (
-            <li key={`${i.level}:${i.field}`}>
-              {tab ? (
-                <a href="#" title={`Open the ${tab} tab`}
-                  style={{ color: "#8b949e", textDecoration: "underline dotted" }}
-                  onClick={(e) => { e.preventDefault(); setTab(tab as Tab); }}>
-                  {i.field}
-                </a>
-              ) : (
-                <span style={{ color: "#8b949e" }}>{i.field}</span>
-              )} — {i.message}
-            </li>
-          );
-        })}
-      </ul>
+      <button className="ghost" aria-label="Dismiss" title="Hide until the inputs change" onClick={() => setDismissed(sig)}>✕</button>
     </div>
   );
 }
@@ -367,6 +347,24 @@ export default function App() {
 
   useEffect(() => { void init(); }, [init]);
 
+  // In a narrow window the navigation opens over the page and closes once you have chosen.
+  const [narrow, setNarrow] = useState(() => matchMedia(NARROW).matches);
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => {
+    const query = matchMedia(NARROW);
+    const onChange = () => { setNarrow(query.matches); setNavOpen(false); };
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setNavOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
+  const navHidden = narrow ? !navOpen : sidebarCollapsed;
+  const go = (to: Tab) => { setTab(to); setNavOpen(false); };
+
   // Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) step the scenario through the edit
   // history. Skipped while a text field has focus, where the browser's own
   // input-level undo is the right behavior.
@@ -428,7 +426,8 @@ export default function App() {
   }
 
   return (
-    <div className={sidebarCollapsed ? "app collapsed" : "app"}>
+    <div className={navHidden ? "app collapsed" : "app"}>
+      {narrow && navOpen && <div className="nav-scrim" onClick={() => setNavOpen(false)} />}
       <aside className="sidebar" {...behind}>
         <div className="sidebar-brand">FIRE</div>
         <nav className="sidebar-nav">
@@ -437,13 +436,13 @@ export default function App() {
               {g.label && <div className="sidebar-group-label">{g.label}</div>}
               {g.tabs.map((t) => (
                 <button key={t.id} className={tab === t.id ? "navitem active" : "navitem"}
-                  onClick={() => setTab(t.id)}>{t.label}</button>
+                  onClick={() => go(t.id)}>{t.label}</button>
               ))}
             </div>
           ))}
           <div className="sidebar-spacer" />
           <button className={`navitem navitem-gear${tab === "settings" ? " active" : ""}`}
-            title="Settings" onClick={() => setTab("settings")}>
+            title="Settings" onClick={() => go("settings")}>
             <span className="gear-icon" aria-hidden="true">⚙</span> Settings
           </button>
         </nav>
@@ -452,8 +451,8 @@ export default function App() {
       <div className="content" {...behind}>
         <div className="topbar">
           <button className="ghost sidebar-toggle"
-            title={sidebarCollapsed ? "Show navigation" : "Hide navigation"}
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>☰</button>
+            title={navHidden ? "Show navigation" : "Hide navigation"}
+            onClick={() => (narrow ? setNavOpen(!navOpen) : setSidebarCollapsed(!sidebarCollapsed))}>☰</button>
           <UndoRedoControls />
           <DisplayControls />
           {!firstRun && <PlanStatus />}

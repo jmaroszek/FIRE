@@ -14,6 +14,10 @@ class ExpenseStream(BaseModel):
     annual: float
     start_age: Optional[int] = None  # None = from simulation start
     end_age: Optional[int] = None  # None = until horizon (inclusive bounds)
+    # Tied to retirement: the bound follows whatever retirement age is being tried,
+    # and start_age / end_age hold its value at the planned one.
+    starts_at_retirement: bool = False
+    ends_at_retirement: bool = False  # the last year is the one before retirement
     inflates: bool = True
     extra_inflation: float = 0.0  # e.g. healthcare +1.5% over CPI
     is_medical: bool = False  # eligible for HSA utilization
@@ -24,6 +28,14 @@ class ExpenseSection(BaseModel):
     id: str
     name: str
     collapsed: bool = False
+
+
+class LifePhase(BaseModel):
+    """A named stretch of life that starts at an age, drawn on the timeline. It changes
+    no math: spending carries its own ages."""
+
+    name: str
+    start_age: int
 
 
 class Liability(BaseModel):

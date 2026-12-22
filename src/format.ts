@@ -11,9 +11,25 @@ export const fmtMoney = (v: number | null | undefined, digits = 0): string =>
         maximumFractionDigits: digits, minimumFractionDigits: 0,
       });
 
+/** An amount where room is short: 38500 → "$38.5k", 1200000 → "$1.2M". */
+export const fmtShort = (v: number): string => {
+  const [n, unit] = Math.abs(v) >= 999_500 ? [v / 1e6, "M"] : Math.abs(v) >= 1000 ? [v / 1e3, "k"] : [v, ""];
+  return `$${n.toLocaleString("en-US", { maximumFractionDigits: unit && Math.abs(n) < 100 ? 1 : 0 })}${unit}`;
+};
+
+/** A simulated amount, rounded to three figures: more would promise a precision it does not have. */
+export const fmtAbout = (v: number | null | undefined): string =>
+  fmtMoney(v == null || !isFinite(v) ? v : Number(v.toPrecision(3)));
+
 /** Percent of a fraction, e.g. 0.05 → "5.0%". Null/non-finite → em dash. */
 export const fmtPct = (v: number | null | undefined, digits = 1): string =>
   v == null || !isFinite(v) ? "—" : `${(v * 100).toFixed(digits)}%`;
+
+/** How far a rate moved, in points: -0.173 → "17.3 points lower". */
+export const fmtMove = (delta: number, digits = 1): string => {
+  const points = Math.abs(delta * 100).toFixed(digits);
+  return Number(points) === 0 ? "no change" : `${points} ${points === "1" ? "point" : "points"} ${delta > 0 ? "higher" : "lower"}`;
+};
 
 /** A chance in whole percent that never rounds up to certainty: 0.996 → "over 99%". */
 export const fmtChance = (v: number): string =>

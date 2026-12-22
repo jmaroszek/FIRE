@@ -56,7 +56,7 @@ The default market model is Historical Bootstrap, the mode described on the [Ass
 
 The detail that matters under the hood is how it samples. It uses a stationary block bootstrap, drawing geometric-length blocks of real history rather than isolated years. Stock returns, bond returns, and inflation are sampled together, so the model keeps the historical relationships between them. That is important because ugly retirement years often come in clusters: stocks fall, bonds may not save you, and inflation can rise at the same time.
 
-A third view skips random sampling altogether. **Tested Against Actual History** runs the plan once from every start year with enough data after it, so you can see how it would have fared if you had started in 1929 or 1966.
+A third view skips random sampling altogether. **In Real History** runs the plan once from every start year with enough data after it, so you can see how it would have fared if you had started in 1929 or 1966.
 
 There is also a parametric mode with lognormal real returns and AR(1) inflation. That mode is useful when you want direct control over the mean and volatility, but the default is history-first because early retirement is so sensitive to sequence risk.
 
@@ -86,7 +86,9 @@ The sidecar therefore hands the slow analyses to a small pool of worker processe
 
 ## Frontend State and Caching
 
-The frontend follows the same idea as the rest of the docs: each tab answers one question, and the inputs that drive the answer live next to the chart. Underneath, a single Zustand store holds the active scenario, the latest simulation, and the on-demand analyses. Each analysis is one entry in a table (`src/analyses.ts`): which inputs it depends on, which request it sends, and where its answer goes.
+The frontend follows the same idea as the rest of the docs: each tab is split into short views that answer one question, and the inputs that drive the answer live next to the chart. Only the view you have open asks for its slow charts. Underneath, a single Zustand store holds the active scenario, the latest simulation, and the on-demand analyses. Each analysis is one entry in a table (`src/analyses.ts`): which inputs it depends on, which request it sends, and where its answer goes.
+
+The [Cash Flow](04-cash-flow.md) timeline is a pure translation in both directions (`src/timeline.ts`): a plan becomes rows of bars, and a drag becomes an edit to the plan. Nothing about it touches the screen, so its rules are tested without one. A bar tied to retirement is saved as a tie and not as an age, and the engine resolves it for every retirement age it tries.
 
 Edits debounce the main simulation by about 250 ms. Cached results are keyed by the exact request body, and the cache key includes both the scenario schema version and a separate result-cache version. That means a chart can load instantly when the inputs have not changed, but old math cannot silently survive a model change.
 
@@ -104,7 +106,7 @@ The most important tests are not snapshots. They are small, hand-checkable claim
 - Account tests cover Roth seasoning, withdrawal order, cost basis, contribution waterfalls, RMDs, HSA behavior, taxable rebalancing gains, and bracket-filled withdrawals.
 - Modeling tests cover compounding, mortgage amortization, spend-down, spending guardrails, Social Security estimates, ACA and IRMAA feedback, bridge failures, and the historical bootstrap.
 - Invariant tests check that disabled features are real no-ops, that conservation holds where it should, and that a Trinity-style 4% rule replication lands in the expected neighborhood.
-- API and frontend tests cover validation errors, saved scenarios, saved runs, snapshots, categories, formatting, input validation, and stale-analysis handling.
+- API and frontend tests cover validation errors, saved scenarios, saved runs, snapshots, formatting, input validation, and stale-analysis handling.
 
 Validation happens on both sides of the wire. The frontend warns about questionable inputs without getting in your way. The engine rejects inputs that make the simulation meaningless or unsafe to run, such as an impossible horizon or an allocation that does not sum to 100%, and the API returns a clean 400 instead of a mysterious crash.
 

@@ -9,8 +9,37 @@ Each entry below is its own commit, so any one of them can be reverted alone
   paychecks and retirement dates, two Social Security benefits with the spousal top-up, and
   Medicare at each age. It can also plan for the years after the first death, when the
   survivor files as single and keeps the larger benefit. The guided setup asks whether the
-  plan is for one or two, and the details are in a Partner card on Assumptions. Plans for
+  plan is for one or two, and the details are under Partner on Assumptions. Plans for
   one person give exactly the results they gave before.
+
+### A reworked interface
+
+- **Cash Flow is one timeline.** Pay, costs, one-time events and the phases of life are bars
+  from today to the end of the plan. Drag an end to change an age, drag the middle to move
+  it, or open a row to type. It replaces the separate tiles for income, spending, events and
+  phases.
+- **Phases of life can be edited in place.** Drag the line between two phases, or type what
+  living costs come to in one and every cost in it is scaled to match.
+- **Any age or amount can be typed where it is shown:** on a phase line, on a bar, and beside
+  Retire At. A partner's salary and both Social Security benefits are edited on the timeline too.
+- **This year's figures add up.** Spending includes home and loan payments, Saved names the
+  employer match, and net worth is the same number on Overview and Accounts.
+- **Ages can follow retirement.** A bar that ends when you retire stays tied to that age when
+  you change it, also in the charts that try other retirement ages. Plans whose ages already
+  matched retirement keep the same results until you move it.
+- **Every tab is split into short views** with one question each, in place of one long page.
+  Slow charts are only worked out in the view you have open.
+- **Far less text.** Explanations moved behind the info marks, names are in plain words, and
+  simulated amounts are rounded to what they can honestly claim.
+- **A yearly record takes one spending total.** It used to ask for thirteen categories, which is
+  budgeting and not planning. Records you already have are kept and added up. Records and their
+  charts are together under Balances on Accounts.
+- **Compare is two views.** Saved runs, a switch to take each one in or out, and the table of
+  what is different are on one page. The charts are on the other.
+- **Light colors.** Settings has Dark, Light and Same As My Computer. Dark is still the default.
+- **Half a screen is enough.** The window can shrink to 720 wide. The navigation then opens over
+  the page.
+- **Warnings say where to fix the problem** and take you there.
 
 ### Reliability, security and speed
 

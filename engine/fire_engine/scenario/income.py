@@ -51,6 +51,9 @@ class IncomeStream(BaseModel):
     annual: float = 0.0  # today's dollars
     start_age: Optional[int] = None  # None = from simulation start
     end_age: Optional[int] = None  # None = until horizon (inclusive bounds)
+    # Tied to retirement, as on ExpenseStream.
+    starts_at_retirement: bool = False
+    ends_at_retirement: bool = False
     real_growth: float = 0.0
     growth_mode: Literal["nominal", "real"] = "nominal"
     vol: float = 0.0  # per-path lognormal volatility of this stream's annual income

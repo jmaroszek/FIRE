@@ -627,6 +627,7 @@ def run(
     rmd_divisors = load_rmd_divisors()
     rmd_age = rmd_start_age(scenario.profile.birth_year)
     retirement_age = retirement_age if retirement_age is not None else scenario.retirement_age
+    scenario = scenario.retiring_at(retirement_age)
 
     if paths is None:
         paths = sample_paths(scenario, deterministic=deterministic)

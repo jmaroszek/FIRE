@@ -21,11 +21,6 @@ function emphasis(slot: CompareSlot, focusId: string | null | undefined): { widt
   return slot.id === focusId ? { width: 3.25, opacity: 1 } : { width: 2, opacity: 0.16 };
 }
 
-/** Bar fill for a slot under focus: non-focused bars fade via an alpha suffix. */
-function barColor(slot: CompareSlot, focusId: string | null | undefined): string {
-  return !focusId || slot.id === focusId ? slot.color : slot.color + "33";
-}
-
 /** Numeric years-to-FI for a slot: the earliest swept retirement age clearing the
  *  success threshold, minus the start age. null while the sweep is pending or if
  *  no age through 70 clears it. Shared with the Compare table's string formatter. */
@@ -70,7 +65,7 @@ export const CompareChart = React.memo(function CompareChart(props: {
       layout={{
         ...baseLayout, height: props.height ?? 420, hovermode: "x unified", hoverlabel: HOVERLABEL,
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero" },
-        xaxis: { ...baseLayout.xaxis, title: { text: props.axisMode === "age" ? "Age" : "Year" } },
+        xaxis: baseLayout.xaxis,
       }}
       config={config}
       style={{ width: "100%" }}
@@ -98,7 +93,7 @@ export const CompareSurvivalChart = React.memo(function CompareSurvivalChart(pro
   }] : [];
   const annotations = threshold != null ? [{
     xref: "paper" as const, x: 0, y: threshold, xanchor: "left" as const, yanchor: "bottom" as const,
-    showarrow: false, text: "Success Threshold", font: { color: "#d29922", size: 10 },
+    showarrow: false, text: "Your Target", font: { color: "#d29922", size: 10 },
   }] : [];
   return (
     <Plot
@@ -107,7 +102,7 @@ export const CompareSurvivalChart = React.memo(function CompareSurvivalChart(pro
         ...baseLayout, height: props.height ?? 340, hovermode: "x unified", hoverlabel: HOVERLABEL,
         shapes, annotations: annotations as Layout["annotations"],
         yaxis: { ...baseLayout.yaxis, tickformat: ".0%", range: [0, 1.02] },
-        xaxis: { ...baseLayout.xaxis, title: { text: props.axisMode === "age" ? "Age" : "Year" } },
+        xaxis: baseLayout.xaxis,
       }}
       config={config}
       style={{ width: "100%" }}
@@ -151,10 +146,10 @@ export const CompareEndingDistChart = React.memo(function CompareEndingDistChart
       data={data}
       layout={{
         ...baseLayout, height: props.height ?? 360, hovermode: "x unified", hoverlabel: HOVERLABEL,
-        yaxis: { ...baseLayout.yaxis, tickformat: ".0%", range: [0, 1], title: { text: "Share Of Paths At Or Below" } },
+        yaxis: { ...baseLayout.yaxis, tickformat: ".0%", range: [0, 1], title: { text: "Share Of Futures" } },
         xaxis: { ...baseLayout.xaxis, tickformat: "$.3~s", rangemode: "tozero",
           ...(xMax > 0 ? { range: [0, xMax], autorange: false } : {}),
-          title: { text: "Real Ending Net Worth" } },
+          title: { text: "Net Worth At The End (Today's $)" } },
       }}
       config={config}
       style={{ width: "100%" }}
@@ -228,7 +223,7 @@ export const CompareSatisfactionChart = React.memo(function CompareSatisfactionC
       layout={{
         ...baseLayout, height: props.height ?? 340, hovermode: "x unified", hoverlabel: HOVERLABEL,
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero" },
-        xaxis: { ...baseLayout.xaxis, title: { text: props.axisMode === "age" ? "Age" : "Year" } },
+        xaxis: baseLayout.xaxis,
       }}
       config={config}
       style={{ width: "100%" }}
@@ -279,60 +274,12 @@ export const CompareBridgeChart = React.memo(function CompareBridgeChart(props: 
           ...(ymax > 0 ? { range: [0, ymax * 1.12], autorange: false } : { rangemode: "tozero" }),
         },
         xaxis: {
-          ...baseLayout.xaxis, title: { text: props.axisMode === "age" ? "Age" : "Year" },
+          ...baseLayout.xaxis,
           range: [minRetire - 3 + off, 59 + off],
         },
       }}
       config={config}
       style={{ width: "100%" }}
     />
-  );
-});
-
-// One compact horizontal-bar chart per headline metric, scenarios sharing their
-// stable colors. Missing values (e.g. a pending sweep) simply leave that bar out.
-const MetricBars = React.memo(function MetricBars(props: {
-  slots: CompareSlot[]; title: string;
-  values: (number | null)[]; tickformat: string; hover: string;
-} & FocusProp) {
-  return (
-    <Plot
-      data={[{
-        type: "bar", orientation: "h",
-        x: props.values, y: props.slots.map((s) => s.name),
-        marker: { color: props.slots.map((s) => barColor(s, props.focusId)) },
-        hovertemplate: `%{x:${props.hover}}<extra>%{y}</extra>`,
-      } as Data]}
-      layout={{
-        ...baseLayout, height: 54 + props.slots.length * 30, showlegend: false,
-        hovermode: "closest", hoverlabel: HOVERLABEL, margin: { l: 8, r: 14, t: 28, b: 26 },
-        xaxis: { ...baseLayout.xaxis, showspikes: false, tickformat: props.tickformat, rangemode: "tozero" },
-        yaxis: { ...baseLayout.yaxis, automargin: true, autorange: "reversed" },
-        title: { text: props.title, font: { size: 13 } },
-      }}
-      config={config}
-      style={{ width: "100%" }}
-    />
-  );
-});
-
-// Headline scorecard: four always-available metrics as small bar charts, for an
-// at-a-glance ranking that complements the precise numbers in the table.
-export const CompareScorecard = React.memo(function CompareScorecard(props: { slots: CompareSlot[] } & FocusProp) {
-  const last = (slot: CompareSlot, key: "p50" | "p25") => {
-    const arr = slot.result.fan.real[key];
-    return arr.length ? arr[arr.length - 1] : null;
-  };
-  return (
-    <div className="compare-scorecard">
-      <MetricBars slots={props.slots} focusId={props.focusId} title="Success Probability"
-        values={props.slots.map((s) => s.result.success_rate)} tickformat=".0%" hover=".0%" />
-      <MetricBars slots={props.slots} focusId={props.focusId} title="Years To FI"
-        values={props.slots.map(yearsToFiNum)} tickformat="d" hover=".0f" />
-      <MetricBars slots={props.slots} focusId={props.focusId} title="Median Ending Net Worth (Real)"
-        values={props.slots.map((s) => last(s, "p50"))} tickformat="$.2s" hover="$,.0f" />
-      <MetricBars slots={props.slots} focusId={props.focusId} title="Lifetime Tax (Median, Real)"
-        values={props.slots.map((s) => s.result.lifetime_tax?.median_real ?? null)} tickformat="$.2s" hover="$,.0f" />
-    </div>
   );
 });

@@ -16,10 +16,6 @@ export const KIND_META: Record<DisplayKind, { label: string; color: string }> = 
   crash: { label: "Market Crash", color: "#ff7b72" },
 };
 
-export const KIND_ORDER: DisplayKind[] = [
-  "expense", "recurring", "income", "salary", "allocation", "crash",
-];
-
 export function displayKindOf(ev: FireEvent): DisplayKind {
   if (ev.kind === "crash") return "crash";
   if (ev.kind === "recurring_flow") return "recurring";

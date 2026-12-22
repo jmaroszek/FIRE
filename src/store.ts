@@ -13,8 +13,9 @@ import {
   writeTaxReminderEnabled,
 } from "./taxMaintenance";
 import { normalizeExpenseOrganization, scenarioForEngine } from "./expenseSections";
+import { followRetirement } from "./timeline";
 import type {
-  Category, CompareRunPatch, SavedCompareRun, Scenario, SimulateResult, Snapshot, SweepResult,
+  CompareRunPatch, SavedCompareRun, Scenario, SimulateResult, Snapshot, SweepResult,
 } from "./types";
 import { DEFAULT_HOUSING } from "./types";
 
@@ -30,7 +31,7 @@ export type Tab =
  * old saved scenarios and engine requests consistent without surfacing the fields.
  * (Medical streams keep their own CPI+ control, so they're left untouched.) */
 export function normalizeScenario(s: Scenario): Scenario {
-  const organized = normalizeExpenseOrganization(s);
+  const organized = followRetirement(normalizeExpenseOrganization(s));
   const expensesOk = !organized.expense_streams?.some((e) => !e.inflates || e.extra_inflation);
   const housingOk = organized.housing != null;  // backfill so older saves load with a config
   const acaOk = organized.aca?.coverage_start_age != null;
@@ -91,6 +92,8 @@ export interface CompareSlot {
 
 interface AppState extends AnalysisState {
   tab: Tab;
+  /** The view last open on each tab. */
+  views: Partial<Record<Tab, string>>;
   scenario: Scenario | null;
   /** name the scenario was last saved under, "" = never saved */
   savedAs: string;
@@ -110,7 +113,6 @@ interface AppState extends AnalysisState {
   compareRuns: SavedCompareRun[];
   compare: CompareSlot[];
   snapshots: Snapshot[];
-  categories: Category[];
   axisMode: "age" | "year";
   sidebarCollapsed: boolean;
   engineUp: boolean | null;
@@ -124,7 +126,8 @@ interface AppState extends AnalysisState {
   taxReminderEnabled: boolean;
   taxReminderDismissedYear: number | null;
 
-  setTab: (t: Tab) => void;
+  /** Open a tab, and one of its views if named. */
+  setTab: (t: Tab, view?: string) => void;
   setSidebarCollapsed: (v: boolean) => void;
   setTaxReminderEnabled: (v: boolean) => void;
   dismissTaxReminder: (year: number) => void;
@@ -182,7 +185,6 @@ interface AppState extends AnalysisState {
   renameInCompare: (id: string, name: string) => Promise<void>;
   clearCompare: () => Promise<void>;
   refreshSnapshots: () => Promise<void>;
-  setCategories: (categories: Category[]) => void;
   addSnapshot: (snap: Snapshot) => Promise<void>;
   deleteSnapshot: (date: string) => Promise<void>;
   setAxisMode: (m: "age" | "year") => void;
@@ -481,6 +483,7 @@ export const useStore = create<AppState>((set, get) => {
 
   return {
     tab: "overview",
+    views: {},
     setup: null,
     scenario: null,
     savedAs: "",
@@ -497,7 +500,6 @@ export const useStore = create<AppState>((set, get) => {
     compareRuns: [],
     compare: [],
     snapshots: [],
-    categories: [],
     canUndo: false,
     canRedo: false,
     axisMode: "age",
@@ -519,9 +521,9 @@ export const useStore = create<AppState>((set, get) => {
     },
     dismissNotice: (notice) => set({ notices: get().notices.filter((n) => n !== notice) }),
 
-    setTab: (tab) => {
-      if (tab !== get().tab) globalThis.scrollTo?.(0, 0);
-      set({ tab });
+    setTab: (tab, view) => {
+      globalThis.scrollTo?.(0, 0);
+      set(view ? { tab, views: { ...get().views, [tab]: view } } : { tab });
     },
     setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
     setTaxReminderEnabled: (taxReminderEnabled) => {
@@ -569,10 +571,9 @@ export const useStore = create<AppState>((set, get) => {
       set({ engineUp: up, schemaVersion, resultCacheVersion,
             datasetStartYear, datasetEndYear, taxBaseYear });
       if (!up) return;
-      const [names, snapshots, categories, compareRuns] = await Promise.all([
+      const [names, snapshots, compareRuns] = await Promise.all([
         api.listScenarios().then((l) => l.map((x) => x.name)).catch((): string[] => []),
         api.snapshots().catch(() => []),
-        api.categories().catch(() => []),
         api.compareRuns().catch((): SavedCompareRun[] => []),
       ]);
       // Reopen wherever the user last was: a named profile if it still exists,
@@ -598,7 +599,7 @@ export const useStore = create<AppState>((set, get) => {
       const key = resultInputKey(scenario, snapshots);
       const cachedResult = getCached<SimulateResult>("simulate", resultInput(scenario, snapshots));
       const normalizedRuns = compareRuns.map(normalizeCompareRun);
-      set({ savedScenarios: names, snapshots, categories,
+      set({ savedScenarios: names, snapshots,
             compareRuns: normalizedRuns, compare: activeCompareSlots(normalizedRuns),
             scenario, savedAs, dirty: draft != null, result: cachedResult,
             resultKey: cachedResult ? key : null });
@@ -881,11 +882,6 @@ export const useStore = create<AppState>((set, get) => {
         ...(scenario ? invalidateStaleInputs(state, scenario, snapshots) : {}),
       }));
       if (scenario) scheduleSimulate();
-    },
-
-    setCategories: (categories) => {
-      set({ categories });
-      api.saveCategories(categories).catch(get().reportFailure);
     },
 
     addSnapshot: async (snap) => {

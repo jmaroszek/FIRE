@@ -12,7 +12,7 @@ from .market import (
     PoolAllocationSegment, PoolAllocations,
 )
 from .income import Income, IncomeStream
-from .expenses import ExpenseSection, ExpenseStream, Liability
+from .expenses import ExpenseSection, ExpenseStream, Liability, LifePhase
 from .spending import (
     ConversionRule, GuardrailRule, SpendingStrategy, WaterfallSegment, WaterfallStep,
     WithdrawalPolicy, default_waterfall,
@@ -73,6 +73,8 @@ class Scenario(BaseModel):
     # Manual UI grouping for expense_streams. Sections are visual only; they do
     # not imply age ranges or change simulation math.
     expense_sections: list[ExpenseSection] = Field(default_factory=list)
+    # Phases besides work and retirement, for the timeline only. None = the app's default.
+    life_phases: list[LifePhase] | None = None
     # HSA-eligible out-of-pocket medical spending, kept in its own section rather
     # than mixed into the general expense table with a per-row checkbox. Always
     # essential medical; drives HSA utilization. The per-stream is_medical flag on
@@ -122,6 +124,26 @@ class Scenario(BaseModel):
     @property
     def n_years(self) -> int:
         return self.profile.horizon_age - self.start_age + 1
+
+    def retiring_at(self, age: int) -> "Scenario":
+        """This plan with every range tied to retirement moved to `age`. The planned
+        retirement age itself stays as it is."""
+        def moved(item: BaseModel) -> BaseModel:
+            ages = {}
+            if item.starts_at_retirement:
+                ages["start_age"] = age
+            if getattr(item, "ends_at_retirement", False):
+                ages["end_age"] = age - 1
+            return item.model_copy(update=ages) if ages else item
+
+        changed = {}
+        for name in ("expense_streams", "medical_streams", "income_streams",
+                     "allocation_schedule", "pool_allocation_schedule"):
+            before = getattr(self, name)
+            after = [moved(item) for item in before]
+            if any(a is not b for a, b in zip(after, before)):
+                changed[name] = after
+        return self.model_copy(update=changed) if changed else self
 
     def event_year_index(self, event: Event) -> int:
         """Map an event to a 0-based simulation year index."""

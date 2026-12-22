@@ -1,105 +1,74 @@
 # The Cash Flow Tab
 
-The [Assumptions](03-assumptions.md) tab covered the forces outside your control. The Cash Flow tab is the opposite. It holds the parts of the plan that you can actually steer: how much you earn, save, and spend.
+[Assumptions](03-assumptions.md) covered what you cannot control. Cash Flow is the opposite: how much you earn, save and spend, and when.
 
-The tab is organized into three practical questions: what comes in and goes out now, how much stress the plan can absorb, and what spending looks like after retirement.
+## The Timeline
 
-## Earning and Saving
+Everything in your life that costs or brings in money is on one timeline, from today to the end of the plan.
 
-Three headline stats sit at the top of the section, and update live as you edit the information below them. The demo's profile is shown below.
+![The cash flow timeline](img/cashflow-01-timeline.png)
 
-![Earning and saving headline stats](img/cashflow-01-section-1.png)
+The numbers at the top are this year: what you earn, what you take home, what you spend with your home and loans, and what you save with your employer's match. The savings rate is a share of take-home pay and not of gross pay, so it answers a practical question: out of everything you do not owe the government, how much buys future freedom?
 
-The three numbers answer different questions. Gross Income is the size of the earnings engine before taxes. Planned Spending is the lifestyle the plan must support. And Savings Rate connects the two by showing what share of your usable income is buying future freedom.
+**Phases of life** run along the top. Drag the line between two of them to retire earlier or later, or to start your later years sooner. You can also press the age on a line and type one, or move the line with the arrow keys. Under each phase is what living costs come to in it. Type a new number there, and every cost in that phase is scaled to match.
 
-The savings rate uses take-home pay as the denominator, not gross income. Contributions are measured against income after taxes, which makes it the more practical number: out of everything you don't owe the government, how much are you using to buy future freedom?
+**Bars** show when each thing happens. There are two ways to change one:
+
+- Drag an end to make it start or stop at another age, or drag the middle to move all of it.
+- Click the name to open the row and type exact ages.
+
+A bar that ends on the retirement line is tied to it. Move your retirement age and the bar follows, everywhere in the app. That matters more than it sounds: the chart of success at each retirement age has to stop your commute costs at each age it tries. To keep a fixed age instead, open the row and choose one.
+
+**A cost that changes** does not need two entries. Open it and split it at an age, and give each part its own amount. Press an amount on a bar to type a new one.
+
+The strip under the phases shows money in and money out for every year. It stays in view while you scroll, and follows along while you drag.
 
 ### Income
 
-The Income tile starts with your primary salary and the extras a job pays on top of it: an employer 401k match, an expected annual raise, and a yearly bonus with potential volatility. Beyond that, you can add any number of secondary income streams, each with its own active age range and year-to-year volatility. This may include a side hustle, rental income, or a part-time barista-FI gig in early retirement. Tick SS Wages for pay you earn yourself. Those streams owe payroll tax, count toward Social Security, and can fund retirement accounts. Rent and pensions do not. A spouse's pay belongs in the Partner card on [Assumptions](03-assumptions.md#partner).
+The salary row holds your raise, your employer's match, a bonus, and new salaries from a later age. Add any other income as its own row: rent, a pension, or part-time work early in retirement. Switch on You Work For It for a job or your own business. It owes payroll tax, counts toward Social Security, and lets you fund retirement accounts. Rent and pensions do not. A spouse's salary has its own row, once you turn on [Partner](03-assumptions.md#partner).
 
-![Income streams and the income mix](img/cashflow-02-income.png)
+### Living Costs
 
-## Expenses
+One line called "Living Costs" is enough for a rough answer. Real categories make the plan easier to trust. Sections group them however you like and fold away, and typing a section's total scales what is in it.
 
-Spending is entered as a set of inflation-aware streams, organized into named sections. A section can stand for a category group, like Essentials versus Discretionary, or for a life phase, like working years versus early retirement.
+Each cost is either essential or flexible, and that does real work. Flexible spending can be trimmed after a bad market. Essentials never are, and a year in which they cannot be paid counts as a failure.
 
-You can decide how granular to be. A single "Living Expenses" line is enough for a rough answer, but entering real categories (groceries, transportation, insurance, travel) makes the plan match an actual budget, and easier to trust and modify.
+Costs that live elsewhere, such as the [home](06-housing.md), medical costs and loans, are shown in gray with a link, so nothing is counted twice.
 
-Every stream is flagged essential or discretionary, and that flag does real work. Your retirement [spending strategy](#retirement-spending-strategy) can trim discretionary spending in a downturn, but it can never cut an essential without counting the year as a failure. Discretionary spending also feeds the spending-and-satisfaction view on the [Freedom](01-freedom.md) tab, since that is the money going toward the enjoyable extras: travel, dining, hobbies, and the like.
+### Life Events
 
-![Expense streams and the spending mix](img/cashflow-03-expenses.png)
+Some things do not fit a yearly budget: a wedding, a car every ten years, an inheritance. Add them at the bottom and drag them to the right age.
 
-One convenience worth noting: housing costs, including property tax, insurance, and maintenance, are pulled in automatically from the [Housing](06-housing.md) tab, rather than being re-entered here, where they would be double-counted.
+## Social Security
 
-## Life Events
+![Social Security and when to claim](img/cashflow-02-social-security.png)
 
-The previous two sections cover ordinary years, but a financial life is often shaped by rare, expensive events: getting married, buying a car, or moving abroad. The Life Events tile is where you enter the moments that do not fit a smooth annual budget. Each event is a marker on an age axis, so the shape of your plan is visible at a glance. Other tabs may draw events on this plot too, such as when you buy a home or plan to retire.
+Type the figure for age 67 from your ssa.gov statement, or let the app estimate it. The statement quietly assumes you keep working until you claim. An early retiree will not, and every year without pay drags the real benefit down. The estimate uses your 35 best years in this plan, including the ones at zero.
 
-![The life events timeline](img/cashflow-04-life-events.png)
+The trust fund is expected to run short in the 2030s, so the Demo counts on 75% of its benefit. Below that, click the age at which to claim: $1,470 a month at 62, $2,100 at 67, or $2,604 at 70.
 
-The Demo carries a $20,000 car replacement every 15 years, and two raises modeled as New Salary events. Explicit event types like these are how a plan captures promotions, moves, and big purchases without pretending income only ever grows by a fixed percentage.
+## Retirement Spending
 
-If you are already retired, this section changes: it shows this year's income and the share you draw from savings, and leaves out salary and the job-loss test.
+![What retirement costs, and how spending reacts to markets](img/cashflow-03-retirement-spending.png)
 
-## Headroom and Resilience
+The Demo spends about $68,900 in a typical year of retirement and $3.3 million over all of it. The FIRE number is far lower, because savings keep earning while you spend them.
 
-A plan that only works in the average case is not much of a plan. Two tools here pressure-test it.
+**The Most You Could Spend** answers the question from the other side: how much could this plan support and still meet your target? Medical costs and loan payments stay as they are and are included.
 
-![Income shock stress test and max sustainable spending](img/cashflow-05-income-shock-stress-test.png)
+Real retirees do not spend the same amount straight through a crash, or at least they shouldn't. There are two ways to say so:
 
-The *Income Shock Stress Test* zeroes your wages for a window to model a layoff or sabbatical, then reports the damage on the same market paths as the baseline. For the Demo, a single lost year starting at 41 drops success from 88.2% to 70.9%, a reminder of how heavily an early retirement plan depends on sustained income during your working years.
+| Choice | How it spends | Good for |
+|--------|---------------|----------|
+| Follow My Plan | What the timeline says, in every market. Trim After Bad Markets cuts flexible spending when withdrawals grow too large for what is left, and restores it later. | A predictable life |
+| Percent Of Savings | A share of the money you can reach each year, either fixed or rising with age. | Spending that moves with the market, or spending it all |
 
-*Max Sustainable Spending* answers the inverse of the FIRE question: given everything else,
-how much total annual spending could the plan support? The solver scales the expense
-streams you control while holding fixed costs, like medical spending and loan payments, in
-place. The number shown adds those fixed costs back in, so it reads as an all-in capacity
-number rather than only the flexible lifestyle slice.
+For the Demo, spending reacts when withdrawals are off by 20%, moves by 25% at a time, and never goes below 70% or above 200% of the plan. This decides how much you spend. Which account it comes from is set on [Accounts](05-accounts.md).
 
-## Spending in Retirement
+## If Pay Stops
 
-Working-year spending is only half the picture. What you spend after you retire may be significantly different, and three tiles make that transition explicit.
+![A year without pay](img/cashflow-04-pay-stops.png)
 
-![Retirement spending headline stats](img/cashflow-06-section-6.png)
-
-The three tiles summarize the spending pattern the current plan actually produces:
-
-| Tile | Demo value | What it means |
-|------|-----------|---------------|
-| Median Retirement Spend | $68,921/yr | The typical annual spending level in retirement. |
-| Spent in Active Years | 70% | The share of lifetime spending that happens before age 75, the healthy and active years. |
-| Lifetime Retirement Spending | $3,306,191 | The entire retirement bill in today's dollars, age 50 to 90. Notice that the FIRE number on the Freedom Tab is significantly lower than this one, because after a certain size, your assets produce enough money to cover your annual expenses. |
-
-These are the numbers the plan has to fund. The two sections below decide how.
-
-## Social Security, Corrected for Early Retirement
-
-Social Security is easy to model badly, so this section gives you two ways to estimate it. The simple path is to type the full-retirement-age figure straight off your ssa.gov statement, which is what the Demo does ($2,800/mo).
-
-The more careful path is "Estimate From My Income," which rebuilds the benefit from the plan's own earnings record: it averages your 35 highest covered-wage years (including the $0 years after you retire early), applies the progressive bend-point formula, and adjusts for your claiming age. A record shorter than about ten working years earns nothing, which matters if you plan to stop very early.
-
-That distinction matters because the statement figure quietly assumes you keep working until you claim, and an early retiree will not, so those zero-earning years drag the real benefit down.
-
-![Social Security modeling](img/cashflow-07-social-security.png)
-
-Second, the Haircut control lets you plan for the projected shortfall in the Social Security trust fund. The Demo applies a 75% haircut, which knocks the $2,800 statement benefit down to $2,100 at full retirement age. From there the table lays out the claiming-age trade-off: $1,470/mo at 62, $2,100 at 67, or $2,604 at 70, along with the lifetime totals through age 90 that each choice implies. It is the difference between an optimistic statement figure and the check you would actually plan around.
-
-## Retirement Spending Strategy
-
-![Spending strategy controls and preview](img/cashflow-08-spending-strategy.png)
-
-Real retirees do not spend a fixed inflation-adjusted amount straight through a market crash (or at least they shouldn't). They spend less when the market is bad, and more when the market is good. Modeling spending as perfectly rigid makes failure rates look worse than they are, so this section lets you choose a more rational strategy:
-
-| Strategy | How it spends | Best for |
-|----------|---------------|----------|
-| Steady Paycheck | A constant real amount every year, optionally with Guyton-Klinger guardrails that trim discretionary spending when your withdrawal rate runs hot, and restores it when markets recover. | A predictable lifestyle  |
-| Percent of Portfolio | A share of your *accessible* wealth each year, either a Fixed % or a Variable % rate that rises with age to deliberately draw the balance toward zero by the horizon. | Spending that flexes with the market, or a die-with-zero goal. |
-
-Steady Paycheck spends a constant real amount, and its guardrail parameters decide how that amount flexes. The Guard Band (20% for the Demo) is how far your withdrawal rate can drift from its starting target before a guardrail fires. Hit the upper rail in a bad market and discretionary spending drops by the Cut Step (25%); climb back past the lower rail and it recovers by the Restore Step (25%). The Floor and Ceiling (70% and 200% of your plan) cap how far spending can ever fall or rise, so a long slump cannot starve you and a long boom cannot balloon the budget. Essentials are never touched.
-
-Percent of Portfolio ties spending directly to wealth. Fixed % spends the same share of the portfolio every year, so the dollar amount rises and falls with the market. Variable % raises that share as you age, using an annuity factor that deliberately draws the balance toward zero by your horizon. Either way the percentage applies to accessible wealth, so before 59½ it will not budget money still locked behind the early-withdrawal penalty. Social Security, pensions and part-time pay are spent on top of that share.
-
-A live preview chart shows the resulting spending trajectory, and a readout flags when a strategy is starving discretionary spending because it is liquidity-bound (not enough accessible cash) rather than rate-bound. One last distinction: this section sets how much to spend, while the [Accounts](05-accounts.md) withdrawal policy sets where the money comes from.
+A layoff, a sabbatical, or an illness: this runs the plan again without your pay for a while. For the Demo, one lost year at 41 drops success from 88.2% to 70.9%, a reminder of how much early retirement depends on steady income along the way. Find Out searches for the age at which you could then retire.
 
 **Next: [Accounts →](05-accounts.md)**
 

@@ -1,169 +1,120 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { A } from "../assumptions";
 import { AnnualTaxRateChart, TradOverfundingChart } from "../components/charts";
-import {
-  Field, InfoTip, NumberInput, Section, Stat, fmtMoney, fmtPct,
-} from "../components/ui";
-import { useShallow } from "zustand/react/shallow";
-import { ladderSavingsKey, taxRegimeKey, useStore } from "../store";
+import { Field, Figures, InfoTip, NumberInput, PageHead, Section, Working, fmtAbout, fmtMoney, fmtPct, useView } from "../components/ui";
+import { useFresh } from "../components/useFresh";
 import { rmdStartAge } from "../math";
+import { ladderSavingsKey, taxRegimeKey, useStore } from "../store";
+import type { Scenario } from "../types";
+import { fmtMove } from "../format";
+
+const VIEWS = [
+  { id: "overview" as const, label: "Overview" },
+  { id: "required" as const, label: "Required Withdrawals" },
+  { id: "law" as const, label: "If The Law Changes" },
+];
 
 export default function Taxes() {
-  const { scenario, result, axisMode,
-          taxregime: rawTaxregime, taxregimeComputedKey, taxregimeLoading, runTaxRegime,
-          laddersavings: rawLaddersavings, laddersavingsComputedKey,
-          runLadderSavings, laddersavingsLoading } = useStore(useShallow((s) => ({
-    scenario: s.scenario, result: s.result, axisMode: s.axisMode,
-    taxregime: s.taxregime, taxregimeComputedKey: s.taxregimeComputedKey,
-    taxregimeLoading: s.taxregimeLoading, runTaxRegime: s.runTaxRegime,
-    laddersavings: s.laddersavings, laddersavingsComputedKey: s.laddersavingsComputedKey,
-    runLadderSavings: s.runLadderSavings, laddersavingsLoading: s.laddersavingsLoading,
-  })));
-  const [sunsetAge, setSunsetAge] = useState(scenario
-    ? Math.max(scenario.retirement_age, scenario.sim.start_year - scenario.profile.birth_year) : 60);
-  const laddersavingsCurrentKey = scenario ? ladderSavingsKey(scenario) : null;
-  const taxregimeCurrentKey = scenario ? taxRegimeKey(scenario, sunsetAge) : null;
-  const laddersavings = laddersavingsCurrentKey && laddersavingsComputedKey === laddersavingsCurrentKey
-    ? rawLaddersavings
-    : null;
-  const taxregime = taxregimeCurrentKey && taxregimeComputedKey === taxregimeCurrentKey
-    ? rawTaxregime
-    : null;
-  const laddersavingsPending = laddersavingsLoading || Boolean(rawLaddersavings && !laddersavings);
-  const taxregimePending = taxregimeLoading || Boolean(rawTaxregime && !taxregime);
+  const scenario = useStore((s) => s.scenario);
+  return scenario && <TaxesOf scenario={scenario} />;
+}
 
-  // Both readouts are cheap, so compute them automatically once the simulation
-  // lands, but only when the currently visible request key is stale.
-  useEffect(() => {
-    if (scenario && result && laddersavingsComputedKey !== laddersavingsCurrentKey) void runLadderSavings();
-  }, [scenario, result, laddersavingsComputedKey, laddersavingsCurrentKey, runLadderSavings]);
-  useEffect(() => {
-    if (scenario && result && taxregimeComputedKey !== taxregimeCurrentKey) void runTaxRegime(sunsetAge);
-  }, [scenario, result, taxregimeComputedKey, taxregimeCurrentKey, runTaxRegime, sunsetAge]);
-
-  if (!scenario) return null;
-  const s = scenario;
-  const rmdAge = rmdStartAge(s.profile.birth_year);
-
+function TaxesOf({ scenario }: { scenario: Scenario }) {
+  const view = useView("taxes", VIEWS);
   return (
     <div className="stack">
-      <div className="stat-grid">
-        <Section title="Lifetime Tax" info={A.lifetimeTax}>
-          {result ? (
-            <Stat label="Median Lifetime Tax (Today's $)"
-              value={fmtMoney(result.lifetime_tax.median_real)}
-              sub={`${fmtPct(result.lifetime_tax.as_pct_of_spending)} of lifetime spending`} />
-          ) : <p className="hint">Simulation pending…</p>}
-        </Section>
-
-        <Section title="Effective Lifetime Tax Rate" info={A.effLifetimeTax}>
-          {result ? (
-            <Stat label="Tax ÷ Lifetime Income"
-              value={fmtPct(result.lifetime_tax.effective_rate)}
-              sub="federal + state + FICA over all income you earn" />
-          ) : <p className="hint">Simulation pending…</p>}
-        </Section>
-
-        {s.conversion_rule.kind !== "none" && <Section title="Tax Saved By The Ladder" info={A.ladderSavings}>
-          {laddersavings ? (
-            <Stat label="Lifetime Tax Saved vs No Conversions"
-              value={fmtMoney(laddersavings.saved_real)}
-              sub={`${fmtMoney(laddersavings.without_ladder_real)} without → ${fmtMoney(laddersavings.with_ladder_real)} with`} />
-          ) : <p className="hint">{laddersavingsPending ? "Computing…" : "Simulation pending…"}</p>}
-        </Section>}
-      </div>
-
-      <Section title="Taxes Over Time" info={A.marginalCurve}>
-        {result ? (
-          <AnnualTaxRateChart result={result} axisMode={axisMode}
-            retirementAge={s.retirement_age} claimingAge={s.social_security.claiming_age}
-            birthYear={s.profile.birth_year} />
-        ) : <p className="hint">Simulation pending…</p>}
-      </Section>
-
-      <div className="stat-grid">
-      <Section title="Projected RMDs"
-        info={`From age ${rmdAge} the IRS forces a minimum withdrawal from traditional accounts, taxed as ordinary income. If these land in a high bracket, lower the conversion-ladder Bracket Top on the Accounts tab so you drain more traditional before ${rmdAge}. Median path, today's dollars.`}>
-        {result && result.rmd_schedule && result.rmd_schedule.length > 0 ? (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Year</th><th>Age</th><th>RMD (Today's $)</th>
-                <th>Taxed At<InfoTip text="Marginal federal + state rate on the next ordinary dollar that year." /></th>
-                <th>Traditional Left<InfoTip text="Median traditional balance after that year's RMD and growth, today's $." /></th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.rmd_schedule.map((r) => (
-                <tr key={r.year}>
-                  <td>{r.year}</td><td>{r.age}</td><td>{fmtMoney(r.amount_real)}</td>
-                  <td>{fmtPct(r.marginal_rate, 0)}</td><td>{fmtMoney(r.trad_remaining_real)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="hint">No projected RMDs — either your horizon ends before {rmdAge}, or your traditional balance is drained before then (your ladder defused the RMD bomb).</p>
-        )}
-      </Section>
-
-      <Section title="Traditional Over-Funding" info={A.tradOverfunding}>
-        {result ? (
-          <>
-            {result.rmd_schedule.length > 0 && (() => {
-              const startAge = s.sim.start_year - s.profile.birth_year;
-              const first = result.rmd_schedule[0];
-              const spendThen = result.expenses_median_real[first.age - startAge] ?? 0;
-              const overshoot = first.amount_real - spendThen;
-              return (
-                <div className="stat-grid">
-                  <Stat label={`First RMD (Age ${first.age})`} value={fmtMoney(first.amount_real)}
-                    sub={`spending that year ≈ ${fmtMoney(spendThen)}`} />
-                  <Stat label="Forced Beyond Spending" value={fmtMoney(Math.max(overshoot, 0))}
-                    sub={overshoot > 0 ? "ordinary income you must realize but don't need"
-                      : "the RMD stays within your spending"} />
-                </div>
-              );
-            })()}
-            <div style={{ marginTop: 16 }}>
-              <TradOverfundingChart result={result} axisMode={axisMode} birthYear={s.profile.birth_year} />
-            </div>
-          </>
-        ) : <p className="hint">Simulation pending…</p>}
-      </Section>
-      </div>
-
-      <div className="group-grid stretch">
-      <Section title="Tax-Law Stress (TCJA Sunset)" className="span2" info={A.taxRegime}
-        actions={taxregime && (
-          <button className="ghost" onClick={() => runTaxRegime(sunsetAge)} disabled={taxregimeLoading}>
-            {taxregimeLoading ? "Computing…" : "Recompute"}
-          </button>
-        )}>
-        <div className="fields">
-          <Field label="Reversion Starts At Age"
-            info="The age today's tax law reverts: ordinary brackets ×1.15 and the standard deduction roughly halved — a TCJA-style sunset approximation.">
-            <NumberInput value={sunsetAge} step={1} min={s.sim.start_year - s.profile.birth_year}
-              max={s.profile.horizon_age} onChange={setSunsetAge} />
-          </Field>
-        </div>
-        {taxregime ? (
-          <div className="stat-grid" style={{ marginTop: 10, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
-            <Stat label="Baseline Success" value={fmtPct(taxregime.base_success)} />
-            <Stat label={`After Reversion At ${taxregime.sunset_age}`}
-              value={fmtPct(taxregime.stressed_success)}
-              sub={`${taxregime.delta >= 0 ? "+" : ""}${fmtPct(taxregime.delta)} vs baseline`} />
-            <Stat label="Lifetime Tax: Baseline → Reverted"
-              value={`${fmtMoney(taxregime.base_lifetime_tax_real)} → ${fmtMoney(taxregime.stressed_lifetime_tax_real)}`}
-              sub={`+${fmtMoney(taxregime.stressed_lifetime_tax_real - taxregime.base_lifetime_tax_real)} more tax (today's $)`} />
-          </div>
-        ) : (
-          <p className="hint" style={{ marginTop: 10 }}>
-            {taxregimePending ? "Computing…" : "Simulation pending…"}
-          </p>
-        )}
-      </Section>
-      </div>
+      <PageHead title="Taxes" views={VIEWS} view={view} />
+      {view === "overview" && <TaxOverview scenario={scenario} />}
+      {view === "required" && <Required scenario={scenario} />}
+      {view === "law" && <LawChange scenario={scenario} />}
     </div>
+  );
+}
+
+function TaxOverview({ scenario: s }: { scenario: Scenario }) {
+  const { result, axisMode, raw, computed, run } = useStore(useShallow((st) => ({
+    result: st.result, axisMode: st.axisMode, raw: st.laddersavings, computed: st.laddersavingsComputedKey, run: st.runLadderSavings,
+  })));
+  const converts = s.conversion_rule.kind !== "none";
+  const saved = useFresh(converts && result ? ladderSavingsKey(s) : null, computed, raw, run);
+  if (!result) return <Working />;
+  return (
+    <>
+      <Figures items={[
+        { label: "Tax Over Your Life", value: fmtAbout(result.lifetime_tax.median_real), sub: `${fmtPct(result.lifetime_tax.as_pct_of_spending, 0)} of what you spend`, info: A.lifetimeTax },
+        { label: "Share Of Income", value: fmtPct(result.lifetime_tax.effective_rate), info: A.effLifetimeTax },
+        ...(converts ? [{ label: "Saved By Roth Conversions", value: saved ? fmtAbout(saved.saved_real) : "…",
+          sub: saved ? `${fmtAbout(saved.without_ladder_real)} without them` : undefined, info: A.ladderSavings }] : []),
+      ]} />
+      <Section title="Tax Each Year" info={A.marginalCurve}>
+        <AnnualTaxRateChart result={result} axisMode={axisMode} retirementAge={s.retirement_age}
+          claimingAge={s.social_security.claiming_age} birthYear={s.profile.birth_year} />
+      </Section>
+    </>
+  );
+}
+
+function Required({ scenario: s }: { scenario: Scenario }) {
+  const result = useStore((st) => st.result);
+  const axisMode = useStore((st) => st.axisMode);
+  const setTab = useStore((st) => st.setTab);
+  const from = rmdStartAge(s.profile.birth_year);
+  if (!result) return <Working />;
+  const rows = result.rmd_schedule ?? [];
+  if (!rows.length) {
+    return <Section title="No Required Withdrawals">
+      <p className="hint">The IRS makes you withdraw from traditional accounts from {from}. In this plan there is nothing left in them by then, or the plan ends first.</p>
+    </Section>;
+  }
+  const first = rows[0];
+  const spendingAt = (age: number) => result.expenses_median_real[age - (s.sim.start_year - s.profile.birth_year)] ?? 0;
+  const over = rows.find((r) => r.amount_real > spendingAt(r.age));
+  return (
+    <>
+      <Figures items={[
+        { label: `First One, At ${first.age}`, value: fmtAbout(first.amount_real), info: `From ${from} the IRS makes you withdraw part of your traditional accounts each year and pay income tax on it.` },
+        { label: "Your Spending Then", value: fmtAbout(spendingAt(first.age)) },
+        { label: "More Than You Spend", value: over ? `From ${over.age}` : "Never", sub: over ? <>Taxed all the same. <button type="button" className="link-action"
+          onClick={() => setTab("accounts", "conversions")}>Convert more, earlier</button></> : "you use all of it" },
+      ]} />
+      <Section title="Required Against Spending" info={A.tradOverfunding}>
+        <TradOverfundingChart result={result} axisMode={axisMode} birthYear={s.profile.birth_year} />
+      </Section>
+      <Section title="Year By Year">
+        <div className="table-scroll"><table className="table fit is-figures">
+          <thead><tr><th>Age</th><th>Withdrawal</th><th>Next Dollar Taxed At<InfoTip text="Federal and state together." /></th><th>Traditional Left</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.year}><td>{r.age}</td><td>{fmtMoney(r.amount_real)}</td><td>{fmtPct(r.marginal_rate, 0)}</td><td>{fmtMoney(r.trad_remaining_real)}</td></tr>
+            ))}
+          </tbody>
+        </table></div>
+      </Section>
+    </>
+  );
+}
+
+function LawChange({ scenario: s }: { scenario: Scenario }) {
+  const { result, raw, computed, run } = useStore(useShallow((st) => ({
+    result: st.result, raw: st.taxregime, computed: st.taxregimeComputedKey, run: st.runTaxRegime,
+  })));
+  const now = s.sim.start_year - s.profile.birth_year;
+  const [age, setAge] = useState(Math.max(s.retirement_age, now));
+  const stress = useFresh(result ? taxRegimeKey(s, age) : null, computed, raw, () => run(age));
+  return (
+    <Section title="If Taxes Went Up" info={A.taxRegime}>
+      <div className="fields">
+        <Field label="From Age" info="From then on, tax rates are 15% higher and the standard deduction is roughly halved.">
+          <NumberInput className="is-age" lazy value={age} step={1} min={now} max={s.profile.horizon_age} onChange={(v) => setAge(Math.round(v))} />
+        </Field>
+      </div>
+      {stress ? <Figures items={[
+        { label: "Success Today", value: fmtPct(stress.base_success) },
+        { label: "With Higher Taxes", value: fmtPct(stress.stressed_success), sub: fmtMove(stress.delta) },
+        { label: "More Tax Over Your Life", value: fmtAbout(stress.stressed_lifetime_tax_real - stress.base_lifetime_tax_real),
+          sub: `on top of ${fmtAbout(stress.base_lifetime_tax_real)}` },
+      ]} /> : <Working />}
+    </Section>
   );
 }

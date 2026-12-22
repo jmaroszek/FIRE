@@ -99,6 +99,7 @@ export function scenarioForEngine(s: Scenario): Scenario {
   return {
     ...s,
     expense_sections: [],
+    life_phases: null,
     expense_streams: engineStreams.sort((a, b) => streamKey(a).localeCompare(streamKey(b))),
   };
 }
@@ -120,29 +121,6 @@ export function expenseGroups(s: Scenario): ExpenseGroup[] {
       streams: streams.filter((stream) => stream.section_id === section.id),
     })),
   ];
-}
-
-export function sortExpensesWithinSections(
-  s: Scenario,
-  compare: (a: ExpenseStream, b: ExpenseStream) => number,
-): Scenario {
-  return {
-    ...s,
-    expense_streams: expenseGroups(s).flatMap((group) => [...group.streams].sort(compare)),
-  };
-}
-
-export function moveExpenseWithinSection(s: Scenario, expenseId: string, dir: -1 | 1): Scenario {
-  const groups = expenseGroups(s).map((group) => ({ ...group, streams: [...group.streams] }));
-  for (const group of groups) {
-    const i = group.streams.findIndex((stream) => stream.id === expenseId);
-    if (i < 0) continue;
-    const j = i + dir;
-    if (j < 0 || j >= group.streams.length) return s;
-    [group.streams[i], group.streams[j]] = [group.streams[j], group.streams[i]];
-    return { ...s, expense_streams: groups.flatMap((g) => g.streams) };
-  }
-  return s;
 }
 
 export function moveExpenseSection(s: Scenario, sectionId: string, dir: -1 | 1): Scenario {
@@ -190,11 +168,5 @@ export const activeAt = (age: number, start?: number | null, end?: number | null
 export function expenseTotalAt(streams: ExpenseStream[], age: number): number {
   return streams
     .filter((stream) => activeAt(age, stream.start_age, stream.end_age))
-    .reduce((total, stream) => total + stream.annual, 0);
-}
-
-export function expenseEssentialAt(streams: ExpenseStream[], age: number): number {
-  return streams
-    .filter((stream) => stream.essential && activeAt(age, stream.start_age, stream.end_age))
     .reduce((total, stream) => total + stream.annual, 0);
 }

@@ -81,6 +81,7 @@ class AllocationSegment(BaseModel):
     Use it to model a rising-equity or de-risking glidepath over the plan."""
 
     start_age: int
+    starts_at_retirement: bool = False  # start_age follows the retirement age being tried
     allocation: Allocation = Field(default_factory=Allocation)
 
 
@@ -115,4 +116,5 @@ class PoolAllocationSegment(BaseModel):
     `pool_allocations` applies for all years."""
 
     start_age: int
+    starts_at_retirement: bool = False
     pools: PoolAllocations = Field(default_factory=PoolAllocations)

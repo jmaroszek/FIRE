@@ -1,4 +1,4 @@
-// Drive the installed desktop app through its debugging port: open every tab, wait
+// Drive the installed desktop app through its debugging port: open every tab and view, wait
 // for the slow Freedom charts, turn the plan into one for a couple, and fail on any page error.
 //   node scripts/smoke-app.mjs <output folder> [debugging address]
 import { execSync } from "node:child_process";
@@ -33,24 +33,33 @@ try {
     .find((b) => b.textContent.includes("Example")).click());
   await page.waitForFunction(() => /\d%/.test(document.querySelector(".plan-status-rate").textContent),
     { timeout: 60_000 });
-  const open = async (tab) => {
+  const open = async (tab, view) => {
     await page.evaluate((name) => {
       [...document.querySelectorAll(".navitem")].find((b) => b.textContent.includes(name)).click();
     }, tab);
+    if (view) await page.evaluate((name) => {
+      [...document.querySelectorAll(".view-link")].find((b) => b.textContent === name).click();
+    }, view);
     await pause(1000);
     const text = await page.$eval("main", (m) => m.innerText);
-    if (/NaN|undefined|Something went wrong/.test(text)) errors.push(`${tab} shows a broken value`);
+    if (/NaN|undefined|Something went wrong/.test(text)) errors.push(`${tab} ${view ?? ""} shows a broken value`);
   };
-  for (const tab of TABS) await open(tab);
+  for (const tab of TABS) {
+    await open(tab);
+    const views = await page.$$eval(".view-link", (links) => links.map((l) => l.textContent));
+    for (const view of views.slice(1)) await open(tab, view);
+  }
   const started = Date.now();
-  await page.waitForFunction(() => !document.querySelector("main").innerText.includes("Computing"),
+  await open("Freedom", "When Can I Retire?");
+  await page.waitForFunction(() => !document.querySelector("main .spinner")
+    && !document.querySelector(".verdict-advice")?.innerText.includes("Working"),
     { timeout: 240_000 });
   console.log(`Freedom finished in ${Math.round((Date.now() - started) / 1000)} s`);
   console.log(await page.$eval(".verdict", (v) => v.innerText));
   await page.screenshot({ path: `${out}/freedom.png` });
 
-  await open("Assumptions");
-  await page.evaluate(() => [...document.querySelectorAll("label.field")]
+  await open("Assumptions", "Partner");
+  await page.evaluate(() => [...document.querySelectorAll("label")]
     .find((f) => f.textContent.includes("Plan With A Spouse")).querySelector("input").click());
   await open("Overview");
   // This milestone needs the partner; the headline needs the engine to have run with one.

@@ -2,8 +2,9 @@
 // color system, axis/format helpers, and life-stage markers. The single source
 // of truth for how every chart looks, so a theming or palette change lands once.
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import type { Config, Data, Layout, PlotlyHTMLElement, Shape } from "plotly.js";
+import { onLight, useTheme } from "../theme";
 import type { SimulateResult } from "../types";
 
 // The Cartesian build has every chart type used here and is a third of the full size. It
@@ -25,13 +26,16 @@ const plotly = import("plotly.js-cartesian-dist-min").then((module) => module.de
  * for the browser to finish the grid relayout, so we always measure the SETTLED
  * container width rather than an intermediate one. `onDraw` hands callers (e.g.
  * FanChart's hover) the drawn element. */
-export function Plot({ data, layout, config: options, style, onDraw }: {
+export function Plot({ data: darkData, layout: darkLayout, config: options, style, onDraw }: {
   data: Data[];
   layout: Partial<Layout>;
   config?: Partial<Config>;
   style?: React.CSSProperties;
   onDraw?: (gd: PlotlyHTMLElement) => void;
 }) {
+  const light = useTheme((t) => t.theme === "light");
+  const data = useMemo(() => (light ? onLight(darkData) : darkData), [light, darkData]);
+  const layout = useMemo(() => (light ? onLight(darkLayout) : darkLayout), [light, darkLayout]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const drawnRef = useRef(false);
@@ -115,8 +119,8 @@ export const ACCENT = "#58a6ff";
 export const baseLayout: Partial<Layout> = {
   paper_bgcolor: "transparent",
   plot_bgcolor: "transparent",
-  font: { color: FG, size: 12 },
-  margin: { l: 70, r: 20, t: 30, b: 45 },
+  font: { color: FG, size: 12, family: "Inter, system-ui, sans-serif" },
+  margin: { l: 60, r: 16, t: 24, b: 62 },
   // themed hover spikeline (was an off-theme white/red default under x-unified hover).
   // showspikes + spikemode are required — without them Plotly's unified-hover line
   // falls back to its default white/red styling and ignores spikecolor. Snap to the
@@ -128,7 +132,8 @@ export const baseLayout: Partial<Layout> = {
   },
   yaxis: { gridcolor: GRID, zeroline: false },
   showlegend: true,
-  legend: { orientation: "h", y: -0.18 },
+  // held to the bottom edge, so it never meets an axis title however tall the chart is
+  legend: { orientation: "h", yref: "container", y: 0, yanchor: "bottom", x: 0 },
   hoverlabel: {
     bgcolor: "#1c2128", bordercolor: "#2d333b",
     font: { color: FG, size: 12 },
@@ -213,7 +218,7 @@ export function lifeStageMarkers(axisMode: "age" | "year", birthYear: number | u
   const shapes: Partial<Shape>[] = [];
   const annotations: any[] = [];
   for (const m of marks) {
-    if (m.age < firstAge) continue; // already behind you: it would stretch the axis
+    if (m.age <= firstAge) continue; // today or behind you: nothing to mark
     const xv = axisMode === "age" ? m.age : m.age + (birthYear ?? 0);
     shapes.push({
       type: "line", x0: xv, x1: xv, y0: 0, y1: 1, yref: "paper",

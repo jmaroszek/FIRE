@@ -44,6 +44,8 @@ def _scale_spending(s: Scenario, factor: float, from_age: int, to_age: int) -> N
             whole = a == start and b == end
             if not whole:
                 part.start_age, part.end_age = a, b
+                part.starts_at_retirement &= a == start
+                part.ends_at_retirement &= b == end
                 if part.id:
                     part.id = f"{part.id}-{a}"
             part.annual = round(stream.annual * f, 2)

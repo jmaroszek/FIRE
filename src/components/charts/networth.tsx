@@ -68,7 +68,7 @@ export const FanChart = React.memo(function FanChart(props: {
     // 50% band alone visually understates tail risk on the app's anchor chart
     ...band("p5", "p95", "rgba(88,166,255,0.10)", "5–95%"),
     ...band("p25", "p75", "rgba(88,166,255,0.22)", "25–75%"),
-    { x, y: fan.p50, type: "scatter", mode: "lines", name: "Median",
+    { x, y: fan.p50, type: "scatter", mode: "lines", name: "Typical",
       line: { color: ACCENT, width: 2.5 }, hoverinfo: "skip" },
   ];
   // Die-with-zero glidepath: a reference line from the median net worth at
@@ -132,7 +132,7 @@ export const FanChart = React.memo(function FanChart(props: {
             range: [0, Math.max(...(props.compact ? [] : fan.p75.filter((v) => isFinite(v))),
                                 ...fan.p50.filter((v) => isFinite(v))) * (props.compact ? 1.5 : 1.1)],
             autorange: false },
-          xaxis: { ...baseLayout.xaxis, title: { text: props.axisMode === "age" ? "Age" : "Year" } },
+          xaxis: baseLayout.xaxis,
           ...(props.compact ? { margin: { ...baseLayout.margin, t: 24 } } : {}),
           title: props.compact ? undefined : { text: `Net Worth (${props.display === "real" ? "Today's" : "Nominal"} $)`, font: { size: 14 } },
         }}
@@ -209,17 +209,17 @@ export const FrontierChart = React.memo(function FrontierChart(props: {
   const ae = props.annualExpenses && props.annualExpenses > 0 ? props.annualExpenses : null;
   const estateTrace: Data = ae
     ? { x, y: estate, yaxis: "y2", type: "scatter", mode: "lines+markers",
-        name: "Median Estate Left", line: { color: "#f0883e", width: 2.5 },
+        name: "Typical Amount Left", line: { color: "#f0883e", width: 2.5 },
         customdata: estate.map((e) => e / ae),
         hovertemplate: "%{x}: %{y:$,.3s} (≈%{customdata:.0f} yr unspent)<extra></extra>" }
     : { x, y: estate, yaxis: "y2", type: "scatter", mode: "lines+markers",
-        name: "Median Estate Left", line: { color: "#f0883e", width: 2.5 },
+        name: "Typical Amount Left", line: { color: "#f0883e", width: 2.5 },
         hovertemplate: "%{x}: %{y:$,.3s}<extra></extra>" };
   const data: Data[] = [
     { x, y: lo, yaxis: "y2", type: "scatter", mode: "lines", line: { width: 0 },
       hoverinfo: "skip", showlegend: false },
     { x, y: hi, yaxis: "y2", type: "scatter", mode: "lines", fill: "tonexty",
-      fillcolor: "rgba(240,136,62,0.15)", line: { width: 0 }, name: "Estate 25–75%",
+      fillcolor: "rgba(240,136,62,0.15)", line: { width: 0 }, name: "Left Over, Half Of Futures",
       hoverinfo: "skip" },
     estateTrace,
     { x, y: success, yaxis: "y1", type: "scatter", mode: "lines+markers",
@@ -247,7 +247,7 @@ export const FrontierChart = React.memo(function FrontierChart(props: {
           title: { text: "Success", font: { color: "#3fb950" } } },
         yaxis2: { tickformat: "$.3~s", overlaying: "y", side: "right", rangemode: "tozero",
           gridcolor: "transparent", automargin: true,
-          title: { text: "Estate Left", font: { color: "#f0883e" }, standoff: 8 } },
+          title: { text: "Left Over", font: { color: "#f0883e" }, standoff: 8 } },
         xaxis: { ...baseLayout.xaxis,
           title: { text: props.axisMode === "age" ? "Retirement Age" : "Retirement Year" } },
       }}
@@ -265,10 +265,10 @@ export const SweepGainChart = React.memo(function SweepGainChart(props: {
   const success = ages.map((a) => props.sweep.sweep[String(a)]);
   const gain = success.map((s, i) => (i === 0 ? 0 : s - success[i - 1]));
   const data: Data[] = [
-    { x, y: gain, type: "bar", name: "Gain From One More Year", yaxis: "y2",
+    { x, y: gain, type: "bar", name: "Gain From One More Year",
       marker: { color: "rgba(88,166,255,0.5)" },
       hovertemplate: "+%{y:.1%} vs prior age<extra></extra>" },
-    { x, y: success, type: "scatter", mode: "lines+markers", name: "Success", yaxis: "y1",
+    { x, y: success, type: "scatter", mode: "lines+markers", name: "Success",
       line: { color: "#3fb950", width: 2.5 }, hovertemplate: "%{x}: %{y:.1%}<extra></extra>" },
   ];
   const shapes: Partial<Shape>[] = [{
@@ -290,12 +290,8 @@ export const SweepGainChart = React.memo(function SweepGainChart(props: {
       data={data}
       layout={{
         ...baseLayout, height: props.height ?? 340, hovermode: "x unified",
-        margin: { ...baseLayout.margin, r: 64 },
         shapes, annotations: annotations as Layout["annotations"],
-        yaxis: { ...baseLayout.yaxis, tickformat: ".0%", range: [-0.02, 1.05], automargin: true,
-          title: { text: "Success" } },
-        yaxis2: { tickformat: ".1%", overlaying: "y", side: "right", rangemode: "tozero",
-          gridcolor: "transparent", automargin: true, title: { text: "Gain / Year", standoff: 8 } },
+        yaxis: { ...baseLayout.yaxis, tickformat: ".0%", range: [-0.02, 1.05], automargin: true },
         xaxis: { ...baseLayout.xaxis,
           title: { text: props.axisMode === "age" ? "Retirement Age" : "Retirement Year" } },
       }}

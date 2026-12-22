@@ -27,76 +27,58 @@ const rmdBomb = {
   conversion_rule: { ...plan("demo").conversion_rule, bracket_top: "std_deduction" },
 };
 
-// Each shot frames the listed cards: a title, "heroes" for the first row of headline
-// numbers, or "heroes 2" for the second. "window" is the whole app.
+// Each shot is [name, view, ...cards]. It frames the cards with those titles, the whole view
+// when none are listed, or the app window for "window".
 const SHOTS = {
-  Overview: [["overview-00", "window"]],
+  Overview: [["overview-00", null, "window"]],
   Freedom: [
-    ["freedom-00-overview", "window"],
-    ["freedom-01-coast-fire", "Coast FIRE", "FIRE Number", "Plan Success"],
-    ["freedom-02-when-can-i-retire", "When Can I Retire?"],
-    ["freedom-03-sensitivity-analysis", "Sensitivity Analysis", "Success Surface"],
-    ["freedom-04-paths-that-run-short", "Paths That Run Short", "Median Shortfall", "Bridge Draw Rate"],
-    ["freedom-05-survival-curve", "Survival Curve", "When Plans Fail"],
-    ["freedom-06-realized-spending", "Realized Spending"],
-    ["freedom-07-retirement-bridge-tiles", "heroes"],
-    ["freedom-08-bridge-confidence-can-you-reach-59", "Bridge Confidence: Can You Reach 59½?"],
-    ["freedom-09-history", "Tested Against Actual History"],
-    ["freedom-10-estate-above-your-legacy", "Estate Above Your Legacy", "Years Of Spending Unspent", "Portfolio Growth In Retirement"],
-    ["freedom-11-over-saving-frontier", "Over-Saving Frontier"],
-    ["freedom-12-spending-and-satisfaction", "Spending and Satisfaction"],
-    ["freedom-13-ending-net-worth-distribution", "Ending Net Worth Distribution"],
-    ["freedom-crash-test-populated", "Retire Into A Crash"],
+    ["freedom-01-when", "When Can I Retire?", "window"],
+    ["freedom-02-matters", "What Matters Most"],
+    ["freedom-03-shortfall", "What Could Go Wrong", "figures", "Share Of Futures Still Funded", "When The Money Runs Out"],
+    ["freedom-04-history", "What Could Go Wrong", "If You Had Started In"],
+    ["freedom-05-flexible-spending", "What Could Go Wrong", "How Far Flexible Spending Moves"],
+    ["freedom-06-bridge", "Before 59½", "figures", "Money You Can Reach Without A Penalty"],
+    ["freedom-07-crash", "Before 59½", "If Markets Crash As You Retire"],
+    ["freedom-08-another-year", "Working Too Long?", "figures", "What Another Year Of Work Buys"],
+    ["freedom-09-left-over", "Working Too Long?", "What Is Left At 90"],
+    ["freedom-10-enjoyment", "Working Too Long?", "Spending While You Can Enjoy It"],
   ],
   Assumptions: [
-    ["assumptions-00-overview", "window"],
-    ["assumptions-01-profile", "Profile", "Market Model"],
-    ["assumptions-02-advanced", "Advanced Settings"],
-    ["assumptions-03-assumptions-summary", "Assumptions Summary"],
+    ["assumptions-01-you", "You"],
+    ["assumptions-02-markets", "Markets"],
+    ["assumptions-03-summary", "Summary"],
   ],
   "Cash Flow": [
-    ["cashflow-01-section-1", "heroes"],
-    ["cashflow-02-income", "Income"],
-    ["cashflow-03-expenses", "Expenses"],
-    ["cashflow-04-life-events", "Life Events"],
-    ["cashflow-05-income-shock-stress-test", "Income Shock Stress Test", "Max Sustainable Spending"],
-    ["cashflow-06-section-6", "heroes 2"],
-    ["cashflow-07-social-security", "Social Security"],
-    ["cashflow-08-spending-strategy", "Spending Strategy"],
+    ["cashflow-01-timeline", "Timeline", "window"],
+    ["cashflow-02-social-security", "Social Security"],
+    ["cashflow-03-retirement-spending", "Retirement Spending"],
+    ["cashflow-04-pay-stops", "If Pay Stops"],
   ],
   Accounts: [
-    ["accounts-01-net-worth", "Net Worth", "Accounts"],
-    ["accounts-02-debt-liabilities", "Debt & Liabilities"],
-    ["accounts-03-contribution-waterfall", "Contribution Waterfall", "Withdrawal Policy"],
-    ["accounts-04-projected-account-flows", "Projected Account Flows"],
-    ["accounts-06-allocation-glidepath", "Allocation & Glidepath"],
-    ["accounts-07-account-balances-by-pool", "Account Balances By Pool"],
-    ["accounts-08-maximum-drawdown", "Maximum Drawdown"],
-    ["accounts-09-liquidity-penalty-free-assets-by-source", "Liquidity: Penalty-Free Assets By Source"],
-    ["accounts-10-roth-conversion-ladder", "Roth Conversion Ladder"],
+    ["accounts-01-balances", "Balances"],
+    ["accounts-02-saving", "Saving"],
+    ["accounts-03-investments", "Investments"],
+    ["accounts-04-withdrawals", "Withdrawals"],
+    ["accounts-05-conversions", "Roth Conversions"],
   ],
   Housing: [
-    ["housing-01-your-home", "Your Home"],
-    ["housing-02-home-value-mortgage-equity", "Home Value, Mortgage & Equity", "Net Worth With Home Equity"],
-    ["housing-03-rent-vs-buy", "Rent vs Buy"],
+    ["housing-01-home", "Your Home"],
+    ["housing-02-equity", "Equity"],
+    ["housing-03-loans", "Compare Loans"],
+    ["housing-04-rent-or-buy", "Rent Or Buy"],
   ],
-  Healthcare: [
-    ["healthcare-00-overview", "window"],
-    ["healthcare-01-net-cost", "Net Healthcare Cost"],
-  ],
+  Healthcare: [["healthcare-01-overview", null]],
   Taxes: [
-    ["taxes-01-lifetime-tax", "Lifetime Tax", "Effective Lifetime Tax Rate", "Tax Saved By The Ladder"],
-    ["taxes-02-taxes-over-time", "Taxes Over Time"],
-    ["taxes-03-projected-rmds", "Projected RMDs", "Traditional Over-Funding"],
-    ["taxes-04-tax-law-stress-tcja-sunset", "Tax-Law Stress (TCJA Sunset)"],
+    ["taxes-01-overview", "Overview"],
+    ["taxes-02-required", "Required Withdrawals", "figures", "Required Against Spending"],
+    ["taxes-04-law", "If The Law Changes"],
   ],
   Compare: [
-    ["compare-01-saved-runs", "Saved Runs"],
-    ["compare-02-scenario-details", "Scenario Details"],
-    ["compare-03-success-probability-vs-retirement-age", "Success Probability vs Retirement Age", "Share Of Paths Still Funded"],
-    ["compare-04-bridge-confidence-side-by-side", "Bridge Confidence Side By Side"],
-    ["compare-05-median-net-worth", "Median Net Worth", "Ending Net Worth Distribution"],
-    ["compare-06-enjoyment-weighted-spending", "Enjoyment-Weighted Spending"],
+    ["compare-01-runs", "Side By Side", "Saved Runs"],
+    ["compare-02-side-by-side", "Side By Side", "What Is Different"],
+    ["compare-03-charts", "Charts", "Success At Each Retirement Age", "Share Of Futures Still Funded", "Net Worth", "What Is Left At The End"],
+    ["compare-04-before-59", "Charts", "Before 59½"],
+    ["compare-05-enjoyment", "Charts", "Spending While You Can Enjoy It"],
   ],
 };
 
@@ -111,7 +93,8 @@ const put = async (scenario) => {
 const settle = async (page) => {
   await pause(700);
   await page.waitForFunction(() => !document.querySelector("main .spinner")
-    && !/Computing…|Simulation pending/.test(document.querySelector("main").innerText), { timeout: 120_000 });
+    && !/Working/.test(document.querySelector(".verdict-advice, .answer-headline")?.innerText ?? "")
+    && ![...document.querySelectorAll("main .figures dd")].some((d) => d.textContent === "…"), { timeout: 120_000 });
   await pause(1200);
 };
 
@@ -129,28 +112,27 @@ const press = (page, selector, text) => page.evaluate((sel, t) => {
 }, selector, text);
 
 const frame = (page, parts) => page.evaluate((wanted) => {
-  const find = (part) => {
-    const hero = part.match(/^heroes ?(\d*)$/);
-    if (hero) return document.querySelectorAll("main .hero-row")[Number(hero[1] || 1) - 1];
-    return [...document.querySelectorAll("main .card")].find((card) => {
+  const find = (part) => (part === "figures" ? document.querySelector("main .figures")
+    : [...document.querySelectorAll("main .card")].find((card) => {
       const title = card.querySelector("h3")?.cloneNode(true);
       title?.querySelectorAll("*").forEach((n) => n.remove());
       return title?.textContent.trim() === part;
-    });
-  };
-  const boxes = wanted.map((part) => {
+    }));
+  const boxes = (wanted.length ? wanted.map((part) => {
     const element = find(part);
     if (!element) throw new Error(`no card called ${part}`);
-    return element.getBoundingClientRect();
-  });
-  const x = Math.min(...boxes.map((b) => b.left)), y = Math.min(...boxes.map((b) => b.top));
+    return element;
+  }) : [...document.querySelectorAll("main .stack > *")].slice(1)).map((e) => e.getBoundingClientRect());
+  // a little room around it, so that figures without a card do not touch the edge
+  const room = 16;
+  const x = Math.min(...boxes.map((b) => b.left)) - room, y = Math.min(...boxes.map((b) => b.top)) - room;
   return { x: x + scrollX, y: y + scrollY,
-    width: Math.max(...boxes.map((b) => b.right)) - x, height: Math.max(...boxes.map((b) => b.bottom)) - y };
+    width: Math.max(...boxes.map((b) => b.right)) + room - x, height: Math.max(...boxes.map((b) => b.bottom)) + room - y };
 }, parts);
 
 const VIEW = { width: 1440, height: 1000, deviceScaleFactor: 2 };
 
-async function shoot(page, [name, ...parts]) {
+async function shoot(page, [name, , ...parts]) {
   const file = path.join(OUT, `${name}.png`);
   if (parts[0] === "window") {
     await page.setViewport(VIEW);
@@ -164,22 +146,28 @@ async function shoot(page, [name, ...parts]) {
 }
 
 async function tab(page, label, shots) {
-  const wanted = shots.filter(([name]) => name.includes(only));
-  if (!wanted.length) return;
-  await page.setViewport(VIEW);
-  await press(page, ".navitem", label);
-  if (wanted.some(([name]) => name.includes("crash"))) {
-    await settle(page);
-    await press(page, "main button", "Run Crash Test");
+  let open = null;
+  for (const shot of shots.filter(([name]) => name.includes(only))) {
+    const [name, view, first] = shot;
+    if (open !== view) {
+      open = view;
+      await page.setViewport(VIEW);
+      await press(page, ".navitem", label);
+      if (view && await page.$(".view-link")) await press(page, ".view-link", view);
+      await settle(page);
+    }
+    if (name.includes("crash")) {
+      await press(page, "main button", "Run The Test");
+      await settle(page);
+    }
+    if (first !== "window") {
+      // Lay the whole page out at once, so cropping never scrolls under the top bar.
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.setViewport({ ...VIEW, height: Math.min(height + 20, 8000) });
+      await settle(page);
+    }
+    await shoot(page, shot);
   }
-  await settle(page);
-  for (const shot of wanted.filter((s) => s[1] === "window")) await shoot(page, shot);
-  await page.evaluate(() => document.querySelectorAll("main > * > details.card").forEach((d) => { d.open = true; }));
-  // Lay the whole page out at once, so cropping never scrolls under the top bar.
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  await page.setViewport({ ...VIEW, height: Math.min(height + 20, 8000) });
-  await settle(page);
-  for (const shot of wanted.filter((s) => s[1] !== "window")) await shoot(page, shot);
 }
 
 fs.mkdirSync(OUT, { recursive: true });
@@ -206,10 +194,10 @@ try {
   }
   await demo.close();
 
-  if ("taxes-rmd-bomb".includes(only)) {
+  if ("taxes-03-rmd-bomb".includes(only)) {
     const bomb = await browser.newPage();
     await open(bomb, "RMD Bomb");
-    await tab(bomb, "Taxes", [["taxes-rmd-bomb", "Projected RMDs", "Traditional Over-Funding"]]);
+    await tab(bomb, "Taxes", [["taxes-03-rmd-bomb", "Required Withdrawals", "figures", "Required Against Spending"]]);
     await bomb.close();
   }
 
@@ -241,7 +229,7 @@ try {
       await page.evaluate((name) => {
         const row = [...document.querySelectorAll(".saved-run")]
           .find((r) => r.querySelector(".saved-run-title").textContent.includes(name));
-        [...row.querySelectorAll("button")].find((b) => b.textContent === "Add To Compare").click();
+        row.querySelector(".run-check").click();
       }, run.name);
       await pause(1500);
     }

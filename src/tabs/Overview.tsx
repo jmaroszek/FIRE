@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { FanChart } from "../components/charts";
-import { Section, fmtMoney, fmtPct } from "../components/ui";
+import { Figures, Section, Working, fmtMoney, fmtPct } from "../components/ui";
 import { fmtChance } from "../format";
 import { milestones, type Milestone } from "../milestones";
 import { partnerDates, partnerWorksLonger } from "../partner";
 import {
-  currentSpending, firstYearDraw, foundations, invested, owed, ownedHome, savedAt, shortBeforeRetiring, stageOf, startAge,
+  currentSpending, firstYearDraw, foundations, invested, netWorth, owed, ownedHome, savedAt, shortBeforeRetiring, stageOf, startAge,
   worthFan, type Stage,
 } from "../stage";
 import { leversKey, maxSpendKey, useStore } from "../store";
@@ -54,12 +54,13 @@ function answerFor(stage: Stage, s: Scenario, result: SimulateResult | null,
   const plan = rate == null ? "" : `Your plan to retire at ${s.retirement_age} ${works}. Your target is ${target}.`;
   if (stage === "near") {
     const years = s.retirement_age - startAge(s);
+    const sooner = standing?.base_earliest_age;
     const tone = rate == null ? null : verdictTone(rate, s.sim.success_threshold);
     return {
       question: `Are you ready to retire in ${years} ${years === 1 ? "year" : "years"}?`,
       headline: tone == null ? WORKING
         : <strong>{tone === "good" ? "Yes, you are on track" : tone === "close" ? "Nearly" : "Not yet"}</strong>,
-      detail: plan,
+      detail: plan + (sooner != null && sooner < s.retirement_age ? ` You could retire as early as ${sooner} and still meet it.` : ""),
     };
   }
   const earliest = standing?.base_earliest_age ?? null;
@@ -71,7 +72,7 @@ function answerFor(stage: Stage, s: Scenario, result: SimulateResult | null,
       : earliest == null ? <strong>Not by 70 on this path</strong>
       : <>As early as <strong>{earliest}</strong></>,
     detail: plan + locked + (partnerWorksLonger(s)
-      ? ` Your partner keeps working until ${s.partner!.retirement_age}.` : ""),
+      ? ` Your partner keeps working until you are ${partnerDates(s)!.retires}.` : ""),
   };
 }
 
@@ -81,11 +82,11 @@ function figuresFor(stage: Stage, s: Scenario, result: SimulateResult): Figure[]
   const now = startAge(s);
   const debts = owed(s);
   const home = ownedHome(s);
-  const equity = home ? home.value - home.mortgage : 0;
+  const { total, equity } = netWorth(s);
   const worth: Figure = {
-    label: "Net Worth", value: fmtMoney(invested(s) + equity - debts),
+    label: "Net Worth", value: fmtMoney(total),
     sub: debts > 0 || home
-      ? [`${fmtMoney(invested(s))} saved`, home && `${fmtMoney(equity)} in your home`, debts > 0 && `${fmtMoney(debts)} owed`]
+      ? [`${fmtMoney(invested(s))} saved`, home && `${fmtMoney(equity!)} in your home`, debts > 0 && `${fmtMoney(debts)} owed`]
           .filter(Boolean).join(", ")
       : "Everything in your accounts",
   };
@@ -247,15 +248,7 @@ export default function Overview() {
       </header>
 
       {result && (
-        <dl className="figures">
-          {figuresFor(stage, s, result).map((f) => (
-            <div key={f.label}>
-              <dt>{f.label}</dt>
-              <dd>{f.value}</dd>
-              {f.sub && <dd className="figure-sub">{f.sub}</dd>}
-            </div>
-          ))}
-        </dl>
+        <Figures items={figuresFor(stage, s, result)} />
       )}
 
       <div className="overview-body">
@@ -267,7 +260,7 @@ export default function Overview() {
             <FanChart result={worth} axisMode={st.axisMode} display="real" height={430} compact
               retirementMarker={stage === "retired" ? null : axisAge(s.retirement_age)}
               snapshots={st.snapshots} startYear={s.sim.start_year} birthYear={s.profile.birth_year} />
-          ) : <div className="tile-loading"><span className="spinner" />Simulating…</div>}
+          ) : <Working />}
         </Section>
         {showBasics && (
           <Section title="Get The Basics Right First">
@@ -285,7 +278,7 @@ export default function Overview() {
           info="Each move is tried on its own against the same simulated futures. Years are how much sooner you could retire and still meet your target. Points are the change in your success rate.">
           {levers?.moves
             ? <Moves s={s} levers={levers} spend={spend} onTry={(m) => st.setScenario({ ...m.scenario, name: s.name })} />
-            : <div className="tile-loading"><span className="spinner" />Trying a few changes to your plan…</div>}
+            : <Working>Trying a few changes to your plan…</Working>}
         </Section>
       </div>
         <Section title="Milestones" className="overview-milestones">
