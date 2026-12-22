@@ -1,8 +1,8 @@
-import { useEffect } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { A } from "../assumptions";
 import PartnerCard from "../components/PartnerCard";
 import { Choice, Field, Figures, InfoTip, NumberInput, PageHead, PercentInput, Section, Switch, fmtMoney, fmtPct, useView } from "../components/ui";
+import { useFresh } from "../components/useFresh";
 import { horizonsKey, useStore } from "../store";
 import type { AssetParams, Scenario } from "../types";
 
@@ -76,9 +76,7 @@ function HowLong({ scenario: s }: { scenario: Scenario }) {
   const { raw, computed, run } = useStore(useShallow((st) => ({
     raw: st.horizons, computed: st.horizonsComputedKey, run: st.runHorizons,
   })));
-  const wanted = horizonsKey(s);
-  useEffect(() => { if (computed !== wanted) void run(); }, [computed, wanted, run]);
-  const horizons = computed === wanted ? raw : null;
+  const horizons = useFresh(horizonsKey(s), computed, raw, run);
   if (horizons && !horizons.cutoffs.length) return null;
   return (
     <Section title="Success If The Money Had To Last Until" info="Pick a plan length you would be comfortable outliving.">

@@ -1,8 +1,8 @@
-import { useEffect } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { A } from "../../assumptions";
 import { SpendingPreviewChart } from "../../components/charts";
 import { Choice, Field, Figures, PercentInput, Section, Switch, Working, fmtMoney, fmtPct } from "../../components/ui";
+import { useFresh } from "../../components/useFresh";
 import { PENALTY_FREE_AGE } from "../../constants";
 import { housingDerived } from "../../housing";
 import { median } from "../../math";
@@ -18,9 +18,7 @@ export default function RetirementSpending({ scenario: s }: { scenario: Scenario
     result: st.result, axisMode: st.axisMode, setScenario: st.setScenario,
     rawMax: st.maxspend, maxKey: st.maxspendComputedKey, runMax: st.runMaxSpend,
   })));
-  const wanted = maxSpendKey(s);
-  useEffect(() => { if (maxKey !== wanted) void runMax(); }, [maxKey, wanted, runMax]);
-  const max = maxKey === wanted ? rawMax : null;
+  const max = useFresh(maxSpendKey(s), maxKey, rawMax, runMax);
   const retired = isRetired(s);
   const now = s.sim.start_year - s.profile.birth_year;
   const from = Math.max(s.retirement_age, now);

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { A } from "../assumptions";
 import { AnnualTaxRateChart, TradOverfundingChart } from "../components/charts";
 import { Field, Figures, InfoTip, NumberInput, PageHead, Section, Working, fmtMoney, fmtPct, useView } from "../components/ui";
+import { useFresh } from "../components/useFresh";
 import { rmdStartAge } from "../math";
 import { ladderSavingsKey, taxRegimeKey, useStore } from "../store";
 import type { Scenario } from "../types";
@@ -35,9 +36,7 @@ function TaxOverview({ scenario: s }: { scenario: Scenario }) {
     result: st.result, axisMode: st.axisMode, raw: st.laddersavings, computed: st.laddersavingsComputedKey, run: st.runLadderSavings,
   })));
   const converts = s.conversion_rule.kind !== "none";
-  const wanted = ladderSavingsKey(s);
-  useEffect(() => { if (converts && result && computed !== wanted) void run(); }, [converts, result, computed, wanted, run]);
-  const saved = computed === wanted ? raw : null;
+  const saved = useFresh(converts && result ? ladderSavingsKey(s) : null, computed, raw, run);
   if (!result) return <Working />;
   return (
     <>
@@ -101,9 +100,7 @@ function LawChange({ scenario: s }: { scenario: Scenario }) {
   })));
   const now = s.sim.start_year - s.profile.birth_year;
   const [age, setAge] = useState(Math.max(s.retirement_age, now));
-  const wanted = taxRegimeKey(s, age);
-  useEffect(() => { if (result && computed !== wanted) void run(age); }, [result, computed, wanted, run, age]);
-  const stress = computed === wanted ? raw : null;
+  const stress = useFresh(result ? taxRegimeKey(s, age) : null, computed, raw, () => run(age));
   return (
     <Section title="If Taxes Went Up" info={A.taxRegime}>
       <div className="fields">

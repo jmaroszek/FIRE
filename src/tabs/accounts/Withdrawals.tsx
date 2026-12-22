@@ -6,7 +6,7 @@ import { SOURCE_LABELS } from "../../labels";
 import { isRetired } from "../../stage";
 import { useStore } from "../../store";
 import type { Scenario, WithdrawalSource } from "../../types";
-import { MoveButtons, moved } from "./MoveButtons";
+import { MoveButtons, moved } from "../../components/MoveButtons";
 
 const EARLY: WithdrawalSource[] = ["cash", "taxable", "roth_basis", "roth_matured_conversions"];
 const LATE: WithdrawalSource[] = ["cash", "taxable", "trad", "hsa", "roth_matured_conversions", "roth_basis", "roth_earnings"];

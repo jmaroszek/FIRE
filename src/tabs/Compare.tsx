@@ -5,17 +5,12 @@ import {
   CompareSurvivalChart, CompareSweepChart, yearsToFiNum,
 } from "../components/charts";
 import { useShallow } from "zustand/react/shallow";
-import { Section, SectionNav, fmtMoney, fmtPct } from "../components/ui";
+import { PageHead, Section, fmtMoney, fmtPct, useView } from "../components/ui";
 import { median } from "../math";
 import { runName } from "../planDiff";
 import { firstYearDraw, isRetired } from "../stage";
 import { useStore, type CompareSlot } from "../store";
 import type { SavedCompareRun } from "../types";
-
-/** Section heading that doubles as a scroll anchor for the in-page sub-nav. */
-function Head({ id, children }: { id: string; children: React.ReactNode }) {
-  return <h2 className="group-title" id={id} style={{ scrollMarginTop: 96 }}>{children}</h2>;
-}
 
 /** The age a scenario first clears the success threshold (start age + years-to-FI),
  *  as a display string. "…" while the sweep is pending, "—" with no sweep, "> 70"
@@ -289,7 +284,7 @@ function SummaryTable({ slots, focusId }: { slots: CompareSlot[]; focusId: strin
   const groups = same === 0 || showAll ? SUMMARY_GROUPS
     : SUMMARY_GROUPS.map((g) => ({ ...g, metrics: g.metrics.filter(differs) })).filter((g) => g.metrics.length > 0);
   return (
-    <div className="summary-scroll">
+    <section className="card summary-scroll">
       {same > 0 && (
         <p className="hint">
           {showAll ? "Every line is shown." : `Only the lines that differ are shown. ${same} more are the same in every run.`}{" "}
@@ -327,7 +322,7 @@ function SummaryTable({ slots, focusId }: { slots: CompareSlot[]; focusId: strin
           ))}
         </tbody>
       </table>
-    </div>
+    </section>
   );
 }
 
@@ -381,7 +376,7 @@ function SavedRunLibrary() {
   return (
     <Section
       title="Saved Runs"
-      info="Saved simulation outputs are durable. Activate only the runs you want to compare now; Save Run in the ⋯ menu stores one without adding it here."
+      info="A run keeps a plan and its results as they are now. Save Run, in the menu beside your plan's name, stores one without comparing it yet."
       actions={
         <button disabled={!canSave || saving} onClick={() => void addCurrent()}
           title="Freeze the open plan and its results, and add them to the comparison">
@@ -390,8 +385,7 @@ function SavedRunLibrary() {
       }>
       {sorted.length === 0 ? (
         <p className="hint">
-          Nothing to compare yet. Add the open plan with the button above, change something such as
-          your retirement age, then come back and add it again to see the two side by side.
+          Add the plan you have open, change something such as your retirement age, then add it again to see the two side by side.
         </p>
       ) : (
         <div className="saved-run-list">
@@ -463,151 +457,81 @@ function SavedRunLibrary() {
   );
 }
 
-export default function Compare() {
-  const { compare, compareRuns, clearCompare, axisMode } = useStore(useShallow((s) => ({
-    compare: s.compare, compareRuns: s.compareRuns, clearCompare: s.clearCompare,
-    axisMode: s.axisMode,
-  })));
-  const [focusId, setFocusId] = useState<string | null>(null);
-  const [notesId, setNotesId] = useState<string | null>(null);
-  const anySweep = compare.some((c) => c.sweep);
-  const anyBridge = compare.some((c) => c.result.bridge?.has_bridge);
-  // a focus on a since-removed scenario should fall away
-  const focus = compare.some((c) => c.id === focusId) ? focusId : null;
-  const notesRun = compare.find((c) => c.id === notesId) ?? compareRuns.find((r) => r.id === notesId) ?? null;
-  const toggleFocus = (id: string) => setFocusId((f) => (f === id ? null : id));
+type View = "runs" | "details" | "charts";
 
-  if (compare.length === 0) {
-    return (
-      <div className="stack">
-        <SavedRunLibrary />
-        {notesRun && <RunNotesModal run={notesRun} onClose={() => setNotesId(null)} />}
-      </div>
-    );
-  }
+export default function Compare() {
+  const compare = useStore((s) => s.compare);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [notes, setNotes] = useState<CompareSlot | null>(null);
+  const views: { id: View; label: string }[] = [
+    { id: "runs", label: "Saved Runs" },
+    ...(compare.length > 0 ? [{ id: "details" as const, label: "Side By Side" }, { id: "charts" as const, label: "Charts" }] : []),
+  ];
+  const view = useView("compare", views);
+  // a focus on a run that has left the comparison falls away
+  const focus = compare.some((c) => c.id === focusId) ? focusId : null;
 
   return (
     <div className="stack">
-      <SectionNav items={[
-        { id: "cmp-library", label: "Saved Runs" },
-        { id: "cmp-scenarios", label: "Scenarios" },
-        { id: "cmp-success", label: "Success" },
-        ...(anyBridge ? [{ id: "cmp-bridge", label: "Retirement Bridge" }] : []),
-        { id: "cmp-outcomes", label: "Outcomes" },
-      ]} />
-
-      <Head id="cmp-library">Saved Runs</Head>
-      <SavedRunLibrary />
-
-      {/* ───────────── SCENARIOS ───────────── */}
-      <Head id="cmp-scenarios">Scenarios</Head>
-      <Section
-        title="Scenario Details"
-        info="The defining parameters and headline outcomes of each active saved run, side by side. Click a chip to focus that run across every chart; double-click its name to rename; ✕ removes it from this comparison."
-        actions={
-          <span className="pair">
-            <button className="ghost" onClick={() => void clearCompare()}>Clear All</button>
-          </span>
-        }>
+      <PageHead title="Compare" views={views} view={view} />
+      {view !== "runs" && (
         <div className="scenario-chips">
           {compare.map((slot) => (
-            <ScenarioChip key={slot.id} slot={slot}
-              focused={focus === slot.id} onFocus={() => toggleFocus(slot.id)}
-              onNotes={() => setNotesId(slot.id)} />
+            <ScenarioChip key={slot.id} slot={slot} focused={focus === slot.id} onNotes={() => setNotes(slot)}
+              onFocus={() => setFocusId((id) => (id === slot.id ? null : slot.id))} />
           ))}
         </div>
-        <SummaryTable slots={compare} focusId={focus} />
-      </Section>
-
-      {/* ───────────── SUCCESS ───────────── */}
-      <Head id="cmp-success">Success</Head>
-      <div className="grid2">
-        {anySweep && (
-          <Section
-            title="Success Probability vs Retirement Age"
-            info="The success-probability curves of every pinned scenario, overlaid. Where a curve crosses your threshold is that scenario's earliest safe retirement age.">
-            <CompareSweepChart slots={compare} axisMode={axisMode} focusId={focus} height={380} />
-          </Section>
-        )}
-        <Section title="Share Of Paths Still Funded" info={A.survival}>
-          <CompareSurvivalChart slots={compare} axisMode={axisMode} focusId={focus} height={380} />
-        </Section>
-      </div>
-
-      {/* ───────────── RETIREMENT BRIDGE ───────────── */}
-      {anyBridge && (
-        <>
-          <Head id="cmp-bridge">Retirement Bridge</Head>
-          <Section title="Bridge Confidence Side By Side" info={A.bridgeConfidence}>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Scenario</th><th>Bridge Holds</th><th>Liquid Needed</th>
-                  <th>Liquid Available</th><th>Available ÷ Needed</th>
-                  <th>Liquid Withdrawal Rate</th><th>Accessible @ Retirement</th>
-                </tr>
-              </thead>
-              <tbody>
-                {compare.map((slot) => {
-                  const b = slot.result.bridge;
-                  const dim = focus && focus !== slot.id ? "is-dimmed" : "";
-                  if (!b) return (
-                    <tr key={slot.id} className={dim}>
-                      <td>{slot.name}</td>
-                      <td colSpan={6} className="hint">Re-pin to compute bridge metrics</td>
-                    </tr>
-                  );
-                  if (!b.has_bridge) return (
-                    <tr key={slot.id} className={dim}>
-                      <td>{slot.name}</td>
-                      <td colSpan={6} className="hint">No bridge — retires at/after 59½</td>
-                    </tr>
-                  );
-                  const need = b.bridge_funding_total_real ?? 0;
-                  const ratio = need > 0 ? (b.at_retirement?.accessible_real ?? 0) / need : null;
-                  return (
-                    <tr key={slot.id} className={dim}>
-                      <td>
-                        <span className="scenario-chip-dot" style={{ background: slot.color }} />
-                        {slot.name}
-                      </td>
-                      <td>{fmtPct(1 - (b.bridge_break_rate ?? 0), 0)}</td>
-                      <td>{fmtMoney(b.bridge_funding_total_real)}</td>
-                      <td>{fmtMoney(b.at_retirement?.accessible_real)}</td>
-                      <td>{ratio != null ? `${ratio.toFixed(2)}×` : "—"}</td>
-                      <td>{fmtPct(liquidWithdrawalRate(slot), 1)}</td>
-                      <td>{fmtPct(b.at_retirement?.pct_accessible ?? 0, 0)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            <div style={{ marginTop: 28 }}>
-              <CompareBridgeChart slots={compare} axisMode={axisMode} focusId={focus} />
-            </div>
-          </Section>
-        </>
       )}
+      {view === "runs" && <SavedRunLibrary />}
+      {view === "details" && <SummaryTable slots={compare} focusId={focus} />}
+      {view === "charts" && <Charts slots={compare} focus={focus} />}
+      {notes && <RunNotesModal run={notes} onClose={() => setNotes(null)} />}
+    </div>
+  );
+}
 
-      {/* ───────────── OUTCOMES ───────────── */}
-      <Head id="cmp-outcomes">Outcomes</Head>
-      <div className="grid2">
-        <Section title="Median Net Worth" info="Each scenario's median projected net worth in today's dollars. Median lines only — the spread across paths is in the Ending Net Worth chart beside it, which stays readable however many scenarios you overlay.">
-          <CompareChart slots={compare} axisMode={axisMode} focusId={focus} height={380} />
-        </Section>
-        <Section title="Ending Net Worth Distribution" info="The full spread of outcomes at the horizon, as a cumulative distribution: for any net-worth level, a curve's height is the share of Monte Carlo paths that end at or below it. Hover the vertical line to read every scenario's percentile at that dollar level; the dots mark each scenario's p10 / p50 / p90. A curve sitting to the right is better across the board; a steep early rise near $0 is downside risk.">
-          <CompareEndingDistChart slots={compare} focusId={focus} height={380} />
+function Charts({ slots, focus }: { slots: CompareSlot[]; focus: string | null }) {
+  const axisMode = useStore((s) => s.axisMode);
+  const shared = { slots, axisMode, focusId: focus };
+  return (
+    <>
+      <div className="columns">
+        {slots.some((c) => c.sweep) && <Section title="Success At Each Retirement Age" info={A.sweep}><CompareSweepChart {...shared} height={340} /></Section>}
+        <Section title="Share Of Futures Still Funded" info={A.survival}><CompareSurvivalChart {...shared} height={340} /></Section>
+        <Section title="Net Worth" info="The middle outcome of each run, in today's dollars."><CompareChart {...shared} height={340} /></Section>
+        <Section title="What Is Left At The End"
+          info="For any amount, the height of a line is the share of futures that end at or below it. A line further right is better throughout.">
+          <CompareEndingDistChart slots={slots} focusId={focus} height={340} />
         </Section>
       </div>
-      <Section title="Enjoyment-Weighted Spending" info={A.fulfillment}>
-        <CompareSatisfactionChart slots={compare} axisMode={axisMode} focusId={focus} />
-        <p className="hint" style={{ maxWidth: "none" }}>
-          Median discretionary spending re-weighted by how much a dollar is worth at each age (full through 75, tapering to 30% by 90).
-          A higher, more front-loaded line means more money lands while you can enjoy it — the
-          early-spending-versus-oversaver trade-off, scenario by scenario.
-        </p>
-      </Section>
-      {notesRun && <RunNotesModal run={notesRun} onClose={() => setNotesId(null)} />}
-    </div>
+      {slots.some((c) => c.result.bridge?.has_bridge) && <Section title="Before 59½" info={A.bridgeConfidence}>
+        <BridgeTable slots={slots} focus={focus} />
+        <CompareBridgeChart {...shared} />
+      </Section>}
+      <Section title="Spending While You Can Enjoy It" info={A.fulfillment}><CompareSatisfactionChart {...shared} /></Section>
+    </>
+  );
+}
+
+function BridgeTable({ slots, focus }: { slots: CompareSlot[]; focus: string | null }) {
+  return (
+    <div className="table-scroll"><table className="table fit is-figures">
+      <thead><tr><th>Run</th><th>Lasts To 59½</th><th>Needed At First</th><th>Reachable At Retirement</th><th>First Draw On It</th></tr></thead>
+      <tbody>
+        {slots.map((slot) => {
+          const b = slot.result.bridge;
+          return (
+            <tr key={slot.id} className={focus && focus !== slot.id ? "is-dimmed" : ""}>
+              <td><span className="scenario-chip-dot" style={{ background: slot.color }} />{slot.name}</td>
+              {b?.has_bridge ? <>
+                <td>{fmtPct(1 - (b.bridge_break_rate ?? 0), 0)}</td><td>{fmtMoney(b.bridge_funding_total_real)}</td>
+                <td>{fmtMoney(b.at_retirement?.accessible_real)} ({fmtPct(b.at_retirement?.pct_accessible ?? 0, 0)})</td>
+                <td>{fmtPct(liquidWithdrawalRate(slot), 1)}</td>
+              </> : <td colSpan={4} className="detail-word">{b ? "Retires after 59½" : "Save it again to see this"}</td>}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table></div>
   );
 }

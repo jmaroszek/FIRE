@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { FanChart } from "../components/charts";
-import { Section, fmtMoney, fmtPct } from "../components/ui";
+import { Figures, Section, Working, fmtMoney, fmtPct } from "../components/ui";
 import { fmtChance } from "../format";
 import { milestones, type Milestone } from "../milestones";
 import { partnerDates, partnerWorksLonger } from "../partner";
@@ -247,15 +247,7 @@ export default function Overview() {
       </header>
 
       {result && (
-        <dl className="figures">
-          {figuresFor(stage, s, result).map((f) => (
-            <div key={f.label}>
-              <dt>{f.label}</dt>
-              <dd>{f.value}</dd>
-              {f.sub && <dd className="figure-sub">{f.sub}</dd>}
-            </div>
-          ))}
-        </dl>
+        <Figures items={figuresFor(stage, s, result)} />
       )}
 
       <div className="overview-body">
@@ -267,7 +259,7 @@ export default function Overview() {
             <FanChart result={worth} axisMode={st.axisMode} display="real" height={430} compact
               retirementMarker={stage === "retired" ? null : axisAge(s.retirement_age)}
               snapshots={st.snapshots} startYear={s.sim.start_year} birthYear={s.profile.birth_year} />
-          ) : <div className="tile-loading"><span className="spinner" />Simulating…</div>}
+          ) : <Working />}
         </Section>
         {showBasics && (
           <Section title="Get The Basics Right First">
@@ -285,7 +277,7 @@ export default function Overview() {
           info="Each move is tried on its own against the same simulated futures. Years are how much sooner you could retire and still meet your target. Points are the change in your success rate.">
           {levers?.moves
             ? <Moves s={s} levers={levers} spend={spend} onTry={(m) => st.setScenario({ ...m.scenario, name: s.name })} />
-            : <div className="tile-loading"><span className="spinner" />Trying a few changes to your plan…</div>}
+            : <Working>Trying a few changes to your plan…</Working>}
         </Section>
       </div>
         <Section title="Milestones" className="overview-milestones">

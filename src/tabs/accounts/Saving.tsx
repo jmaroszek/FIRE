@@ -7,7 +7,7 @@ import { ACCOUNT_LABELS } from "../../labels";
 import { useStore } from "../../store";
 import { lifeOf } from "../../timeline";
 import type { AccountType, Scenario, WaterfallSegment, WaterfallStep } from "../../types";
-import { MoveButtons, moved } from "./MoveButtons";
+import { MoveButtons, moved } from "../../components/MoveButtons";
 
 const overflow = (account: AccountType) => account === "taxable" || account === "cash";
 

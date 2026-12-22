@@ -3,6 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { api } from "../../api";
 import { A } from "../../assumptions";
 import { Field, Figures, NumberInput, Section, Working, fmtPct } from "../../components/ui";
+import { useFresh } from "../../components/useFresh";
 import { stressKey, useStore } from "../../store";
 import type { Scenario, StressEarliestResult } from "../../types";
 
@@ -14,8 +15,7 @@ export default function PayStops({ scenario: s }: { scenario: Scenario }) {
   const [age, setAge] = useState(Math.max(now, Math.round((now + s.retirement_age) / 2)));
   const [years, setYears] = useState(1);
   const wanted = stressKey(s, age, years);
-  useEffect(() => { if (computed !== wanted) void run(age, years); }, [computed, wanted, run, age, years]);
-  const stress = computed === wanted ? raw : null;
+  const stress = useFresh(wanted, computed, raw, () => run(age, years));
 
   // Finding the new retirement age tries every age, which takes seconds, so it waits to be asked.
   const [earliest, setEarliest] = useState<StressEarliestResult | null>(null);
