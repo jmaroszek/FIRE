@@ -93,8 +93,9 @@ def years_to_fi(sweep: dict[int, float], threshold: float, start_age: int) -> in
 
 def annual_retirement_expenses(scenario: Scenario, at_age: int) -> float:
     """Sum of expense streams active at a given age, in today's dollars."""
+    prices = scenario.price_level_at(at_age)
     return sum(
-        s.annual
+        s.annual * (1.0 if s.is_medical else prices)
         for s in scenario.expense_streams
         if (s.start_age is None or s.start_age <= at_age)
         and (s.end_age is None or s.end_age >= at_age)

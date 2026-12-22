@@ -18,7 +18,7 @@ from fire_engine.scenario import (
 
 @pytest.fixture(scope="module")
 def joint():
-    return taxes.load_tax_tables(2027, joint=True)
+    return taxes.load_tax_tables(2027, "joint")
 
 
 def couple(age=60, partner_age=60, retire=60, **partner) -> Scenario:
@@ -180,8 +180,8 @@ def test_survivor_files_alone_and_spends_less():
 
     tax = r.taxes_paid[0] / r.cum_inflation[0, :-1]
     # required withdrawals start at 75, after both of these years
-    assert tax[10] == pytest.approx(owed(66_000, True, 2), abs=3)
-    assert tax[11] == pytest.approx(owed(48_000, False, 1), abs=3)
+    assert tax[10] == pytest.approx(owed(66_000, "joint", 2), abs=3)
+    assert tax[11] == pytest.approx(owed(48_000, "single", 1), abs=3)
 
 
 def test_pay_and_retirement_follow_each_person():

@@ -17,7 +17,7 @@ from dataclasses import dataclass, fields
 import numpy as np
 
 from . import taxes as taxmod
-from .accounts import PortfolioState, WithdrawalPlan, plan_withdrawals
+from .accounts import Access, PortfolioState, WithdrawalPlan, plan_withdrawals
 from .contributions import allocate_waterfall
 from .health_costs import (
     ACA_CLIFF_FPL,
@@ -47,7 +47,7 @@ class YearRules:
     withdrawal_order: list[WithdrawalSource]
     cash_buffer: float  # today's $
     allow_early_trad: bool
-    trad_open: bool  # traditional money is penalty-free
+    access: Access  # whose retirement money is penalty-free
     # Taxable income (today's $) that traditional spending draws may fill; None = no cap.
     withdrawal_top: float | None = None
     # Roth conversions: a fixed amount or a taxable-income ceiling, both today's $.
@@ -59,6 +59,7 @@ class YearRules:
     # Homeowner deductions (nominal); None = take the standard deduction.
     mortgage_interest: float | None = None
     property_tax: float = 0.0
+    kids: taxmod.Dependents | None = None
 
 
 @dataclass
@@ -73,6 +74,7 @@ class YearInputs:
     match_cap: np.ndarray  # most the employers will match
     ss_benefits: np.ndarray
     rmd: np.ndarray
+    other_ordinary: np.ndarray  # taxed as ordinary income, but no cash of its own
     interest: np.ndarray
     dividends: np.ndarray
     rebalance_gain: np.ndarray
@@ -175,13 +177,14 @@ def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolutio
     # stacking of gains itself; see taxes.income_tax.
     tax = taxmod.income_tax(
         wages=x.wages, payroll_wages=x.earned,
-        partner_wages=x.partner_earned, pretax=pretax, rmd=x.rmd, conversions=conv,
+        partner_wages=x.partner_earned, pretax=pretax, rmd=x.rmd + x.other_ordinary,
+        conversions=conv,
         withdrawal_ordinary=w_ordinary, cash_interest=x.interest,
         dividends=x.dividends, withdrawal_ltcg=w_ltcg + x.rebalance_gain,
         withdrawal_penalty_base=w_penalty, ss_benefits=x.ss_benefits,
         tables=tables, tables_eff=rules.tables_eff, infl=infl,
         state_rate=rules.state_rate, itemized=itemized,
-        state_taxes_ss=rules.state_taxes_ss,
+        state_taxes_ss=rules.state_taxes_ss, kids=rules.kids,
     )
     agi = tax.ordinary + tax.ltcg
 
@@ -232,7 +235,7 @@ def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolutio
         allow_early_trad=rules.allow_early_trad,
         forced=x.forced or None,
         trad_ordinary_cap=trad_cap,
-        trad_open=rules.trad_open,
+        access=rules.access,
     )
 
     new_conv = zeros

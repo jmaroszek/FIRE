@@ -4,7 +4,7 @@ planning, waterfall limits."""
 import numpy as np
 import pytest
 
-from fire_engine.accounts import PortfolioState, apply_plan, plan_withdrawals
+from fire_engine.accounts import Access, PortfolioState, apply_plan, plan_withdrawals
 from fire_engine.contributions import allocate_waterfall, contribution_limits
 from fire_engine.scenario import (
     Account,
@@ -71,7 +71,7 @@ def test_withdrawal_order_and_gains():
     # gain fraction = (50k-30k)/50k = 0.4 -> 12k realized gains
     assert plan.ltcg_income[0] == pytest.approx(12000.0)
     assert plan.shortfall[0] == pytest.approx(0.0)
-    apply_plan(state, plan, age=40)
+    apply_plan(state, plan, Access.at_age(40))
     assert state.taxable[0] == pytest.approx(20000.0)
     assert state.taxable_basis[0] == pytest.approx(30000.0 * (1 - 30000 / 50000))
 
@@ -100,7 +100,7 @@ def test_matured_conversion_withdrawal_reduces_roth_pool():
     plan = plan_withdrawals(state, np.array([30000.0]), age=45, order=order,
                             cash_buffer_nominal=np.array([0.0]), allow_early_trad=False)
     assert plan.takes[WithdrawalSource.roth_matured_conversions][0] == pytest.approx(30000.0)
-    apply_plan(state, plan, age=45)
+    apply_plan(state, plan, Access.at_age(45))
     # the withdrawal must leave the Roth pool, not just the conversion ledger
     assert state.roth[0] == pytest.approx(20000.0)
     assert state.conv_total[0] == pytest.approx(20000.0)
@@ -148,7 +148,7 @@ def test_all_three_roth_sources_reduce_pool_after_60():
     assert plan.takes[WithdrawalSource.roth_basis][0] == pytest.approx(20000.0)
     assert plan.takes[WithdrawalSource.roth_matured_conversions][0] == pytest.approx(30000.0)
     assert plan.takes[WithdrawalSource.roth_earnings][0] == pytest.approx(40000.0)
-    apply_plan(state, plan, age=65)
+    apply_plan(state, plan, Access.at_age(65))
     # every dollar withdrawn must leave the pool: 100k - 90k = 10k
     assert state.roth[0] == pytest.approx(10000.0)
     assert state.roth_contrib_basis[0] == pytest.approx(0.0)
@@ -168,7 +168,7 @@ def test_convert_then_spend_matured_roundtrip_conserves():
     plan = plan_withdrawals(state, np.array([30000.0]), age=50,
                             order=[WithdrawalSource.roth_matured_conversions],
                             cash_buffer_nominal=np.array([0.0]), allow_early_trad=False)
-    apply_plan(state, plan, age=50)
+    apply_plan(state, plan, Access.at_age(50))
     # the converted dollars are spent and gone — they do not linger in the Roth
     assert state.roth[0] == pytest.approx(0.0)
     assert state.conv_total[0] == pytest.approx(0.0)
@@ -209,7 +209,7 @@ def test_taxable_withdrawal_keeps_basis_proportional():
                             order=[WithdrawalSource.taxable],
                             cash_buffer_nominal=np.array([0.0]), allow_early_trad=False)
     assert plan.ltcg_income[0] == pytest.approx(25000.0 * 0.60)
-    apply_plan(state, plan, age=50)
+    apply_plan(state, plan, Access.at_age(50))
     assert state.taxable[0] == pytest.approx(75000.0)
     assert state.taxable_basis[0] == pytest.approx(40000.0 * (75000.0 / 100000.0))
 

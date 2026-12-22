@@ -1,9 +1,10 @@
 """Federal and state tax math, vectorized across Monte Carlo paths.
 
 Modeling boundary (see docs/ASSUMPTIONS.md): federal ordinary brackets + standard
-deduction + LTCG stacking for a single filer or a couple filing jointly, NIIT on investment income, FICA on
-wages, a flat state rate, and the 10% early-withdrawal penalty. No AMT, itemizing
-(beyond the housing simplification), or credits. Bracket thresholds are scaled by
+deduction + LTCG stacking for a single filer, a couple filing jointly or a head of
+household, NIIT on investment income, FICA on wages, a flat state rate, the child tax
+credit and the 10% early-withdrawal penalty. No AMT, itemizing (beyond the housing
+simplification), or other credits. Bracket thresholds are scaled by
 each path's cumulative inflation factor; the NIIT and SS-provisional thresholds
 are fixed in statute and intentionally left nominal.
 """
@@ -14,10 +15,14 @@ import json
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 
 DATA_DIR = Path(__file__).parent / "data"
+
+
+FilingStatus = Literal["single", "joint", "head_of_household"]
 
 
 @dataclass(frozen=True)
@@ -44,7 +49,12 @@ class TaxTables:
     ss_quarter_of_coverage: float  # earnings that buy one Social Security credit
     irmaa_tiers: tuple[tuple[float, float], ...]  # (MAGI threshold, annual Part B + D surcharge)
     aca_fpl: float  # poverty guideline that applies to this coverage year, one or two people
+    aca_fpl_extra: float  # added to it for each further person
     aca_applicable_pct: tuple[tuple[float, float], ...]  # (FPL multiple, share of MAGI)
+    child_credit: float  # per child under 17
+    child_credit_refundable: float  # the part paid out when no tax is owed
+    child_credit_phaseout_magi: float  # fixed in the law, not indexed
+    family_max_bend_points: tuple[float, float, float]  # monthly PIA bend points
 
 
 def nearest_published_year(years, plan_year: int | None) -> int:
@@ -63,17 +73,19 @@ def _raw_tax_data() -> dict:
     return json.loads((DATA_DIR / "tax_data.json").read_text(encoding="utf-8"))
 
 
-def load_tax_tables(plan_year: int | None = None, joint: bool = False) -> TaxTables:
-    """Tax parameters for a plan starting in `plan_year` (newest when None), for one
-    person or for a married couple filing jointly."""
-    return _tax_tables(nearest_published_year(_raw_tax_data()["years"], plan_year), joint)
+def load_tax_tables(plan_year: int | None = None,
+                    status: FilingStatus = "single") -> TaxTables:
+    """Tax parameters for a plan starting in `plan_year` (newest when None)."""
+    return _tax_tables(nearest_published_year(_raw_tax_data()["years"], plan_year), status)
 
 
 @lru_cache(maxsize=None)
-def _tax_tables(table_year: int, joint: bool) -> TaxTables:
+def _tax_tables(table_year: int, filing: FilingStatus) -> TaxTables:
     raw = _raw_tax_data()
     year = raw["years"][str(table_year)]
-    status, ss, aca = year["joint" if joint else "single"], year["social_security"], year["aca"]
+    joint = filing == "joint"
+    status, ss, aca = year[filing], year["social_security"], year["aca"]
+    child, child_law = year["child_tax_credit"], raw["child_tax_credit_statutory"]
     # thresholds fixed in the law, never indexed
     fixed = raw["joint_statutory"] if joint else {**raw, **raw["fica"]}
     irmaa = year["irmaa_single"]
@@ -114,7 +126,12 @@ def _tax_tables(table_year: int, joint: bool) -> TaxTables:
             (above, 12 * (tier["part_b_monthly"] + tier["part_d_monthly"]))
             for above, tier in zip(irmaa_from, irmaa)),
         aca_fpl=aca["fpl_couple" if joint else "fpl_single"],
+        aca_fpl_extra=aca["fpl_couple"] - aca["fpl_single"],
         aca_applicable_pct=tuple(tuple(row) for row in aca["applicable_pct"]),
+        child_credit=child["per_child"],
+        child_credit_refundable=child["refundable"],
+        child_credit_phaseout_magi=child_law["phaseout_joint" if joint else "phaseout_single"],
+        family_max_bend_points=tuple(ss["family_max_bend_points"]),
     )
 
 
@@ -278,12 +295,34 @@ def fica_tax(wages: np.ndarray, tables: TaxTables, infl: np.ndarray | float,
 
 
 @dataclass(frozen=True)
+class Dependents:
+    """Children on the tax return this year."""
+
+    under_17: int = 0  # the child tax credit
+    older: int = 0  # the smaller credit for other dependents
+
+
+def child_credit(tax: np.ndarray, magi: np.ndarray, earned: np.ndarray, kids: Dependents,
+                 tables: TaxTables, infl: np.ndarray | float) -> np.ndarray:
+    """Child tax credit and credit for other dependents (IRC 24), nominal. It can go past
+    the `tax` owed only by the refundable part, which grows with earnings."""
+    law = _raw_tax_data()["child_tax_credit_statutory"]
+    full = kids.under_17 * tables.child_credit * infl + kids.older * law["other_dependent"]
+    lost = law["phaseout_rate"] * np.maximum(magi - tables.child_credit_phaseout_magi, 0.0)
+    credit = np.maximum(full - lost, 0.0)
+    against_tax = np.minimum(credit, tax)
+    refund = np.minimum(kids.under_17 * tables.child_credit_refundable * infl,
+                        law["refund_rate"] * np.maximum(earned - law["refund_earnings_floor"], 0.0))
+    return against_tax + np.minimum(credit - against_tax, refund)
+
+
+@dataclass(frozen=True)
 class TaxOnIncome:
     """Federal, NIIT and state income tax on one year's income. (P,) nominal."""
     taxable_ss: np.ndarray
     ordinary_taxable: np.ndarray
     ltcg_taxable: np.ndarray
-    federal: np.ndarray
+    federal: np.ndarray  # after child credits, so it can be negative
     niit: np.ndarray
     state: np.ndarray
 
@@ -297,6 +336,7 @@ def tax_on_income(
     ss_benefits: np.ndarray, tables: TaxTables, tables_eff: TaxTables,
     infl: np.ndarray | float, state_rate: float, state_taxes_ss: bool = False,
     itemized: np.ndarray | float = 0.0,
+    kids: Dependents | None = None, earned: np.ndarray | float = 0.0,
 ) -> TaxOnIncome:
     """Income tax given the year's income, before payroll tax and penalties.
 
@@ -313,6 +353,9 @@ def tax_on_income(
     # withdrawals are NOT investment income, but they raise MAGI — pulling more
     # investment income over the unindexed threshold (captured here naturally).
     niit = niit_tax(ltcg + interest, ordinary + ltcg, tables)
+    if kids is not None:
+        fed = fed - child_credit(fed, ordinary + ltcg, np.asarray(earned, dtype=float),
+                                 kids, tables, infl)
     state_base = ord_taxable + ltcg_taxable
     if not state_taxes_ss:
         state_base = np.maximum(state_base - taxable_ss, 0.0)
@@ -358,6 +401,7 @@ def income_tax(
     state_taxes_ss: bool = False,
     payroll_wages: np.ndarray | None = None,
     partner_wages: np.ndarray | float = 0.0,
+    kids: Dependents | None = None,
 ) -> IncomeTax:
     """Total income tax for one year, co-resolving the Social Security
     provisional-income test (the "tax torpedo") and LTCG stacking.
@@ -370,7 +414,7 @@ def income_tax(
     SS/FICA/penalty params; `tables_eff` carries the (possibly sunset-adjusted)
     brackets used for the income tax itself. `payroll_wages` is the part of `wages`
     that owes FICA (all of it when omitted), and `partner_wages` the partner's
-    share of that. Pure — array inputs are (P,) nominal.
+    share of that. `kids` brings the child tax credit. Pure — array inputs are (P,) nominal.
     """
     ordinary_excl_ss = (
         np.maximum(wages - pretax, 0.0)
@@ -378,7 +422,8 @@ def income_tax(
     )
     ltcg = dividends + withdrawal_ltcg
     on = tax_on_income(ordinary_excl_ss, ltcg, cash_interest, ss_benefits, tables,
-                       tables_eff, infl, state_rate, state_taxes_ss, itemized)
+                       tables_eff, infl, state_rate, state_taxes_ss, itemized,
+                       kids, wages if payroll_wages is None else payroll_wages)
     fica = fica_tax(wages if payroll_wages is None else payroll_wages, tables, infl,
                     partner_wages)
     penalty = tables.early_penalty * withdrawal_penalty_base
