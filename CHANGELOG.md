@@ -61,6 +61,7 @@ Each entry below is its own commit, so any one of them can be reverted alone
 - **Compare is two views.** Saved runs, a switch to take each one in or out, and the table of
   what is different are on one page. The charts are on the other.
 - **Light colors.** Settings has Dark, Light and Same As My Computer. Dark is still the default.
+- **Long lists stay short.** Overview shows the next eight milestones and offers the rest.
 - **Charts keep an honest scale.** What Matters Most always spans at least 10 points of success, so
   a tiny effect no longer looks like a large one.
 - **Half a screen is enough.** The window can shrink to 720 wide. The navigation then opens over
