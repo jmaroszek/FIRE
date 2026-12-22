@@ -72,11 +72,11 @@ class HousingConfig(BaseModel):
     # ---- Sale / downsize (optional) -------------------------------------
     sale_age: Optional[int] = None  # sell at this age; net equity goes liquid
     selling_costs_pct: float = 0.06  # realtor + closing at sale (of sale price)
-    cap_gains_exclusion: float = 250000.0  # today's $, single-filer primary-residence §121
+    cap_gains_exclusion: float = 250000.0  # nominal $ (not indexed), single-filer §121
     cap_gains_rate: float = 0.15  # flat LTCG rate on the gain above the exclusion
     sale_proceeds_account: AccountType = AccountType.taxable  # where net proceeds land
 
     # ---- Taxes ----------------------------------------------------------
-    # Itemize mortgage interest + (SALT-capped) property tax when it beats the
+    # Itemize mortgage interest + (SALT-capped) property and state tax when it beats the
     # standard deduction; off = always take the standard deduction.
     itemize_deductions: bool = True

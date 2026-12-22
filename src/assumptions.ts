@@ -142,7 +142,7 @@ export const A = {
   housingSale:
     "Optionally sell or downsize at a chosen age: the home's equity, net of selling costs and any capital-gains tax above the $250k single-filer exclusion, is moved into a liquid account — turning home equity into spendable wealth late in the plan.",
   housingItemize:
-    "When on, the engine itemizes your mortgage interest plus (SALT-capped) property tax in years it beats the standard deduction — lowering taxable income, which matters most in your high-earning years and for Roth-conversion headroom. Off = always take the standard deduction.",
+    "When on, the engine itemizes your mortgage interest plus property and state income tax (up to the federal SALT cap) in years it beats the standard deduction, which lowers taxable income. The cap is about $40,000 through 2029 and $10,000 from 2030. Off = always take the standard deduction.",
   housingRentVsBuy:
     "Compares buying (equity built, net of all ownership costs) against renting and investing the down payment plus any monthly cost difference at your market return. Both paths spend the same each year; the break-even is when buying overtakes renting. A flat home with strong markets can favor renting — this shows when.",
   housingEquity:

@@ -216,7 +216,7 @@ export default function Housing() {
                         <PercentInput value={h.selling_costs_pct} step={0.5}
                           onChange={(v) => upH({ selling_costs_pct: v })} />
                       </Field>
-                      <Field label="Cap-Gains Exclusion (Today's $)"
+                      <Field label="Cap-Gains Exclusion"
                         info="Tax-free gain on a primary residence — $250k for a single filer (§121). Gain above this is taxed at the rate beside it.">
                         <NumberInput value={h.cap_gains_exclusion} step={50000} min={0}
                           onChange={(v) => upH({ cap_gains_exclusion: v })} />

@@ -33,3 +33,7 @@ Each entry below is its own commit, so any one of them can be reverted alone
   return you enter; it was adding a flat amount, which missed the target slightly.
 - **Social Security needs 40 work credits.** The estimated benefit is now zero for a
   record of less than about ten working years, instead of a small amount nobody would pay.
+- **Homeowner deductions follow current law.** The state and local tax cap is about
+  $40,000 through 2029 and $10,000 after, it now counts state income tax as well as
+  property tax, interest counts on the first $750,000 of debt, and the $250,000 home-sale
+  exclusion no longer grows with inflation (the law does not index it).

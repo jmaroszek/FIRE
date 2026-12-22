@@ -149,7 +149,7 @@ class HousingSchedule:
     home_value: np.ndarray         # (T+1,) nominal; 0 when not owned
     mortgage_balance: np.ndarray   # (T+1,) nominal; 0 when not owned
     payment: np.ndarray            # (T,) nominal P&I each year (rides liab_payments)
-    interest: np.ndarray           # (T,) nominal interest portion (for itemization)
+    interest: np.ndarray           # (T,) nominal interest paid that is deductible
     property_tax: np.ndarray       # (T,) nominal property tax (deterministic; itemization)
     down_outflow: float            # nominal cash out at purchase (down + closing + points)
     purchase_t: int                # sim-year index of the down-payment outflow
@@ -217,7 +217,8 @@ def _housing_schedule(scenario: Scenario, T: int) -> "HousingSchedule | None":
         if bal > 1e-9:
             intr = bal * rate
             principal = min(pay - intr, bal)
-            interest[t] = intr
+            # only the interest on the first $750k of home debt is deductible
+            interest[t] = intr * min(1.0, taxmod.MORTGAGE_INTEREST_DEBT_LIMIT / bal)
             payment[t] = intr + principal
             bal = bal - principal
         property_tax[t] = h.property_tax_rate * home_value[t]  # year-t deductible (itemization)
@@ -228,8 +229,8 @@ def _housing_schedule(scenario: Scenario, T: int) -> "HousingSchedule | None":
         payoff = mortgage_balance[sale_t]
         costs = h.selling_costs_pct * value
         gain = max(value - price - costs, 0.0)
-        exclusion = h.cap_gains_exclusion * (1.0 + mean) ** sale_t
-        cap_tax = h.cap_gains_rate * max(gain - exclusion, 0.0)
+        # the exclusion is a flat amount in the law, so inflation erodes it
+        cap_tax = h.cap_gains_rate * max(gain - h.cap_gains_exclusion, 0.0)
         sale_proceeds = max(value - payoff - costs - cap_tax, 0.0)
 
     return HousingSchedule(
@@ -984,15 +985,12 @@ def run(
             bracket_top_nom = taxmod.ordinary_bracket_top(conv_rule.bracket_top, tables, infl)
         std_nom = tables_eff.standard_deduction * infl
 
-        # Housing itemized deduction (nominal): mortgage interest + property tax
-        # capped at the SALT limit ($10k, treated as today's $ and inflated). The
-        # tax engine takes max(standard, itemized). SALT is applied to property tax
-        # alone (state income tax is not stacked into the cap) — a documented
-        # simplification; see docs/ASSUMPTIONS.md.
+        # Homeowners may itemize: mortgage interest plus property and state income
+        # tax up to the SALT cap. State tax and the cap's income phase-down come
+        # from the year's own tax bill, so the deduction converges in the loop
+        # below. The tax engine takes the larger of this and the standard deduction.
+        itemizes = housing is not None and scenario.housing.itemize_deductions
         itemized_nom = zeros
-        if housing is not None and scenario.housing.itemize_deductions:
-            salt = np.minimum(housing.property_tax[t], 10000.0 * infl)
-            itemized_nom = housing.interest[t] + salt
 
         # Bracket-filled decumulation ceiling (59.5+ only). The traditional
         # spending draw is capped so its ordinary income tops out here; the
@@ -1058,6 +1056,10 @@ def run(
             niit = tax.niit
             state_tax = tax.state
             total_tax = tax.total
+            if itemizes:
+                itemized_nom = housing.interest[t] + np.minimum(
+                    housing.property_tax[t] + state_tax,
+                    taxmod.salt_cap(scenario.sim.start_year + t, ordinary + ltcg))
 
             # Health costs key off MAGI and feed back into cash flow, so they
             # co-converge with taxes/withdrawals inside this fixed point. MAGI is
@@ -1094,7 +1096,8 @@ def run(
             # of the converging base; co-converges like `conv` over the iterations.
             if wd_active:
                 base_ordinary = ordinary - w_ordinary - conv
-                trad_cap = np.maximum(wd_top_nom + std_nom - base_ordinary, 0.0)
+                trad_cap = np.maximum(
+                    wd_top_nom + np.maximum(std_nom, itemized_nom) - base_ordinary, 0.0)
             else:
                 trad_cap = None
 
@@ -1111,7 +1114,8 @@ def run(
                 if conv_rule.kind == "fixed":
                     target = conv_rule.annual_amount * infl
                 else:
-                    target = np.maximum(bracket_top_nom + std_nom - ordinary_excl_conv, 0.0)
+                    target = np.maximum(bracket_top_nom + np.maximum(std_nom, itemized_nom)
+                                        - ordinary_excl_conv, 0.0)
                 if conv_rule.protect_aca_subsidy and aca_active:
                     room = ACA_CLIFF_MARGIN * ACA_CLIFF_FPL * fpl_nom - (aca_magi - conv)
                     target = np.minimum(target, np.maximum(room, 0.0))
@@ -1123,7 +1127,7 @@ def run(
             # equality — the result stays byte-identical to the full iteration sweep,
             # we just skip the redundant passes once converged.
             state_sig = (pretax, conv, wplan.ordinary_income,
-                         wplan.ltcg_income, wplan.penalty_base)
+                         wplan.ltcg_income, wplan.penalty_base, itemized_nom)
             if prev_state is not None and all(
                 np.array_equal(a, b) for a, b in zip(state_sig, prev_state)
             ):

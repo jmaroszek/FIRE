@@ -158,7 +158,7 @@ def test_sale_zeros_home_and_mortgage_after():
 
 
 def test_sale_proceeds_net_of_payoff_and_costs():
-    s = _with_house(_afford(), sale_age=55, selling_costs_pct=0.06, appreciation_real=0.01)
+    s = _with_house(_afford(), sale_age=42, selling_costs_pct=0.06, appreciation_real=0.01)
     sched = _housing_schedule(s, s.n_years)
     st = sched.sale_t
     value, mortgage = sched.home_value[st], sched.mortgage_balance[st]
@@ -264,3 +264,52 @@ def test_down_payment_via_withdrawal_policy():
     nw_off = np.median(off.net_worth / off.cum_inflation, axis=0)
     nw_on = np.median(on.net_worth / on.cum_inflation, axis=0)
     assert nw_on[own0] < nw_off[own0]
+
+
+# --- deduction limits --------------------------------------------------------
+
+def test_salt_cap_follows_the_calendar():
+    from fire_engine.taxes import salt_cap
+    assert salt_cap(2026, 100_000) == pytest.approx(40_400)
+    assert salt_cap(2029, 100_000) == pytest.approx(40_000 * 1.01 ** 4)
+    assert salt_cap(2030, 100_000) == pytest.approx(10_000)
+    # 30% of income above $505,000 comes off, but never below $10,000
+    assert salt_cap(2026, 525_000) == pytest.approx(40_400 - 0.30 * 20_000)
+    assert salt_cap(2026, 2_000_000) == pytest.approx(10_000)
+
+
+def test_interest_deduction_stops_at_750k_of_debt():
+    s = _with_house(_afford(), home_price=2_000_000, down_payment_pct=0.2,
+                    mortgage_rate=0.06)
+    sched = _housing_schedule(s, s.n_years)
+    t = sched.purchase_t + 1
+    assert sched.mortgage_balance[t] > 750_000
+    assert sched.interest[t] == pytest.approx(0.06 * 750_000)
+
+
+def test_state_income_tax_counts_toward_itemizing():
+    """Part of an itemizer's state tax comes back as a lower federal bill."""
+    def cost_of_state_tax(itemize: bool) -> float:
+        bills = []
+        for rate in (0.05, 0.0):
+            s = _with_house(_afford(), purchase_age=28, home_price=400_000,
+                            mortgage_rate=0.07, itemize_deductions=itemize)
+            s.profile = s.profile.model_copy(update={"state_tax_rate": rate})
+            bills.append(run(s, deterministic=True).taxes_paid[0, 32 - s.start_age])
+        return bills[0] - bills[1]
+
+    assert cost_of_state_tax(True) < 0.9 * cost_of_state_tax(False)
+
+
+def test_home_sale_exclusion_is_not_indexed():
+    kw = dict(sale_age=60, appreciation_real=0.01, cap_gains_rate=0.15)
+    s = _with_house(_afford(), cap_gains_exclusion=100_000.0, **kw)
+    sched = _housing_schedule(s, s.n_years)
+    untaxed = _housing_schedule(
+        _with_house(_afford(), cap_gains_exclusion=1e12, **kw), s.n_years)
+    value = sched.home_value[sched.sale_t]
+    price = sched.home_value[sched.purchase_t + 1]
+    gain = value * (1 - s.housing.selling_costs_pct) - price
+    assert gain > 100_000
+    assert untaxed.sale_proceeds - sched.sale_proceeds == pytest.approx(
+        0.15 * (gain - 100_000))

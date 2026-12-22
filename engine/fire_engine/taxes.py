@@ -171,6 +171,31 @@ def federal_tax(ordinary_income: np.ndarray, ltcg_income: np.ndarray,
     return tax, ordinary_taxable, ltcg_taxable
 
 
+# State and local tax (SALT) deduction limit, IRC 164(b)(6)-(7) as amended in 2025:
+# $40,000 in 2025 growing 1% a year through 2029, shrinking by 30% of income above
+# $500,000 (also +1% a year) but never below $10,000, then a flat $10,000 from 2030.
+# None of it follows inflation.
+SALT_BASE_YEAR = 2025
+SALT_LAST_RAISED_YEAR = 2029
+SALT_CAP = 40_000.0
+SALT_PHASEOUT_MAGI = 500_000.0
+SALT_PHASEOUT_RATE = 0.30
+SALT_FLOOR = 10_000.0
+# Interest is deductible on this much home debt, also a flat nominal amount.
+MORTGAGE_INTEREST_DEBT_LIMIT = 750_000.0
+
+
+def salt_cap(year: int, magi: np.ndarray | float) -> np.ndarray:
+    """Most state and local tax a filer can deduct in `year` at this income (nominal $)."""
+    magi = np.asarray(magi, dtype=float)
+    if year > SALT_LAST_RAISED_YEAR:
+        return np.full_like(magi, SALT_FLOOR)
+    growth = 1.01 ** max(year - SALT_BASE_YEAR, 0)
+    phased = SALT_CAP * growth - SALT_PHASEOUT_RATE * np.maximum(
+        magi - SALT_PHASEOUT_MAGI * growth, 0.0)
+    return np.maximum(phased, SALT_FLOOR)
+
+
 def taxable_social_security(
     other_income: np.ndarray, ss_benefits: np.ndarray, tables: TaxTables
 ) -> np.ndarray:
