@@ -2,8 +2,9 @@
 // color system, axis/format helpers, and life-stage markers. The single source
 // of truth for how every chart looks, so a theming or palette change lands once.
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import type { Config, Data, Layout, PlotlyHTMLElement, Shape } from "plotly.js";
+import { onLight, useTheme } from "../theme";
 import type { SimulateResult } from "../types";
 
 // The Cartesian build has every chart type used here and is a third of the full size. It
@@ -25,13 +26,16 @@ const plotly = import("plotly.js-cartesian-dist-min").then((module) => module.de
  * for the browser to finish the grid relayout, so we always measure the SETTLED
  * container width rather than an intermediate one. `onDraw` hands callers (e.g.
  * FanChart's hover) the drawn element. */
-export function Plot({ data, layout, config: options, style, onDraw }: {
+export function Plot({ data: darkData, layout: darkLayout, config: options, style, onDraw }: {
   data: Data[];
   layout: Partial<Layout>;
   config?: Partial<Config>;
   style?: React.CSSProperties;
   onDraw?: (gd: PlotlyHTMLElement) => void;
 }) {
+  const light = useTheme((t) => t.theme === "light");
+  const data = useMemo(() => (light ? onLight(darkData) : darkData), [light, darkData]);
+  const layout = useMemo(() => (light ? onLight(darkLayout) : darkLayout), [light, darkLayout]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const drawnRef = useRef(false);

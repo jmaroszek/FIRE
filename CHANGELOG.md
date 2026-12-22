@@ -34,6 +34,11 @@ Each entry below is its own commit, so any one of them can be reverted alone
 - **A yearly record takes one spending total.** It used to ask for thirteen categories, which is
   budgeting and not planning. Records you already have are kept and added up. Records and their
   charts are together under Balances on Accounts.
+- **Compare is two views.** Saved runs, a switch to take each one in or out, and the table of
+  what is different are on one page. The charts are on the other.
+- **Light colors.** Settings has Dark, Light and Same As My Computer. Dark is still the default.
+- **Half a screen is enough.** The window can shrink to 720 wide. The navigation then opens over
+  the page.
 - **Warnings say where to fix the problem** and take you there.
 
 ### Reliability, security and speed
