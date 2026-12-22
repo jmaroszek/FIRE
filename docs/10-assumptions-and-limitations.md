@@ -69,4 +69,4 @@ The final two documents work together: [App Architecture](09-app-architecture.md
 **Next: [Overview →](../README.md)**
 
 ---
-<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>
+<sub>Accurate as of version 1.1.</sub>

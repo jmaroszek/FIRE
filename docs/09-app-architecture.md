@@ -121,4 +121,4 @@ That is the app from the outside shell down to the arrays. This page covered the
 **Next: [Modeling Assumptions & Limitations →](10-assumptions-and-limitations.md)**
 
 ---
-<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>
+<sub>Accurate as of version 1.1.</sub>

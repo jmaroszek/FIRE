@@ -9,11 +9,11 @@ The three hero tiles answer the three questions people never think to ask until 
 
 ![Lifetime tax, effective rate, and tax saved by the ladder](img/taxes-01-lifetime-tax.png)
 
-**Lifetime Tax** shows the total bill across every year of the plan, the number most savers have never seen because no single tax return reveals it. Expressed as a share of lifetime spending (28.2% for the Demo), it turns an abstraction into a budget line you can actually feel.
+**Lifetime Tax** shows the total bill across every year of the plan, the number most savers have never seen because no single tax return reveals it. Expressed as a share of lifetime spending (30.0% for the Demo), it turns an abstraction into a budget line you can actually feel.
 
-**Effective Lifetime Tax Rate** blends federal, state, and FICA across every dollar you will ever earn, giving you one honest number to judge whether your structure is working; most people assume their marginal bracket *is* their rate, so seeing 21.6% next to a 32% bracket is often a surprise.
+**Effective Lifetime Tax Rate** blends federal, state, and FICA across every dollar you will ever earn, giving you one honest number to judge whether your structure is working; most people assume their marginal bracket *is* their rate, so seeing 20.7% next to a marginal rate near 30% is often a surprise.
 
-**Tax Saved by the Ladder** is the payoff metric: it compares the plan you built to a do-nothing baseline with zero Roth conversions. For the Demo that gap is nearly $800K, which is the single best argument for why the account structure on the previous pages is worth the trouble.
+**Tax Saved by the Ladder** is the payoff metric: it compares the plan you built to a do-nothing baseline with zero Roth conversions. For the Demo that gap is about $900K, which is the single best argument for why the account structure on the previous pages is worth the trouble.
 
 The brackets, limits, and Medicare tiers come from the published tables for the year your plan starts. The app bundles 2026 and 2027, and an annual reminder in Settings tells you when a new year is due.
 
@@ -27,7 +27,7 @@ The Taxes Over Time chart plots marginal and effective rates across the entire p
 
 From age 75 onward, the IRS forces minimum withdrawals from traditional accounts every year, taxed as ordinary income, whether you need the money or not. If you under-convert early, those forced distributions will push you into higher brackets later -- a phenomenon known as the **RMD bomb.**
 
-The Demo's first RMD lands around $30,000, which sits under their planned spending, as you can see in the visual on the right. There is no RMD bomb because they used a sensible Roth conversion ladder strategy on the Accounts tab.
+The Demo's first RMD lands around $54,000, which sits under their planned spending, as you can see in the visual on the right. From the early 80s the forced withdrawals run a little above it. The Roth conversion ladder on the Accounts tab is what keeps that surplus small.
 
 ![Projected RMDs and traditional over-funding](img/taxes-03-projected-rmds.png)
 
@@ -35,7 +35,7 @@ For fun, let's see what happens if we swap out the 12% bracket filling strategy 
 
 ![RMDs without a high Roth conversion ladder](img/taxes-rmd-bomb.png)
 
-That's the RMD bomb right there: forced income you can't use, exactly when you cannot enjoy it.
+That's the RMD bomb right there. The first forced withdrawal is $159,000, about $91,000 more than the plan spends: forced income you can't use, exactly when you cannot enjoy it.
 
 ## Tax Law Changes
 
@@ -50,4 +50,4 @@ You have now seen the full planning surface: assumptions, cash flow, accounts, h
 **Next: [App Architecture →](09-app-architecture.md)**
 
 ---
-<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>
+<sub>Accurate as of version 1.1.</sub>

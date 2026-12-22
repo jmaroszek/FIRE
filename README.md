@@ -19,9 +19,9 @@ simulated futures against a century and a half of real market history, then tell
 *range* of possible outcomes: not "you'll have $2.1M," but "you succeed in 90% of
 futures, and here's what the other 10% look like."
 
-![The Freedom tab — the retirement verdict](docs/img/freedom-00-overview.png)
+![The Overview tab: when you could retire, and what would help most](docs/img/overview-00.png)
 
-*The Freedom tab: the retirement verdict, built live from the plan behind it.*
+*The Overview tab: the answer first, then the milestones on the way there.*
 
 Notably, you can create many scenarios, each with a distinct retirement strategy — modeling
 different account-contribution strategies, asset allocations, spending rules, and much
@@ -53,20 +53,40 @@ aiming to retire at 50.
 Every plot in these documents is live output, captured straight
 from the running app.
 
-> The numbers and most screenshots in these pages come from version 1.0. Version 1.1 changed
-> several tax and Social Security rules, so the same demo plan now gives somewhat different
-> results. The [changelog](CHANGELOG.md) lists every change.
+The demo plans are in [docs/demo-plans](docs/demo-plans), and `scripts/capture_screenshots.mjs`
+retakes every picture from them.
+
+## Your First Five Minutes
+
+A new install asks three short pages of questions: your age, your pay and spending, and what
+you own and owe. Rough numbers are fine. From those it builds a complete plan, with sensible
+defaults for the rest, and opens on **Overview**. If you would rather look around first, you
+can open a filled-in example instead.
+
+![The first page of the guided setup](docs/img/setup-00.png)
+
+Overview is written for where you are now:
+
+- **Starting out:** when work could become optional, and whether the basics are in place: an
+  emergency fund, the full employer match, and no expensive debt.
+- **Building wealth or getting close:** the earliest age your plan works, and whether the age
+  you picked is safe.
+- **Already retired:** how much you can spend each year and still meet your target.
+
+Below that, **What Would Help Most** tries common moves on your own plan, such as earning
+more, spending less, or claiming Social Security later, and ranks them by how many years
+sooner you could retire. **Milestones** lists what is ahead in order. The other tabs are there when you want to know why, or to change
+something the setup did not ask about.
 
 ## How the App Is Organized
 
-The interface follows the shape of the decision itself, in three phases — **Setup**,
-**Plan**, and **Decide**:
+The answer comes first, then the plan behind it, then the tools for deciding:
 
-| Stage | Tabs | The question it answers |
+| Group | Tabs | The question it answers |
 |-------|------|-------------------------|
-| **Setup** | Assumptions | What must I take as given — markets, inflation, and everything else outside my control |
-| **Plan** | Cash Flow · Accounts · Housing · Healthcare · Taxes | Where does the money come from, where does it live, and what does it cost? |
-| **Decide** | Freedom · Compare | When can I retire, and how does this plan compare to the alternatives? |
+| **Overview** | Overview | Where do I stand, and what would help most? |
+| **Your Plan** | Cash Flow · Accounts · Housing · Healthcare · Taxes · Assumptions | Where does the money come from, where does it live, what does it cost, and what must I take as given? |
+| **Decide** | Freedom · Compare | How solid is this plan, and how does it compare to the alternatives? |
 
 A defining design choice: **inputs live next to the charts they drive.** Your salary
 sits on the same tab as your savings-rate readout; the Roth-conversion ladder sits next

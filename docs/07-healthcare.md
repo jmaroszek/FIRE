@@ -6,11 +6,11 @@ For an early retiree, healthcare is the expense that does not behave. While you 
 
 ## Healthcare Hero Tiles
 
-Lifetime Net Healthcare adds up the modeled healthcare cost across the whole plan. For the Demo, that total is $71,206 in today's dollars. It includes premiums after ACA subsidies, IRMAA surcharges after Medicare if they apply, out-of-pocket medical spending, and the long-term-care window entered below.
+Lifetime Net Healthcare adds up the modeled healthcare cost across the whole plan. For the Demo, that total is $81,610 in today's dollars. It counts premiums after ACA subsidies and any Medicare surcharges (IRMAA). Out-of-pocket medical spending and long-term care are entered below and counted with your other spending.
 
-Peak Annual Net Cost shows the most expensive healthcare year on the median path. For the Demo, that peak is $5,000 at age 50. That number is useful because the hardest healthcare year can arrive during the early-retirement bridge, when the plan is still relying on penalty-free money.
+Peak Annual Net Cost shows the most expensive healthcare year on the median path. For the Demo, that peak is $5,000 at age 50. It stays there until Medicare at 65, right through the early-retirement bridge, when the plan still relies on penalty-free money.
 
-ACA Subsidy Captured shows how much premium subsidy the plan receives before Medicare. The Demo captures $3,794 over its lifetime. This is where tax planning and healthcare meet: lower MAGI can preserve subsidy, while Roth conversions, barista-FI income, capital gains, Social Security, and withdrawals can all reduce it.
+ACA Subsidy Captured shows how much premium subsidy the plan receives before Medicare. The Demo captures nothing: its Roth conversions push income over the subsidy cutoff in a typical year. That is a real trade, since the conversions also save tax later, and the app offers a one-click way to keep them under the cutoff so you can compare. This is where tax planning and healthcare meet: lower MAGI can preserve subsidy, while Roth conversions, barista-FI income, capital gains, Social Security, and withdrawals can all reduce it.
 
 ## Medical Spending
 
@@ -38,9 +38,11 @@ This is not the app predicting exactly three years of care. It is a way to inclu
 
 ## Net Healthcare Cost
 
-The Net Healthcare Cost chart ties the tab together. The purple line is net cost: premiums minus ACA subsidy, plus IRMAA. The green line is the ACA subsidy itself.
+![Net healthcare cost by age](img/healthcare-01-net-cost.png)
 
-For the Demo, costs jump at retirement because employer coverage is gone and marketplace coverage begins. The subsidy is visible during the pre-Medicare years, then disappears when Medicare starts at 65. The chart also shows why this tab belongs next to tax planning: the healthcare bill is partly driven by MAGI, and MAGI is created by decisions elsewhere in the plan.
+The Net Healthcare Cost chart ties the tab together. The purple line is net cost: premiums minus ACA subsidy, plus IRMAA. When the plan earns a subsidy, a green line shows it.
+
+For the Demo, costs jump at retirement because employer coverage is gone and marketplace coverage begins. They drop away when Medicare starts at 65, and a small surcharge returns in the late 80s as required withdrawals grow. The chart also shows why this tab belongs next to tax planning: the healthcare bill is partly driven by MAGI, and MAGI is created by decisions elsewhere in the plan.
 
 ## Next, Taxes
 
@@ -49,4 +51,4 @@ The next tab follows that thread directly. Healthcare shows one way income can c
 **Next: [Taxes →](08-taxes.md)**
 
 ---
-<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>
+<sub>Accurate as of version 1.1.</sub>

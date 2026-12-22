@@ -40,13 +40,15 @@ The previous two sections cover ordinary years, but a financial life is often sh
 
 The Demo carries a $20,000 car replacement every 15 years, and two raises modeled as New Salary events. Explicit event types like these are how a plan captures promotions, moves, and big purchases without pretending income only ever grows by a fixed percentage.
 
+If you are already retired, this section changes: it shows this year's income and the share you draw from savings, and leaves out salary and the job-loss test.
+
 ## Headroom and Resilience
 
 A plan that only works in the average case is not much of a plan. Two tools here pressure-test it.
 
 ![Income shock stress test and max sustainable spending](img/cashflow-05-income-shock-stress-test.png)
 
-The *Income Shock Stress Test* zeroes your wages for a window to model a layoff or sabbatical, then reports the damage on the same market paths as the baseline. For the Demo, a single lost year starting at 41 drops success from 89.9% to 54.0%, a reminder of how heavily an early retirement plan depends on sustained income during your working years.
+The *Income Shock Stress Test* zeroes your wages for a window to model a layoff or sabbatical, then reports the damage on the same market paths as the baseline. For the Demo, a single lost year starting at 41 drops success from 88.2% to 70.9%, a reminder of how heavily an early retirement plan depends on sustained income during your working years.
 
 *Max Sustainable Spending* answers the inverse of the FIRE question: given everything else,
 how much total annual spending could the plan support? The solver scales the expense
@@ -64,9 +66,9 @@ The three tiles summarize the spending pattern the current plan actually produce
 
 | Tile | Demo value | What it means |
 |------|-----------|---------------|
-| Median Retirement Spend | $67,773/yr | The typical annual spending level in retirement. |
+| Median Retirement Spend | $68,921/yr | The typical annual spending level in retirement. |
 | Spent in Active Years | 70% | The share of lifetime spending that happens before age 75, the healthy and active years. |
-| Lifetime Retirement Spending | $3,289,009 | The entire retirement bill in today's dollars, age 50 to 90. Notice that the FIRE number on the Freedom Tab is significantly lower than this one, because after a certain size, your assets produce enough money to cover your annual expenses. |
+| Lifetime Retirement Spending | $3,306,191 | The entire retirement bill in today's dollars, age 50 to 90. Notice that the FIRE number on the Freedom Tab is significantly lower than this one, because after a certain size, your assets produce enough money to cover your annual expenses. |
 
 These are the numbers the plan has to fund. The two sections below decide how.
 
@@ -102,4 +104,4 @@ A live preview chart shows the resulting spending trajectory, and a readout flag
 **Next: [Accounts →](05-accounts.md)**
 
 ---
-<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>
+<sub>Accurate as of version 1.1.</sub>

@@ -31,13 +31,13 @@ change one big life decision each.
 ## The Overview Table
 
 The scenario details table puts the defining inputs and headline outcomes of each plan in
-one place. The row that tells the story is Earliest FI Age: 45 for Barista FIRE, 50 for
+one place. The row that tells the story is Earliest FI Age: 45 for Barista FIRE, 51 for
 Demo, and 56 for Fat FIRE. One decision, part-time work versus a bigger budget, moves
 the safe retirement date by **eleven** years.
 
 The other rows show the trade-offs behind that date. Barista FIRE reaches financial
-independence first and carries the lowest FIRE number ($2.03M), but it leans hardest on
-its liquid bridge and its part-time income. Fat FIRE has the highest success rate (92.2%)
+independence first and carries the lowest FIRE number ($2.54M), but it leans on
+fourteen years of part-time income. Fat FIRE has the highest success rate (93.4%)
 and the most comfortable bridge, but it pays for that with six more working years and a
 much larger lifetime tax bill. Our default demo profile sits in the middle, as if by design!
 
@@ -49,7 +49,7 @@ much larger lifetime tax bill. Our default demo profile sits in the middle, as i
 
 Overlaying the success curves makes the choice legible at a glance. The three curves have
 the same shape but sit at different ages. Barista FIRE (green) crosses the success
-threshold around 45, Demo (blue) around 50, and Fat FIRE (gold) around 56. The right-hand
+threshold around 45, Demo (blue) just after 50, and Fat FIRE (gold) around 56. The right-hand
 chart shows the share of paths still funded through the whole retirement, which is where
 you can see how each plan holds up deep into old age.
 
@@ -79,8 +79,9 @@ full spread of final outcomes for each plan.
 
 The last chart re-weights each plan's discretionary spending by how much a dollar is worth
 at each age. A higher, more front-loaded line means more money lands while you can enjoy it. This is where
-Barista FIRE and Fat FIRE separate most clearly: retiring at 45 puts far more spending in
-the active years than working to 56 does, even though both plans succeed.
+Barista FIRE and Fat FIRE separate most clearly. Fat FIRE ends up with twice the budget for
+extras, but most of the increase arrives after 60. Barista FIRE lives on the smallest budget,
+and what it buys with the difference is eleven years of free time that no spending chart can show.
 
 ## Conclusion
 
@@ -90,4 +91,4 @@ more" from a gut call into a decision you can defend.
 **Next: [Building the Plan — Assumptions →](03-assumptions.md)**
 
 ---
-<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>
+<sub>Accurate as of version 1.1.</sub>

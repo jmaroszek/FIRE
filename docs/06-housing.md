@@ -29,7 +29,7 @@ equity is reported but kept out of the FIRE-success math. You cannot spend your 
 buy groceries, so the app refuses to let a paper-rich home rescue a plan that cannot
 actually fund its spending. You can still model a downsize: sell at a chosen age, net of
 selling costs and the §121 capital-gains exclusion, and move the proceeds into a liquid
-account. In the Demo, the home lifts reported ending net worth by about $642k while
+account. In the Demo, the home adds about $370k of equity to the ending net worth while
 changing the success probability not at all, which is exactly the honest result.
 
 ![Home value, mortgage owed, and equity over time](img/housing-02-home-value-mortgage-equity.png)
@@ -55,4 +55,4 @@ That is why Healthcare gets the next specialist tab. It turns insurance from a v
 **Next: [Healthcare →](07-healthcare.md)**
 
 ---
-<sub>Text accurate as of version 1.1. Demo numbers and screenshots are from version 1.0.</sub>
+<sub>Accurate as of version 1.1.</sub>
