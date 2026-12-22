@@ -1188,3 +1188,45 @@ line.spikeline:not([stroke-dasharray]) { display: none !important; }
   .plan-status { gap: 2px; }
   .scenario-switch { max-width: 110px; }
 }
+
+/* ── Overview ───────────────────────────────────────────────────────── */
+.overview { max-width: 1480px; gap: 22px; }
+.answer { padding: 8px 2px 0; }
+.answer p { margin: 0; }
+.answer h1 { margin: 6px 0 0; font-size: 16px; font-weight: 500; color: var(--muted); }
+.answer-stage { font-size: 12px; font-weight: 600; color: var(--accent); }
+.answer-headline { font-size: 40px; line-height: 1.2; font-weight: 300; min-height: 48px; }
+.answer-headline strong { font-weight: 700; color: var(--tone, var(--fg)); }
+.answer .answer-detail { font-size: 15px; margin-top: 4px; min-height: 1.5em; }
+.figures {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px 28px;
+  margin: 0; padding: 14px 2px; border-block: 1px solid var(--border);
+}
+.figures dt { color: var(--muted); font-size: 12px; }
+.figures dd { margin: 0; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.figures dd.figure-sub { color: var(--muted); font-size: 12px; font-weight: 400; }
+.overview-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+@media (max-width: 1100px) {
+  .overview-body { grid-template-columns: minmax(0, 1fr); }
+}
+.milestones, .moves, .basics { list-style: none; margin: 0; padding: 0; }
+.milestones li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding-bottom: 14px; position: relative; }
+.milestones li:not(:last-child)::before {
+  content: ""; position: absolute; left: 16px; top: 25px; bottom: 1px; width: 1px; background: var(--border);
+}
+.milestone-age {
+  height: 24px; border-radius: 12px; border: 1px solid var(--border); text-align: center;
+  font-size: 12px; line-height: 22px; font-variant-numeric: tabular-nums;
+}
+.is-major .milestone-age { background: var(--amber); border-color: var(--amber); color: var(--bg); font-weight: 700; }
+.milestone-label { display: block; font-weight: 600; line-height: 24px; }
+.milestone-detail { display: block; color: var(--muted); font-size: 12px; }
+.moves li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; align-items: center;
+  padding: 9px 0; border-bottom: 1px solid var(--border);
+}
+.moves + .hint { margin-bottom: 0; }
+.move-effect { color: var(--green); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.basics li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; padding: 9px 0; }
+.basic-mark { text-align: center; font-weight: 700; color: var(--green); }
+.is-todo .basic-mark { color: var(--amber); }

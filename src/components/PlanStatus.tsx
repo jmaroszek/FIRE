@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { fmtPct } from "../format";
+import { isRetired } from "../stage";
 import { useStore } from "../store";
 import { verdictTone } from "../verdict";
 
@@ -20,6 +21,7 @@ export default function PlanStatus() {
   }, [dirty, simulating, rate]);
 
   if (!scenario) return null;
+  const retired = isRetired(scenario);
   const age = scenario.retirement_age;
   const startAge = scenario.sim.start_year - scenario.profile.birth_year;
   const setAge = (v: number) => setScenario({ ...scenario, retirement_age: v });
@@ -29,14 +31,14 @@ export default function PlanStatus() {
 
   return (
     <div className="plan-status">
-      <span className="plan-status-age">
+      {retired ? <strong>Retired</strong> : <span className="plan-status-age">
         Retire At
         <button className="ghost" aria-label="Retire a year earlier" title="Retire a year earlier"
           disabled={age <= startAge + 1} onClick={() => setAge(age - 1)}>−</button>
         <strong>{age}</strong>
         <button className="ghost" aria-label="Retire a year later" title="Retire a year later"
           disabled={age >= MAX_RETIREMENT_AGE} onClick={() => setAge(age + 1)}>+</button>
-      </span>
+      </span>}
       <button className={`ghost plan-status-rate ${tone} ${simulating ? "is-updating" : ""}`}
         title="The share of simulated futures in which this plan works. Open Freedom for the details."
         onClick={() => setTab("freedom")}>

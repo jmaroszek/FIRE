@@ -1,0 +1,82 @@
+// The turning points of a plan, in the order they happen. Pure and testable.
+
+import { PENALTY_FREE_AGE } from "./constants";
+import { fmtMoney } from "./format";
+import { currentLoans, startAge } from "./stage";
+import type { Scenario, SimulateResult } from "./types";
+
+export interface Milestone {
+  age: number;
+  label: string;
+  detail?: string;
+  /** Retirement itself, drawn stronger than the rest. */
+  major?: boolean;
+}
+
+const NET_WORTH_MARKS = [
+  0, 50_000, 100_000, 250_000, 500_000, 1_000_000, 2_000_000, 3_000_000, 5_000_000, 10_000_000,
+];
+/** How many net worth marks to show: the next two, not the whole ladder. */
+const MARKS_SHOWN = 2;
+const MEDICARE_AGE = 65;
+
+const roundTo = (v: number, unit: number) => fmtMoney(Math.round(v / unit) * unit);
+
+/** Whole years until a loan is gone, or Infinity if the payment never clears it. */
+export function yearsToRepay(balance: number, rate: number, payment: number): number {
+  let left = balance;
+  for (let year = 1; year <= 60; year++) {
+    left = left * (1 + rate) - payment;
+    if (left <= 1) return year;
+  }
+  return Infinity;
+}
+
+export function milestones(s: Scenario, result: SimulateResult): Milestone[] {
+  const now = startAge(s);
+  const end = s.profile.horizon_age;
+  const out: Milestone[] = [];
+  const add = (age: number, label: string, detail?: string, major = false) => {
+    if (age > now && age <= end) out.push({ age, label, detail, major });
+  };
+
+  const loans = currentLoans(s);
+  const clear = Math.max(0, ...loans.map((l) => yearsToRepay(l.balance, l.interest_rate, l.annual_payment)));
+  if (loans.length && isFinite(clear)) {
+    add(now + clear, "Loans Paid Off", loans.map((l) => l.name).join(", "));
+  }
+
+  // Year-end net worth: index 0 is today, index i is i years from now.
+  const median = result.fan.real.p50;
+  if (s.retirement_age > now) {
+    NET_WORTH_MARKS.filter((mark) => mark > median[0])
+      .map((mark) => ({ mark, years: median.findIndex((v) => v >= mark) }))
+      .filter(({ years }) => years > 0 && now + years <= s.retirement_age)
+      .slice(0, MARKS_SHOWN)
+      .forEach(({ mark, years }) => add(now + years, 
+        mark === 0 ? "Own More Than You Owe" : `Net Worth ${fmtMoney(mark)}`, "In a typical future"));
+    const atRetirement = median[s.retirement_age - now];
+    add(s.retirement_age, "Retire", atRetirement > 0
+      ? `With about ${roundTo(atRetirement, 10_000)} in a typical future` : undefined, true);
+  }
+
+  const home = s.housing;
+  if (home?.enabled) {
+    add(home.purchase_age, "Buy A Home", `${fmtMoney(home.home_price)} in today's dollars`);
+    if (home.sale_age != null) add(home.sale_age, "Sell The Home");
+  }
+  if (s.retirement_age < PENALTY_FREE_AGE) {
+    add(Math.ceil(PENALTY_FREE_AGE), "Retirement Accounts Open", "No early-withdrawal penalty after 59½");
+  }
+  add(MEDICARE_AGE, "Medicare Starts");
+  const ss = s.social_security;
+  if (ss.monthly_at_fra > 0 || ss.benefit_mode === "estimated") {
+    const paid = result.ss_income_median_real[ss.claiming_age - now];
+    add(ss.claiming_age, "Claim Social Security",
+      paid > 0 ? `About ${roundTo(paid / 12, 100)} a month in today's dollars` : undefined);
+  }
+  const rmd = result.rmd_schedule[0];
+  if (rmd) add(rmd.age, "Required Withdrawals Begin", "Yearly minimums from traditional accounts");
+
+  return out.sort((a, b) => a.age - b.age);
+}

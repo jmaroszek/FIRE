@@ -5,6 +5,7 @@ import { rollForward, yearsBehind } from "./rollForward";
 import { useStore, type Tab } from "./store";
 import { tabForField, validateScenario } from "./validate";
 import { ErrorBoundary } from "./ErrorBoundary";
+import Overview from "./tabs/Overview";
 import Assumptions from "./tabs/Assumptions";
 import CashFlow from "./tabs/CashFlow";
 import Accounts from "./tabs/Accounts";
@@ -17,16 +18,16 @@ import Settings from "./tabs/Settings";
 import PlanStatus from "./components/PlanStatus";
 import { shouldShowTaxMaintenanceReminder, taxMaintenanceCycleYear } from "./taxMaintenance";
 
-/** Journey-ordered, grouped navigation: define your assumptions, build the plan
- *  across the money tabs, then read the verdict on Freedom. */
-const GROUPS: { label: string; tabs: { id: Tab; label: string }[] }[] = [
-  { label: "Setup", tabs: [{ id: "assumptions", label: "Assumptions" }] },
-  { label: "Plan", tabs: [
+/** The answer first, then what goes into it, then the deeper tools. */
+const GROUPS: { label: string | null; tabs: { id: Tab; label: string }[] }[] = [
+  { label: null, tabs: [{ id: "overview", label: "Overview" }] },
+  { label: "Your Plan", tabs: [
     { id: "cashflow", label: "Cash Flow" },
     { id: "accounts", label: "Accounts" },
     { id: "housing", label: "Housing" },
     { id: "healthcare", label: "Healthcare" },
     { id: "taxes", label: "Taxes" },
+    { id: "assumptions", label: "Assumptions" },
   ] },
   { label: "Decide", tabs: [
     { id: "freedom", label: "Freedom" },
@@ -420,8 +421,8 @@ export default function App() {
         <div className="sidebar-brand">FIRE</div>
         <nav className="sidebar-nav">
           {GROUPS.map((g) => (
-            <div className="sidebar-group" key={g.label}>
-              <div className="sidebar-group-label">{g.label}</div>
+            <div className="sidebar-group" key={g.label ?? "home"}>
+              {g.label && <div className="sidebar-group-label">{g.label}</div>}
               {g.tabs.map((t) => (
                 <button key={t.id} className={tab === t.id ? "navitem active" : "navitem"}
                   onClick={() => setTab(t.id)}>{t.label}</button>
@@ -451,6 +452,7 @@ export default function App() {
           <StalePlanBanner />
           <ValidationBanner />
           <ErrorBoundary key={tab}>
+            {tab === "overview" && <Overview />}
             {tab === "assumptions" && <Assumptions />}
             {tab === "cashflow" && <CashFlow />}
             {tab === "accounts" && <Accounts />}

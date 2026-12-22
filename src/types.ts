@@ -1,4 +1,4 @@
-// TypeScript mirror of engine/fire_engine/scenario.py (SCHEMA_VERSION 10)
+// TypeScript mirror of engine/fire_engine/scenario.py (SCHEMA_VERSION 11)
 
 export type AccountType =
   | "taxable" | "trad_401k" | "trad_ira" | "roth_ira" | "roth_401k" | "hsa" | "cash";
@@ -570,6 +570,24 @@ export interface SensitivityResult {
   base_success: number;
   entries: TornadoEntry[];
   delta: number;
+}
+
+/** One decision the person could make, and what it does to the plan. */
+export interface LeverMove {
+  id: string;
+  label: string;
+  success: number;
+  delta: number;
+  /** Null when no age through 70 works, or when already retired. */
+  earliest_age: number | null;
+  /** The whole plan with this move made. */
+  scenario: Scenario;
+}
+
+export interface LeversResult {
+  base_success: number;
+  base_earliest_age: number | null;
+  moves: LeverMove[];
 }
 
 export interface StressResult {

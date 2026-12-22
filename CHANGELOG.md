@@ -83,3 +83,12 @@ Each entry below is its own commit, so any one of them can be reverted alone
   character works in a name or note. A plan called "A (copy)" is no longer listed under a
   different name from the one shown as open, and names that differ only by case ask before
   replacing each other.
+- **New: Overview.** The app now opens on one page that answers the question for your stage:
+  when you could retire while you are saving, whether you are ready when it is close, and how
+  much you can safely spend once you are retired. Below it are your milestones in order, a
+  check on the basics (emergency fund, employer match, expensive debt) when they need it, and
+  **What Would Help Most**: common moves, each tried on your own plan and ranked by how many
+  years sooner you could retire. One click tries a move, and Undo puts it back.
+- Assumptions moved to the end of the plan tabs, since most people never need to change it.
+- Someone already retired is no longer warned about their retirement age, and the top bar
+  says Retired instead of offering to change it.

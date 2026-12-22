@@ -61,11 +61,11 @@ describe("validateScenario", () => {
     expect(fields(s)).toContain("profile.horizon_age");
   });
 
-  it("warns when retiring before the current age", () => {
+  it("accepts someone who is already retired", () => {
     const s = clone(base());
     s.retirement_age = 20;
     const issues = validateScenario(s);
-    expect(issues.some((i) => i.field === "retirement_age" && i.level === "warning")).toBe(true);
+    expect(issues).toEqual([]);
   });
 
   it("warns on a non-ascending glidepath", () => {

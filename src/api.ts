@@ -1,6 +1,6 @@
 import type {
   BridgeCrashResult, Category, CompareRunCreate, CompareRunPatch, FreedomResult,
-  HorizonsResult, LadderSavingsResult, MaxSpendResult, SavedCompareRun, Scenario,
+  HorizonsResult, LadderSavingsResult, LeversResult, MaxSpendResult, SavedCompareRun, Scenario,
   SensitivityResult, SimulateResult, Snapshot, StressEarliestResult, StressResult,
   SurfaceResult, SweepResult, TaxRegimeResult,
 } from "./types";
@@ -58,6 +58,8 @@ export const api = {
     dataset_start_year?: number; dataset_end_year?: number; tax_base_year?: number;
   }>("/health"),
   defaults: () => req<Scenario>("/defaults"),
+  /** A plan with nothing filled in, starting this year. */
+  blank: () => req<Scenario>("/blank"),
   simulate: (scenario: Scenario) =>
     cachedPost<SimulateResult>("simulate", "/simulate", scenarioForEngine(scenario)),
   // Success-probability analyses default to the scenario's own path count so they
@@ -88,6 +90,9 @@ export const api = {
   sensitivity: (scenario: Scenario, nPaths = scenario.sim.n_paths) =>
     newestPost<SensitivityResult>("sensitivity", "/simulate/sensitivity",
       { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
+  /** Sent as is, so that each move comes back as a plan with its sections and ids kept. */
+  levers: (scenario: Scenario, nPaths = 1000) =>
+    newestPost<LeversResult>("levers", "/simulate/levers", { scenario, n_paths: nPaths }),
   stress: (scenario: Scenario, shockAge: number, duration = 1, nPaths = 2000) =>
     newestPost<StressResult>("stress", "/simulate/stress",
       { scenario: scenarioForEngine(scenario), shock_age: shockAge, duration, n_paths: nPaths }),

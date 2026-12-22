@@ -11,13 +11,13 @@ import {
 import { normalizeExpenseOrganization, scenarioForEngine } from "./expenseSections";
 import type {
   BridgeCrashResult, Category, CompareRunPatch, FreedomResult, HorizonsResult,
-  LadderSavingsResult, MaxSpendResult, SavedCompareRun, Scenario, SensitivityResult,
+  LadderSavingsResult, LeversResult, MaxSpendResult, SavedCompareRun, Scenario, SensitivityResult,
   SimulateResult, Snapshot, StressResult, SurfaceResult, SweepResult, TaxRegimeResult,
 } from "./types";
 import { DEFAULT_HOUSING } from "./types";
 
 export type Tab =
-  | "assumptions" | "cashflow" | "accounts" | "housing" | "healthcare"
+  | "overview" | "assumptions" | "cashflow" | "accounts" | "housing" | "healthcare"
   | "taxes" | "freedom" | "compare" | "settings";
 
 /** Every living expense is subject to inflation — the per-stream Inflates / CPI+
@@ -117,6 +117,9 @@ interface AppState {
   sensitivity: SensitivityResult | null;
   sensitivityComputedKey: string | null;
   sensitivityLoading: boolean;
+  levers: LeversResult | null;
+  leversComputedKey: string | null;
+  leversLoading: boolean;
   stress: StressResult | null;
   stressComputedKey: string | null;
   stressComputedParams: StressAnalysisParams | null;
@@ -175,6 +178,7 @@ interface AppState {
   runMaxSpend: () => Promise<void>;
   runSurface: () => Promise<void>;
   runSensitivity: () => Promise<void>;
+  runLevers: () => Promise<void>;
   runStress: (shockAge: number, duration: number) => Promise<void>;
   runTaxRegime: (sunsetAge: number) => Promise<void>;
   runLadderSavings: () => Promise<void>;
@@ -211,6 +215,7 @@ let horizonsSeq = 0;
 let maxspendSeq = 0;
 let surfaceSeq = 0;
 let sensitivitySeq = 0;
+let leversSeq = 0;
 let stressSeq = 0;
 let taxregimeSeq = 0;
 let laddersavingsSeq = 0;
@@ -221,6 +226,7 @@ let horizonsPendingKey: string | null = null;
 let maxspendPendingKey: string | null = null;
 let surfacePendingKey: string | null = null;
 let sensitivityPendingKey: string | null = null;
+let leversPendingKey: string | null = null;
 let stressPendingKey: string | null = null;
 let taxregimePendingKey: string | null = null;
 let laddersavingsPendingKey: string | null = null;
@@ -322,6 +328,11 @@ export const sensitivityKey = (s: Scenario) => analysisKey({
   n_paths: s.sim?.n_paths ?? null,
 });
 
+export const leversKey = (s: Scenario) => analysisKey({
+  scenario: analysisScenario(s),
+  n_paths: 1000,
+});
+
 export const stressKey = (s: Scenario, shockAge: number, duration: number) => analysisKey({
   scenario: analysisScenario(s),
   shock_age: shockAge,
@@ -411,6 +422,9 @@ const clearAnalysisState = (): Partial<AppState> => ({
   sensitivity: null,
   sensitivityComputedKey: null,
   sensitivityLoading: false,
+  levers: null,
+  leversComputedKey: null,
+  leversLoading: false,
   stress: null,
   stressComputedKey: null,
   stressComputedParams: null,
@@ -435,6 +449,7 @@ const cancelAnalysisRequests = () => {
   maxspendSeq++;
   surfaceSeq++;
   sensitivitySeq++;
+  leversSeq++;
   stressSeq++;
   taxregimeSeq++;
   laddersavingsSeq++;
@@ -445,6 +460,7 @@ const cancelAnalysisRequests = () => {
   maxspendPendingKey = null;
   surfacePendingKey = null;
   sensitivityPendingKey = null;
+  leversPendingKey = null;
   stressPendingKey = null;
   taxregimePendingKey = null;
   laddersavingsPendingKey = null;
@@ -484,6 +500,10 @@ const invalidateStaleInputs = (
   if (state.sensitivityComputedKey && state.sensitivityComputedKey !== sensitivityKey(scenario)) {
     patch.sensitivity = null;
     patch.sensitivityComputedKey = null;
+  }
+  if (state.leversComputedKey && state.leversComputedKey !== leversKey(scenario)) {
+    patch.levers = null;
+    patch.leversComputedKey = null;
   }
   if (state.stressComputedKey && state.stressComputedParams) {
     const p = state.stressComputedParams;
@@ -568,7 +588,7 @@ export const useStore = create<AppState>((set, get) => {
     set({ canUndo: undoStack.length > 0, canRedo: redoStack.length > 0 });
 
   return {
-    tab: "freedom",
+    tab: "overview",
     scenario: null,
     savedAs: "",
     dirty: false,
@@ -594,6 +614,9 @@ export const useStore = create<AppState>((set, get) => {
     sensitivity: null,
     sensitivityComputedKey: null,
     sensitivityLoading: false,
+    levers: null,
+    leversComputedKey: null,
+    leversLoading: false,
     stress: null,
     stressComputedKey: null,
     stressComputedParams: null,
@@ -967,6 +990,36 @@ export const useStore = create<AppState>((set, get) => {
         if (seq === sensitivitySeq) {
           sensitivityPendingKey = null;
           set({ sensitivityLoading: false });
+        }
+      }
+    },
+
+    runLevers: async () => {
+      const scenario = get().scenario;
+      if (!scenario) return;
+      const key = leversKey(scenario);
+      if (leversPendingKey === key) return;
+      const seq = ++leversSeq;
+      leversPendingKey = key;
+      set((state) => ({
+        leversLoading: true,
+        ...(state.leversComputedKey === key ? {} : { levers: null, leversComputedKey: null }),
+      }));
+      try {
+        const levers = await api.levers(scenario);
+        const current = get().scenario;
+        if (seq === leversSeq && current && leversKey(current) === key) {
+          set({ levers, leversComputedKey: key, simError: null });
+        }
+      } catch (e) {
+        const current = get().scenario;
+        if (seq === leversSeq && current && leversKey(current) === key) {
+          set({ simError: String(e) });
+        }
+      } finally {
+        if (seq === leversSeq) {
+          leversPendingKey = null;
+          set({ leversLoading: false });
         }
       }
     },

@@ -129,6 +129,14 @@ def defaults() -> Scenario:
     return demo
 
 
+@app.get("/blank")
+def blank() -> Scenario:
+    """A plan with nothing filled in, for the guided setup."""
+    plan = Scenario()
+    plan.sim.start_year = max(date.today().year, plan.sim.start_year)
+    return plan
+
+
 @app.post("/simulate")
 def simulate(scenario: Scenario) -> dict:
     result = run(scenario)

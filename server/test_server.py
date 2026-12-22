@@ -120,6 +120,22 @@ def test_sensitivity_endpoint(client):
     assert swings == sorted(swings, reverse=True)
 
 
+def test_levers_endpoint_returns_plans_the_app_can_open(client):
+    s = small_scenario(client)
+    body = client.post("/simulate/levers", json={"scenario": s, "n_paths": 50}).json()
+    assert {"spend_less_now", "earn_more"} <= {m["id"] for m in body["moves"]}
+    first = body["moves"][0]["scenario"]
+    assert first["expense_sections"] == s["expense_sections"]
+    assert client.put("/scenarios/Tried", json=first).status_code == 200
+
+
+def test_blank_plan_has_nothing_filled_in(client):
+    s = client.get("/blank").json()
+    assert s["accounts"] == s["expense_streams"] == s["income_streams"] == s["liabilities"] == []
+    assert s["income"]["gross_salary"] == 0
+    assert s["sim"]["start_year"] >= 2026
+
+
 def test_stress_endpoint(client):
     s = small_scenario(client)
     body = client.post("/simulate/stress", json={

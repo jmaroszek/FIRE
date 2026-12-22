@@ -94,10 +94,6 @@ export function validateScenario(s: Scenario): ValidationIssue[] {
     out.push({ level: "error", field: "retirement_age",
       message: `Retirement age (${s.retirement_age}) is past the horizon (${s.profile.horizon_age}).` });
   }
-  if (s.retirement_age < startAge) {
-    out.push({ level: "warning", field: "retirement_age",
-      message: `Retirement age (${s.retirement_age}) is before your current age (${startAge}) — modeling someone already retired.` });
-  }
 
   // --- Allocation (base, glidepath, event overrides) ----------------------
   checkAllocation(s.allocation, "allocation", out);

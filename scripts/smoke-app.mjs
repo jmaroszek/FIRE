@@ -4,7 +4,7 @@
 import puppeteer from "puppeteer-core";
 
 const [out, browserURL = "http://127.0.0.1:9222"] = process.argv.slice(2);
-const TABS = ["Assumptions", "Cash Flow", "Accounts", "Housing", "Healthcare", "Taxes", "Compare", "Freedom"];
+const TABS = ["Overview", "Cash Flow", "Accounts", "Housing", "Healthcare", "Taxes", "Assumptions", "Compare", "Freedom"];
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 async function connect() {

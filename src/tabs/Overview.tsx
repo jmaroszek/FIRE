@@ -1,0 +1,242 @@
+import React, { useEffect, useMemo } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { FanChart } from "../components/charts";
+import { Section, fmtMoney, fmtPct } from "../components/ui";
+import { milestones, type Milestone } from "../milestones";
+import { currentSpending, foundations, invested, owed, stageOf, startAge, type Stage } from "../stage";
+import { leversKey, maxSpendKey, sweepKey, useStore } from "../store";
+import type { LeverMove, LeversResult, MaxSpendResult, Scenario, SimulateResult, SweepResult } from "../types";
+import { verdictTone } from "../verdict";
+
+const STAGE_LABELS: Record<Stage, string> = {
+  starting: "Starting Out", building: "Building Wealth", near: "Close To Retiring", retired: "Retired",
+};
+const MOVES_SHOWN = 6;
+
+/** Rounded the way a person would say it. */
+const about = (v: number, unit = 100) => fmtMoney(Math.round(v / unit) * unit);
+
+interface Answer { question: string; headline: React.ReactNode; detail: string }
+
+/** The one question that matters at this stage, answered. */
+function answerFor(stage: Stage, s: Scenario, result: SimulateResult | null,
+                   sweep: SweepResult | null, spend: MaxSpendResult | null): Answer {
+  const target = fmtPct(s.sim.success_threshold, 0);
+  const rate = result?.success_ci.rate;
+  const works = rate == null ? "" : `works in ${fmtPct(rate, 0)} of simulated futures`;
+
+  if (stage === "retired") {
+    const safe = spend?.retirement_max_total_annual;
+    const planned = spend?.base_total_annual ?? currentSpending(s);
+    return {
+      question: "How much can you safely spend?",
+      headline: safe == null ? "Working it out…"
+        : <>{spend?.retirement_capped ? "At least" : "About"} <strong>{about(safe)}</strong> a year</>,
+      detail: rate == null ? "" : `You plan to spend ${about(planned)}. That ${works}, and your target is ${target}.`,
+    };
+  }
+  const plan = rate == null ? "" : `Your plan to retire at ${s.retirement_age} ${works}. Your target is ${target}.`;
+  if (stage === "near") {
+    const years = s.retirement_age - startAge(s);
+    const tone = rate == null ? null : verdictTone(rate, s.sim.success_threshold);
+    return {
+      question: `Are you ready to retire in ${years} ${years === 1 ? "year" : "years"}?`,
+      headline: tone == null ? "Working it out…"
+        : <strong>{tone === "good" ? "Yes, you are on track" : tone === "close" ? "Nearly" : "Not yet"}</strong>,
+      detail: plan,
+    };
+  }
+  const earliest = sweep?.years_to_fi != null ? startAge(s) + sweep.years_to_fi : null;
+  return {
+    question: "When could you retire?",
+    headline: sweep == null ? "Working it out…"
+      : earliest == null ? <strong>Not by 70 on this path</strong>
+      : <>As early as <strong>{earliest}</strong></>,
+    detail: plan,
+  };
+}
+
+interface Figure { label: string; value: string; sub?: string }
+
+function figuresFor(stage: Stage, s: Scenario, result: SimulateResult): Figure[] {
+  const now = startAge(s);
+  const debts = owed(s);
+  const worth: Figure = {
+    label: "Net Worth", value: fmtMoney(invested(s) - debts),
+    sub: debts > 0 ? `${fmtMoney(invested(s))} saved, ${fmtMoney(debts)} owed` : "Everything in your accounts",
+  };
+  const claim = Math.max(s.social_security.claiming_age, now);
+  const benefit = result.ss_income_median_real[claim - now] ?? 0;
+  const benefitFigure: Figure = {
+    label: "Social Security", value: benefit > 0 ? `${about(benefit)}/yr` : "None",
+    sub: benefit > 0 ? (claim > now ? `From age ${claim}` : "Already claimed") : "Add it under Cash Flow",
+  };
+
+  if (stage === "starting" || stage === "building") {
+    const saved = Object.values(result.investing_real).reduce((sum, v) => sum + (v[0] ?? 0), 0);
+    const pay = result.wages_median_real[0] ?? 0;
+    const atRetirement = result.fan.real.p50[s.retirement_age - now];
+    return [
+      worth,
+      { label: "Saved This Year", value: fmtMoney(Math.round(saved / 100) * 100),
+        sub: pay > 0 ? `${fmtPct(saved / pay, 0)} of your pay, with any employer match` : undefined },
+      { label: `At Retirement, Age ${s.retirement_age}`, value: about(atRetirement, 10_000),
+        sub: "In a typical future, today's dollars" },
+    ];
+  }
+  const at = Math.max(s.retirement_age - now, 0);
+  const pot = result.fan.real.p50[at];
+  // What the accounts must supply after pay and benefits, however it is withdrawn.
+  const draw = Math.max(0, (result.expenses_median_real[at] ?? 0) + (result.taxes_median_real[at] ?? 0)
+    - (result.ss_income_median_real[at] ?? 0) - (result.wages_median_real[at] ?? 0));
+  const outlasts = result.longevity?.money_outlasts_you;
+  return [
+    worth,
+    { label: stage === "retired" ? "You Draw This Year" : "First-Year Draw",
+      value: pot > 0 ? fmtPct(draw / pot) : "—",
+      sub: pot > 0 ? `${about(draw)} of ${about(pot, 10_000)}` : undefined },
+    benefitFigure,
+    ...(outlasts != null ? [{ label: "Money Outlasts You", value: fmtPct(outlasts, 0),
+      sub: "Weighing how long people live" }] : []),
+  ];
+}
+
+function Milestones({ items, birthYear }: { items: Milestone[]; birthYear: number }) {
+  return (
+    <ol className="milestones">
+      {items.map((m) => (
+        <li key={`${m.age}-${m.label}`} className={m.major ? "is-major" : ""}>
+          <span className="milestone-age">{m.age}</span>
+          <span>
+            <span className="milestone-label">{m.label}</span>
+            <span className="milestone-detail">{birthYear + m.age}{m.detail ? ` · ${m.detail}` : ""}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** "2 years sooner" when a move changes the date, else the change in success rate. */
+function effectOf(move: LeverMove, base: LeversResult): { text: string; good: boolean } | null {
+  if (move.earliest_age != null && base.base_earliest_age != null && move.earliest_age !== base.base_earliest_age) {
+    const years = base.base_earliest_age - move.earliest_age;
+    const n = Math.abs(years);
+    return { text: `${n} ${n === 1 ? "year" : "years"} ${years > 0 ? "sooner" : "later"}`, good: years > 0 };
+  }
+  if (move.earliest_age != null && base.base_earliest_age == null) {
+    return { text: `Retire at ${move.earliest_age}`, good: true };
+  }
+  const points = move.delta * 100;
+  if (Math.abs(points) < 0.5) return null;
+  return { text: `${points > 0 ? "+" : "−"}${Math.abs(points).toFixed(0)} ${Math.abs(points) < 1.5 ? "point" : "points"}`, good: points > 0 };
+}
+
+function Moves({ levers, onTry }: { levers: LeversResult; onTry: (m: LeverMove) => void }) {
+  const moves = levers.moves.map((move) => ({ move, effect: effectOf(move, levers) }))
+    .filter(({ effect }) => effect?.good).slice(0, MOVES_SHOWN);
+  if (!moves.length) {
+    return <p className="hint">None of the usual moves changes this plan much. It already works about as well as it can.</p>;
+  }
+  return (
+    <ul className="moves">
+      {moves.map(({ move, effect }) => (
+        <li key={move.id}>
+          <span className="move-label">{move.label}</span>
+          <span className="move-effect">{effect!.text}</span>
+          <button onClick={() => onTry(move)} aria-label={`Try it: ${move.label}`}>Try It</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function Overview() {
+  const st = useStore(useShallow((s) => ({
+    scenario: s.scenario, result: s.result, axisMode: s.axisMode, snapshots: s.snapshots,
+    sweep: s.sweep, sweepComputedKey: s.sweepComputedKey, runSweep: s.runSweep,
+    maxspend: s.maxspend, maxspendComputedKey: s.maxspendComputedKey, runMaxSpend: s.runMaxSpend,
+    levers: s.levers, leversComputedKey: s.leversComputedKey, runLevers: s.runLevers,
+    setScenario: s.setScenario, setTab: s.setTab,
+  })));
+  const { scenario, result, runSweep, runMaxSpend, runLevers } = st;
+  const stage = scenario ? stageOf(scenario) : null;
+  const wantsSweep = stage === "starting" || stage === "building";
+  const sweepFresh = scenario != null && st.sweepComputedKey === sweepKey(scenario);
+  const spendFresh = scenario != null && st.maxspendComputedKey === maxSpendKey(scenario);
+  const leversFresh = scenario != null && st.leversComputedKey === leversKey(scenario);
+
+  useEffect(() => { if (wantsSweep && !sweepFresh) void runSweep(); },
+    [scenario, wantsSweep, sweepFresh, runSweep]);
+  useEffect(() => { if (stage === "retired" && !spendFresh) void runMaxSpend(); },
+    [scenario, stage, spendFresh, runMaxSpend]);
+  useEffect(() => { if (scenario && !leversFresh) void runLevers(); },
+    [scenario, leversFresh, runLevers]);
+  const upcoming = useMemo(() => (scenario && result ? milestones(scenario, result) : []), [scenario, result]);
+
+  if (!scenario || !stage) return null;
+  const s = scenario;
+  const answer = answerFor(stage, s, result, sweepFresh ? st.sweep : null, spendFresh ? st.maxspend : null);
+  const tone = result ? `tone-${verdictTone(result.success_ci.rate, s.sim.success_threshold)}` : "";
+  const basics = foundations(s);
+  const showBasics = basics.length > 0 && (stage === "starting" || (stage === "building" && basics.some((b) => !b.ok)));
+  const axisAge = (age: number) => (st.axisMode === "age" ? age : s.profile.birth_year + age);
+
+  return (
+    <div className="stack overview">
+      <header className={`answer ${tone}`}>
+        <span className="answer-stage">{STAGE_LABELS[stage]}</span>
+        <h1>{answer.question}</h1>
+        <p className="answer-headline" role="status">{answer.headline}</p>
+        <p className="answer-detail">{answer.detail}</p>
+      </header>
+
+      {result && (
+        <dl className="figures">
+          {figuresFor(stage, s, result).map((f) => (
+            <div key={f.label}>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+              {f.sub && <dd className="figure-sub">{f.sub}</dd>}
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <div className="overview-body">
+      <div className="stack">
+        <Section title="Your Money Over Time"
+          info="The line is the middle of all simulated futures. Half of them land in the darker band and nine in ten in the lighter one.">
+          {result ? (
+            <FanChart result={result} axisMode={st.axisMode} display="real" height={430} compact
+              retirementMarker={stage === "retired" ? null : axisAge(s.retirement_age)}
+              snapshots={st.snapshots} startYear={s.sim.start_year} birthYear={s.profile.birth_year} />
+          ) : <div className="tile-loading"><span className="spinner" />Simulating…</div>}
+        </Section>
+        {showBasics && (
+          <Section title="Get The Basics Right First">
+            <ul className="basics">
+              {basics.map((b) => (
+                <li key={b.id} className={b.ok ? "is-ok" : "is-todo"}>
+                  <span className="basic-mark" aria-label={b.ok ? "Done" : "To do"}>{b.ok ? "✓" : "!"}</span>
+                  <span><strong>{b.title}</strong><span className="milestone-detail">{b.detail}</span></span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+        <Section title="What Would Help Most"
+          info="Each move is tried on its own against the same simulated futures. Years are how much sooner you could retire and still meet your target. Points are the change in your success rate.">
+          {leversFresh && st.levers
+            ? <Moves levers={st.levers} onTry={(m) => st.setScenario({ ...m.scenario, name: s.name })} />
+            : <div className="tile-loading"><span className="spinner" />Trying a few changes to your plan…</div>}
+          <p className="hint">Try It changes your plan. Undo puts it back.</p>
+        </Section>
+      </div>
+        <Section title="Milestones" className="overview-milestones">
+          <Milestones items={upcoming} birthYear={s.profile.birth_year} />
+        </Section>
+      </div>
+    </div>
+  );
+}
