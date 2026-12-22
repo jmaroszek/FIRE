@@ -5,7 +5,10 @@ from __future__ import annotations
 from enum import Enum
 
 
-SCHEMA_VERSION = 11  # v11: tax tables, poverty line and IRMAA tiers come from the plan's start year
+# v11: tax tables, poverty line and IRMAA tiers come from the plan's start year
+# v12: children, college savings, moves, account owners and life phases, which older
+# versions would drop without a word
+SCHEMA_VERSION = 12
 
 
 class AccountType(str, Enum):

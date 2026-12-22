@@ -699,3 +699,10 @@ def test_choice_and_protection_endpoints(client):
         "scenario": s, "question": "lottery"}).status_code == 422
     r = client.post("/simulate/protection", json={"scenario": s, "n_paths": 50}).json()
     assert r["people"][0]["who"] == "you" and "cover" in r["people"][0]["life"]
+
+
+def test_a_plan_with_children_is_newer_than_versions_that_would_drop_them(client):
+    s = {**small_scenario(client), "children": [{"birth_year": 2020, "annual_cost": 9000}]}
+    client.put("/scenarios/Family", json=s)
+    saved = client.get("/scenarios/Family").json()
+    assert saved["schema_version"] > 11 and saved["children"]
