@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fmtChance, fmtInput, fmtMoney, fmtPct, fmtTipMoney, parseInput, planFileName, stepInput } from "./format";
+import { fmtChance, fmtInput, fmtMoney, fmtMove, fmtPct, fmtTipMoney, parseInput, planFileName, stepInput } from "./format";
 
 describe("fmtMoney", () => {
   it("formats whole dollars with grouping", () => {
@@ -60,4 +60,12 @@ describe("planFileName", () => {
 
 it("never rounds a chance up to certain or down to none", () => {
   expect([1, 0.997, 0.94, 0.002, 0].map(fmtChance)).toEqual(["100%", "over 99%", "94%", "under 1%", "0%"]);
+});
+
+describe("fmtMove", () => {
+  it("says how far a rate moved in points", () => {
+    expect(fmtMove(-0.173)).toBe("17.3 points lower");
+    expect(fmtMove(0.02)).toBe("2.0 points higher");
+    expect(fmtMove(-0.0001)).toBe("no change");
+  });
 });

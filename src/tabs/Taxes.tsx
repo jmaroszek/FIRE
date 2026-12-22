@@ -7,6 +7,7 @@ import { useFresh } from "../components/useFresh";
 import { rmdStartAge } from "../math";
 import { ladderSavingsKey, taxRegimeKey, useStore } from "../store";
 import type { Scenario } from "../types";
+import { fmtMove } from "../format";
 
 const VIEWS = [
   { id: "overview" as const, label: "Overview" },
@@ -110,7 +111,7 @@ function LawChange({ scenario: s }: { scenario: Scenario }) {
       </div>
       {stress ? <Figures items={[
         { label: "Success Today", value: fmtPct(stress.base_success) },
-        { label: "With Higher Taxes", value: fmtPct(stress.stressed_success), sub: `${stress.delta >= 0 ? "+" : ""}${fmtPct(stress.delta)} change` },
+        { label: "With Higher Taxes", value: fmtPct(stress.stressed_success), sub: fmtMove(stress.delta) },
         { label: "More Tax Over Your Life", value: fmtAbout(stress.stressed_lifetime_tax_real - stress.base_lifetime_tax_real),
           sub: `on top of ${fmtAbout(stress.base_lifetime_tax_real)}` },
       ]} /> : <Working />}

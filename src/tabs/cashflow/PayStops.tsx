@@ -6,6 +6,7 @@ import { Field, Figures, NumberInput, Section, Working, fmtPct } from "../../com
 import { useFresh } from "../../components/useFresh";
 import { stressKey, useStore } from "../../store";
 import type { Scenario, StressEarliestResult } from "../../types";
+import { fmtMove } from "../../format";
 
 export default function PayStops({ scenario: s }: { scenario: Scenario }) {
   const { raw, computed, run } = useStore(useShallow((st) => ({
@@ -38,7 +39,7 @@ export default function PayStops({ scenario: s }: { scenario: Scenario }) {
       </div>
       {stress ? <Figures items={[
         { label: "Success Today", value: fmtPct(stress.base_success), sub: `retiring at ${s.retirement_age}` },
-        { label: "If Pay Stopped", value: fmtPct(stress.stressed_success), sub: `${stress.delta >= 0 ? "+" : ""}${fmtPct(stress.delta)} change` },
+        { label: "If Pay Stopped", value: fmtPct(stress.stressed_success), sub: fmtMove(stress.delta) },
         { label: "You Could Then Retire At",
           value: earliest ? earliest.stressed_earliest_age ?? "After 70"
             : <button type="button" onClick={search} disabled={searching}>{searching ? "Searching…" : "Find Out"}</button> },
