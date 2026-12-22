@@ -315,6 +315,7 @@ function SummaryTable({ slots, focusId }: { slots: CompareSlot[]; focusId: strin
 function SavedRunLibrary() {
   const {
     runs, activate, deactivate, update, deleteRun, restore, schemaVersion, resultCacheVersion,
+    planName, canSave, saveRun,
   } = useStore(useShallow((s) => ({
     runs: s.compareRuns,
     activate: s.activateCompareRun,
@@ -324,7 +325,20 @@ function SavedRunLibrary() {
     restore: s.restoreCompareRun,
     schemaVersion: s.schemaVersion,
     resultCacheVersion: s.resultCacheVersion,
+    planName: s.savedAs || s.scenario?.name || "Workspace",
+    canSave: s.canSaveCurrentRun(),
+    saveRun: s.saveCurrentRun,
   })));
+  const [saving, setSaving] = useState(false);
+  const addCurrent = async () => {
+    setSaving(true);
+    try {
+      const run = await saveRun(planName, "");
+      if (run) await activate(run.id);
+    } finally {
+      setSaving(false);
+    }
+  };
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftDescription, setDraftDescription] = useState("");
@@ -344,10 +358,17 @@ function SavedRunLibrary() {
   return (
     <Section
       title="Saved Runs"
-      info="Saved simulation outputs are durable. Activate only the runs you want to compare now; saving a run does not automatically add it here.">
+      info="Saved simulation outputs are durable. Activate only the runs you want to compare now; Save Run in the ⋯ menu stores one without adding it here."
+      actions={
+        <button disabled={!canSave || saving} onClick={() => void addCurrent()}
+          title="Freeze the open plan and its results, and add them to the comparison">
+          {saving ? "Saving…" : `Add "${planName}"`}
+        </button>
+      }>
       {sorted.length === 0 ? (
         <p className="hint">
-          No saved runs yet. Use Save Run from the profile menu after a simulation finishes.
+          Nothing to compare yet. Add the open plan with the button above, change something such as
+          your retirement age, then come back and add it again to see the two side by side.
         </p>
       ) : (
         <div className="saved-run-list">

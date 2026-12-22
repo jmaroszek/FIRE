@@ -69,3 +69,8 @@ Each entry below is its own commit, so any one of them can be reverted alone
   retirement age or spending change would get it there.
 - **Dollar inputs are readable.** They show "110,000" instead of "110000", and accept a pasted
   "$110,000". The up and down arrow keys still step them.
+- **Unsaved edits are safe.** Edits to a named plan used to vanish when you switched plans
+  or closed the app. They are now kept as a draft until you save or discard them. Saving over
+  another plan's name asks first, and deleting the open plan returns to the Workspace.
+- **New Plan** in the ⋯ menu starts another plan from the example, and Compare has a button
+  that adds the open plan to the comparison in one click.

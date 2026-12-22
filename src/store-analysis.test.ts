@@ -351,3 +351,77 @@ describe("scenario load invalidation", () => {
     expect(useStore.getState().bridgecrashComputedParams).toBeNull();
   });
 });
+
+describe("unsaved edits to a named plan", () => {
+  let files: Record<string, Scenario>;
+
+  beforeEach(() => {
+    const kept: Record<string, string> = {};
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => kept[k] ?? null,
+      setItem: (k: string, v: string) => { kept[k] = v; },
+      removeItem: (k: string) => { delete kept[k]; },
+      key: () => null, length: 0,
+    });
+    files = { A: scenario({ name: "A" }), B: scenario({ name: "B", retirement_age: 60 }) };
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input)).pathname;
+      if (path === "/simulate") return Response.json(result());
+      if (path === "/scenarios") return Response.json(Object.keys(files).map((name) => ({ name })));
+      if (path === "/workspace" && !init?.method) return new Response("{}", { status: 404 });
+      if (path === "/defaults") return Response.json(scenario({ name: "Example" }));
+      const name = path.split("/")[2];
+      if (init?.method === "PUT" && name) files[name] = JSON.parse(String(init.body));
+      if (init?.method === "DELETE") delete files[name];
+      return Response.json(files[name] ?? { saved: true });
+    }));
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  const store = () => useStore.getState();
+  const edit = (age: number) => store().setScenario({ ...store().scenario!, retirement_age: age });
+
+  it("survive a switch to another plan and back", async () => {
+    await store().load("A");
+    edit(47);
+    await store().load("B");
+    expect([store().scenario?.retirement_age, store().dirty]).toEqual([60, false]);
+    await store().load("A");
+    expect([store().scenario?.retirement_age, store().dirty]).toEqual([47, true]);
+    expect(files.A.retirement_age).toBe(50); // not written until Save
+  });
+
+  it("go away when saved or discarded", async () => {
+    await store().load("A");
+    edit(47);
+    await store().discardChanges();
+    expect([store().scenario?.retirement_age, store().dirty]).toEqual([50, false]);
+    edit(48);
+    await store().saveAs("A");
+    await store().load("B");
+    await store().load("A");
+    expect([store().scenario?.retirement_age, store().dirty]).toEqual([48, false]);
+  });
+
+  it("move with Save As, leaving the original as last saved", async () => {
+    await store().load("A");
+    edit(47);
+    await store().saveAs("A2");
+    await store().load("A");
+    expect([store().scenario?.retirement_age, store().dirty]).toEqual([50, false]);
+    expect(files.A2.retirement_age).toBe(47);
+  });
+
+  it("deleting the open plan returns to the workspace", async () => {
+    await store().load("A");
+    await store().remove("A");
+    expect([store().savedAs, store().scenario?.name]).toEqual(["", "Example"]);
+  });
+
+  it("a new plan starts from the example and leaves the others alone", async () => {
+    await store().load("A");
+    await store().createPlan("Fresh");
+    expect([store().savedAs, store().scenario?.name]).toEqual(["Fresh", "Fresh"]);
+    expect(files.A.name).toBe("A");
+  });
+});

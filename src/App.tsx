@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { rollForward, yearsBehind } from "./rollForward";
 import { useStore, type Tab } from "./store";
@@ -71,23 +71,46 @@ function UndoRedoControls() {
 function ScenarioBar() {
   const {
     scenario, savedAs, dirty, savedScenarios, result, resultKey, simulating,
-    saveAs, load, remove, saveCurrentRun, canSaveCurrentRun,
+    saveAs, load, remove, createPlan, discardChanges, saveCurrentRun, canSaveCurrentRun,
   } = useStore(useShallow((s) => ({
     scenario: s.scenario, savedAs: s.savedAs, dirty: s.dirty, savedScenarios: s.savedScenarios,
     result: s.result, resultKey: s.resultKey, simulating: s.simulating,
     saveAs: s.saveAs, load: s.load, remove: s.remove,
+    createPlan: s.createPlan, discardChanges: s.discardChanges,
     saveCurrentRun: s.saveCurrentRun, canSaveCurrentRun: s.canSaveCurrentRun,
   })));
-  const [naming, setNaming] = useState(false);
+  const [naming, setNaming] = useState<null | "save" | "new">(null);
   const [name, setName] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [savingRun, setSavingRun] = useState(false);
+  const menuRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
   const [runName, setRunName] = useState("");
   const [runDescription, setRunDescription] = useState("");
   const [runSaving, setRunSaving] = useState(false);
   if (!scenario) return null;
 
-  const commit = () => { if (name) { void saveAs(name); setNaming(false); setName(""); } };
+  const cancelNaming = () => { setNaming(null); setName(""); };
+  const commit = () => {
+    const chosen = name.trim();
+    if (!chosen) return;
+    const taken = savedScenarios.includes(chosen) && !(naming === "save" && chosen === savedAs);
+    if (taken && !confirm(`Replace the saved plan "${chosen}"?`)) return;
+    void (naming === "new" ? createPlan(chosen) : saveAs(chosen));
+    cancelNaming();
+  };
   const canSaveRun = Boolean(result && resultKey && !simulating && canSaveCurrentRun());
   const openSaveRun = () => {
     setRunName(`${scenario.name}${dirty ? " (edited)" : ""}`);
@@ -111,11 +134,14 @@ function ScenarioBar() {
   if (naming) {
     return (
       <div className="scenario-bar">
-        <input autoFocus value={name} placeholder="Scenario Name"
+        <input autoFocus value={name} placeholder={naming === "new" ? "New Plan Name" : "Plan Name"}
           onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && commit()} />
-        <button onClick={commit}>Save</button>
-        <button className="ghost" onClick={() => { setNaming(false); setName(""); }}>✕</button>
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commit();
+            if (e.key === "Escape") cancelNaming();
+          }} />
+        <button disabled={!name.trim()} onClick={commit}>{naming === "new" ? "Create" : "Save"}</button>
+        <button className="ghost" aria-label="Cancel" onClick={cancelNaming}>✕</button>
       </div>
     );
   }
@@ -123,7 +149,7 @@ function ScenarioBar() {
   return (
     <>
       <div className="scenario-bar">
-        <select className="scenario-switch" value={savedAs} title="Switch scenario"
+        <select className="scenario-switch" value={savedAs} title="Switch plan"
           onChange={(e) => { const v = e.target.value; if (v !== savedAs) void load(v); }}>
           <option value="">Workspace</option>
           {savedScenarios.map((n) => <option key={n} value={n}>{n}</option>)}
@@ -131,24 +157,32 @@ function ScenarioBar() {
         <span className={`status-dot ${dirty ? "is-dirty" : "is-clean"}`}
           title={dirty
             ? (savedAs
-                ? "Unsaved changes since your last save under this name — click Save to store them."
+                ? "Changes since your last save under this name. They are kept as a draft until you Save or discard them."
                 : "Unsaved working changes — auto-saved to the Workspace, but not yet kept under a name. Use Save As… to name it.")
             : (savedAs
                 ? "Saved — no changes since your last save under this name."
                 : "Workspace is up to date — every edit is auto-saved here.")} />
 
         <button className={dirty ? "" : "ghost"}
-          onClick={() => (savedAs ? void saveAs(savedAs) : (setName(scenario.name), setNaming(true)))}>
+          onClick={() => (savedAs ? void saveAs(savedAs) : (setName(scenario.name), setNaming("save")))}>
           Save
         </button>
-        <span className="overflow">
-          <button className="ghost" title="More" onClick={() => setMenuOpen((o) => !o)}>⋯</button>
+        <span className="overflow" ref={menuRef}>
+          <button className="ghost" title="More" aria-label="More plan actions" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>⋯</button>
           {menuOpen && (
-            <span className="overflow-menu" onMouseLeave={() => setMenuOpen(false)}>
+            <span className="overflow-menu">
               <button className="ghost" onClick={openSaveRun}>Save Run…</button>
               <button className="ghost" onClick={() => {
-                setName(`${scenario.name} copy`); setNaming(true); setMenuOpen(false);
+                setName(`${scenario.name} copy`); setNaming("save"); setMenuOpen(false);
               }}>Save As…</button>
+              <button className="ghost" title="Start another plan from the example. Your other plans stay as they are."
+                onClick={() => { setName(""); setNaming("new"); setMenuOpen(false); }}>New Plan…</button>
+              {savedAs && dirty && (
+                <button className="ghost" onClick={() => {
+                  if (confirm(`Discard your unsaved changes to "${savedAs}"?`)) void discardChanges();
+                  setMenuOpen(false);
+                }}>Discard Changes</button>
+              )}
               {savedAs && (
                 <button className="ghost" onClick={() => {
                   if (confirm(`Delete saved scenario "${savedAs}"?`)) void remove(savedAs);

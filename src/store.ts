@@ -181,6 +181,10 @@ interface AppState {
   runBridgeCrash: (drop: number, years: number) => Promise<void>;
   saveAs: (name: string) => Promise<void>;
   load: (name: string) => Promise<void>;
+  /** Save a fresh copy of the example plan under this name and open it. */
+  createPlan: (name: string) => Promise<void>;
+  /** Drop the unsaved edits to the open plan and go back to its last save. */
+  discardChanges: () => Promise<void>;
   remove: (name: string) => Promise<void>;
   canSaveCurrentRun: () => boolean;
   saveCurrentRun: (name: string, description: string) => Promise<SavedCompareRun | null>;
@@ -251,6 +255,26 @@ const readLastProfile = (): string => {
 const writeLastProfile = (name: string): void => {
   try { localStorage.setItem(LAST_PROFILE_KEY, name); } catch { /* ignore */ }
 };
+
+// Unsaved edits to named plans, by plan name. The workspace autosaves to the engine;
+// a named plan changes only on Save, so its edits wait here through a plan switch
+// or an app restart.
+const DRAFTS_KEY = "fire:drafts";
+const readDrafts = (): Record<string, Scenario> => {
+  try { return JSON.parse(localStorage.getItem(DRAFTS_KEY) ?? "{}") ?? {}; } catch { return {}; }
+};
+const writeDraft = (name: string, draft: Scenario | null): void => {
+  try {
+    const drafts = readDrafts();
+    if (draft) drafts[name] = draft; else delete drafts[name];
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
+  } catch { /* storage unavailable: edits stay in memory */ }
+};
+
+/** The workspace scratchpad, or the example plan before anything was saved there. */
+const loadWorkspace = (): Promise<Scenario> =>
+  api.getWorkspace().catch(() => api.defaults());
+
 const analysisKey = (body: unknown) => JSON.stringify(body);
 
 const analysisScenario = (s: Scenario): Scenario => ({
@@ -660,10 +684,12 @@ export const useStore = create<AppState>((set, get) => {
       const last = readLastProfile();
       let scenario: Scenario;
       let savedAs = "";
+      let draft: Scenario | null = null;
       try {
         if (last && names.includes(last)) {
           scenario = await api.loadScenario(last);
           savedAs = last;
+          draft = readDrafts()[last] ?? null;
         } else {
           scenario = await api.getWorkspace();
         }
@@ -673,7 +699,7 @@ export const useStore = create<AppState>((set, get) => {
           : await api.defaults();
         savedAs = "";
       }
-      scenario = normalizeScenario(scenario);
+      scenario = normalizeScenario(draft ?? scenario);
       // Paint the projection plots immediately from the last run, if this exact
       // profile was simulated before — no spinner, no waiting on the engine. The
       // scheduleSimulate() below revalidates against the same cache (a hit, so a
@@ -683,7 +709,7 @@ export const useStore = create<AppState>((set, get) => {
       const normalizedRuns = compareRuns.map(normalizeCompareRun);
       set({ savedScenarios: names, snapshots, categories,
             compareRuns: normalizedRuns, compare: activeCompareSlots(normalizedRuns),
-            scenario, savedAs, dirty: false, result: cachedResult,
+            scenario, savedAs, dirty: draft != null, result: cachedResult,
             resultKey: cachedResult ? key : null });
       scheduleSimulate();
     },
@@ -709,10 +735,14 @@ export const useStore = create<AppState>((set, get) => {
         ...invalidateStaleInputs(state, scenario, state.snapshots),
       }));
       scheduleSimulate();
-      // Autosave only feeds the workspace scratchpad (savedAs === ""). While a
-      // named profile is loaded, edits stay in memory until an explicit Save, so
-      // the scratchpad is preserved and remains a place you can switch back to.
-      if (get().savedAs !== "") return;
+      // Autosave only feeds the workspace scratchpad (savedAs === ""). Edits to a
+      // named profile are kept as a draft until an explicit Save, so the scratchpad
+      // is preserved and remains a place you can switch back to.
+      const { savedAs } = get();
+      if (savedAs !== "") {
+        writeDraft(savedAs, scenario);
+        return;
+      }
       pendingWorkspace = scenario;
       if (autosaveTimer) clearTimeout(autosaveTimer);
       autosaveTimer = setTimeout(() => {
@@ -1099,6 +1129,10 @@ export const useStore = create<AppState>((set, get) => {
       // Promote the current buffer to a named profile but leave the workspace
       // scratchpad untouched, so it stays available to switch back to.
       const names = (await api.listScenarios()).map((x) => x.name);
+      // Saving under a new name keeps the edits there; the original goes back to
+      // its own last save.
+      writeDraft(get().savedAs, null);
+      writeDraft(name, null);
       set({ scenario: named, savedAs: name, dirty: false, savedScenarios: names });
       writeLastProfile(name);
     },
@@ -1107,16 +1141,17 @@ export const useStore = create<AppState>((set, get) => {
       // name === "" is the workspace scratchpad; a non-empty name is a saved
       // profile. Loading a named profile must NOT overwrite the workspace, so
       // the scratchpad survives and the user can switch back to it.
-      const scenario = normalizeScenario(
-        name === "" ? await api.getWorkspace() : await api.loadScenario(name),
-      );
+      get().flushWorkspace();
+      const saved = name === "" ? await loadWorkspace() : await api.loadScenario(name);
+      const draft = name === "" ? undefined : readDrafts()[name];
+      const scenario = normalizeScenario(draft ?? saved);
       cancelAnalysisRequests();
       clearUndoHistory();
       set({
         ...clearAnalysisState(),
         scenario,
         savedAs: name,
-        dirty: false,
+        dirty: draft != null,
         result: null,
         resultKey: null,
         canUndo: false,
@@ -1128,8 +1163,24 @@ export const useStore = create<AppState>((set, get) => {
 
     remove: async (name) => {
       await api.deleteScenario(name);
+      writeDraft(name, null);
       const names = (await api.listScenarios()).map((x) => x.name);
       set({ savedScenarios: names });
+      if (get().savedAs === name) await get().load("");
+    },
+
+    createPlan: async (name) => {
+      await api.saveScenario(name, { ...await api.defaults(), name });
+      writeDraft(name, null);
+      set({ savedScenarios: (await api.listScenarios()).map((x) => x.name) });
+      await get().load(name);
+    },
+
+    discardChanges: async () => {
+      const { savedAs } = get();
+      if (savedAs === "") return;
+      writeDraft(savedAs, null);
+      await get().load(savedAs);
     },
 
     canSaveCurrentRun: () => {
