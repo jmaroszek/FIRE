@@ -30,6 +30,8 @@ That separation matters. The frontend owns the user's interaction: forms, valida
 
 Tauri packages the whole thing as a desktop app and starts the local engine process when needed. From the user's point of view, it feels like one application. From the code's point of view, each layer has a narrow job.
 
+The shell also looks after that process. It gives the engine a free port of its own each time, starts it again if it stops, and closes it when the app closes. The engine answers only the app's own window: requests from another website, or addressed to another host name, are refused. If a plan file cannot be read, the engine sets it aside under a new name and the app says so, and nothing is written over it. Errors go to `engine.log` in the data folder.
+
 ## The Simulation Engine
 
 The engine runs the plan one year at a time, but it does not simulate one lifetime at a time. Each account pool is a NumPy array: taxable, traditional, Roth, HSA, cash, tax basis, conversion cohorts, taxes, shortfalls, and result series all advance together across every Monte Carlo path.
@@ -80,11 +82,11 @@ The bridge metrics are a good example of why this layer exists. The headline suc
 
 One projection is a single simulation. The charts on the Freedom tab are dozens of them each. Python runs one thread of interpreter code at a time, so doing all of that inside the server would make the main projection wait its turn.
 
-The sidecar therefore hands the slow analyses to a small pool of worker processes (`server/analysis_pool.py`), up to four, leaving one processor core free. The main projection stays in the server and answers right away. When you change an input, the page cancels the requests it no longer needs, and each worker stops at its next simulation instead of finishing an answer nobody will see. Set `FIRE_WORKERS=0` to run everything in one process, which is easier to debug.
+The sidecar therefore hands the slow analyses to a small pool of worker processes (`server/analysis_pool.py`), up to six, leaving one processor core free. The two slowest, the retirement-age curve and the spending surface, are split into parts that several workers run at once. The main projection stays in the server and answers right away. When you change an input, the page cancels the requests it no longer needs, and each worker stops at its next simulation instead of finishing an answer nobody will see. Set `FIRE_WORKERS=0` to run everything in one process, which is easier to debug.
 
 ## Frontend State and Caching
 
-The frontend follows the same idea as the rest of the docs: each tab answers one question, and the inputs that drive the answer live next to the chart. Underneath, a single Zustand store holds the active scenario, the latest simulation, and the on-demand analyses.
+The frontend follows the same idea as the rest of the docs: each tab answers one question, and the inputs that drive the answer live next to the chart. Underneath, a single Zustand store holds the active scenario, the latest simulation, and the on-demand analyses. Each analysis is one entry in a table (`src/analyses.ts`): which inputs it depends on, which request it sends, and where its answer goes.
 
 Edits debounce the main simulation by about 250 ms. Cached results are keyed by the exact request body, and the cache key includes both the scenario schema version and a separate result-cache version. That means a chart can load instantly when the inputs have not changed, but old math cannot silently survive a model change.
 
@@ -106,11 +108,13 @@ The most important tests are not snapshots. They are small, hand-checkable claim
 
 Validation happens on both sides of the wire. The frontend warns about questionable inputs without getting in your way. The engine rejects inputs that make the simulation meaningless or unsafe to run, such as an impossible horizon or an allocation that does not sum to 100%, and the API returns a clean 400 instead of a mysterious crash.
 
+Two linters look for mistakes before any test runs: `ruff check` for the Python code and `npm run lint` for the TypeScript. CI runs both, then the tests, then builds the Windows installer and drives the installed app.
+
 ## Stack Summary
 
 | Layer | Technology | Role |
 |-------|------------|------|
-| Shell | Tauri + Rust | Native desktop package; starts and stops the bundled sidecar |
+| Shell | Tauri + Rust | Native desktop package; starts, restarts and stops the bundled sidecar |
 | Frontend | React, TypeScript, Zustand, Plotly | Editing, state, validation, and charts |
 | Sidecar | FastAPI + Uvicorn | Local HTTP API and JSON persistence |
 | Engine | Python, NumPy, Pydantic | Vectorized simulation, tax/account model, metrics |

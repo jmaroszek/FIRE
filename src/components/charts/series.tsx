@@ -1,18 +1,12 @@
 // Generic reusable chart primitives: single/multi-series line/area and percentile fan.
-import React, { useRef, useState } from "react";
+import React from "react";
 import type { Data, Layout, Shape } from "plotly.js";
-import type { CompareSlot } from "../../store";
 import type {
-  Category, FanSeries, SensitivityResult, SimulateResult, Snapshot, SurfaceResult, SweepResult,
+  FanSeries,
 } from "../../types";
-import { POOL_LABELS, SOURCE_LABELS } from "../../labels";
-import { fmtTipMoney } from "../../format";
-import { median, percentileAt } from "../../math";
-import { PENALTY_FREE_AGE } from "../../constants";
 import {
-  ACCENT, CONTRIB_COLORS, CONTRIB_LABELS, FLOW_COLORS, POOL_COLORS, POOL_ORDER,
-  Plot, SOURCE_COLORS, baseLayout, config, lifeStageMarkers, xValues, yHover, yTick,
-  type LifeMark, type YFmt,
+  ACCENT, Plot, baseLayout, config, yHover, yTick,
+  type YFmt,
 } from "../chartShared";
 
 

@@ -637,7 +637,7 @@ export default function Accounts() {
           <button className="ghost" onClick={() =>
             up({ pool_allocation_schedule: [...(s.pool_allocation_schedule ?? []),
               { start_age: Math.min(s.retirement_age, s.profile.horizon_age),
-                pools: { ...(s.pool_allocations ?? {}) } }] })}>
+                pools: { ...s.pool_allocations } }] })}>
             + Add Phase
           </button>
         </div>
@@ -892,7 +892,7 @@ export default function Accounts() {
               const last = snapshots[snapshots.length - 1];
               setSnapDraft({
                 balances: pools,
-                spending: { ...(last?.spending ?? {}) },
+                spending: { ...last?.spending },
                 liabilities: Object.fromEntries(
                   (s.liabilities ?? []).map((l) => [l.name, l.balance])),
               });

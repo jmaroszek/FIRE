@@ -31,7 +31,7 @@ from pydantic import BaseModel, Field
 
 from fire_engine import SCHEMA_VERSION, Scenario, example_scenario, run
 from fire_engine import metrics as m
-from fire_engine.sampling import historical_meta, sample_paths
+from fire_engine.sampling import historical_meta
 from fire_engine.taxes import load_tax_tables
 
 import analyses
@@ -423,8 +423,8 @@ def create_compare_run(req: CompareRunCreate) -> dict:
 @_one_at_a_time
 def patch_compare_run(run_id: str, req: CompareRunPatch) -> dict:
     runs = _load_compare_runs()
-    for i, run in enumerate(runs):
-        if run.get("id") != run_id:
+    for saved in runs:
+        if saved.get("id") != run_id:
             continue
         patch = req.model_dump(exclude_unset=True)
         if "scenario" in patch and req.scenario is not None:
@@ -434,11 +434,10 @@ def patch_compare_run(run_id: str, req: CompareRunPatch) -> dict:
             patch["seed"] = req.scenario.sim.seed
         if "result" in patch:
             patch["result_cache_version"] = RESULT_CACHE_VERSION
-        run.update(patch)
-        run["updated_at"] = _now_iso()
-        runs[i] = run
+        saved.update(patch)
+        saved["updated_at"] = _now_iso()
         _save_compare_runs(runs)
-        return run
+        return saved
     raise HTTPException(404, f"compare run {run_id!r} not found")
 
 

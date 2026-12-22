@@ -12,6 +12,7 @@
     "tauri": "tauri",
     "sidecar": "python server/main.py",
     "test": "vitest run",
+    "lint": "oxlint src scripts",
     "test:watch": "vitest"
   },
   "dependencies": {

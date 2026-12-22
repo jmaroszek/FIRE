@@ -1,6 +1,7 @@
 // Drive the installed desktop app through its debugging port: open every tab, wait
 // for the slow Freedom charts, turn the plan into one for a couple, and fail on any page error.
 //   node scripts/smoke-app.mjs <output folder> [debugging address]
+import { execSync } from "node:child_process";
 import puppeteer from "puppeteer-core";
 
 const [out, browserURL = "http://127.0.0.1:9222"] = process.argv.slice(2);
@@ -23,6 +24,7 @@ const target = await browser.waitForTarget(
 const page = await target.page();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
+page.on("console", (m) => { if (/Content Security Policy/.test(m.text())) errors.push(m.text()); });
 try {
   // A new install asks a few questions first; the example has something on every tab.
   await page.waitForSelector(".setup-card", { timeout: 90_000 });
@@ -55,6 +57,16 @@ try {
   await page.waitForFunction(() => document.querySelector(".milestones")?.innerText.includes("Your Medicare Starts")
     && document.querySelector(".answer-headline").getAttribute("aria-busy") !== "true", { timeout: 60_000 });
   console.log(`As a couple: ${await page.$eval(".answer", (a) => a.innerText)}`);
+
+  // Stop the engine under the app. It should say so, start it again, and catch up.
+  if (process.platform === "win32") {
+    execSync("taskkill /IM fire-server.exe /T /F");
+    await page.click('[aria-label="Retire a year later"]');
+    await page.waitForSelector(".problem-banner", { timeout: 20_000 });
+    await page.waitForFunction(() => !document.querySelector(".problem-banner")
+      && /\d%/.test(document.querySelector(".plan-status-rate").textContent), { timeout: 60_000 });
+    console.log("The app restarted a stopped engine");
+  }
 } finally {
   // the couple's Overview, or wherever it stopped
   await page.screenshot({ path: `${out}/last.png` }).catch(() => {});

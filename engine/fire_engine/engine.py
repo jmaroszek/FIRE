@@ -20,7 +20,7 @@ from __future__ import annotations
 import copy
 import json
 from collections.abc import Callable
-from dataclasses import dataclass, field, fields, replace
+from dataclasses import dataclass, fields, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -32,7 +32,6 @@ from .accounts import (
     apply_plan,
 )
 from .constants import (
-    HSA_PENALTY_FREE_AGE,
     LADDER_DEFAULT_END_AGE,
     PENALTY_FREE_AGE,
     SENIOR_DEDUCTION_AGE,
@@ -44,7 +43,6 @@ from .household import Household, household, social_security
 from .sampling import MarketPaths, sample_paths
 from .scenario import (
     AccountType,
-    Allocation,
     EventKind,
     ExpenseStream,
     IRMAABracket,

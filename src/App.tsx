@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { planFileName } from "./format";
 import { rollForward, yearsBehind } from "./rollForward";
@@ -365,7 +365,7 @@ export default function App() {
     sidebarCollapsed: s.sidebarCollapsed, setSidebarCollapsed: s.setSidebarCollapsed,
   })));
 
-  useEffect(() => { void init(); }, []);
+  useEffect(() => { void init(); }, [init]);
 
   // Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) step the scenario through the edit
   // history. Skipped while a text field has focus, where the browser's own

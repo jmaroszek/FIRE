@@ -1,4 +1,3 @@
-import React from "react";
 import { DEFAULT_PARTNER, partnerAge, partnerDates } from "../partner";
 import { useStore } from "../store";
 import type { Partner } from "../types";

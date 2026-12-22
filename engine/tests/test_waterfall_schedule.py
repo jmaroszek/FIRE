@@ -1,6 +1,5 @@
 """Time-varying contribution waterfall: routing changes at chosen ages."""
 
-import numpy as np
 import pytest
 
 from fire_engine import Scenario, run

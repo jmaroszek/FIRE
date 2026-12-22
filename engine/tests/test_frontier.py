@@ -1,7 +1,6 @@
 """Die-with-zero analytics: the over-saving frontier (estate vs retirement age)
 and the dense median-RMD series behind the traditional over-funding view."""
 
-import pytest
 
 from fire_engine import Scenario, run
 from fire_engine import metrics as m

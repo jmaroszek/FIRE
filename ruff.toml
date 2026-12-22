@@ -1,0 +1,14 @@
+# Checks for likely mistakes, not style. CI runs `ruff check`.
+target-version = "py312"
+line-length = 100
+
+[lint]
+select = ["F", "E9", "B", "PERF", "PIE", "RUF100"]
+ignore = [
+    "B023",  # the year loop's small helper functions are called in the iteration that made them
+    "B905",  # zip() over lists of the same length by construction
+]
+
+[lint.per-file-ignores]
+"engine/fire_engine/metrics/__init__.py" = ["F401"]  # this file is the package's public list
+"engine/fire_engine/scenario/__init__.py" = ["F401"]

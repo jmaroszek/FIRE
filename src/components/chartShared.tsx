@@ -35,6 +35,8 @@ export function Plot({ data, layout, config: options, style, onDraw }: {
   const wrapRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const drawnRef = useRef(false);
+  const onDrawRef = useRef(onDraw);
+  useEffect(() => { onDrawRef.current = onDraw; });
   const scheduleRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -44,7 +46,7 @@ export function Plot({ data, layout, config: options, style, onDraw }: {
       if (replaced || !el) return;
       const gd = await Plotly.react(el, data, layout, options);
       if (replaced) return;
-      onDraw?.(gd);
+      onDrawRef.current?.(gd);
       if (!drawnRef.current) {
         drawnRef.current = true;
         // The first draw can measure a stale or zero container width during a tab's mount

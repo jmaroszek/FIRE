@@ -309,10 +309,15 @@ function ExpenseGroupBlock(props: {
 }
 
 export default function CashFlow() {
-  const { scenario, result, axisMode, categories, snapshots,
+  const scenario = useStore((s) => s.scenario);
+  return scenario && <CashFlowOf scenario={scenario} />;
+}
+
+function CashFlowOf({ scenario }: { scenario: Scenario }) {
+  const { result, axisMode, categories, snapshots,
           maxspend: rawMaxspend, maxspendComputedKey, runMaxSpend, maxspendLoading,
           stress: rawStress, stressComputedKey, stressLoading, runStress } = useStore(useShallow((s) => ({
-    scenario: s.scenario, result: s.result, axisMode: s.axisMode,
+    result: s.result, axisMode: s.axisMode,
     categories: s.categories, snapshots: s.snapshots,
     maxspend: s.maxspend, maxspendComputedKey: s.maxspendComputedKey,
     runMaxSpend: s.runMaxSpend, maxspendLoading: s.maxspendLoading,
@@ -323,7 +328,6 @@ export default function CashFlow() {
   const setTab = useStore((s) => s.setTab);
   const [addKind, setAddKind] = useState<DisplayKind>("expense");
   const [expensePreviewAge, setExpensePreviewAge] = useState<number | null>(null);
-  if (!scenario) return null;
   const s = scenario;
   const up = (patch: Partial<Scenario>) => setScenario({ ...s, ...patch });
   const startAge = s.sim.start_year - s.profile.birth_year;
@@ -357,10 +361,10 @@ export default function CashFlow() {
   // showing a spinner instead of waiting on a manual button, but only when the
   // visible request key is stale.
   useEffect(() => {
-    if (scenario && maxspendComputedKey !== maxspendCurrentKey) void runMaxSpend();
+    if (maxspendComputedKey !== maxspendCurrentKey) void runMaxSpend();
   }, [scenario, maxspendComputedKey, maxspendCurrentKey, runMaxSpend]);
   useEffect(() => {
-    if (scenario && !retired && stressComputedKey !== stressCurrentKey) void runStress(shockAge, shockDur);
+    if (!retired && stressComputedKey !== stressCurrentKey) void runStress(shockAge, shockDur);
   }, [scenario, retired, stressComputedKey, stressCurrentKey, runStress, shockAge, shockDur]);
 
   const upStream = (id: string, patch: Partial<ExpenseStream>) =>

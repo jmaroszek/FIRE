@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { MEDICARE_AGE } from "../constants";
 import { fmtMoney, planFileName } from "../format";

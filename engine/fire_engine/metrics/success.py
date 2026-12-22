@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import replace
 
 import numpy as np
 
 from ..aging import aged_to
-from ..constants import FIRE_MULTIPLE, PENALTY_FREE_AGE
+from ..constants import FIRE_MULTIPLE
 from ..engine import SharedWorkingYears, SimResult, run
 from ..sampling import MarketPaths, sample_paths
-from ..scenario import Event, EventKind, RegimeOverrides, Scenario, TaxRegimeShock
-from .common import DEFAULT_PERCENTILES, _flow_deflator, percentile_fan
+from ..scenario import Scenario
 
 
 def run_by_retirement_age(scenario: Scenario, paths: MarketPaths, ages: list[int],

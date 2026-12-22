@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { A } from "../assumptions";
 import { Field, InfoTip, NumberInput, PercentInput, Section, fmtMoney, fmtPct } from "../components/ui";
 import { horizonsKey, useStore } from "../store";

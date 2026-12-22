@@ -2,9 +2,8 @@
 import json
 from pathlib import Path
 
-import numpy as np
 
-from fire_engine import Scenario, run
+from fire_engine import Scenario
 from fire_engine import metrics as m
 from fire_engine.scenario import Event, EventKind
 

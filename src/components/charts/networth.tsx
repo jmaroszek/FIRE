@@ -1,18 +1,13 @@
 // Net-worth fan and retirement-age decision charts.
 import React, { useRef, useState } from "react";
 import type { Data, Layout, Shape } from "plotly.js";
-import type { CompareSlot } from "../../store";
 import type {
-  Category, FanSeries, SensitivityResult, SimulateResult, Snapshot, SurfaceResult, SweepResult,
+  SimulateResult, Snapshot, SweepResult,
 } from "../../types";
-import { POOL_LABELS, SOURCE_LABELS } from "../../labels";
 import { fmtTipMoney } from "../../format";
-import { median, percentileAt } from "../../math";
-import { PENALTY_FREE_AGE } from "../../constants";
+import { percentileAt } from "../../math";
 import {
-  ACCENT, CONTRIB_COLORS, CONTRIB_LABELS, FLOW_COLORS, POOL_COLORS, POOL_ORDER,
-  Plot, SOURCE_COLORS, baseLayout, config, lifeStageMarkers, xValues, yHover, yTick,
-  type LifeMark, type YFmt,
+  ACCENT, Plot, baseLayout, config, xValues,
 } from "../chartShared";
 
 
