@@ -10,8 +10,10 @@ import json
 import multiprocessing
 import os
 import re
+import threading
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
+from functools import wraps
 from pathlib import Path
 from typing import Any, Optional
 from uuid import uuid4
@@ -243,6 +245,19 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+_library_lock = threading.Lock()
+
+
+def _one_at_a_time(change):
+    """Requests run in parallel threads, and each change rewrites the whole file: without
+    this, two changes at once would keep only the later one."""
+    @wraps(change)
+    def locked(*args, **kwargs):
+        with _library_lock:
+            return change(*args, **kwargs)
+    return locked
+
+
 def _load_compare_runs() -> list[dict]:
     if not COMPARE_RUNS_FILE.exists():
         return []
@@ -264,6 +279,7 @@ def list_compare_runs() -> list[dict]:
 
 
 @app.post("/compare-runs")
+@_one_at_a_time
 def create_compare_run(req: CompareRunCreate) -> dict:
     runs = _load_compare_runs()
     now = _now_iso()
@@ -292,6 +308,7 @@ def create_compare_run(req: CompareRunCreate) -> dict:
 
 
 @app.patch("/compare-runs/{run_id}")
+@_one_at_a_time
 def patch_compare_run(run_id: str, req: CompareRunPatch) -> dict:
     runs = _load_compare_runs()
     for i, run in enumerate(runs):
@@ -314,6 +331,7 @@ def patch_compare_run(run_id: str, req: CompareRunPatch) -> dict:
 
 
 @app.delete("/compare-runs/{run_id}")
+@_one_at_a_time
 def delete_compare_run(run_id: str) -> dict:
     runs = _load_compare_runs()
     kept = [r for r in runs if r.get("id") != run_id]
@@ -442,6 +460,7 @@ def get_snapshots() -> list[dict]:
 
 
 @app.post("/snapshots")
+@_one_at_a_time
 def add_snapshot(snap: Snapshot) -> dict:
     APP_DATA.mkdir(parents=True, exist_ok=True)
     snaps = [s for s in _load_snapshots() if s["date"] != snap.date.isoformat()]
@@ -452,6 +471,7 @@ def add_snapshot(snap: Snapshot) -> dict:
 
 
 @app.delete("/snapshots/{snap_date}")
+@_one_at_a_time
 def delete_snapshot(snap_date: str) -> dict:
     snaps = [s for s in _load_snapshots() if s["date"] != snap_date]
     storage.write_text(SNAPSHOT_FILE, json.dumps(snaps, indent=2))

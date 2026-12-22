@@ -205,7 +205,7 @@ function derive(s: CompareSlot) {
     secondaryStreams: (sc.income_streams ?? []).length,
     incomeChanges: (sc.events ?? []).filter((e) => e.kind === "regime_change"
       && (e.overrides?.gross_salary != null || e.overrides?.salary_real_growth != null)).length,
-    savingsRate: workWage > 0 ? Math.max(0, (workWage - workTax - workSpend) / workWage) : null,
+    savingsRate: workWage > workTax ? Math.max(0, 1 - workSpend / (workWage - workTax)) : null,
     activeShare,
     spendStrat: sc.spending_strategy.kind === "constant_dollar" ? "Steady Paycheck" : "Percent Of Portfolio",
     spendDetail: spendDetailLabel(sc),

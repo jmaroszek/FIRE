@@ -443,7 +443,9 @@ export default function CashFlow() {
     s.expense_streams.filter((e) => activeAt(s.retirement_age, e.start_age, e.end_age))
       .reduce((a, e) => a + e.annual, 0)
     + (s.medical_streams ?? []).filter((e) => activeAt(s.retirement_age, e.start_age, e.end_age))
-      .reduce((a, e) => a + e.annual, 0);
+      .reduce((a, e) => a + e.annual, 0)
+    + (derivedHousing?.expenses ?? []).filter((e) => activeAt(s.retirement_age, e.startAge, e.endAge))
+      .reduce((a, e) => a + e.annualToday, 0);
   const lifetimeRetSpend = result && retIdx >= 0
     ? totalSpendingMedianReal.slice(retIdx).reduce((a, b) => a + b, 0) : 0;
   const goGoShare = (() => {
@@ -1015,7 +1017,7 @@ export default function CashFlow() {
               return (
                 <p className="hint">
                   {retired ? "This year" : `First retirement year (age ${s.retirement_age})`}: <strong>{fmtMoney(modeledRetSpend)}/yr</strong> on the median path
-                  {pct !== null && `, ${pct >= 0 ? "+" : ""}${pct}% vs your ${fmtMoney(plannedAtRet)} plan`}.
+                  {ss.kind === "percent_portfolio" && pct !== null && `, ${pct >= 0 ? "+" : ""}${pct}% vs your ${fmtMoney(plannedAtRet)} plan`}.
                   {under && (liquidityBound
                     ? " Raising the rate won't lift this — it's capped by how much penalty-free money you can reach before 59½, not by the rate. Hold more in taxable / Roth-basis accounts, retire later, or use Steady Paycheck."
                     : " Raise the rate or switch to Steady Paycheck to fund the full plan.")}

@@ -4,6 +4,7 @@ import importlib
 import json
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from pathlib import Path
 
@@ -221,6 +222,17 @@ def test_expense_section_metadata_does_not_change_simulation(client):
 
 def test_compare_runs_default_empty(client):
     assert client.get("/compare-runs").json() == []
+
+
+def test_changes_to_saved_runs_at_the_same_moment_all_stick(client):
+    s = small_scenario(client)
+    ids = [client.post("/compare-runs", json={"name": f"run {i}", "scenario": s, "result": {}}).json()["id"]
+           for i in range(4)]
+    patches = [(i, patch) for i in ids for patch in ({"mcNumber": 1.0}, {"sweep": {"sweep": {}}})]
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda job: client.patch(f"/compare-runs/{job[0]}", json=job[1]), patches))
+    runs = client.get("/compare-runs").json()
+    assert all(r["mcNumber"] == 1.0 and r["sweep"] is not None for r in runs)
 
 
 def test_compare_runs_create_patch_delete(client):

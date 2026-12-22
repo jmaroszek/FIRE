@@ -283,13 +283,12 @@ export default function Accounts() {
             value={fmtMoney(total)} />
           {s.housing?.enabled && result?.net_worth_incl_home?.p50?.length && (() => {
             const incl = result.net_worth_incl_home.p50;
-            const fin = result.fan.real.p50;
-            const homeAtEnd = incl[incl.length - 1] - fin[fin.length - 1];
+            const homeAtEnd = result.home_equity_real?.[incl.length - 1] ?? 0;
             return (
               <Stat label="Ending Net Worth (Incl. Home)"
                 info="Median ending net worth in today's dollars with home equity added back. The home lifts your reported wealth but never funds the FIRE-success math — see the Housing tab."
                 value={fmtMoney(incl[incl.length - 1])}
-                sub={`+${fmtMoney(homeAtEnd)} home equity vs spendable-only`} />
+                sub={`about ${fmtMoney(homeAtEnd)} of it home equity`} />
             );
           })()}
           <div className="acc-scroll">

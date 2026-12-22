@@ -554,6 +554,21 @@ export const useStore = create<AppState>((set, get) => {
     setCompareRuns(runs);
   };
 
+  // The retirement-age curve and FIRE number are worked out after a run is saved. If the
+  // app closed before they finished, opening the run in Compare picks them up again.
+  const filling = new Set<string>();
+  const fillCompareRun = async ({ id, scenario, sweep, mcNumber }: SavedCompareRun) => {
+    if (filling.has(id) || (sweep && mcNumber != null)) return;
+    filling.add(id);
+    const save = async (patch: Promise<Parameters<typeof api.patchCompareRun>[1]>) =>
+      replaceCompareRun(await api.patchCompareRun(id, await patch));
+    await Promise.allSettled([
+      mcNumber == null && save(api.freedomForRun(scenario).then((f) => ({ mcNumber: f.fire_number_mc }))),
+      !sweep && save(api.sweepForRun(scenario).then((computed) => ({ sweep: computed }))),
+    ]);
+    filling.delete(id);
+  };
+
   const activationColor = (id: string): string => {
     const runs = get().compareRuns;
     const run = runs.find((r) => r.id === id);
@@ -744,6 +759,7 @@ export const useStore = create<AppState>((set, get) => {
             scenario, savedAs, dirty: draft != null, result: cachedResult,
             resultKey: cachedResult ? key : null });
       scheduleSimulate();
+      for (const run of normalizedRuns) if (run.active) void fillCompareRun(run);
     },
 
     setScenario: (scenario) => {
@@ -1294,15 +1310,7 @@ export const useStore = create<AppState>((set, get) => {
       }));
       setCompareRuns([...get().compareRuns, created]);
 
-      api.freedomForRun(snapshot).then((f) =>
-        api.patchCompareRun(created.id, { mcNumber: f.fire_number_mc }),
-      ).then(replaceCompareRun).catch(() => {});
-
-      if (!created.sweep) {
-        api.sweepForRun(snapshot).then((computed) =>
-          api.patchCompareRun(created.id, { sweep: computed }),
-        ).then(replaceCompareRun).catch(() => {});
-      }
+      void fillCompareRun(created);
       return created;
     },
 
@@ -1310,6 +1318,7 @@ export const useStore = create<AppState>((set, get) => {
       const color = activationColor(id);
       const patched = await api.patchCompareRun(id, { active: true, color });
       replaceCompareRun(patched);
+      void fillCompareRun(patched);
     },
 
     deactivateCompareRun: async (id) => {

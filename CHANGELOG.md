@@ -123,3 +123,9 @@ Each entry below is its own commit, so any one of them can be reverted alone
 - Sensitivity Analysis zooms to its bars. The stress tests use the plan's own path count, so
   their baseline matches the success rate at the top.
 - The FIRE Number is no longer blank for someone with very little saved.
+- **Saved runs always get their retirement curve and FIRE number.** Compare worked them out in
+  the background and could lose one when both finished together, or both if the app closed first.
+- Savings rates on Overview, Cash Flow and Compare now all measure against take-home pay, and
+  the home's share of your ending net worth is the home's own value.
+- **The guide matches 1.1**, with new pictures. The three demo plans are in `docs/demo-plans`,
+  and `scripts/capture_screenshots.mjs` retakes every picture from them.

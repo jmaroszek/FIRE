@@ -83,12 +83,12 @@ function figuresFor(stage: Stage, s: Scenario, result: SimulateResult): Figure[]
 
   if (stage === "starting" || stage === "building") {
     const saved = Object.values(result.investing_real).reduce((sum, v) => sum + (v[0] ?? 0), 0);
-    const pay = result.wages_median_real[0] ?? 0;
+    const pay = (result.wages_median_real[0] ?? 0) - (result.taxes_median_real[0] ?? 0);
     const atRetirement = result.fan.real.p50[s.retirement_age - now];
     return [
       worth,
       { label: "Saved This Year", value: fmtMoney(Math.round(saved / 100) * 100),
-        sub: pay > 0 ? `${fmtPct(saved / pay, 0)} of your pay, with any employer match` : undefined },
+        sub: pay > 0 ? `${fmtPct(saved / pay, 0)} of take-home pay, with any employer match` : undefined },
       { label: `At Retirement, Age ${s.retirement_age}`, value: about(atRetirement, 10_000),
         sub: "In a typical future, today's dollars" },
     ];
