@@ -17,8 +17,9 @@ flows scale with each path's simulated cumulative inflation.
 
 from __future__ import annotations
 
+import copy
 import json
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
 import numpy as np
@@ -324,6 +325,7 @@ class SimResult:
     gross_income: np.ndarray | None = None  # (P, T) nominal gross income (effective-rate denominator)
     wages: np.ndarray | None = None  # (P, T) nominal active work income (salary + secondary streams)
     legacy_met: np.ndarray | None = None  # (P,) bool: ended with >= the legacy floor (real)
+    magi: np.ndarray | None = None  # (P, T) nominal AGI-style income (what IRMAA reads later)
     # PIA (monthly benefit at FRA, today's $) estimated from the plan's covered
     # earnings — what the UI shows for the "estimate from my income" mode.
     ss_estimated_monthly_at_fra: float = 0.0
@@ -522,6 +524,38 @@ def _vpw_rate(years_left: int, real_return: float) -> float:
     return real_return / ((1.0 - (1.0 + real_return) ** -n) * (1.0 + real_return))
 
 
+class SharedWorkingYears:
+    """Working years that several retirement ages have in common.
+
+    Runs that differ only in retirement age are identical until the younger one
+    retires. Pass one instance to `run` for each age, oldest first: the first run
+    records its state at every year, and later runs start from there.
+    """
+
+    def __init__(self) -> None:
+        self.recording = True
+        self.states: dict[int, PortfolioState] = {}
+        self.result: SimResult | None = None
+
+    def resume(self, t: int, into: SimResult) -> PortfolioState:
+        """Copy the first `t` years of results and return the portfolio at year `t`."""
+        years = len(into.ages)
+
+        def copy_years(source, target) -> None:
+            if isinstance(source, dict):
+                for key, values in source.items():
+                    copy_years(values, target.setdefault(key, np.zeros(values.shape, order="F")))
+            elif isinstance(source, np.ndarray) and source.ndim == 2:
+                # balances have one more column (the opening balance) than flows
+                n = t + source.shape[1] - years
+                target[:, :n] = source[:, :n]
+
+        for f in fields(SimResult):
+            if f.name != "cum_inflation":
+                copy_years(getattr(self.result, f.name), getattr(into, f.name))
+        return copy.deepcopy(self.states[t])
+
+
 def run(
     scenario: Scenario,
     paths: MarketPaths | None = None,
@@ -531,6 +565,7 @@ def run(
     spending_scale_from_age: int | None = None,
     tax_regime: TaxRegimeShock | None = None,
     deterministic: bool = False,
+    shared: SharedWorkingYears | None = None,
 ) -> SimResult:
     errors = validate_invariants(scenario)
     if errors:
@@ -662,6 +697,44 @@ def run(
     # each year's fixed point converges — the base IRMAA reads two years later.
     magi_hist = np.zeros((P, T), order="F")
 
+    # the loop below fills these arrays in place
+    result = SimResult(
+        scenario=original_scenario,
+        ages=np.arange(start_age, start_age + T),
+        years=np.arange(scenario.sim.start_year, scenario.sim.start_year + T),
+        cum_inflation=paths.cum_inflation,
+        net_worth=nw,
+        pools=pools,
+        fail=fail,
+        taxes_paid=taxes_paid,
+        spending_mult=spending_mult_out,
+        conversions=conversions_out,
+        accessible=accessible_out,
+        ss_income=ss_out,
+        expenses=expenses_out,
+        contributions=contributions_out,
+        contrib_pools=contrib_pools_out,
+        liability_balance=liab_balance,
+        home_value=(housing.home_value if housing is not None else None),
+        home_mortgage_balance=(housing.mortgage_balance if housing is not None else None),
+        conversion_marginal_rate=conv_marginal_rate,
+        conversion_tax=conv_tax_out,
+        effective_rate=effective_rate_out,
+        rmds=rmds_out,
+        port_return=port_return_out,
+        aca_subsidy=aca_subsidy_out,
+        net_health_cost=net_health_cost_out,
+        shortfall=shortfall_out,
+        withdrawals=withdrawals_out,
+        rebalance_gains=rebal_out,
+        penalty_paid=penalty_out,
+        spending_need=need_out,
+        gross_income=gross_income_out,
+        wages=wages_out,
+        magi=magi_hist,
+        ss_estimated_monthly_at_fra=ss_estimated_monthly,
+    )
+
     # guardrails: per-path discretionary spending multiplier and the initial
     # withdrawal rate recorded in the retirement year
     guard = scenario.guardrails
@@ -671,7 +744,20 @@ def run(
     w0: np.ndarray | None = None
     prev_disc_real: np.ndarray | None = None  # last year's realized discretionary (real $), for smoothing
 
-    for t in range(T):
+    first_year = 0
+    if shared is not None:
+        # Estimated Social Security depends on when the paycheck stops, so runs
+        # with different retirement ages stop agreeing once benefits start.
+        last_shared = t_retire
+        if ss.benefit_mode == "estimated":
+            last_shared = min(last_shared, max(ss.claiming_age - start_age, 0))
+        if last_shared in shared.states:
+            state = shared.resume(last_shared, result)
+            first_year = last_shared
+
+    for t in range(first_year, T):
+        if shared is not None and shared.recording and t <= t_retire:
+            shared.states[t] = copy.deepcopy(state)
         age = start_age + t
         regime = regimes[t]
         infl = paths.cum_inflation[:, t]
@@ -1072,42 +1158,11 @@ def run(
     real_ending = nw[:, -1] / paths.cum_inflation[:, -1]
     legacy_met = real_ending >= legacy_target if legacy_target > 0 else np.ones(P, dtype=bool)
 
-    return SimResult(
-        scenario=original_scenario,
-        ages=np.arange(start_age, start_age + T),
-        years=np.arange(scenario.sim.start_year, scenario.sim.start_year + T),
-        cum_inflation=paths.cum_inflation,
-        net_worth=nw,
-        pools=pools,
-        fail=fail,
-        taxes_paid=taxes_paid,
-        spending_mult=spending_mult_out,
-        conversions=conversions_out,
-        accessible=accessible_out,
-        ss_income=ss_out,
-        expenses=expenses_out,
-        contributions=contributions_out,
-        contrib_pools=contrib_pools_out,
-        liability_balance=liab_balance,
-        home_value=(housing.home_value if housing is not None else None),
-        home_mortgage_balance=(housing.mortgage_balance if housing is not None else None),
-        conversion_marginal_rate=conv_marginal_rate,
-        conversion_tax=conv_tax_out,
-        effective_rate=effective_rate_out,
-        rmds=rmds_out,
-        port_return=port_return_out,
-        aca_subsidy=aca_subsidy_out,
-        net_health_cost=net_health_cost_out,
-        shortfall=shortfall_out,
-        withdrawals=withdrawals_out,
-        rebalance_gains=rebal_out,
-        penalty_paid=penalty_out,
-        spending_need=need_out,
-        gross_income=gross_income_out,
-        wages=wages_out,
-        legacy_met=legacy_met,
-        ss_estimated_monthly_at_fra=ss_estimated_monthly,
-    )
+    result.legacy_met = legacy_met
+    if shared is not None and shared.recording:
+        shared.result = result
+        shared.recording = False
+    return result
 
 
 _FORCED_SOURCE = {

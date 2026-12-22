@@ -2,15 +2,25 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import replace
 
 import numpy as np
 
 from ..constants import FIRE_MULTIPLE, PENALTY_FREE_AGE
-from ..engine import SimResult, run
+from ..engine import SharedWorkingYears, SimResult, run
 from ..sampling import MarketPaths, sample_paths
 from ..scenario import Event, EventKind, RegimeOverrides, Scenario, TaxRegimeShock
 from .common import DEFAULT_PERCENTILES, _flow_deflator, percentile_fan
+
+
+def run_by_retirement_age(scenario: Scenario, paths: MarketPaths, ages: list[int],
+                          **kwargs) -> Iterator[tuple[int, SimResult]]:
+    """One run per candidate retirement age on the same market paths, oldest age
+    first so the working years are simulated only once."""
+    shared = SharedWorkingYears()
+    for age in sorted(set(ages), reverse=True):
+        yield age, run(scenario, paths=paths, retirement_age=age, shared=shared, **kwargs)
 
 
 def retirement_sweep_full(scenario: Scenario, ages: list[int] | None = None,
@@ -30,17 +40,17 @@ def retirement_sweep_full(scenario: Scenario, ages: list[int] | None = None,
     estate_p25: dict[int, float] = {}
     estate_p50: dict[int, float] = {}
     estate_p75: dict[int, float] = {}
-    for age in ages:
-        if age < start_age:
-            continue
-        r = run(scenario, paths=paths, retirement_age=age)
+    for age, r in run_by_retirement_age(scenario, paths, [a for a in ages if a >= start_age]):
         success[age] = r.success_rate
         real_end = r.net_worth[:, -1] / r.cum_inflation[:, -1]
         estate_p25[age] = float(np.percentile(real_end, 25))
         estate_p50[age] = float(np.median(real_end))
         estate_p75[age] = float(np.percentile(real_end, 75))
-    return {"success": success, "estate_p25": estate_p25,
-            "estate_p50": estate_p50, "estate_p75": estate_p75}
+    def by_age(values: dict[int, float]) -> dict[int, float]:
+        return dict(sorted(values.items()))
+
+    return {"success": by_age(success), "estate_p25": by_age(estate_p25),
+            "estate_p50": by_age(estate_p50), "estate_p75": by_age(estate_p75)}
 
 
 def retirement_sweep(scenario: Scenario, ages: list[int] | None = None,

@@ -11,6 +11,7 @@ from ..engine import SimResult, run
 from ..sampling import MarketPaths, sample_paths
 from ..scenario import Event, EventKind, RegimeOverrides, Scenario, TaxRegimeShock
 from .common import DEFAULT_PERCENTILES, _flow_deflator, percentile_fan
+from .success import run_by_retirement_age
 
 
 def _living_expenses_at(scenario: Scenario, at_age: int) -> float:
@@ -124,7 +125,7 @@ def _tile_paths(paths: MarketPaths, k: int) -> MarketPaths:
     evaluate k spending levels on a *shared* market sample — block i carries
     spending scale i, every block sees the same returns."""
     def tile(a: np.ndarray | None) -> np.ndarray | None:
-        return None if a is None else np.tile(a, (k, 1))
+        return None if a is None else np.asfortranarray(np.tile(a, (k, 1)))
     return MarketPaths(
         stock=tile(paths.stock), bond=tile(paths.bond), cash=tile(paths.cash),
         inflation=tile(paths.inflation), cum_inflation=tile(paths.cum_inflation),
@@ -157,14 +158,14 @@ def success_surface(scenario: Scenario, ages: list[int] | None = None,
 
     # matrix[i][j] = success at spending_scales[i], ages[j]
     matrix: list[list[float]] = [[0.0] * len(ages) for _ in range(k)]
-    for j, a in enumerate(ages):
-        r = run(scenario, paths=tiled, retirement_age=a, spending_scale=scale_vec)
+    for a, r in run_by_retirement_age(scenario, tiled, ages, spending_scale=scale_vec):
         failed = r.fail.any(axis=1)
         if r.legacy_met is not None:
             failed = failed | ~r.legacy_met
         succ = 1.0 - failed.reshape(k, P).mean(axis=1)  # success per scale block
-        for i in range(k):
-            matrix[i][j] = float(succ[i])
+        for j in (j for j, candidate in enumerate(ages) if candidate == a):
+            for i in range(k):
+                matrix[i][j] = float(succ[i])
     return {
         "ages": ages,
         "spending_scales": spending_scales,

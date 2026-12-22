@@ -41,3 +41,5 @@ Each entry below is its own commit, so any one of them can be reverted alone
   withdrawals, conversions and health premiums stopped after six passes, which left the
   yearly tax bill off by hundreds of dollars on many paths and by up to $6,000 on a few.
   It now runs until it settles, and runs are still faster than before.
+- **The retirement-age sweep takes well under half the time** (27 s down to 11 s on the
+  same machine). Working years that several retirement ages share are simulated once.

@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from fire_engine import Scenario, example_scenario, run
+from fire_engine.sampling import sample_paths
 from fire_engine.scenario import (
     Account,
     AccountType,
@@ -620,3 +621,27 @@ def test_performance_budget():
     elapsed = time.perf_counter() - start
     print(f"\n2000 paths x {s.n_years} years: {elapsed*1000:.0f} ms")
     assert elapsed < 0.6, f"engine too slow for interactive use: {elapsed:.2f}s"
+
+
+@pytest.mark.parametrize("benefit_mode", ["manual", "estimated"])
+def test_shared_working_years_match_separate_runs(benefit_mode):
+    """The sweep reuses the working years; every result must equal a fresh run."""
+    from dataclasses import fields
+
+    from fire_engine.metrics.success import run_by_retirement_age
+
+    s = example_scenario().model_copy(deep=True)
+    s.sim.n_paths = 60
+    s.social_security.benefit_mode = benefit_mode
+    s.guardrails.enabled = True
+    paths = sample_paths(s)
+    start = s.start_age
+    for age, shared in run_by_retirement_age(s, paths, [start, start + 12, 50, 64, 70]):
+        fresh = run(s, paths=paths, retirement_age=age)
+        for f in fields(fresh):
+            a, b = getattr(shared, f.name), getattr(fresh, f.name)
+            if isinstance(b, dict):
+                for key in b:
+                    np.testing.assert_array_equal(a[key], b[key], err_msg=f"{age} {f.name} {key}")
+            elif isinstance(b, np.ndarray):
+                np.testing.assert_array_equal(a, b, err_msg=f"{age} {f.name}")
