@@ -13,6 +13,7 @@ import { useShallow } from "zustand/react/shallow";
 import { median, percentile } from "../math";
 import { housingDerived } from "../housing";
 import { PENALTY_FREE_AGE } from "../constants";
+import { isRetired } from "../stage";
 import { useStore } from "../store";
 import type {
   Account, AccountType, Liability, PoolAllocations, Scenario, WaterfallStep,
@@ -218,7 +219,9 @@ export default function Accounts() {
   const s = scenario;
   const up = (patch: Partial<Scenario>) => setScenario({ ...s, ...patch });
   const startAge = s.sim.start_year - s.profile.birth_year;
-  const retMarker = axisMode === "age" ? s.retirement_age : s.profile.birth_year + s.retirement_age;
+  const retired = isRetired(s);
+  const pastEarly = startAge >= PENALTY_FREE_AGE;
+  const retMarker = retired ? null : axisMode === "age" ? s.retirement_age : s.profile.birth_year + s.retirement_age;
 
   const pools = poolBalances(s.accounts);
   const assets = Object.values(pools).reduce((a, b) => a + b, 0);
@@ -421,7 +424,7 @@ export default function Accounts() {
       {/* ───────────── STRATEGY ───────────── */}
       <Head id="acc-strategy">Strategy</Head>
       <div className="group-grid strategy-grid">
-        <Section title="Contribution Waterfall" info={A.waterfall}
+        {!retired && <Section title="Contribution Waterfall" info={A.waterfall}
           actions={
             <button className="ghost" onClick={() =>
               up({ waterfall: [...s.waterfall, { account: "taxable", kind: "max" }] })}>+ Step</button>
@@ -453,11 +456,11 @@ export default function Accounts() {
             </div>
           ))}
           </div>
-        </Section>
+        </Section>}
 
         <Section title="Withdrawal Policy" info={A.policy} className="strategy-policy">
           <div className="policy-row">
-            {(["order", "late_order"] as const).map((which) => {
+            {(pastEarly ? ["late_order"] as const : ["order", "late_order"] as const).map((which) => {
               const list = withdrawalListFor(s.withdrawal_policy, which);
               const move = (i: number, dir: -1 | 1) => {
                 const j = i + dir;
@@ -514,8 +517,8 @@ export default function Accounts() {
                   </Field>
                 )}
               </div>
-              <div className="policy-col-head">Early Access<InfoTip text={A.earlyAccess} /></div>
-              <div className="fields">
+              {!pastEarly && <div className="policy-col-head">Early Access<InfoTip text={A.earlyAccess} /></div>}
+              {!pastEarly && <div className="fields">
                 <Field label="Before 59½">
                   <select value={s.withdrawal_policy.early_access ?? "none"}
                     onChange={(e) => up({ withdrawal_policy: { ...s.withdrawal_policy, early_access: e.target.value as any } })}>
@@ -538,7 +541,7 @@ export default function Accounts() {
                     </Field>
                   </>
                 )}
-              </div>
+              </div>}
               <div className="policy-col-head">Reserves</div>
               <div className="fields">
                 <Field label="Cash Buffer"
@@ -546,11 +549,11 @@ export default function Accounts() {
                   <NumberInput value={s.withdrawal_policy.cash_buffer} step={1000}
                     onChange={(v) => up({ withdrawal_policy: { ...s.withdrawal_policy, cash_buffer: v } })} />
                 </Field>
-                <Field label="Last Resort"
+                {!pastEarly && <Field label="Last Resort"
                   info="Last resort = tapping traditional early and paying the 10% penalty. If every other source is empty before 59½, draw traditional early rather than miss a year. Note: relying on this now counts as a FAILURE — it only changes how a failed path keeps going, not the success rate.">
                   <input type="checkbox" checked={s.withdrawal_policy.allow_early_trad_with_penalty}
                     onChange={(e) => up({ withdrawal_policy: { ...s.withdrawal_policy, allow_early_trad_with_penalty: e.target.checked } })} />
-                </Field>
+                </Field>}
               </div>
               <div className="policy-col-head">HSA<InfoTip text={A.hsa} /></div>
               <div className="fields">
@@ -752,7 +755,7 @@ export default function Accounts() {
           <Field label="From / Until Age"
             info="Defaults: start at retirement, stop at 72. Before 59½ each rung becomes penalty-free after 5 years; from 59½ to ~72 it keeps draining traditional at a low bracket to shrink RMDs.">
             <span className="pair agecell">
-              <NumberInput value={cr.start_age ?? s.retirement_age} step={1}
+              <NumberInput value={cr.start_age ?? Math.max(s.retirement_age, startAge)} step={1}
                 onChange={(v) => up({ conversion_rule: { ...cr, start_age: v } })} />
               –
               <NumberInput value={cr.end_age ?? 72} step={1}

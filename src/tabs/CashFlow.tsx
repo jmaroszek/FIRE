@@ -12,6 +12,7 @@ import { KIND_META, KIND_ORDER, displayKindOf, newEventOf, type DisplayKind } fr
 import { housingDerived } from "../housing";
 import { useShallow } from "zustand/react/shallow";
 import { HSA_PENALTY_FREE_AGE, PENALTY_FREE_AGE } from "../constants";
+import { currentSpending, invested, isRetired } from "../stage";
 import { api } from "../api";
 import { median } from "../math";
 import {
@@ -319,13 +320,14 @@ export default function CashFlow() {
   const s = scenario;
   const up = (patch: Partial<Scenario>) => setScenario({ ...s, ...patch });
   const startAge = s.sim.start_year - s.profile.birth_year;
-  const previewAge = expensePreviewAge ?? s.retirement_age;
+  const retired = isRetired(s);
+  const previewAge = expensePreviewAge ?? (retired ? Math.min(startAge + 10, s.profile.horizon_age) : s.retirement_age);
   const groupedExpenses = expenseGroups(s);
   const canSortExpenses = groupedExpenses.some((group) => group.streams.length > 1);
   // Read-only primitives the Housing config generates (mortgage, purchase/sale,
   // carrying costs), surfaced here so the home shows up where users expect it.
   const derivedHousing = s.housing ? housingDerived(s.housing, startAge, s.profile.horizon_age) : null;
-  const midCareer = Math.round((startAge + s.retirement_age) / 2);
+  const midCareer = Math.max(startAge, Math.round((startAge + s.retirement_age) / 2));
   const [shockAge, setShockAge] = useState(midCareer);
   const [shockDur, setShockDur] = useState(1);
   const maxspendCurrentKey = maxSpendKey(s);
@@ -351,8 +353,8 @@ export default function CashFlow() {
     if (scenario && maxspendComputedKey !== maxspendCurrentKey) void runMaxSpend();
   }, [scenario, maxspendComputedKey, maxspendCurrentKey, runMaxSpend]);
   useEffect(() => {
-    if (scenario && stressComputedKey !== stressCurrentKey) void runStress(shockAge, shockDur);
-  }, [scenario, stressComputedKey, stressCurrentKey, runStress, shockAge, shockDur]);
+    if (scenario && !retired && stressComputedKey !== stressCurrentKey) void runStress(shockAge, shockDur);
+  }, [scenario, retired, stressComputedKey, stressCurrentKey, runStress, shockAge, shockDur]);
 
   const upStream = (id: string, patch: Partial<ExpenseStream>) =>
     up({ expense_streams: s.expense_streams.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
@@ -382,6 +384,10 @@ export default function CashFlow() {
   const activeIncomeStreams = (s.income_streams ?? []).filter((i) => activeNow(i.start_age, i.end_age));
   const grossIncomeNow = s.income.gross_salary + bonusNow
     + activeIncomeStreams.reduce((a, i) => a + i.annual, 0);
+  const retiredIncome = activeIncomeStreams.reduce((a, i) => a + i.annual, 0) + (result?.ss_income_median_real[0] ?? 0);
+  const savings = invested(s);
+  const drawNow = Math.max(0, currentSpending(s) - retiredIncome);
+  const drawRate = savings > 0 ? drawNow / savings : 0;
   const nActiveStreams = activeIncomeStreams.length;
   const plannedSpendNow =
     s.expense_streams.filter((e) => activeNow(e.start_age, e.end_age)).reduce((a, e) => a + e.annual, 0)
@@ -450,28 +456,37 @@ export default function CashFlow() {
   return (
     <div className="stack">
       <SectionNav items={[
-        { id: "cf-earn", label: "Earning & Saving" },
+        { id: "cf-earn", label: retired ? "Income & Spending" : "Earning & Saving" },
         { id: "cf-headroom", label: "Headroom & Resilience" },
         { id: "cf-retire", label: "Spending In Retirement" },
       ]} />
 
       {/* ───────────── EARNING & SAVING ───────────── */}
-      <Head id="cf-earn">Earning &amp; Saving</Head>
+      <Head id="cf-earn">{retired ? "Income & Spending" : "Earning & Saving"}</Head>
       <HeroRow>
-        <HeroStat label="Gross Income" value={`${fmtMoney(grossIncomeNow)}/yr`}
+        {!retired && <HeroStat label="Gross Income" value={`${fmtMoney(grossIncomeNow)}/yr`}
           sub={nActiveStreams > 0
             ? `salary + ${nActiveStreams} active stream${nActiveStreams > 1 ? "s" : ""}`
-            : "primary salary"} />
+            : "primary salary"} />}
         <HeroStat tone="amber" label="Planned Spending" value={`${fmtMoney(plannedSpendNow)}/yr`}
           sub="all expenses" />
-        <HeroStat tone="green" label="Savings Rate" value={result ? fmtPct(savingsRate, 0) : "—"}
+        {!retired && <HeroStat tone="green" label="Savings Rate" value={result ? fmtPct(savingsRate, 0) : "—"}
           sub={result ? `${fmtMoney(contribNow)}/yr of ${fmtMoney(afterTaxIncomeNow)} take-home` : "computing…"}
-          info="This year's modeled contributions (all destinations) as a share of after-tax (take-home) income — gross minus modeled income and payroll tax." />
+          info="This year's modeled contributions (all destinations) as a share of after-tax (take-home) income — gross minus modeled income and payroll tax." />}
+        {retired && <HeroStat tone="green" label="Income This Year" value={`${fmtMoney(retiredIncome)}/yr`}
+          sub={result && result.ss_income_median_real[0] > 0 ? "Social Security and other streams" : "pensions, part-time work and other streams"} />}
+        {retired && <HeroStat label="Drawn From Savings" value={fmtPct(drawRate)}
+          sub={`${fmtMoney(drawNow)} of ${fmtMoney(savings)}, before tax`}
+          info="Spending your income does not cover this year, as a share of everything you have invested. Around 4% is a common starting point for a 30-year retirement; a shorter one can support more." />}
       </HeroRow>
 
       <Section title="Income"
         info="Salary in today's dollars; the primary salary (and New Salary raises) always stops at retirement. Add other streams below for side income — including barista-FI gigs in early retirement.">
-        <div className="fields">
+        {retired && <p className="hint">
+          You are retired, so no salary is modeled. Add a pension, annuity, rent or part-time work below.
+          Going back to work? Change your retirement age on Assumptions.
+        </p>}
+        {!retired && <div className="fields">
           <Field label="Primary Gross Salary">
             <NumberInput value={s.income.gross_salary} step={1000}
               onChange={(v) => up({ income: { ...s.income, gross_salary: v } })} />
@@ -496,7 +511,7 @@ export default function CashFlow() {
             <PercentInput value={s.income.employer_match_pct} step={0.5}
               onChange={(v) => up({ income: { ...s.income, employer_match_pct: v } })} />
           </Field>
-        </div>
+        </div>}
         <div className="card-split">
           <div className="card-split-main grow">
         <div className="card-head" style={{ marginTop: 12 }}>
@@ -704,7 +719,7 @@ export default function CashFlow() {
       {/* ───────────── HEADROOM & RESILIENCE ───────────── */}
       <Head id="cf-headroom">Headroom &amp; Resilience</Head>
       <div className="group-grid stretch headroom">
-      <Section title="Income Shock Stress Test" info={A.stressTest} className="span1"
+      {!retired && <Section title="Income Shock Stress Test" info={A.stressTest} className="span1"
         actions={
           <button className="ghost" onClick={() => runStress(shockAge, shockDur)} disabled={stressLoading}>
             {stressLoading ? "Computing…" : "Recompute"}
@@ -755,7 +770,7 @@ export default function CashFlow() {
             <div className="tile-loading"><span className="spinner" />Computing…</div>
           )}
         </div>
-      </Section>
+      </Section>}
 
       <Section title="Max Sustainable Spending" info={A.maxSpendRetire} className="span1"
         actions={maxspend && (
@@ -765,11 +780,11 @@ export default function CashFlow() {
         )}>
         {maxspend ? (
           <div className="stat-row">
-            <Stat label="Max Spend Now (While Working)"
+            {!retired && <Stat label="Max Spend Now (While Working)"
               value={`${fmtMoney(maxspend.working_max_total_annual ?? maxspend.working_max_living_annual ?? maxspend.max_living_annual)}/yr`}
               sub={`${((maxspend.working_max_total_annual ?? maxspend.working_max_living_annual ?? maxspend.max_living_annual) / Math.max(maxspend.working_base_total_annual ?? maxspend.working_base_living_annual ?? maxspend.base_living_annual, 1)).toFixed(2)}× planned spending${maxspend.capped ? " (capped 8×)" : ""}`}
-              info={A.maxSpend} />
-            <Stat label="Max Sustainable Retirement Spend"
+              info={A.maxSpend} />}
+            <Stat label={retired ? "Most You Can Spend And Meet Your Target" : "Max Sustainable Retirement Spend"}
               value={`${fmtMoney(maxspend.retirement_max_total_annual ?? maxspend.retirement_max_living_annual)}/yr`}
               sub={`${((maxspend.retirement_max_total_annual ?? maxspend.retirement_max_living_annual) / Math.max(maxspend.base_total_annual ?? maxspend.base_living_annual, 1)).toFixed(2)}× planned spending${maxspend.retirement_capped ? " (capped 8×)" : ""}`}
               info={A.maxSpendRetire} />
@@ -784,12 +799,12 @@ export default function CashFlow() {
       <Head id="cf-retire">Spending In Retirement</Head>
       <HeroRow>
         <HeroStat label="Median Retirement Spend" value={result ? `${fmtMoney(medianRetSpend)}/yr` : "—"}
-          sub={`typical annual spending, age ${s.retirement_age}+`} />
+          sub={`typical annual spending, age ${Math.max(s.retirement_age, startAge)}+`} />
         <HeroStat tone="green" label="Spent In Active Years" value={result ? fmtPct(goGoShare, 0) : "—"}
           sub="share of lifetime spending through age 75"
           info="Bill-Perkins lens: how much of your modeled lifetime spending lands in the high-energy (active) years through 75 vs later." />
         <HeroStat tone="amber" label="Lifetime Retirement Spending" value={result ? fmtMoney(lifetimeRetSpend) : "—"}
-          sub={`age ${s.retirement_age}–${s.profile.horizon_age}, today's $`} />
+          sub={`age ${Math.max(s.retirement_age, startAge)}–${s.profile.horizon_age}, today's $`} />
       </HeroRow>
 
       <Section title="Social Security" info={A.ss}>
@@ -999,7 +1014,7 @@ export default function CashFlow() {
               const liquidityBound = ss.kind === "percent_portfolio" && s.retirement_age < PENALTY_FREE_AGE && under;
               return (
                 <p className="hint">
-                  First retirement year (age {s.retirement_age}): <strong>{fmtMoney(modeledRetSpend)}/yr</strong> on the median path
+                  {retired ? "This year" : `First retirement year (age ${s.retirement_age})`}: <strong>{fmtMoney(modeledRetSpend)}/yr</strong> on the median path
                   {pct !== null && `, ${pct >= 0 ? "+" : ""}${pct}% vs your ${fmtMoney(plannedAtRet)} plan`}.
                   {under && (liquidityBound
                     ? " Raising the rate won't lift this — it's capped by how much penalty-free money you can reach before 59½, not by the rate. Hold more in taxable / Roth-basis accounts, retire later, or use Steady Paycheck."

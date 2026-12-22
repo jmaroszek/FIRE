@@ -61,29 +61,26 @@ export default function Assumptions() {
 
   return (
     <div className="stack">
-      <div className="stat-grid">
+      <div className="stat-grid" style={{ alignItems: "start" }}>
         <Section title="Profile">
           <div className="fields">
             <Field label="Birth Year">
               <NumberInput value={s.profile.birth_year} step={1} ungrouped
                 onChange={(v) => up({ profile: { ...s.profile, birth_year: v } })} />
             </Field>
-            <Field label="Coast Target Age">
-              <NumberInput value={s.sim.coast_target_age} step={1}
-                onChange={(v) => up({ sim: { ...s.sim, coast_target_age: v } })} />
+            <Field label="Retirement Age"
+              info="The year your salary stops. If you have already retired, enter the age you stopped.">
+              <NumberInput value={s.retirement_age} step={1} min={18} max={s.profile.horizon_age}
+                onChange={(v) => up({ retirement_age: v })} />
             </Field>
             <Field label="Plan To">
               <NumberInput value={s.profile.horizon_age} step={1} min={50} max={105}
                 onChange={(v) => up({ profile: { ...s.profile, horizon_age: v } })} />
             </Field>
-            <Field label="Longevity Table"
-              info="Death rates used for the Money Outlasts You figure and the Chance You Are Alive line on Freedom. The success rate itself always runs to your Plan To age.">
-              <select value={s.profile.life_table ?? "average"}
-                onChange={(e) => up({ profile: { ...s.profile, life_table: e.target.value as any } })}>
-                <option value="average">Average</option>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-              </select>
+            <Field label="Success Threshold"
+              info="A retirement age 'works' when at least this share of paths end with a balance ≥ the legacy target (never running out also counts).">
+              <PercentInput value={s.sim.success_threshold} step={1}
+                onChange={(v) => up({ sim: { ...s.sim, success_threshold: v } })} />
             </Field>
             <Field label="Legacy (Today's $)" info={A.legacy}>
               <NumberInput value={s.sim.legacy_target} step={10000} min={0}
@@ -93,11 +90,6 @@ export default function Assumptions() {
               info="Flat rate on taxable income — set once for where you'll live; you won't tweak it often.">
               <PercentInput value={s.profile.state_tax_rate} step={0.5}
                 onChange={(v) => up({ profile: { ...s.profile, state_tax_rate: v } })} />
-            </Field>
-            <Field label="State Taxes Social Security"
-              info="Most states exempt Social Security benefits. Check this only if yours taxes them.">
-              <input type="checkbox" checked={s.profile.state_taxes_ss ?? false}
-                onChange={(e) => up({ profile: { ...s.profile, state_taxes_ss: e.target.checked } })} />
             </Field>
           </div>
           {horizons && horizons.cutoffs.length > 0 ? (
@@ -118,45 +110,15 @@ export default function Assumptions() {
           ) : null}
         </Section>
 
-        <Section title="Simulation">
-          <div className="fields">
-            <Field label="Monte Carlo Paths"
-              info="More paths = smoother percentiles, slower recompute. 2,000 runs in ~200 ms.">
-              <NumberInput value={s.sim.n_paths} step={500} min={100} max={20000}
-                onChange={(v) => up({ sim: { ...s.sim, n_paths: v } })} />
-            </Field>
-            <Field label="Random Seed">
-              <NumberInput value={s.sim.seed} step={1} ungrouped
-                onChange={(v) => up({ sim: { ...s.sim, seed: v } })} />
-            </Field>
-            <Field label="Success Threshold"
-              info="A retirement age 'works' when at least this share of paths end with a balance ≥ the legacy target (never running out also counts).">
-              <PercentInput value={s.sim.success_threshold} step={1}
-                onChange={(v) => up({ sim: { ...s.sim, success_threshold: v } })} />
-            </Field>
-          </div>
-        </Section>
-      </div>
-
-      <div className="stat-grid">
       <Section title="Market Model" info={A.cagr}>
         <div className="fields">
           <Field label="Mode" info={A.bootstrap}>
             <select value={s.market.mode}
               onChange={(e) => up({ market: { ...s.market, mode: e.target.value as any } })}>
-              <option value="bootstrap">Historical Bootstrap</option>
-              <option value="parametric">Parametric (Lognormal)</option>
+              <option value="bootstrap">Real History (Bootstrap)</option>
+              <option value="parametric">Your Own Averages (Lognormal)</option>
             </select>
           </Field>
-          {/* Mean Shift only affects bootstrap mode — in parametric the CAGRs are
-              used directly, so it's hidden there to avoid a dead control. */}
-          {isBootstrap && (
-            <Field label="Mean Shift"
-              info="Shifts historical returns so their long-run average matches your entered CAGRs, keeping history's volatility and correlations. Without it, returns come straight from history and your stock/bond CAGRs are ignored.">
-              <input type="checkbox" checked={s.market.bootstrap_mean_shift}
-                onChange={(e) => up({ market: { ...s.market, bootstrap_mean_shift: e.target.checked } })} />
-            </Field>
-          )}
         </div>
 
         <div className="returns-head">
@@ -203,25 +165,19 @@ export default function Assumptions() {
         {isBootstrap && !s.market.bootstrap_mean_shift && (
           <p className="hint">
             Stock &amp; bond returns and volatility come straight from history in
-            Bootstrap mode — enable <strong>Mean Shift</strong> above to re-center
+            Bootstrap mode — turn on <strong>Mean Shift</strong> under Advanced Settings to re-center
             them to your own CAGRs.
           </p>
         )}
 
         <div className="fields" style={{ marginTop: 14 }}>
+          <Field label="Inflation" info={A.inflation}>
+            <PercentInput value={s.inflation.mean} step={0.25}
+              onChange={(v) => up({ inflation: { ...s.inflation, mean: v } })} />
+          </Field>
           <Field label="Expense Ratio" info={A.expenseRatio}>
             <PercentInput value={s.market.expense_ratio} step={0.01}
               onChange={(v) => up({ market: { ...s.market, expense_ratio: v } })} />
-          </Field>
-          <Field label="Dividend Yield"
-            info="Qualified dividends paid by stocks in your brokerage account, taxed each year. Part of the stock return, not extra.">
-            <PercentInput value={s.market.dividend_yield} step={0.1}
-              onChange={(v) => up({ market: { ...s.market, dividend_yield: v } })} />
-          </Field>
-          <Field label="Bond Yield"
-            info="Interest paid by bonds in your brokerage account, taxed as ordinary income each year. Part of the bond return, not extra. This is why bonds usually belong in a traditional account.">
-            <PercentInput value={s.market.bond_yield ?? 0.04} step={0.1}
-              onChange={(v) => up({ market: { ...s.market, bond_yield: v } })} />
           </Field>
         </div>
 
@@ -234,29 +190,91 @@ export default function Assumptions() {
         )}
       </Section>
 
-      <Section title="Inflation" info={A.inflation}>
-        <div className="fields">
-          <Field label="Mean">
-            <PercentInput value={s.inflation.mean} step={0.25}
-              onChange={(v) => up({ inflation: { ...s.inflation, mean: v } })} />
+      </div>
+
+      <details className="card collapsible">
+        <summary><h3>Advanced Settings <span className="hint">Most plans never need these</span></h3><span className="chev" aria-hidden="true">▸</span></summary>
+        <div className="group-grid">
+          <div>
+            <h4>Simulation</h4>
+            <div className="fields">
+            <Field label="Monte Carlo Paths"
+              info="More paths = smoother percentiles, slower recompute. 2,000 runs in ~200 ms.">
+              <NumberInput value={s.sim.n_paths} step={500} min={100} max={20000}
+                onChange={(v) => up({ sim: { ...s.sim, n_paths: v } })} />
+            </Field>
+            <Field label="Random Seed">
+              <NumberInput value={s.sim.seed} step={1} ungrouped
+                onChange={(v) => up({ sim: { ...s.sim, seed: v } })} />
+            </Field>
+            <Field label="Coast Target Age">
+              <NumberInput value={s.sim.coast_target_age} step={1}
+                onChange={(v) => up({ sim: { ...s.sim, coast_target_age: v } })} />
+            </Field>
+            <Field label="Longevity Table"
+              info="Death rates used for the Money Outlasts You figure and the Chance You Are Alive line on Freedom. The success rate itself always runs to your Plan To age.">
+              <select value={s.profile.life_table ?? "average"}
+                onChange={(e) => up({ profile: { ...s.profile, life_table: e.target.value as any } })}>
+                <option value="average">Average</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+            </Field>
+            <Field label="State Taxes Social Security"
+              info="Most states exempt Social Security benefits. Check this only if yours taxes them.">
+              <input type="checkbox" checked={s.profile.state_taxes_ss ?? false}
+                onChange={(e) => up({ profile: { ...s.profile, state_taxes_ss: e.target.checked } })} />
+            </Field>
+            </div>
+          </div>
+          <div>
+            <h4>Yields In Your Brokerage Account</h4>
+            <div className="fields">
+          <Field label="Dividend Yield"
+            info="Qualified dividends paid by stocks in your brokerage account, taxed each year. Part of the stock return, not extra.">
+            <PercentInput value={s.market.dividend_yield} step={0.1}
+              onChange={(v) => up({ market: { ...s.market, dividend_yield: v } })} />
           </Field>
-          <Field label="Persistence (AR1)">
+          <Field label="Bond Yield"
+            info="Interest paid by bonds in your brokerage account, taxed as ordinary income each year. Part of the bond return, not extra. This is why bonds usually belong in a traditional account.">
+            <PercentInput value={s.market.bond_yield ?? 0.04} step={0.1}
+              onChange={(v) => up({ market: { ...s.market, bond_yield: v } })} />
+          </Field>
+            </div>
+          </div>
+          <div>
+            <h4>Market Engine</h4>
+            <div className="fields">
+          {/* Mean Shift only affects bootstrap mode — in parametric the CAGRs are
+              used directly, so it's hidden there to avoid a dead control. */}
+          {isBootstrap && (
+            <Field label="Mean Shift"
+              info="Shifts historical returns so their long-run average matches your entered CAGRs, keeping history's volatility and correlations. Without it, returns come straight from history and your stock/bond CAGRs are ignored.">
+              <input type="checkbox" checked={s.market.bootstrap_mean_shift}
+                onChange={(e) => up({ market: { ...s.market, bootstrap_mean_shift: e.target.checked } })} />
+            </Field>
+          )}
+{!isBootstrap && (
+            <>
+          <Field label="Inflation Persistence">
             <NumberInput value={s.inflation.persistence} step={0.05} min={0} max={0.95}
               onChange={(v) => up({ inflation: { ...s.inflation, persistence: v } })} />
           </Field>
-          <Field label="Volatility">
+          <Field label="Inflation Volatility">
             <PercentInput value={s.inflation.sigma} step={0.25}
               onChange={(v) => up({ inflation: { ...s.inflation, sigma: v } })} />
           </Field>
+            </>
+          )}
+            </div>
+          </div>
         </div>
-        <p className="hint">Bootstrap mode samples inflation jointly with returns from history; these AR(1) settings apply to parametric mode.</p>
-      </Section>
-      </div>
+      </details>
 
       <Section title="Assumptions Summary"
         info="A read-only roll-up of the whole scenario — every assumption in one place, regardless of which tab you set it on. Use it to audit a plan before saving or comparing.">
-        <div className="group-grid">
-          <table className="table" style={{ maxWidth: 380 }}>
+        <div className="stat-grid">
+          <table className="table">
             <tbody>
               <tr><td colSpan={2} className="snap-head" style={{ margin: 0 }}>Profile & Market</td></tr>
               <Row label="Born / Plan To" value={`${s.profile.birth_year} → age ${s.profile.horizon_age}`} />
@@ -273,7 +291,7 @@ export default function Assumptions() {
             </tbody>
           </table>
 
-          <table className="table" style={{ maxWidth: 380 }}>
+          <table className="table">
             <tbody>
               <tr><td colSpan={2} className="snap-head" style={{ margin: 0 }}>Money & Plan</td></tr>
               <Row label="Gross Salary" value={fmtMoney(s.income.gross_salary)} />
@@ -288,7 +306,7 @@ export default function Assumptions() {
             </tbody>
           </table>
 
-          <table className="table" style={{ maxWidth: 380 }}>
+          <table className="table">
             <tbody>
               <tr><td colSpan={2} className="snap-head" style={{ margin: 0 }}>Tax & Health</td></tr>
               <Row label="Conversion Ladder" value={convLabel} />

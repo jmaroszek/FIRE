@@ -179,10 +179,11 @@ export interface LifeMark { age: number; label: string; color?: string }
  * every time-axis chart marks the same milestones consistently instead of each
  * reinventing them. Converts age→x for the active axis mode. */
 export function lifeStageMarkers(axisMode: "age" | "year", birthYear: number | undefined,
-                                 marks: LifeMark[]): { shapes: Partial<Shape>[]; annotations: any[] } {
+                                 marks: LifeMark[], firstAge = -Infinity): { shapes: Partial<Shape>[]; annotations: any[] } {
   const shapes: Partial<Shape>[] = [];
   const annotations: any[] = [];
   for (const m of marks) {
+    if (m.age < firstAge) continue; // already behind you: it would stretch the axis
     const xv = axisMode === "age" ? m.age : m.age + (birthYear ?? 0);
     shapes.push({
       type: "line", x0: xv, x1: xv, y0: 0, y1: 1, yref: "paper",

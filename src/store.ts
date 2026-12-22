@@ -344,7 +344,7 @@ export const stressKey = (s: Scenario, shockAge: number, duration: number) => an
   scenario: analysisScenario(s),
   shock_age: shockAge,
   duration,
-  n_paths: 2000,
+  n_paths: s.sim?.n_paths ?? null,
 });
 
 export const taxRegimeKey = (s: Scenario, sunsetAge: number) => analysisKey({
@@ -352,7 +352,7 @@ export const taxRegimeKey = (s: Scenario, sunsetAge: number) => analysisKey({
   sunset_age: sunsetAge,
   bracket_rate_mult: 1.15,
   std_deduction_mult: 0.5,
-  n_paths: 2000,
+  n_paths: s.sim?.n_paths ?? null,
 });
 
 export const ladderSavingsKey = (s: Scenario) => analysisKey({
@@ -364,7 +364,7 @@ export const bridgeCrashKey = (s: Scenario, drop: number, years: number) => anal
   scenario: analysisScenario(s),
   drop,
   years,
-  n_paths: 2000,
+  n_paths: s.sim?.n_paths ?? null,
 });
 
 const resultInput = (s: Scenario, snapshots: Snapshot[]) =>

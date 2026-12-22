@@ -111,7 +111,7 @@ export const FulfillmentChart = React.memo(function FulfillmentChart(props: {
   const discretionary = props.discretionarySpend ?? spend;
   const weighted = discretionary.map((v, i) => v * enjoymentFactor(ages[i], goGoEnd, floor));
   const retire = lifeStageMarkers(props.axisMode, props.birthYear,
-    [{ age: props.retirementAge, label: "Retire", color: "#d29922" }]);
+    [{ age: props.retirementAge, label: "Retire", color: "#d29922" }], props.result.ages[0]);
   return (
     <SeriesChart x={x} axisMode={props.axisMode} yFormat="money" legend height={props.height}
       series={[
@@ -140,7 +140,7 @@ export const SpendingDepthChart = React.memo(function SpendingDepthChart(props: 
   if (props.floor > 0) refs.push({ value: props.floor, label: "Floor", color: "#8b949e" });
   if (props.cap > 1) refs.push({ value: props.cap, label: "Cap", color: "#8b949e" });
   const markers = lifeStageMarkers(props.axisMode, props.birthYear,
-    [{ age: props.retirementAge, label: "Retire", color: "#d29922" }]);
+    [{ age: props.retirementAge, label: "Retire", color: "#d29922" }], props.result.ages[0]);
   const shapes: Partial<Shape>[] = [...markers.shapes];
   const annotations: any[] = [...markers.annotations];
   for (const r of refs) {
@@ -208,7 +208,7 @@ export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(pro
   if (!fan || !fan.p50) return null;
   const x = props.axisMode === "age" ? [...props.result.ages] : [...props.result.years];
   const markers = lifeStageMarkers(props.axisMode, props.birthYear,
-    [{ age: props.retirementAge, label: "Retire", color: "#d29922" }]);
+    [{ age: props.retirementAge, label: "Retire", color: "#d29922" }], props.result.ages[0]);
   const data: Data[] = [
     // faint shading of the downside zone (1-in-4 bad case, p25, up to the median)
     { x, y: fan.p25, type: "scatter", mode: "lines", line: { width: 0 },
@@ -259,7 +259,7 @@ export const HealthcareCostChart = React.memo(function HealthcareCostChart(props
   return (
     <SeriesChart x={x} axisMode={props.axisMode} yFormat="money" legend height={props.height}
       series={series}
-      markers={lifeStageMarkers(props.axisMode, props.birthYear, marks)}
-      title="Net Healthcare Cost Over Life — Today's $" />
+      markers={lifeStageMarkers(props.axisMode, props.birthYear, marks, props.result.ages[0])}
+      title="" />
   );
 });

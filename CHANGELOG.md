@@ -114,3 +114,12 @@ Each entry below is its own commit, so any one of them can be reverted alone
   showing a 0% success rate.
 - Clicking or tabbing into a number selects it, so typing replaces it. New digits could land
   after the old ones.
+- **Every tab now fits someone already retired.** Freedom drops the retirement-age charts and
+  says how much more or less you could spend. Cash Flow shows this year's income and the share
+  drawn from savings instead of salary fields and the job-loss test. Accounts, Taxes and
+  Healthcare hide what no longer applies, and charts start at your age.
+- **Assumptions is one short page.** It shows the settings that matter, including retirement
+  age. Seeds, path counts, yields and the rest are under Advanced Settings.
+- Sensitivity Analysis zooms to its bars. The stress tests use the plan's own path count, so
+  their baseline matches the success rate at the top.
+- The FIRE Number is no longer blank for someone with very little saved.

@@ -26,6 +26,8 @@ export default function Healthcare() {
   const s = scenario;
   const up = (patch: Partial<Scenario>) => setScenario({ ...s, ...patch });
   const startAge = s.sim.start_year - s.profile.birth_year;
+  const preMedicare = startAge < s.aca.coverage_end_age;
+  const modeled = s.irmaa.enabled || (preMedicare && s.aca.enabled);
   const upMedical = (i: number, patch: Partial<ExpenseStream>) =>
     up({ medical_streams: (s.medical_streams ?? []).map((e, j) => (j === i ? { ...e, ...patch } : e)) });
   const ltc = s.ltc ?? { enabled: false, onset_age: 84, annual_cost: 0, duration_years: 3, extra_inflation: 0.015 };
@@ -48,9 +50,9 @@ export default function Healthcare() {
           sub="premiums - subsidy + IRMAA, today's $"
           info="Sum of modeled net healthcare cost over the plan (median path). Zero until you enable ACA or IRMAA below." />
         <HeroStat tone="purple" label="Peak Annual Net Cost" value={fmtMoney(peakHc)}
-          sub={peakHcAge ? `at age ${peakHcAge}` : "enable ACA / IRMAA to model"} />
-        <HeroStat tone="green" label="ACA Subsidy Captured" value={fmtMoney(subCaptured)}
-          sub="lifetime, today's $" />
+          sub={modeled && !peakHcAge ? "no premiums or surcharges in this plan" : peakHcAge ? `at age ${peakHcAge}` : preMedicare ? "enable ACA / IRMAA to model" : "enable IRMAA to model"} />
+        {preMedicare && <HeroStat tone="green" label="ACA Subsidy Captured" value={fmtMoney(subCaptured)}
+          sub="lifetime, today's $" />}
       </HeroRow>
 
       <div className="group-grid stretch healthcare-grid">
@@ -123,7 +125,7 @@ export default function Healthcare() {
               </Field>
               <Field label="Starts At Age"
                 info="When care begins. Most long-term-care need lands in the mid-80s.">
-                <NumberInput value={ltc.onset_age} step={1} min={s.retirement_age} max={s.profile.horizon_age}
+                <NumberInput value={ltc.onset_age} step={1} min={Math.max(s.retirement_age, startAge)} max={s.profile.horizon_age}
                   onChange={(v) => up({ ltc: { ...ltc, onset_age: v } })} />
               </Field>
               <Field label="For How Long (Years)">
@@ -139,7 +141,7 @@ export default function Healthcare() {
         </div>
 
         <Section title="Premium & MAGI Modeling" info={A.healthcareTrajectory} className="span1 healthcare-premiums">
-          <div className="premium-modeling-block">
+          {preMedicare && <div className="premium-modeling-block">
             <h4>ACA Premium Subsidy (Pre-65)<InfoTip text={A.aca} /></h4>
             <div className="premium-fields">
               <Field label="Enabled">
@@ -190,7 +192,7 @@ export default function Healthcare() {
               </p>
             )}
             <p className="hint">Models the MAGI-linked pre-65 subsidy. Do not also list this premium as an expense stream.</p>
-          </div>
+          </div>}
 
           <div className="premium-modeling-block">
             <h4>IRMAA Medicare Surcharge (65+)<InfoTip text={A.irmaa} /></h4>
@@ -218,8 +220,10 @@ export default function Healthcare() {
               birthYear={s.profile.birth_year} />
           ) : (
             <p className="hint">
-              No modeled healthcare cost yet. Turn on ACA Premium Subsidy or IRMAA above
-              to see net premium, subsidy, and surcharge over life.
+              {modeled
+                ? "Your income stays below the Medicare surcharge, so there is no extra cost to chart. List your regular Medicare premiums under Medical Spending."
+                : <>No modeled healthcare cost yet. Turn on {preMedicare ? "ACA Premium Subsidy or IRMAA" : "IRMAA"} above
+              to see net premium, subsidy, and surcharge over life.</>}
             </p>
           )
         ) : <p className="hint">Simulation pending...</p>}

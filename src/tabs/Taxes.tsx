@@ -19,7 +19,8 @@ export default function Taxes() {
     laddersavings: s.laddersavings, laddersavingsComputedKey: s.laddersavingsComputedKey,
     runLadderSavings: s.runLadderSavings, laddersavingsLoading: s.laddersavingsLoading,
   })));
-  const [sunsetAge, setSunsetAge] = useState(scenario ? scenario.retirement_age : 60);
+  const [sunsetAge, setSunsetAge] = useState(scenario
+    ? Math.max(scenario.retirement_age, scenario.sim.start_year - scenario.profile.birth_year) : 60);
   const laddersavingsCurrentKey = scenario ? ladderSavingsKey(scenario) : null;
   const taxregimeCurrentKey = scenario ? taxRegimeKey(scenario, sunsetAge) : null;
   const laddersavings = laddersavingsCurrentKey && laddersavingsComputedKey === laddersavingsCurrentKey
@@ -63,13 +64,13 @@ export default function Taxes() {
           ) : <p className="hint">Simulation pending…</p>}
         </Section>
 
-        <Section title="Tax Saved By The Ladder" info={A.ladderSavings}>
+        {s.conversion_rule.kind !== "none" && <Section title="Tax Saved By The Ladder" info={A.ladderSavings}>
           {laddersavings ? (
             <Stat label="Lifetime Tax Saved vs No Conversions"
               value={fmtMoney(laddersavings.saved_real)}
               sub={`${fmtMoney(laddersavings.without_ladder_real)} without → ${fmtMoney(laddersavings.with_ladder_real)} with`} />
           ) : <p className="hint">{laddersavingsPending ? "Computing…" : "Simulation pending…"}</p>}
-        </Section>
+        </Section>}
       </div>
 
       <Section title="Taxes Over Time" info={A.marginalCurve}>

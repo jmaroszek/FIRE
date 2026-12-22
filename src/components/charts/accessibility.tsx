@@ -50,12 +50,13 @@ export const AccessibilityChart = React.memo(function AccessibilityChart(props: 
   // earnings become penalty-free (the model's annual grain unlocks them at 60).
   const shapes: Partial<Shape>[] = [];
   const annotations: Partial<Layout["annotations"][number]>[] = [];
+  const showPf = props.result.ages[0] < 59.5;
   const pf = props.axisMode === "age" ? 59.5 : (props.birthYear ?? 0) + 59.5;
-  shapes.push({
+  if (showPf) shapes.push({
     type: "line", x0: pf, x1: pf, y0: 0, y1: 1, yref: "paper",
     line: { color: "#f0883e", width: 1.5, dash: "dash" },
   });
-  annotations.push({
+  if (showPf) annotations.push({
     x: pf, y: 1, yref: "paper", text: "59½", showarrow: false,
     yanchor: "bottom", font: { color: "#f0883e", size: 11 },
   });
@@ -183,7 +184,6 @@ export const AccessibilityFanChart = React.memo(function AccessibilityFanChart(p
           ...baseLayout.xaxis, title: { text: props.axisMode === "age" ? "Age" : "Year" },
           ...(xRange ? { range: xRange } : {}),
         },
-        title: { text: "Total Penalty-Free Assets — Percentile Fan, Today's $", font: { size: 14 } },
       }}
       config={config}
       style={{ width: "100%" }}
@@ -276,7 +276,7 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
   const rmdAge = props.birthYear != null ? rmdStartAge(props.birthYear) : 75;
   if (props.result.ages.some((age) => age >= rmdAge))
     marks.push({ age: rmdAge, label: "RMDs", color: "#8b949e" });
-  const lsm = lifeStageMarkers(props.axisMode, props.birthYear, marks);
+  const lsm = lifeStageMarkers(props.axisMode, props.birthYear, marks, props.result.ages[0]);
 
   return (
     <Plot
@@ -321,7 +321,6 @@ export const WealthFlowsChart = React.memo(function WealthFlowsChart(props: {
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero",
           title: { text: "Balance (Today's $)" } },
         xaxis: { ...baseLayout.xaxis, title: { text: props.axisMode === "age" ? "Age" : "Year" } },
-        title: { text: "Account Balances By Pool — Median Path, Today's $", font: { size: 14 } },
       }}
       config={config}
       style={{ width: "100%" }}

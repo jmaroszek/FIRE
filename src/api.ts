@@ -93,7 +93,7 @@ export const api = {
   /** Sent as is, so that each move comes back as a plan with its sections and ids kept. */
   levers: (scenario: Scenario, nPaths = 1000) =>
     newestPost<LeversResult>("levers", "/simulate/levers", { scenario, n_paths: nPaths }),
-  stress: (scenario: Scenario, shockAge: number, duration = 1, nPaths = 2000) =>
+  stress: (scenario: Scenario, shockAge: number, duration = 1, nPaths = scenario.sim.n_paths) =>
     newestPost<StressResult>("stress", "/simulate/stress",
       { scenario: scenarioForEngine(scenario), shock_age: shockAge, duration, n_paths: nPaths }),
   stressEarliest: (scenario: Scenario, shockAge: number, duration = 1, nPaths = 800) =>
@@ -102,11 +102,11 @@ export const api = {
   ladderSavings: (scenario: Scenario, nPaths = 1000) =>
     newestPost<LadderSavingsResult>("ladder-savings", "/simulate/ladder-savings",
       { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
-  bridgeCrash: (scenario: Scenario, drop = 0.3, years = 2, nPaths = 2000) =>
+  bridgeCrash: (scenario: Scenario, drop = 0.3, years = 2, nPaths = scenario.sim.n_paths) =>
     newestPost<BridgeCrashResult>("bridge-crash", "/simulate/bridge-crash",
       { scenario: scenarioForEngine(scenario), drop, years, n_paths: nPaths }),
   taxRegime: (scenario: Scenario, sunsetAge: number,
-              bracketRateMult = 1.15, stdDeductionMult = 0.5, nPaths = 2000) =>
+              bracketRateMult = 1.15, stdDeductionMult = 0.5, nPaths = scenario.sim.n_paths) =>
     newestPost<TaxRegimeResult>("tax-regime", "/simulate/tax-regime", {
       scenario: scenarioForEngine(scenario), sunset_age: sunsetAge, bracket_rate_mult: bracketRateMult,
       std_deduction_mult: stdDeductionMult, n_paths: nPaths,

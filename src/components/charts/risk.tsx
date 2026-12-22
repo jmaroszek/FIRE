@@ -173,6 +173,10 @@ export const TornadoChart = React.memo(function TornadoChart(props: { data: Sens
   const labels = rows.map((e) => e.param);
   const bases = rows.map((e) => Math.min(e.low_success, e.high_success));
   const widths = rows.map((e) => Math.abs(e.high_success - e.low_success));
+  // Zoom to the bars: on a full 0-100% axis most of them are slivers.
+  const lo = Math.min(base_success, ...bases), hi = Math.max(base_success, ...bases.map((b, i) => b + widths[i]));
+  const pad = Math.max(0.02, (hi - lo) * 0.08);
+  const range: [number, number] = [Math.max(0, lo - pad), Math.min(1, hi + pad)];
   const customdata = rows.map((e) => [e.low_label, e.low_success, e.high_label, e.high_success]);
   return (
     <Plot
@@ -194,7 +198,7 @@ export const TornadoChart = React.memo(function TornadoChart(props: { data: Sens
           x: base_success, y: rows.length - 0.5, yanchor: "bottom", text: "base",
           showarrow: false, font: { color: "#8b949e", size: 11 },
         }] as Layout["annotations"],
-        xaxis: { ...baseLayout.xaxis, showspikes: false, tickformat: ".0%", range: [0, 1], title: { text: "Success Rate" } },
+        xaxis: { ...baseLayout.xaxis, showspikes: false, tickformat: ".0%", range, title: { text: "Success Rate" } },
         yaxis: { ...baseLayout.yaxis, automargin: true },
       }}
       config={config}
@@ -217,7 +221,7 @@ export const SurvivalChart = React.memo(function SurvivalChart(props: {
           : []),
       ]}
       refLines={props.threshold != null ? [{ value: props.threshold, label: "Success Threshold", color: "#d29922" }] : []}
-      markers={lifeStageMarkers(props.axisMode, props.birthYear, [{ age: props.retirementAge, label: "Retire", color: "#d29922" }])}
+      markers={lifeStageMarkers(props.axisMode, props.birthYear, [{ age: props.retirementAge, label: "Retire", color: "#d29922" }], props.result.ages[0])}
       hideXTitle title="" />
   );
 });
