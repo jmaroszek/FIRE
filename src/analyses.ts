@@ -63,6 +63,15 @@ const analysisScenario = (s: Scenario): Scenario => ({
   name: "",
 });
 
+/** For answers that hold whole plans to switch to. Such a plan is only current while its
+ *  phases, sections and row order are too, or using it would undo edits to them. Folding
+ *  a section is not worth a new answer. */
+const wholePlan = (s: Scenario) => ({
+  ...s,
+  name: "",
+  expense_sections: s.expense_sections?.map(({ collapsed: _collapsed, ...section }) => section),
+});
+
 const scenarioIgnoringRetirementAge = (s: Scenario): Scenario => ({
   ...analysisScenario(s),
   retirement_age: 0,
@@ -104,7 +113,7 @@ export const sensitivityKey = (s: Scenario) => analysisKey({
 });
 
 export const leversKey = (s: Scenario) => analysisKey({
-  scenario: analysisScenario(s),
+  scenario: wholePlan(s),
   n_paths: movePaths(s),
 });
 
@@ -135,7 +144,7 @@ export const bridgeCrashKey = (s: Scenario, drop: number, years: number) => anal
   n_paths: s.sim?.n_paths ?? null,
 });
 
-export const choiceKey = (s: Scenario, question: Question) => analysisKey({ scenario: analysisScenario(s), question });
+export const choiceKey = (s: Scenario, question: Question) => analysisKey({ scenario: wholePlan(s), question });
 
 export const protectionKey = (s: Scenario) => analysisKey({ scenario: analysisScenario(s), protection: true });
 
