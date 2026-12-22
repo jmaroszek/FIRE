@@ -24,6 +24,10 @@ Each entry below is its own commit, so any one of them can be reverted alone
   another cost of living. The living costs shown for each phase follow the move.
 - **A survivor pays for health insurance at once.** When the only earner in a couple died before
   retiring, marketplace premiums used to wait for the retirement age that was planned.
+- **Protect My Health Subsidy also watches withdrawals.** It only held back Roth conversions, so
+  living on traditional money could still push income just past the limit and lose the whole
+  subsidy. Now Roth money covers the last part when there is enough. Plans with the switch on
+  can improve.
 - **Compare a big decision every way at once.** When to claim Social Security (both of you,
   in a couple), Roth or traditional 401(k), and how much to convert to Roth. Each is tried on
   the same markets, and the engine says when the difference is too small to matter.

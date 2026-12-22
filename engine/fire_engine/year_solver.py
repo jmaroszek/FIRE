@@ -230,14 +230,30 @@ def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolutio
         involuntary = tax.ordinary - w_ordinary - conv
         trad_cap = np.maximum(rules.withdrawal_top * infl + deduction - involuntary, 0.0)
 
-    plan = plan_withdrawals(
-        x.state, need, rules.age, rules.withdrawal_order,
-        cash_buffer_nominal=rules.cash_buffer * infl,
-        allow_early_trad=rules.allow_early_trad,
-        forced=x.forced or None,
-        trad_ordinary_cap=trad_cap,
-        access=rules.access,
-    )
+    def withdraw(cap: np.ndarray | None) -> WithdrawalPlan:
+        return plan_withdrawals(
+            x.state, need, rules.age, rules.withdrawal_order,
+            cash_buffer_nominal=rules.cash_buffer * infl,
+            allow_early_trad=rules.allow_early_trad,
+            forced=x.forced or None,
+            trad_ordinary_cap=cap,
+            access=rules.access,
+        )
+
+    if (rules.protect_aca_subsidy and aca is not None and aca.subsidy_rules == "current_law"
+            and WithdrawalSource.trad in rules.withdrawal_order):
+        # Traditional money may fill the room left under the income limit, and Roth money
+        # covers the rest. Where Roth cannot cover it the subsidy is lost either way, so
+        # the Roth is kept.
+        room = np.maximum(ACA_CLIFF_MARGIN * ACA_CLIFF_FPL * fpl
+                          - (aca_magi - conv - w_ordinary), 0.0)
+        usual = np.full_like(infl, np.inf) if trad_cap is None else trad_cap
+        plan = withdraw(np.minimum(usual, room))
+        lost = plan.ordinary_income > room + 1.0
+        if lost.any():
+            plan = withdraw(np.where(lost, usual, np.minimum(usual, room)))
+    else:
+        plan = withdraw(trad_cap)
 
     new_conv = zeros
     if rules.conversion_amount is not None or rules.conversion_top is not None:

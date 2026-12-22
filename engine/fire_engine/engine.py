@@ -1176,7 +1176,7 @@ def run(
                                    if conv_active and conv_rule.kind == "fixed" else None),
                 conversion_top=(_ceiling(conv_rule.bracket_top, conv_rule.custom_top)
                                 if conv_active and conv_rule.kind == "fill_bracket" else None),
-                protect_aca_subsidy=conv_rule.protect_aca_subsidy,
+                protect_aca_subsidy=conv_rule.kind != "none" and conv_rule.protect_aca_subsidy,
                 aca=aca_year if aca_active else None,
                 irmaa_brackets=irmaa_brackets if not irmaa_lagged else None,
                 mortgage_interest=housing.interest[t] if itemizes else None,

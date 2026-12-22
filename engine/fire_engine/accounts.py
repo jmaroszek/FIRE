@@ -142,6 +142,8 @@ class PortfolioState:
         rung = self.conv_by_year.get(t - CONVERSION_SEASONING_YEARS)
         if rung is not None:
             self.conv_matured += rung
+        # An owner past 59.5 may have spent it before its five years were up.
+        np.minimum(self.conv_matured, self.conv_total, out=self.conv_matured)
 
     def convert(self, amount: np.ndarray, t: int) -> None:
         amount = np.minimum(amount, self.trad)
