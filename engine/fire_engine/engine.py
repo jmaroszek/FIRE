@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import copy
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field, fields, replace
 from functools import lru_cache
 from pathlib import Path
@@ -539,6 +540,11 @@ def _vpw_rate(years_left: int, real_return: float) -> float:
     return real_return / ((1.0 - (1.0 + real_return) ** -n) * (1.0 + real_return))
 
 
+# Called at the start of every run. The app server sets this in its worker processes so
+# a long analysis can stop, by raising, once nobody is waiting for it.
+before_run: Callable[[], None] | None = None
+
+
 class SharedWorkingYears:
     """Working years that several retirement ages have in common.
 
@@ -582,6 +588,8 @@ def run(
     deterministic: bool = False,
     shared: SharedWorkingYears | None = None,
 ) -> SimResult:
+    if before_run is not None:
+        before_run()
     errors = validate_invariants(scenario)
     if errors:
         raise ValueError("invalid scenario: " + "; ".join(errors))

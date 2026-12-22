@@ -52,3 +52,7 @@ Each entry below is its own commit, so any one of them can be reverted alone
 - **Old plans can be brought up to date.** A plan saved in an earlier year now offers to
   move to the current one: prices, pay, spending and loans are carried forward, and you
   enter today's balances. New demo plans start in the current year.
+- **The app stays responsive while Freedom computes.** The slow charts now run in
+  separate worker processes, and changing an input cancels work nobody is waiting for.
+  Before, every slider move started four more long calculations that all competed with the
+  main projection, which could stall the app for minutes.

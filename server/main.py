@@ -7,8 +7,10 @@ The Tauri shell spawns this as a sidecar and injects the port via FIRE_PORT.
 from __future__ import annotations
 
 import json
+import multiprocessing
 import os
 import re
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -23,6 +25,9 @@ from fire_engine import SCHEMA_VERSION, Scenario, example_scenario, run
 from fire_engine import metrics as m
 from fire_engine.sampling import historical_meta, sample_paths
 from fire_engine.taxes import load_tax_tables
+
+import analyses
+from analysis_pool import AnalysisPool
 
 APP_DATA = Path(os.environ.get("FIRE_DATA_DIR",
                                Path(os.environ.get("APPDATA", Path.home())) / "fire-app"))
@@ -50,7 +55,16 @@ DEFAULT_CATEGORIES = [
     {"slug": "other", "name": "Other", "essential": False},
 ]
 
-app = FastAPI(title="fire-engine", version="1.0.0")
+pool = AnalysisPool()
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    yield
+    pool.close()
+
+
+app = FastAPI(title="fire-engine", version="1.1.0", lifespan=_lifespan)
 RESULT_CACHE_VERSION = 7  # bump when /simulate output math changes without a schema bump
 # v5: NIIT added, IRMAA moved to two-year-lagged MAGI, RMD age by birth year
 # v6: historical dataset extended to 1871-2025 (bootstrap draws change)
@@ -119,160 +133,63 @@ def simulate(scenario: Scenario) -> dict:
     return summary
 
 
-class HorizonsRequest(BaseModel):
-    scenario: Scenario
-    n_paths: int = 1000
-
+# ---------------------------------------------------------------- analyses
+# These each take many simulations. They run in worker processes so /simulate stays
+# quick, and stop when the page that asked has moved on (see analysis_pool.py).
 
 @app.post("/simulate/horizons")
-def horizons(req: HorizonsRequest) -> dict:
-    """Success probability at several horizon cutoffs (85/90/95/100) from one
-    run to the latest cutoff — how much work the fixed-horizon choice is doing."""
-    return m.horizon_sensitivity(req.scenario, n_paths=req.n_paths)
-
-
-class SweepRequest(BaseModel):
-    scenario: Scenario
-    ages: Optional[list[int]] = None
-    n_paths: int = 1000
+async def horizons(req: analyses.HorizonsRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.horizons, req)
 
 
 @app.post("/simulate/sweep")
-def sweep(req: SweepRequest) -> dict:
-    full = m.retirement_sweep_full(req.scenario, ages=req.ages, n_paths=req.n_paths)
-    success = full["success"]
-    threshold = req.scenario.sim.success_threshold
-    return {
-        "sweep": success,
-        "estate_p25": full["estate_p25"],
-        "estate_p50": full["estate_p50"],
-        "estate_p75": full["estate_p75"],
-        "threshold": threshold,
-        "years_to_fi": m.years_to_fi(success, threshold, req.scenario.start_age),
-        "horizon_age": req.scenario.profile.horizon_age,
-    }
-
-
-class FreedomRequest(BaseModel):
-    scenario: Scenario
-    n_paths: int = 1000
+async def sweep(req: analyses.SweepRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.sweep, req)
 
 
 @app.post("/simulate/freedom")
-def freedom(req: FreedomRequest) -> dict:
-    s = req.scenario
-    current_total = sum(a.balance for a in s.accounts)
-    fire_simple = m.fire_number_simple(s)
-    fire_mc = m.fire_number_mc(s, n_paths=req.n_paths)
-    coast = m.coast_fire(s, n_paths=req.n_paths)
-    return {
-        "current_total": current_total,
-        "fire_number_simple": fire_simple,
-        "fire_progress_simple": current_total / fire_simple if fire_simple else None,
-        "fire_number_mc": fire_mc,
-        "fire_progress_mc": current_total / fire_mc if fire_mc else None,
-        "success_threshold": s.sim.success_threshold,
-        "coast": coast,
-        "annual_retirement_expenses": m.annual_retirement_expenses(s, s.retirement_age),
-    }
-
-
-class MaxSpendRequest(BaseModel):
-    scenario: Scenario
-    n_paths: int = 1000
+async def freedom(req: analyses.FreedomRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.freedom, req)
 
 
 @app.post("/simulate/max-spend")
-def max_spend(req: MaxSpendRequest) -> dict:
-    return m.max_sustainable_spend(req.scenario, n_paths=req.n_paths)
-
-
-class SurfaceRequest(BaseModel):
-    scenario: Scenario
-    ages: Optional[list[int]] = None
-    spending_scales: Optional[list[float]] = None
-    n_paths: int = 800
+async def max_spend(req: analyses.MaxSpendRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.max_spend, req)
 
 
 @app.post("/simulate/surface")
-def surface(req: SurfaceRequest) -> dict:
-    return m.success_surface(req.scenario, ages=req.ages,
-                             spending_scales=req.spending_scales, n_paths=req.n_paths)
-
-
-class SensitivityRequest(BaseModel):
-    scenario: Scenario
-    n_paths: int = 2000
+async def surface(req: analyses.SurfaceRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.surface, req)
 
 
 @app.post("/simulate/sensitivity")
-def sensitivity(req: SensitivityRequest) -> dict:
-    return m.sensitivity_tornado(req.scenario, n_paths=req.n_paths)
-
-
-class StressRequest(BaseModel):
-    scenario: Scenario
-    shock_age: int
-    duration: float = 1.0  # years; fractional allowed (e.g. 0.5 ≈ six months)
-    n_paths: int = 2000
+async def sensitivity(req: analyses.SensitivityRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.sensitivity, req)
 
 
 @app.post("/simulate/stress")
-def stress(req: StressRequest) -> dict:
-    return m.income_stress(req.scenario, shock_age=req.shock_age,
-                           duration=req.duration, n_paths=req.n_paths)
-
-
-class StressEarliestRequest(BaseModel):
-    scenario: Scenario
-    shock_age: int
-    duration: float = 1.0
-    n_paths: int = 800
+async def stress(req: analyses.StressRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.stress, req)
 
 
 @app.post("/simulate/stress-earliest")
-def stress_earliest(req: StressEarliestRequest) -> dict:
-    return m.income_stress_earliest(req.scenario, shock_age=req.shock_age,
-                                    duration=req.duration, n_paths=req.n_paths)
-
-
-class TaxRegimeRequest(BaseModel):
-    scenario: Scenario
-    sunset_age: int
-    bracket_rate_mult: float = 1.15
-    std_deduction_mult: float = 0.5
-    n_paths: int = 2000
+async def stress_earliest(req: analyses.StressEarliestRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.stress_earliest, req)
 
 
 @app.post("/simulate/tax-regime")
-def tax_regime(req: TaxRegimeRequest) -> dict:
-    return m.tax_regime_stress(req.scenario, sunset_age=req.sunset_age,
-                               bracket_rate_mult=req.bracket_rate_mult,
-                               std_deduction_mult=req.std_deduction_mult,
-                               n_paths=req.n_paths)
-
-
-class BridgeCrashRequest(BaseModel):
-    scenario: Scenario
-    drop: float = 0.30
-    years: int = 2
-    n_paths: int = 2000
+async def tax_regime(req: analyses.TaxRegimeRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.tax_regime, req)
 
 
 @app.post("/simulate/bridge-crash")
-def bridge_crash(req: BridgeCrashRequest) -> dict:
-    return m.bridge_crash_stress(req.scenario, drop=req.drop, years=req.years,
-                                 n_paths=req.n_paths)
-
-
-class LadderSavingsRequest(BaseModel):
-    scenario: Scenario
-    n_paths: int = 1000
+async def bridge_crash(req: analyses.BridgeCrashRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.bridge_crash, req)
 
 
 @app.post("/simulate/ladder-savings")
-def ladder_savings(req: LadderSavingsRequest) -> dict:
-    return m.ladder_tax_savings(req.scenario, n_paths=req.n_paths)
+async def ladder_savings(req: analyses.LadderSavingsRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.ladder_savings, req)
 
 
 # ---------------------------------------------------------------- compare runs
@@ -522,6 +439,7 @@ def delete_snapshot(snap_date: str) -> dict:
 
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()  # lets the packaged .exe start analysis workers
     import uvicorn
 
     port = int(os.environ.get("FIRE_PORT", "8765"))

@@ -1159,12 +1159,12 @@ export const useStore = create<AppState>((set, get) => {
       }));
       setCompareRuns([...get().compareRuns, created]);
 
-      api.freedom(snapshot).then((f) =>
+      api.freedomForRun(snapshot).then((f) =>
         api.patchCompareRun(created.id, { mcNumber: f.fire_number_mc }),
       ).then(replaceCompareRun).catch(() => {});
 
       if (!created.sweep) {
-        api.sweep(snapshot).then((computed) =>
+        api.sweepForRun(snapshot).then((computed) =>
           api.patchCompareRun(created.id, { sweep: computed }),
         ).then(replaceCompareRun).catch(() => {});
       }

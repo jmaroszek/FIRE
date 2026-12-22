@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("FIRE_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("FIRE_WORKERS", "0")  # analyses run in-process, except where tested
     import main as server_main
     importlib.reload(server_main)
     return TestClient(server_main.app)
@@ -301,3 +302,74 @@ def test_snapshot_v2_spending_and_liabilities(client):
     client.post("/snapshots", json={"date": "2026-06-13", "balances": {"cash": 5.0}})
     back = client.get("/snapshots").json()
     assert back[1]["spending"] == {} and back[1]["liabilities"] == {}
+
+
+# ---------------------------------------------------------------- analysis workers
+
+class _FakeRequest:
+    """Stands in for the HTTP request: connected until told otherwise."""
+
+    def __init__(self, gone_after_checks: int | None = None):
+        self.checks, self.gone_after = 0, gone_after_checks
+
+    async def is_disconnected(self) -> bool:
+        self.checks += 1
+        return self.gone_after is not None and self.checks > self.gone_after
+
+
+def test_workers_give_the_same_answer_and_reject_bad_plans():
+    import asyncio
+
+    import analyses
+    from analysis_pool import AnalysisPool
+    from fire_engine import example_scenario
+
+    scenario = example_scenario()
+    request = analyses.HorizonsRequest(scenario=scenario, n_paths=60)
+    bad = analyses.HorizonsRequest(scenario=scenario.model_copy(deep=True), n_paths=60)
+    bad.scenario.sim.n_paths = 0
+
+    async def go():
+        pool = AnalysisPool(size=1)
+        try:
+            answer = await pool.run(_FakeRequest(), analyses.horizons, request)
+            with pytest.raises(ValueError):
+                await pool.run(_FakeRequest(), analyses.horizons, bad)
+            # the worker survives a rejected plan
+            again = await pool.run(_FakeRequest(), analyses.horizons, request)
+        finally:
+            pool.close()
+        return answer, again
+
+    answer, again = asyncio.run(go())
+    assert answer == again == analyses.horizons(request)
+
+
+def test_a_cancelled_analysis_stops_and_frees_its_worker():
+    import asyncio
+    import time
+
+    import analyses
+    from analysis_pool import AnalysisPool
+    from fastapi import HTTPException
+    from fire_engine import example_scenario
+
+    slow = analyses.SweepRequest(scenario=example_scenario(), n_paths=4000)
+    quick = analyses.HorizonsRequest(scenario=example_scenario(), n_paths=60)
+
+    async def go():
+        pool = AnalysisPool(size=1)
+        try:
+            await pool.run(_FakeRequest(), analyses.horizons, quick)  # start the worker
+            worker = pool._idle[0]
+            started = time.perf_counter()
+            with pytest.raises(HTTPException):
+                await pool.run(_FakeRequest(gone_after_checks=1), analyses.sweep, slow)
+            stopped_after = time.perf_counter() - started
+            await pool.run(_FakeRequest(), analyses.horizons, quick)
+            assert pool._idle == [worker]  # same process, still working
+            return stopped_after
+        finally:
+            pool.close()
+
+    assert asyncio.run(go()) < 8.0  # the whole sweep takes far longer

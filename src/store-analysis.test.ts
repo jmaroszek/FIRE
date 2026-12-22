@@ -185,7 +185,7 @@ describe("analysis freshness keys", () => {
 
 describe("analysis async guards", () => {
   it("drops a late sweep response when the scenario key has been superseded", async () => {
-    let resolveSweep!: (value: Response) => void;
+    let resolveSweep: ((value: Response) => void) | undefined;
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const path = new URL(String(input)).pathname;
       if (path === "/simulate/sweep") {
@@ -201,8 +201,10 @@ describe("analysis async guards", () => {
     const pending = useStore.getState().runSweep();
     expect(useStore.getState().sweeping).toBe(true);
 
+    // the request goes out after a short settling pause
+    await vi.waitFor(() => expect(resolveSweep).toBeDefined());
     useStore.getState().setScenario(next);
-    resolveSweep(Response.json(sweepResult()));
+    resolveSweep!(Response.json(sweepResult()));
     await pending;
 
     expect(useStore.getState().scenario?.allocation.stocks).toBe(0.6);
