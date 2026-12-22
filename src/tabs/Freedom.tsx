@@ -185,10 +185,16 @@ export default function Freedom() {
                 sub={`${fmtMoney(freedom.annual_retirement_expenses)}/yr${retired ? "" : " at retirement age"}`}
                 info={A.fireSimple} />
               <ProgressBar fraction={freedom.fire_progress_simple ?? 0} />
-              <Stat label={`MC-derived (≥${fmtPct(freedom.success_threshold, 0)} Success${retired ? "" : ", Retire Today"})`}
+              <Stat label={`From Your Simulation (${fmtPct(freedom.success_threshold, 0)} Success${retired ? "" : ", Retire Today"})`}
                 value={fmtMoney(freedom.fire_number_mc)}
                 sub={freedom.fire_number_mc == null ? "not reachable with today's mix of accounts" : undefined} />
               <ProgressBar fraction={freedom.fire_progress_mc ?? 0} />
+              {!retired && startAge < 60 && (freedom.fire_number_mc ?? 0) > 1.5 * (freedom.fire_number_simple ?? Infinity) && (
+                <p className="hint">
+                  This is far above the classic number because it asks for enough to stop today with your present mix
+                  of accounts, and much of that mix cannot be spent before 59½ without a penalty.
+                </p>
+              )}
             </>
           ) : freedomPending
             ? <div className="tile-loading"><span className="spinner" />Computing…</div>
@@ -293,7 +299,7 @@ export default function Freedom() {
               <Section title="Paths That Run Short" info={A.failureSeverity}>
                 <Stat label="Of All Monte Carlo Paths"
                   value={fmtPct(result.failure_magnitude.failing_paths / result.failure_magnitude.total_paths, 0)}
-                  sub={`${result.failure_magnitude.failing_paths} of ${result.failure_magnitude.total_paths} paths; other failures needed a penalized early withdrawal`} />
+                  sub={`${result.failure_magnitude.failing_paths} of ${result.failure_magnitude.total_paths} paths${hasBridge ? "; other failures needed a penalized early withdrawal" : ""}`} />
               </Section>
               <Section title="Median Shortfall" info={A.failureSeverity}>
                 <Stat label="Among Failing Paths (Today's $)"

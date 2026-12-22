@@ -42,6 +42,7 @@ from .bridge import (
 from .distributions import (
     ending_balance_distribution,
     spending_distribution,
+    working_years_squeeze,
     age_at_ruin,
     max_drawdown_distribution,
     sequence_scatter,
@@ -56,6 +57,9 @@ from .longevity import (
 from .levers import (
     earliest_retirement,
     levers,
+    ranked,
+    standing,
+    try_moves,
 )
 from .surfaces import (
     max_sustainable_spend,

@@ -32,6 +32,15 @@ describe("buildPlan", () => {
     expect(s.social_security.monthly_at_fra * claimingShare(63)).toBeCloseTo(1500, 0);
     expect(claimingShare(62)).toBeCloseTo(0.7);
     expect(claimingShare(67)).toBe(1);
+    expect(claimingShare(70)).toBeCloseTo(1.24);
+  });
+
+  it("adds Medicare premiums from 65, and a home already owned without its costs twice", () => {
+    expect(build({}).medical_streams).toMatchObject([{ annual: 2945, start_age: 65 }]);
+    expect(build({}).housing).toBeUndefined();
+    const s = build({ age: 45, ownsHome: true, home: { value: 400_000, mortgage: 250_000, rate: 0.04, payment: 18_000 } });
+    expect(s.housing).toMatchObject({ enabled: true, owned: true, home_price: 400_000, owned_balance: 250_000,
+      owned_payment: 18_000, mortgage_rate: 0.04, property_tax_rate: 0, insurance_annual: 0, maintenance_pct: 0 });
   });
 
   it("plans well past today for someone old", () => {
@@ -46,6 +55,12 @@ describe("problemWith", () => {
     expect(problem({ age: 5 })).toMatch(/16/);
     expect(problem({ age: 60, retireAge: 60 })).toMatch(/after your current age/);
     expect(problem({ age: 60, retireAge: 50, retired: true })).toBeNull();
+    expect(problem({ age: 30.7 })).toMatch(/whole years/);
+    expect(problem({ match: 3 })).toMatch(/25%/);
+    expect(problem({ stateTax: 0.95 })).toMatch(/15%/);
+    const home = { value: 400_000, mortgage: 250_000, rate: 0.06, payment: 9000 };
+    expect(problem({ ownsHome: true, home })).toMatch(/mortgage/);
+    expect(problem({ ownsHome: false, home })).toBeNull();
     expect(problem({ needs: 0, wants: 0 })).toMatch(/spend/);
     expect(problem({ loans: [{ name: "Card", balance: 6000, rate: 0.2, payment: 1000 }] })).toMatch(/Card/);
   });

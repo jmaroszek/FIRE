@@ -8,9 +8,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ..engine import run
+from ..constants import PENALTY_FREE_AGE
+from ..engine import SharedWorkingYears, run
 from ..sampling import MarketPaths, sample_paths
 from ..scenario import EventKind, ExpenseStream, IncomeStream, Scenario
+from ..scenario.spending import RULE_OF_55_AGE
 
 SPENDING_CUT = 0.10
 RAISE = 0.10
@@ -49,8 +51,10 @@ def _scale_spending(s: Scenario, factor: float, from_age: int, to_age: int) -> N
     s.expense_streams = out
 
 
-def _candidates(scenario: Scenario) -> list[tuple[str, str, Scenario]]:
-    """(id, label, edited plan) for each move that applies to this person."""
+def _candidates(scenario: Scenario, earliest: int | None, locked: bool) -> list[tuple[str, str, Scenario]]:
+    """(id, label, edited plan) for each move that applies to this person. `earliest` is
+    the first retirement age that works today, and `locked` whether money that cannot be
+    reached yet is what holds it back."""
     out: list[tuple[str, str, Scenario]] = []
     age, retire, horizon = scenario.start_age, scenario.retirement_age, scenario.profile.horizon_age
     working = retire > age
@@ -99,6 +103,13 @@ def _candidates(scenario: Scenario) -> list[tuple[str, str, Scenario]]:
                 s.liabilities[costliest].annual_payment *= 1 + EXTRA_PAYMENT
             add("pay_debt_faster", f"Pay {EXTRA_PAYMENT:.0%} more each year on {loan.name}",
                 pay_faster)
+        policy = scenario.withdrawal_policy
+        if (locked or retire < PENALTY_FREE_AGE) and policy.early_access == "none":
+            if max(retire, earliest or 0) >= RULE_OF_55_AGE:
+                add("rule_of_55", "Use the Rule of 55 to open your last 401(k) when you stop work",
+                    set_field("withdrawal_policy", early_access="rule_of_55"))
+            add("sepp", "Take 72(t) payments from a traditional IRA until 59½",
+                set_field("withdrawal_policy", early_access="sepp"))
     else:
         add("spend_less", f"Spend {cut} less",
             lambda s: _scale_spending(s, 1 - SPENDING_CUT, age, horizon))
@@ -127,13 +138,16 @@ def _candidates(scenario: Scenario) -> list[tuple[str, str, Scenario]]:
 
 
 def earliest_retirement(scenario: Scenario, paths: MarketPaths,
-                        guess: int | None = None) -> int | None:
+                        guess: int | None = None,
+                        shared: SharedWorkingYears | None = None) -> int | None:
     """The first age that meets the success target. None if working to
-    LATEST_RETIREMENT does not. A `guess` that is nearly right saves most of the runs."""
+    LATEST_RETIREMENT does not. A `guess` that is nearly right saves most of the runs,
+    and `shared` holds the working years of a run at the plan's own retirement age."""
     target = scenario.sim.success_threshold
 
     def works(age: int) -> bool:
-        return run(scenario, paths=paths, retirement_age=age).success_rate >= target
+        known = shared if age <= scenario.retirement_age else None
+        return run(scenario, paths=paths, retirement_age=age, shared=known).success_rate >= target
 
     first, last = scenario.start_age, max(LATEST_RETIREMENT, scenario.start_age)
     # Widen from the guess until the answer is inside (lo - 1, hi], then bisect.
@@ -160,27 +174,62 @@ def earliest_retirement(scenario: Scenario, paths: MarketPaths,
     return lo
 
 
-def levers(scenario: Scenario, n_paths: int = 1000) -> dict:
-    """Each move's effect on the success rate and, while working, on the earliest
-    retirement age that meets the target. All on the same market paths."""
+def _held_back_by_locked_accounts(scenario: Scenario, paths: MarketPaths,
+                                  earliest: int | None) -> bool:
+    """Whether the year before the earliest date fails only because money is locked until
+    59.5: spending could be met in enough futures, but by paying the penalty."""
+    age = (earliest - 1) if earliest is not None else scenario.retirement_age
+    if not scenario.start_age <= age < PENALTY_FREE_AGE:
+        return False
+    r = run(scenario, paths=paths, retirement_age=age)
+    ran_dry = (r.shortfall > 1.0).any(axis=1) | ~r.legacy_met
+    return bool(1.0 - ran_dry.mean() >= scenario.sim.success_threshold > r.success_rate)
+
+
+def _measure(s: Scenario, paths: MarketPaths, guess: int | None) -> tuple[float, int | None]:
+    """Success rate at the plan's own date and, while working, the earliest date."""
+    if s.retirement_age <= s.start_age:
+        return run(s, paths=paths).success_rate, None
+    shared = SharedWorkingYears()
+    success = run(s, paths=paths, shared=shared).success_rate
+    return success, earliest_retirement(s, paths, guess, shared)
+
+
+def standing(scenario: Scenario, n_paths: int = 1000) -> dict:
+    """Where the plan stands before any move: what every move is compared with."""
     paths = sample_paths(scenario, n_paths=n_paths)
+    success, earliest = _measure(scenario, paths, None)
     working = scenario.retirement_age > scenario.start_age
+    return {"base_success": success, "base_earliest_age": earliest,
+            "locked_savings": working and _held_back_by_locked_accounts(scenario, paths, earliest)}
 
-    def measure(s: Scenario, guess: int | None) -> tuple[float, int | None]:
-        return (run(s, paths=paths).success_rate,
-                earliest_retirement(s, paths, guess) if working else None)
 
-    base, base_age = measure(scenario, None)
+def try_moves(scenario: Scenario, base: dict, n_paths: int = 1000,
+              part: int = 0, parts: int = 1) -> list[dict]:
+    """Each move's effect on the success rate and, while working, on the earliest
+    retirement age that meets the target. All on the same market paths. `parts` splits
+    the list, so several workers can share it."""
+    paths = sample_paths(scenario, n_paths=n_paths)
+    earliest = base["base_earliest_age"]
     moves = []
-    for key, label, s in _candidates(scenario):
-        success, age = measure(s, base_age)
-        moves.append({"id": key, "label": label, "success": success, "delta": success - base,
+    for key, label, s in _candidates(scenario, earliest, base["locked_savings"])[part::parts]:
+        success, age = _measure(s, paths, earliest)
+        moves.append({"id": key, "label": label, "success": success,
+                      "delta": success - base["base_success"],
                       "earliest_age": age, "scenario": s.model_dump(mode="json")})
+    return moves
 
-    def years_sooner(move: dict) -> int:
-        never = LATEST_RETIREMENT + 1
-        return (base_age or never) - (move["earliest_age"] or never)
 
-    # Years first: far from retirement every success rate can still be zero.
-    moves.sort(key=lambda m: (years_sooner(m), m["delta"]), reverse=True)
-    return {"base_success": base, "base_earliest_age": base_age, "moves": moves}
+def ranked(base: dict, moves: list[dict]) -> dict:
+    """Best first. Years count before points: far from retirement every success rate
+    can still be zero."""
+    never = LATEST_RETIREMENT + 1
+
+    def order(move: dict) -> tuple[int, float, str]:
+        return move["earliest_age"] or never, -move["delta"], move["id"]
+    return {**base, "moves": sorted(moves, key=order)}
+
+
+def levers(scenario: Scenario, n_paths: int = 1000) -> dict:
+    base = standing(scenario, n_paths)
+    return ranked(base, try_moves(scenario, base, n_paths))

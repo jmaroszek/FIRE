@@ -15,6 +15,10 @@ export const fmtMoney = (v: number | null | undefined, digits = 0): string =>
 export const fmtPct = (v: number | null | undefined, digits = 1): string =>
   v == null || !isFinite(v) ? "—" : `${(v * 100).toFixed(digits)}%`;
 
+/** A chance in whole percent that never rounds up to certainty: 0.996 → "over 99%". */
+export const fmtChance = (v: number): string =>
+  v < 1 && v >= 0.995 ? "over 99%" : v > 0 && v < 0.005 ? "under 1%" : fmtPct(v, 0);
+
 /** Compact currency for chart tooltips, where the value is always finite. */
 export const fmtTipMoney = (v: number): string => fmtMoney(v);
 

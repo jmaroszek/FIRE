@@ -99,13 +99,31 @@ def sensitivity(req: SensitivityRequest) -> dict:
     return m.sensitivity_tornado(req.scenario, n_paths=req.n_paths)
 
 
-class LeversRequest(BaseModel):
+class StandingRequest(BaseModel):
     scenario: Scenario
     n_paths: int = 1000
 
 
-def levers(req: LeversRequest) -> dict:
-    return m.levers(req.scenario, n_paths=req.n_paths)
+def standing(req: StandingRequest) -> dict:
+    return m.standing(req.scenario, n_paths=req.n_paths)
+
+
+class Standing(BaseModel):
+    base_success: float
+    base_earliest_age: Optional[int]
+    locked_savings: bool
+
+
+class LeversRequest(BaseModel):
+    scenario: Scenario
+    base: Standing  # from /simulate/standing, for the same plan and n_paths
+    n_paths: int = 1000
+    part: int = 0
+    parts: int = 1
+
+
+def try_moves(req: LeversRequest) -> list[dict]:
+    return m.try_moves(req.scenario, req.base.model_dump(), req.n_paths, req.part, req.parts)
 
 
 class StressRequest(BaseModel):

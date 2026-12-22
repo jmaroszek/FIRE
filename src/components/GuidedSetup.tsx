@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api";
-import { planFileName } from "../format";
-import { buildPlan, defaultAnswers, problemWith, type Answers, type LoanAnswer } from "../quickPlan";
+import { fmtMoney, planFileName } from "../format";
+import {
+  MEDICARE_AGE, MEDICARE_PREMIUMS, buildPlan, defaultAnswers, problemWith, type Answers, type LoanAnswer,
+} from "../quickPlan";
 import { useStore } from "../store";
 import { Field, NumberInput, PercentInput } from "./ui";
 
@@ -18,6 +20,11 @@ const STEPS = ["You", "Money In And Out", "What You Own And Owe"] as const;
 /** Three short pages that build a plan from scratch. Used on first launch and for New Plan. */
 export default function GuidedSetup() {
   const mode = useStore((s) => s.setup);
+  // mounted only while open, so every new plan starts with fresh answers
+  return mode ? <SetupPages first={mode === "first"} /> : null;
+}
+
+function SetupPages({ first }: { first: boolean }) {
   const savedScenarios = useStore((s) => s.savedScenarios);
   const finishSetup = useStore((s) => s.finishSetup);
   const closeSetup = useStore((s) => s.closeSetup);
@@ -29,11 +36,18 @@ export default function GuidedSetup() {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, [step]);
 
-  if (!mode) return null;
-  const first = mode === "first";
+  useEffect(() => {
+    if (first) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeSetup(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [first, closeSetup]);
+
   const up = (patch: Partial<Answers>) => { setError(null); setAnswers({ ...a, ...patch }); };
   const setLoan = (i: number, patch: Partial<LoanAnswer>) =>
     up({ loans: a.loans.map((l, j) => (j === i ? { ...l, ...patch } : l)) });
+
+  const setHome = (patch: Partial<Answers["home"]>) => up({ home: { ...a.home, ...patch } });
 
   const planName = planFileName(name);
   const problem = (): string | null => {
@@ -42,9 +56,9 @@ export default function GuidedSetup() {
       if (!first && savedScenarios.some((s) => s.toLowerCase() === planName.toLowerCase())) {
         return `You already have a plan called "${planName}".`;
       }
-      return problemWith({ ...a, needs: 1, loans: [] });
+      return problemWith({ ...a, needs: 1, loans: [], ownsHome: false });
     }
-    return problemWith(step === 1 ? { ...a, loans: [] } : a);
+    return problemWith(step === 1 ? { ...a, loans: [], ownsHome: false } : a);
   };
   const next = async () => {
     const wrong = problem();
@@ -71,6 +85,10 @@ export default function GuidedSetup() {
             <p className="setup-lead">
               {first ? "Three short pages, then you see where you stand. Rough numbers are fine, and you can change everything later."
                 : "This starts from a blank plan. Your other plans stay as they are."}
+            </p>
+            <p className="setup-lead">
+              FIRE plans for one person who files taxes as single. For a couple, joint tax rates and a
+              second Social Security benefit are not included, so treat the results as rough.
             </p>
             <div className="setup-fields">
               {!first && (
@@ -111,7 +129,7 @@ export default function GuidedSetup() {
               </>
             )}
             <Field label="Needs, Per Year"
-              info="Housing, food, utilities, insurance, transport. Leave out taxes and loan payments, which the plan adds itself.">
+              info="Food, utilities, insurance, transport, and rent or a home's property tax and repairs. Leave out income tax, mortgage and loan payments, and Medicare premiums, which the plan adds itself.">
               <NumberInput value={a.needs} step={1000} min={0} onChange={(needs) => up({ needs })} />
             </Field>
             <Field label="Wants, Per Year" info="Travel, eating out, hobbies.">
@@ -140,6 +158,9 @@ export default function GuidedSetup() {
                 : "The figure on your ssa.gov statement for age 67. Leave 0 and the app estimates it from your pay."}>
               <NumberInput value={a.benefit} step={100} min={0} onChange={(benefit) => up({ benefit })} />
             </Field>
+            <p className="hint setup-note">
+              From age {MEDICARE_AGE} the plan adds standard Medicare premiums, about {fmtMoney(MEDICARE_PREMIUMS)} a year.
+            </p>
           </div>
         )}
 
@@ -157,7 +178,30 @@ export default function GuidedSetup() {
                   onChange={(v) => up({ stocks: Math.min(Math.max(v, 0), 1) })} />
               </Field>
             </div>
-            <h3>Loans</h3>
+            <h3>Home</h3>
+            <div className="setup-fields">
+              <Field label="Do You Own Your Home?">
+                <select value={a.ownsHome ? "yes" : "no"} onChange={(e) => up({ ownsHome: e.target.value === "yes" })}>
+                  <option value="no">No</option>
+                  <option value="yes">Yes</option>
+                </select>
+              </Field>
+              {a.ownsHome && (
+                <>
+                  <Field label="What It Is Worth"><NumberInput value={a.home.value} step={10_000} min={0} onChange={(value) => setHome({ value })} /></Field>
+                  <Field label="Mortgage Owed" info="Enter 0 if it is paid off."><NumberInput value={a.home.mortgage} step={5000} min={0} onChange={(mortgage) => setHome({ mortgage })} /></Field>
+                  {a.home.mortgage > 0 && (
+                    <>
+                      <Field label="Mortgage Interest"><PercentInput value={a.home.rate} step={0.125} min={0} onChange={(rate) => setHome({ rate })} /></Field>
+                      <Field label="Mortgage Paid Per Year" info="Principal and interest only. Leave out property tax and insurance paid through the lender.">
+                        <NumberInput value={a.home.payment} step={500} min={0} onChange={(payment) => setHome({ payment })} />
+                      </Field>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+            <h3>{a.ownsHome ? "Other Loans" : "Loans"}</h3>
             {a.loans.map((l, i) => (
               <div className="setup-loan" key={i}>
                 <Field label="Name"><input value={l.name} onChange={(e) => setLoan(i, { name: e.target.value })} /></Field>

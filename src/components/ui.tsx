@@ -96,6 +96,10 @@ export function InfoTip({ text }: { text: string }) {
       className="infotip"
       role="note"
       aria-label={text}
+      tabIndex={0}
+      onFocus={show}
+      onBlur={hide}
+      onKeyDown={(e) => { if (e.key === "Escape" && pos) { e.stopPropagation(); hide(); } }}
       onMouseEnter={show}
       onMouseLeave={hide}
       onClick={(e) => {

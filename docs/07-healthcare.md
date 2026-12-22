@@ -6,7 +6,9 @@ For an early retiree, healthcare is the expense that does not behave. While you 
 
 ## Healthcare Hero Tiles
 
-Lifetime Net Healthcare adds up the modeled healthcare cost across the whole plan. For the Demo, that total is $81,610 in today's dollars. It counts premiums after ACA subsidies and any Medicare surcharges (IRMAA). Out-of-pocket medical spending and long-term care are entered below and counted with your other spending.
+Medical Spending Now is what the Medical Spending list below adds up to at your age today.
+
+Lifetime Net Premiums adds up the modeled insurance cost across the whole plan. For the Demo, that total is $81,610 in today's dollars. It counts premiums after ACA subsidies and any Medicare surcharges (IRMAA). Out-of-pocket medical spending and long-term care are entered below and counted with your other spending.
 
 Peak Annual Net Cost shows the most expensive healthcare year on the median path. For the Demo, that peak is $5,000 at age 50. It stays there until Medicare at 65, right through the early-retirement bridge, when the plan still relies on penalty-free money.
 
@@ -14,7 +16,7 @@ ACA Subsidy Captured shows how much premium subsidy the plan receives before Med
 
 ## Medical Spending
 
-The Medical Spending tile holds out-of-pocket healthcare costs: prescriptions, dental work, copays, deductibles, and similar expenses. The Demo models $3,000 per year from age 32 through 90.
+The Medical Spending tile holds out-of-pocket healthcare costs: prescriptions, dental work, copays, deductibles, and similar expenses. The Demo models $3,000 per year from age 32 through 90. Standard Medicare premiums, about $2,900 a year from 65, belong here too. The guided setup adds them, and the tab offers to add them to a plan that has none.
 
 Unfortunately, healthcare costs often rise faster than inflation, which is traditionally measured using the Consumer Price Index (CPI). The "CPI + field" in the app lets you model healthcare expense streams that grow faster (or slower) than overall inflation. The Demo sets CPI + 0%, so this particular medical stream grows with baseline inflation rather than faster than it.
 

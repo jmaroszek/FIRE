@@ -150,6 +150,7 @@ class HousingSchedule:
     next boundary, where the home and mortgage first appear); ownership costs and
     payments begin the following year. See the frontend `xValues` for why the
     home appears at boundary `purchase_t + 1` (plotted at the purchase age).
+    A home already owned has purchase_t = -1, so it is there from the first boundary.
     """
 
     home_value: np.ndarray         # (T+1,) nominal; 0 when not owned
@@ -177,7 +178,7 @@ def _housing_schedule(scenario: Scenario, T: int) -> "HousingSchedule | None":
     if not h.enabled:
         return None
     start_age = scenario.start_age
-    pt = max(h.purchase_age - start_age, 0)       # down-payment year
+    pt = -1 if h.owned else max(h.purchase_age - start_age, 0)  # down-payment year
     if pt >= T:
         return None                               # purchase at/after the horizon
     own0 = pt + 1                                  # boundary ownership begins (purchase age)
@@ -200,9 +201,13 @@ def _housing_schedule(scenario: Scenario, T: int) -> "HousingSchedule | None":
     property_tax = np.zeros(T)
 
     # nominal price = the home's value at the purchase age (boundary own0)
-    price = h.home_price * (1.0 + g) ** pt
+    price = h.home_price * (1.0 + g) ** max(pt, 0)
     loan0 = (1.0 - h.down_payment_pct) * price
     down_outflow = (h.down_payment_pct + h.closing_costs_pct) * price + h.points * loan0
+    paid_for_it = price
+    if h.owned:
+        loan0, down_outflow = h.owned_balance, 0.0
+        paid_for_it = h.owned_purchase_price or price
 
     for t in range(own0, last + 1):
         home_value[t] = price * (1.0 + g) ** (t - own0)
@@ -210,14 +215,14 @@ def _housing_schedule(scenario: Scenario, T: int) -> "HousingSchedule | None":
     # annual amortization; loan originates at boundary own0, first payment year own0
     bal = loan0
     rate = h.mortgage_rate
-    pay = _annual_payment(loan0, rate, h.loan_term_years)
+    pay = h.owned_payment if h.owned else _annual_payment(loan0, rate, h.loan_term_years)
     for t in range(own0, last + 1):
         mortgage_balance[t] = bal
         if t >= T:
             break                                  # boundary T has no year to process
         if sale_t is not None and t == sale_t:
             break                                  # sale year: paid off via proceeds, no carry
-        if h.loan_type == "arm" and (t - own0) == h.arm_fixed_years and bal > 1e-9:
+        if h.loan_type == "arm" and not h.owned and (t - own0) == h.arm_fixed_years and bal > 1e-9:
             rate = h.arm_reset_rate
             pay = _annual_payment(bal, rate, max(h.loan_term_years - h.arm_fixed_years, 1))
         if bal > 1e-9:
@@ -234,7 +239,7 @@ def _housing_schedule(scenario: Scenario, T: int) -> "HousingSchedule | None":
         value = home_value[sale_t]
         payoff = mortgage_balance[sale_t]
         costs = h.selling_costs_pct * value
-        gain = max(value - price - costs, 0.0)
+        gain = max(value - paid_for_it - costs, 0.0)
         # the exclusion is a flat amount in the law, so inflation erodes it
         cap_tax = h.cap_gains_rate * max(gain - h.cap_gains_exclusion, 0.0)
         sale_proceeds = max(value - payoff - costs - cap_tax, 0.0)
@@ -257,7 +262,7 @@ def _expand_housing_streams(scenario: Scenario) -> Scenario:
     if not h.enabled:
         return scenario
     start_age = scenario.start_age
-    pt = max(h.purchase_age - start_age, 0)
+    pt = -1 if h.owned else max(h.purchase_age - start_age, 0)
     own_age = start_age + pt + 1                    # carrying costs begin with payments
     last_age = (h.sale_age - 1 if h.sale_age is not None and h.sale_age - start_age > pt + 1
                 else scenario.profile.horizon_age)
@@ -277,7 +282,7 @@ def _expand_housing_streams(scenario: Scenario) -> Scenario:
     # PMI: a flat nominal cost when the down payment is under 20%, ending once the
     # loan amortizes to 78% of the original value (HPA auto-termination). The cutoff
     # is timed off the initial rate — a documented approximation for ARMs.
-    if h.down_payment_pct < 0.20 and h.pmi_rate > 0:
+    if not h.owned and h.down_payment_pct < 0.20 and h.pmi_rate > 0:
         mean = scenario.inflation.mean
         g = (1.0 + mean) * (1.0 + h.appreciation_real) - 1.0
         price = h.home_price * (1.0 + g) ** pt
@@ -334,8 +339,8 @@ class SimResult:
     # brokerage pool's asset mix (glidepath steps, asset-location changes) — the tax cost of
     # de-risking in taxable, absent before schema v10's per-pool allocation support.
     penalty_paid: np.ndarray | None = None  # (P, T) nominal 10% early-withdrawal penalty paid
-    # (trad tapped before the penalty-free age). Relying on this is now itself a
-    # failure (see the fail predicate below), so it no longer hides inside "success".
+    # (trad tapped before the penalty-free age). In retirement it counts as a failure
+    # (see the fail predicate below), so it never hides inside "success".
     spending_need: np.ndarray | None = None  # (P, T) nominal gross withdrawal need each year
     # (the negative cash flow withdrawals must cover, taxes included) — sizes the bridge demand.
     gross_income: np.ndarray | None = None  # (P, T) nominal gross income (effective-rate denominator)
@@ -1063,14 +1068,15 @@ def run(
         # ---- apply the converged plan
         magi_hist[:, t] = year.ordinary + year.ltcg
         apply_plan(state, wplan, age)
-        # A path fails if spending went unfunded (hard shortfall) OR it could only
-        # be funded by tapping traditional accounts before 59.5 and eating the 10%
-        # penalty. Relying on the early-withdrawal penalty is a planning failure,
-        # not a success the headline rate should hide — so the global success rate
-        # now agrees with the bridge's break definition (metrics.bridge_analysis).
-        # penalty_base is nonzero only before PENALTY_FREE_AGE, so post-60 years
-        # are unaffected.
-        fail[:, t] = (wplan.shortfall > 1.0) | (wplan.penalty_base > 1.0)
+        # A path fails if spending went unfunded (hard shortfall) or, once retired,
+        # could only be funded by tapping traditional accounts before 59.5 and paying
+        # the 10% penalty: that means the retirement date was too early, and agrees
+        # with the bridge's break definition (metrics.bridge_analysis). In a working
+        # year the same withdrawal is a tight year, not a failed retirement. Its tax
+        # and penalty are paid, and metrics.working_years_squeeze reports it.
+        fail[:, t] = wplan.shortfall > 1.0
+        if t >= t_retire:
+            fail[:, t] |= wplan.penalty_base > 1.0
         shortfall_out[:, t] = wplan.shortfall
         # `need` holds the converged pre-withdrawal cash-flow gap (taxes included);
         # penalty_base is the early trad/HSA draw the 10% penalty falls on.

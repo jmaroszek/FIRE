@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { milestones, yearsToRepay } from "./milestones";
+import { yearsToRepay } from "./housing";
+import { milestones } from "./milestones";
 import { currentSpending, foundations, isRetired, shortBeforeRetiring, stageOf } from "./stage";
 import type { Scenario, SimulateResult } from "./types";
 
@@ -39,14 +40,17 @@ describe("stageOf", () => {
 });
 
 describe("foundations", () => {
-  const byId = (s: Scenario) => Object.fromEntries(foundations(s).map((f) => [f.id, f]));
+  const byId = (s: Scenario, result: object | null = null) =>
+    Object.fromEntries(foundations(s, result as SimulateResult | null).map((f) => [f.id, f]));
 
   it("flags thin savings, a missed match and expensive debt", () => {
     const f = byId(plan({
       accounts: [{ type: "cash", balance: 5000 }], liabilities: [loan, card],
-      income: { employer_match_pct: 0.04 } as Scenario["income"],
-      waterfall: [{ account: "roth_ira", kind: "max" }],
-    }));
+      income: { gross_salary: 50_000, employer_match_pct: 0.04 } as Scenario["income"],
+    }), { investing_real: { match: [500] },
+      working_squeeze: { share: 0.2, first_age: 31, last_age: 33, median_penalty_real: 80 } });
+    expect(f.match.detail).toContain("$500 of a possible $2,000");
+    expect(f.tight.detail).toContain("between 31 and 33");
     expect([f.emergency.ok, f.match.ok, f.debt.ok]).toEqual([false, false, false]);
     expect(f.emergency.detail).toContain("1.3 months");
     expect(f.debt.detail).toContain("Card costs 22%");
@@ -61,6 +65,12 @@ describe("foundations", () => {
 describe("shortBeforeRetiring", () => {
   const run = (alive: number[]) => ({ survival_curve: alive, expenses_median_real: [50, 50, 50, 50],
     taxes_median_real: [11, 11, 11, 11], wages_median_real: [58, 58, 58, 0] }) as unknown as SimulateResult;
+
+  it("uses planned spending when there was never any money to spend", () => {
+    const s = plan({ retirement_age: 33 });
+    const r = { ...run([0, 0, 0, 0]), wages_median_real: [30_000, 30_000, 30_000, 0] } as SimulateResult;
+    expect(shortBeforeRetiring(s, r)).toEqual({ age: 30, gap: 18_011 });
+  });
 
   it("finds spending ahead of pay, but not running out in retirement", () => {
     expect(shortBeforeRetiring(plan({ retirement_age: 33 }), run([1, 0, 0, 0]))).toEqual({ age: 31, gap: 3 });
@@ -94,6 +104,17 @@ describe("milestones", () => {
   it("shows only what is still ahead of someone retired", () => {
     const s = plan({ profile: { birth_year: 1956, horizon_age: 90 } as Scenario["profile"], retirement_age: 65 });
     expect(milestones(s, result(900_000, 0)).map((m) => m.label)).toEqual(["Required Withdrawals Begin"]);
+  });
+
+  it("counts the home with its mortgage, but not in what is saved", () => {
+    const housing = { enabled: true, owned: true, home_price: 300_000, owned_balance: 20_000, owned_payment: 11_000,
+      mortgage_rate: 0.04 } as Scenario["housing"];
+    const r = { ...result(180_000, 0), net_worth_incl_home: { p50: Array(61).fill(480_000) },
+      pool_medians_real: { cash: Array(61).fill(200_000) } } as SimulateResult;
+    const got = milestones(plan({ housing }), r);
+    expect(got[0]).toMatchObject({ age: 32, label: "Mortgage Paid Off" });
+    expect(got.some((m) => m.label === "Buy A Home")).toBe(false);
+    expect(got.find((m) => m.major)?.detail).toContain("$200,000 saved");
   });
 
   it("says nothing about a loan the payment never clears", () => {

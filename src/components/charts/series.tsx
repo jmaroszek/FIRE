@@ -44,6 +44,8 @@ export const SeriesChart = React.memo(function SeriesChart(props: {
       showarrow: false, text: r.label, font: { color: r.color ?? "#8b949e", size: 10 },
     });
   }
+  // With nothing to show, a money axis would count in thousandths of a dollar.
+  const empty = props.yFormat === "money" && props.series.every((s) => s.values.every((v) => Math.abs(v) < 1));
   return (
     <Plot
       data={data}
@@ -54,7 +56,7 @@ export const SeriesChart = React.memo(function SeriesChart(props: {
         yaxis: {
           ...baseLayout.yaxis, tickformat: yTick(props.yFormat),
           ticksuffix: props.yFormat === "multiplier" ? "×" : undefined,
-          rangemode: "tozero",
+          rangemode: "tozero", ...(empty ? { range: [0, 1000] } : {}),
         },
         xaxis: { ...baseLayout.xaxis,
           title: props.hideXTitle ? undefined : { text: props.axisMode === "age" ? "Age" : "Year" } },

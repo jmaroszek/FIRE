@@ -6,6 +6,7 @@ The Tauri shell spawns this as a sidecar and injects the port via FIRE_PORT.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import multiprocessing
 import os
@@ -72,7 +73,7 @@ async def _lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="fire-engine", version="1.1.0", lifespan=_lifespan)
-RESULT_CACHE_VERSION = 8  # bump when /simulate output math changes without a schema bump
+RESULT_CACHE_VERSION = 9  # bump when /simulate output math changes without a schema bump
 # v5: NIIT added, IRMAA moved to two-year-lagged MAGI, RMD age by birth year
 # v6: historical dataset extended to 1871-2025 (bootstrap draws change)
 # v7: tax tables by plan year plus the 1.1 modeling corrections (see CHANGELOG.md)
@@ -182,9 +183,18 @@ async def sensitivity(req: analyses.SensitivityRequest, request: Request) -> dic
     return await pool.run(request, analyses.sensitivity, req)
 
 
+@app.post("/simulate/standing")
+async def standing(req: analyses.StandingRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.standing, req)
+
+
 @app.post("/simulate/levers")
 async def levers(req: analyses.LeversRequest, request: Request) -> dict:
-    return await pool.run(request, analyses.levers, req)
+    parts = max(pool.size, 1)
+    found = await asyncio.gather(*(
+        pool.run(request, analyses.try_moves, req.model_copy(update={"part": i, "parts": parts}))
+        for i in range(parts)))
+    return m.ranked(req.base.model_dump(), [move for moves in found for move in moves])
 
 
 @app.post("/simulate/stress")

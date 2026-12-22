@@ -7,6 +7,7 @@ import {
 } from "../components/ui";
 import { useShallow } from "zustand/react/shallow";
 import { useStore } from "../store";
+import { COVERS_MEDICARE, MEDICARE_AGE, MEDICARE_PREMIUMS, medicarePremiums } from "../quickPlan";
 import type { ExpenseStream, Scenario } from "../types";
 
 function Head({ id, children }: { id: string; children: React.ReactNode }) {
@@ -26,6 +27,8 @@ export default function Healthcare() {
   const s = scenario;
   const up = (patch: Partial<Scenario>) => setScenario({ ...s, ...patch });
   const startAge = s.sim.start_year - s.profile.birth_year;
+  const coversMedicare = s.profile.horizon_age < MEDICARE_AGE
+    || [...(s.medical_streams ?? []), ...s.expense_streams].some((e) => COVERS_MEDICARE.test(e.name));
   const preMedicare = startAge < s.aca.coverage_end_age;
   const modeled = s.irmaa.enabled || (preMedicare && s.aca.enabled);
   const upMedical = (i: number, patch: Partial<ExpenseStream>) =>
@@ -38,6 +41,11 @@ export default function Healthcare() {
   const peakHc = netHc.length ? Math.max(...netHc) : 0;
   const peakHcAge = peakHc > 1 && result ? result.ages[netHc.indexOf(peakHc)] : null;
   const subCaptured = subHc.reduce((a, b) => a + b, 0);
+  const medicalNow = (s.medical_streams ?? [])
+    .filter((e) => (e.start_age ?? startAge) <= startAge && (e.end_age ?? Infinity) >= startAge)
+    .reduce((sum, e) => sum + e.annual, 0);
+  // Retired with income below the surcharge: nothing here but the list itself.
+  const onlyMedical = !preMedicare && peakHc <= 1;
   const acaCoverageStartAge = s.aca.coverage_start_age > 0
     ? s.aca.coverage_start_age
     : s.retirement_age;
@@ -46,11 +54,14 @@ export default function Healthcare() {
     <div className="stack">
       <Head id="healthcare">Healthcare</Head>
       <HeroRow>
-        <HeroStat tone="purple" label="Lifetime Net Healthcare" value={fmtMoney(lifetimeHc)}
+        <HeroStat label="Medical Spending Now" value={`${fmtMoney(medicalNow)}/yr`} sub="the list below, at your age today" />
+        {!onlyMedical && <>
+        <HeroStat tone="purple" label="Lifetime Net Premiums" value={fmtMoney(lifetimeHc)}
           sub="premiums - subsidy + IRMAA, today's $"
           info="Sum of modeled net healthcare cost over the plan (median path). Zero until you enable ACA or IRMAA below." />
         <HeroStat tone="purple" label="Peak Annual Net Cost" value={fmtMoney(peakHc)}
           sub={modeled && !peakHcAge ? "no premiums or surcharges in this plan" : peakHcAge ? `at age ${peakHcAge}` : preMedicare ? "enable ACA / IRMAA to model" : "enable IRMAA to model"} />
+        </>}
         {preMedicare && <HeroStat tone="green" label="ACA Subsidy Captured" value={fmtMoney(subCaptured)}
           sub="lifetime, today's $" />}
       </HeroRow>
@@ -60,7 +71,7 @@ export default function Healthcare() {
           <Section
             title="Medical Spending (HSA-Eligible)"
             className="healthcare-medical"
-            info="Out-of-pocket medical spending, kept separate from general expenses. Always essential; the HSA pays its share (set utilization under HSA on the Accounts tab). Don't list insurance premiums here - those are modeled under ACA / IRMAA, which add on top."
+            info="Out-of-pocket medical spending, kept separate from general expenses. Always essential; the HSA pays its share (set utilization under HSA on the Accounts tab). List standard Medicare premiums here. Leave out insurance before 65, which is modeled under ACA, and the Medicare surcharge on high incomes, which is added on top."
             actions={
               <button className="ghost" onClick={() =>
                 up({ medical_streams: [...(s.medical_streams ?? []), {
@@ -98,6 +109,14 @@ export default function Healthcare() {
               </div>
             ) : (
               <p className="hint">No medical streams yet. Add prescriptions, dental, copays - the spending your HSA is meant to cover.</p>
+            )}
+            {!coversMedicare && (
+              <p className="hint">
+                This list has no Medicare premiums. The standard ones cost about {fmtMoney(MEDICARE_PREMIUMS)} a year from {MEDICARE_AGE}.
+                If your spending does not already include them,{" "}
+                <button type="button" className="link-action" onClick={() =>
+                  up({ medical_streams: [...(s.medical_streams ?? []), medicarePremiums()] })}>Add Medicare Premiums</button>
+              </p>
             )}
           </Section>
 

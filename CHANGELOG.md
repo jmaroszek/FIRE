@@ -7,6 +7,13 @@ Each entry below is its own commit, so any one of them can be reverted alone
 
 ### Results that change
 
+- **A tight working year no longer counts as a failed retirement.** Taking a little out of a
+  401(k) early to cover a year while you still work used to fail the whole plan, so a
+  26-year-old with debt read "Not by 70" over a typical penalty of $87. The tax and penalty
+  are still paid, and Overview now warns about the tight years. In retirement, needing a
+  penalized withdrawal is still a failure.
+- **New plans include Medicare premiums from 65**, about $2,900 a year for standard Part B
+  and Part D. Plans you already have do not change. Healthcare offers to add them.
 - **Tax tables follow the plan year.** 2027 brackets, deductions, contribution limits,
   Social Security figures, and Medicare surcharges are in, next to 2026. A plan uses the
   tables for the year it starts. The IRMAA tiers and Social Security bend points were
@@ -128,5 +135,21 @@ Each entry below is its own commit, so any one of them can be reverted alone
 - Savings rates on Overview, Cash Flow and Compare now all measure against take-home pay, and
   the home's share of your ending net worth is the home's own value.
 - Healthcare and Cash Flow fit smaller windows, and Healthcare no longer has a large empty card.
+- **Fixes from a test with four first-time users.**
+  - A second New Plan in the same session opened on its last page and could not be finished.
+  - Setup says that FIRE plans for one person filing as single, asks about a home, and turns
+    away answers such as a 95% state tax.
+  - Housing can hold a home you already own: its value, the mortgage left and the payment.
+    Moving an old plan to this year turns a home bought since then into an owned one.
+  - Overview says when your savings are enough but locked until 59½, and tries the Rule of 55
+    and 72(t) payments among the moves. A plan that fails is no longer told that it already
+    works about as well as it can.
+  - The Employer Match check compares the match you get with the match on offer.
+  - The Overview answer appears in about 3 seconds instead of 8 to 25, and the last answer stays
+    on screen, dimmed, while a change is worked out.
+  - Compare shows only the lines that differ, with the rest one click away, and names a run by
+    what changed since the last one ("My Plan, spending −10%").
+  - Withdrawal rates in Compare leave out what Social Security pays, as Overview does.
+  - Changing tabs starts at the top, info tips open from the keyboard, and Escape closes New Plan.
 - **The guide matches 1.1**, with new pictures. The three demo plans are in `docs/demo-plans`,
   and `scripts/capture_screenshots.mjs` retakes every picture from them.

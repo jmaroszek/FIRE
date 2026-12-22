@@ -11,7 +11,7 @@ import {
 import { useStore } from "../store";
 import { DEFAULT_HOUSING } from "../types";
 import type { AccountType, HousingConfig, Scenario, SimulateResult } from "../types";
-import { amortize, rentVsBuy } from "../housing";
+import { amortize, rentVsBuy, yearsToRepay } from "../housing";
 
 /** Section heading that doubles as a scroll anchor for the in-page sub-nav. */
 function Head({ id, children }: { id: string; children: React.ReactNode }) {
@@ -42,8 +42,17 @@ export default function Housing() {
     armFixedYears: h.arm_fixed_years, armResetRate: h.arm_reset_rate,
   };
   const amort = amortize(loanTerms);
+  const owned = h.owned === true;
+  const owe = h.owned_balance ?? 0;
+  const ownedYears = yearsToRepay(owe, h.mortgage_rate, h.owned_payment ?? 0);
   const payoffAge = h.purchase_age + amort.payoffYear;
   const hasHome = h.enabled && (result?.home_value_real?.length ?? 0) > 0;
+
+  const own = (yes: boolean) => upH(yes
+    // today's loan is unknown, so start from what the purchase settings imply
+    ? { owned: true, purchase_age: startAge, owned_balance: owe || Math.round(amort.loan),
+        owned_payment: h.owned_payment || Math.round(amort.monthly * 12) }
+    : { owned: false, purchase_age: Math.max(h.purchase_age, startAge) });
 
   // Equity at retirement, pulled from the engine's plan-of-record home when present.
   const retIdx = result ? (s.retirement_age - startAge) + 1 : -1; // home series are T+1 (xValues offset)
@@ -53,7 +62,7 @@ export default function Housing() {
   const subNav = [
     { id: "house-config", label: "Home & Mortgage" },
     ...(hasHome ? [{ id: "house-equity", label: "Equity Over Time" }] : []),
-    ...(h.enabled ? [
+    ...(h.enabled && !owned ? [
       { id: "house-compare", label: "Loan Comparison" },
       { id: "house-rentbuy", label: "Rent vs Buy" },
     ] : []),
@@ -81,8 +90,8 @@ export default function Housing() {
                 onChange={(e) => upH({ enabled: e.target.checked })} />
             </label>
             <p className="hint">
-              Turn on Housing to model a home purchase from today's-dollar inputs.
-              The plan will derive the mortgage, down payment, property tax,
+              Turn on Housing for a home you own or plan to buy, in today's dollars.
+              The plan works out the mortgage, down payment, property tax,
               insurance, and maintenance costs. It also tracks home equity in a
               separate "net worth including home" line, without counting the house
               as spendable retirement money.
@@ -91,12 +100,22 @@ export default function Housing() {
         ) : (
           <>
             <HeroRow>
+              {owned ? (
+                <>
+                  <HeroStat label="Home Equity Today" value={fmtMoney(h.home_price - owe)} tone="accent"
+                    sub={owe > 0 ? `${fmtMoney(owe)} still owed` : "no mortgage"} />
+                  <HeroStat label="Mortgage Paid Off" tone="green"
+                    value={owe <= 0 ? "Already" : isFinite(ownedYears) ? `At ${startAge + ownedYears}` : "Never"}
+                    sub={owe > 0 ? `${fmtMoney(h.owned_payment ?? 0)} a year at ${fmtPct(h.mortgage_rate)}` : undefined} />
+                </>
+              ) : (<>
               <HeroStat label="Monthly Payment" value={fmtMoney(amort.monthly)} tone="accent"
                 sub={`${fmtMoney(amort.loan)} loan at ${fmtPct(h.mortgage_rate)}`} />
               <HeroStat label="Total Interest" value={fmtMoney(amort.totalInterest)} tone="amber"
                 sub={`over a ${h.loan_term_years}-year term`} />
               <HeroStat label="Paid Off At Age" value={String(payoffAge)} tone="green"
                 sub={`${amort.payoffYear} years after purchase`} />
+              </>)}
               <HeroStat label="Equity At Retirement"
                 value={equityAtRet != null ? fmtMoney(equityAtRet) : "—"} tone="purple"
                 info={A.housingEquity}
@@ -105,10 +124,47 @@ export default function Housing() {
 
             <div className="housing-home-layout">
               <div className="housing-home-controls">
+                <div className="fields" style={{ marginTop: 18 }}>
+                  <Field label="Your Home">
+                    <select value={owned ? "owned" : "buy"} onChange={(e) => own(e.target.value === "owned")}>
+                      <option value="buy">I Plan To Buy It</option>
+                      <option value="owned">I Own It Now</option>
+                    </select>
+                  </Field>
+                </div>
+                {owned && (
+                  <div className="fields" style={{ marginTop: 12 }}>
+                    <Field label="Value Today">
+                      <NumberInput value={h.home_price} step={10000} min={0}
+                        onChange={(v) => upH({ home_price: v })} />
+                    </Field>
+                    <Field label="Mortgage Owed" info="The balance on your last statement. Enter 0 if it is paid off.">
+                      <NumberInput value={owe} step={5000} min={0} onChange={(v) => upH({ owned_balance: Math.max(v, 0) })} />
+                    </Field>
+                    {owe > 0 && (
+                      <>
+                        <Field label="Mortgage Rate">
+                          <PercentInput value={h.mortgage_rate} step={0.125} onChange={(v) => upH({ mortgage_rate: v })} />
+                        </Field>
+                        <Field label="Paid Per Year" info="Principal and interest only. Property tax and insurance are below.">
+                          <NumberInput value={h.owned_payment ?? 0} step={500} min={0}
+                            onChange={(v) => upH({ owned_payment: Math.max(v, 0) })} />
+                        </Field>
+                      </>
+                    )}
+                    {h.sale_age != null && (
+                      <Field label="What You Paid For It" info="Used for the tax on the gain if you sell. Leave it at 0 to count the gain from today's value.">
+                        <NumberInput value={h.owned_purchase_price ?? 0} step={10000} min={0}
+                          onChange={(v) => upH({ owned_purchase_price: v > 0 ? v : null })} />
+                      </Field>
+                    )}
+                  </div>
+                )}
+                {!owned && (<>
                 <h3 style={{ fontSize: 13, margin: "18px 0 8px" }}>Purchase</h3>
                 <div className="fields">
                   <Field label="Purchase Age"
-                    info="The age you buy. The home and mortgage appear on your net worth at this age; the down payment comes out of the account below. v1 models a fresh purchase from today onward.">
+                    info="The age you buy. The home and mortgage appear on your net worth at this age; the down payment comes out of the account below.">
                     <NumberInput value={h.purchase_age} step={1} min={startAge}
                       max={s.profile.horizon_age} onChange={(v) => upH({ purchase_age: v })} />
                   </Field>
@@ -170,6 +226,7 @@ export default function Housing() {
                     </>
                   )}
                 </div>
+                </>)}
 
                 <h3 style={{ fontSize: 13, margin: "18px 0 8px" }}>Carrying Costs &amp; Value</h3>
                 <div className="fields">
@@ -190,7 +247,7 @@ export default function Housing() {
                     <PercentInput value={h.appreciation_real} step={0.25}
                       onChange={(v) => upH({ appreciation_real: v })} />
                   </Field>
-                  {h.down_payment_pct < 0.2 && (
+                  {!owned && h.down_payment_pct < 0.2 && (
                     <Field label="PMI Rate" info={A.housingPmi}>
                       <PercentInput value={h.pmi_rate} step={0.05}
                         onChange={(v) => upH({ pmi_rate: v })} />
@@ -202,13 +259,20 @@ export default function Housing() {
                   </Field>
                 </div>
 
+                {owned && h.property_tax_rate + h.insurance_annual + h.maintenance_pct === 0 && (
+                  <p className="hint">
+                    These are 0 because the setup counts property tax, insurance and repairs in your spending on Cash
+                    Flow. Fill them in here only if you take them out there.
+                  </p>
+                )}
+
                 <h3 style={{ fontSize: 13, margin: "18px 0 8px" }}>
                   Sale / Downsize <InfoTip text={A.housingSale} />
                 </h3>
                 <div className="fields">
                   <Field label="Sell At Age" info="Leave blank to hold the home through the horizon. Set an age to sell and move the net equity into a liquid account.">
                     <NumberInput value={h.sale_age ?? 0} step={1} min={0}
-                      onChange={(v) => upH({ sale_age: v > h.purchase_age ? v : null })} />
+                      onChange={(v) => upH({ sale_age: v > (owned ? startAge - 1 : h.purchase_age) ? v : null })} />
                   </Field>
                   {h.sale_age != null && (
                     <>
@@ -240,7 +304,7 @@ export default function Housing() {
                   math. You can't eat your house.
                 </p>
               </div>
-              <div className="housing-loan-compare" id="house-compare">
+              {!owned && <div className="housing-loan-compare" id="house-compare">
                 <h3>
                   Compare Loan Options
                   <InfoTip text="Side-by-side what-ifs on the same price and down payment: term, rate, ARM, and points. Instant — these don't change your saved plan." />
@@ -252,7 +316,7 @@ export default function Housing() {
                   Payments are accurate monthly figures (what a lender quotes). The plan
                   projection above uses an annual approximation, so the two can differ by a rounding.
                 </p>
-              </div>
+              </div>}
             </div>
           </>
         )}
@@ -273,7 +337,7 @@ export default function Housing() {
                   { name: "Home Equity", values: result.home_equity_real!, color: "#58a6ff", fill: true },
                 ]}
                 markers={lifeStageMarkers(axisMode, s.profile.birth_year, [
-                  { age: h.purchase_age, label: "Buy", color: "#8b949e" },
+                  ...(owned ? [] : [{ age: h.purchase_age, label: "Buy", color: "#8b949e" }]),
                   ...(h.sale_age != null ? [{ age: h.sale_age, label: "Sell", color: "#f0883e" }] : []),
                 ])}
               />
@@ -297,7 +361,7 @@ export default function Housing() {
       )}
 
       {/* ───────────── RENT VS BUY ───────────── */}
-      {h.enabled && (
+      {h.enabled && !owned && (
         <>
           <Head id="house-rentbuy">Rent vs Buy</Head>
           <Section title="Rent vs Buy" info={A.housingRentVsBuy}>

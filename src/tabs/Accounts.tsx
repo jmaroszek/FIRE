@@ -13,7 +13,7 @@ import { useShallow } from "zustand/react/shallow";
 import { median, percentile } from "../math";
 import { housingDerived } from "../housing";
 import { PENALTY_FREE_AGE } from "../constants";
-import { isRetired } from "../stage";
+import { currentSpending, isRetired } from "../stage";
 import { useStore } from "../store";
 import type {
   Account, AccountType, Liability, PoolAllocations, Scenario, WaterfallStep,
@@ -233,7 +233,8 @@ export default function Accounts() {
 
   // Growth-section headline metrics (median path, real $)
   const endingRealMedian = result ? result.fan.real.p50[result.fan.real.p50.length - 1] : 0;
-  const growthMultiple = result && assets > 0 ? endingRealMedian / assets : 0;
+  // Measured against almost nothing, a multiple says nothing.
+  const growthMultiple = result && assets > currentSpending(s) ? endingRealMedian / assets : 0;
   const medianMaxDD = result ? median(result.max_drawdown) : 0;
 
   const upAccount = (i: number, patch: Partial<Account>) =>
@@ -549,7 +550,7 @@ export default function Accounts() {
                     onChange={(v) => up({ withdrawal_policy: { ...s.withdrawal_policy, cash_buffer: v } })} />
                 </Field>
                 {!pastEarly && <Field label="Last Resort"
-                  info="Last resort = tapping traditional early and paying the 10% penalty. If every other source is empty before 59½, draw traditional early rather than miss a year. Note: relying on this now counts as a FAILURE — it only changes how a failed path keeps going, not the success rate.">
+                  info="Last resort = tapping traditional early and paying the 10% penalty. If every other source is empty before 59½, draw traditional early rather than miss a year. Needing it in retirement counts as a failure. While you still work it is a tight year, not a failure.">
                   <input type="checkbox" checked={s.withdrawal_policy.allow_early_trad_with_penalty}
                     onChange={(e) => up({ withdrawal_policy: { ...s.withdrawal_policy, allow_early_trad_with_penalty: e.target.checked } })} />
                 </Field>}
@@ -591,11 +592,11 @@ export default function Accounts() {
           sub={`real, at age ${s.profile.horizon_age}`} />
         <HeroStat tone="green" label="Real Growth Multiple"
           value={growthMultiple > 0 ? `${growthMultiple.toFixed(1)}×` : "—"}
-          sub={`median ending ÷ ${fmtMoney(assets)} invested today`}
+          sub={assets > currentSpending(s) ? `median ending ÷ ${fmtMoney(assets)} invested today` : "shown once you have a year of spending saved"}
           info="How many times your current invested balance the median path ends with, in today's dollars — the real (inflation-adjusted) growth multiple." />
-        <HeroStat tone="amber" label="Median Max Drawdown" value={result ? fmtMoney(medianMaxDD * total) : "—"}
-          sub={result ? `${fmtPct(medianMaxDD, 0)} of today's ${fmtMoney(total)}` : "deepest real peak-to-trough fall"}
-          info="The deepest real peak-to-trough fall on the median path, shown in today's dollars against your current net worth — how much wealth you'd watch evaporate at the bottom." />
+        <HeroStat tone="amber" label="Median Max Drawdown" value={result ? fmtMoney(medianMaxDD * assets) : "—"}
+          sub={result ? `${fmtPct(medianMaxDD, 0)} of today's ${fmtMoney(assets)}` : "deepest real peak-to-trough fall"}
+          info="The deepest real peak-to-trough fall on the median path, shown against what you have invested today — how much wealth you'd watch evaporate at the bottom." />
       </HeroRow>
       <Collapsible title="Allocation & Glidepath"
         info="Portfolio weights applied across all accounts (unless a pool has its own mix under Asset Location below). The base mix holds until the first glide phase; each phase re-sets the mix from its age onward — e.g. de-risk approaching retirement, or a rising-equity glide through it. De-risking sells appreciated brokerage holdings, so glidepath steps realize capital gains on the brokerage pool's turnover."

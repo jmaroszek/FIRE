@@ -334,8 +334,6 @@ function StalePlanBanner() {
   const thisYear = new Date().getFullYear();
   if (!scenario || yearsBehind(scenario, thisYear) === 0) return null;
   const start = scenario.sim.start_year;
-  const home = scenario.housing;
-  const boughtHome = home?.enabled && home.purchase_age <= thisYear - scenario.profile.birth_year;
   return (
     <div className="maintenance-banner" role="status">
       <div className="maintenance-copy">
@@ -344,7 +342,6 @@ function StalePlanBanner() {
           Move it to {thisYear} to use your current age, {thisYear} dollars and the newest tax
           tables. Pay, spending and loans are carried forward at the plan's own growth rates. Then
           enter today's account balances yourself.
-          {boughtHome && " If you have already bought the home on the Housing tab, turn it off there and add the mortgage as a loan."}
         </div>
       </div>
       <div className="maintenance-actions">
@@ -357,7 +354,10 @@ function StalePlanBanner() {
 }
 
 export default function App() {
-  const firstRun = useStore((s) => s.setup === "first");
+  const setup = useStore((s) => s.setup);
+  const firstRun = setup === "first";
+  // the page behind an open setup takes no keys or clicks
+  const behind = setup ? ({ inert: "" } as object) : {};
   const { tab, setTab, init, engineUp, sidebarCollapsed, setSidebarCollapsed } = useStore(useShallow((s) => ({
     tab: s.tab, setTab: s.setTab, init: s.init, engineUp: s.engineUp,
     sidebarCollapsed: s.sidebarCollapsed, setSidebarCollapsed: s.setSidebarCollapsed,
@@ -419,7 +419,7 @@ export default function App() {
 
   return (
     <div className={sidebarCollapsed ? "app collapsed" : "app"}>
-      <aside className="sidebar">
+      <aside className="sidebar" {...behind}>
         <div className="sidebar-brand">FIRE</div>
         <nav className="sidebar-nav">
           {GROUPS.map((g) => (
@@ -439,14 +439,14 @@ export default function App() {
         </nav>
       </aside>
 
-      <div className="content">
+      <div className="content" {...behind}>
         <div className="topbar">
           <button className="ghost sidebar-toggle"
             title={sidebarCollapsed ? "Show navigation" : "Hide navigation"}
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>☰</button>
           <UndoRedoControls />
           <DisplayControls />
-          <PlanStatus />
+          {!firstRun && <PlanStatus />}
           <ScenarioBar />
         </div>
         {!firstRun && <main>

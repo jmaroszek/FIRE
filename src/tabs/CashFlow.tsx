@@ -10,6 +10,7 @@ import {
 } from "../components/ui";
 import { KIND_META, KIND_ORDER, displayKindOf, newEventOf, type DisplayKind } from "../events";
 import { housingDerived } from "../housing";
+import { claimingShare } from "../quickPlan";
 import { useShallow } from "zustand/react/shallow";
 import { HSA_PENALTY_FREE_AGE, PENALTY_FREE_AGE } from "../constants";
 import { currentSpending, invested, isRetired } from "../stage";
@@ -42,11 +43,15 @@ function Head({ id, children }: { id: string; children: React.ReactNode }) {
 const ageRangeTip =
   "Both ends inclusive — 30–40 runs from the year you turn 30 through the year you turn 40 (11 years).";
 
+/** What a spending limit is measured against: the plan's own total. */
+const spendMultiple = (max: number, planned: number, loans: boolean, capped?: boolean): string =>
+  `${(max / Math.max(planned, 1)).toFixed(2)}× the ${fmtMoney(planned)} you plan${loans ? ", with loan payments" : ""}${capped ? " (capped 8×)" : ""}`;
+
 /** PIA adjustment by claiming age, FRA=67 — mirrors SS_CLAIMING_FACTORS in the
  * engine (scenario.py). Only the three signpost ages are shown in the tile table. */
 const SS_KEY_CLAIM_AGES: { age: number; factor: number; note?: string }[] = [
   { age: 62, factor: 0.70, note: "Earliest" },
-  { age: 67, factor: 1.00, note: "FRA" },
+  { age: 67, factor: 1.00, note: "Full" },
   { age: 70, factor: 1.24, note: "Latest" },
 ];
 
@@ -427,6 +432,7 @@ export default function CashFlow() {
   const previewInactiveExpenses = s.expense_streams
     .filter((e) => e.annual > 0 && !expenseActiveAt(previewAge, e.start_age, e.end_age)).length;
 
+  const hasLoans = (s.liabilities ?? []).some((l) => l.balance > 0) || (derivedHousing?.mortgage.loanToday ?? 0) > 0;
   const retIdx = result ? result.ages.findIndex((a) => a >= s.retirement_age) : -1;
   const totalSpendingMedianReal = result
     ? result.expenses_median_real.map((v, i) => v + (result.healthcare?.net_cost_real?.[i] ?? 0))
@@ -471,7 +477,7 @@ export default function CashFlow() {
             ? `salary + ${nActiveStreams} active stream${nActiveStreams > 1 ? "s" : ""}`
             : "primary salary"} />}
         <HeroStat tone="amber" label="Planned Spending" value={`${fmtMoney(plannedSpendNow)}/yr`}
-          sub="all expenses" />
+          sub="before taxes and loan payments" />
         {!retired && <HeroStat tone="green" label="Savings Rate" value={result ? fmtPct(savingsRate, 0) : "—"}
           sub={result ? `${fmtMoney(contribNow)}/yr of ${fmtMoney(afterTaxIncomeNow)} take-home` : "computing…"}
           info="This year's modeled contributions (all destinations) as a share of after-tax (take-home) income — gross minus modeled income and payroll tax." />}
@@ -638,7 +644,7 @@ export default function CashFlow() {
             </div>
           )}
         </div>
-        {derivedHousing && (
+        {derivedHousing && derivedHousing.expenses.length > 0 && (
           <p className="hint">
             Property tax, insurance, and maintenance are added automatically from
             your <strong>Housing</strong> config — don't re-enter them here, or
@@ -784,11 +790,13 @@ export default function CashFlow() {
           <div className="stat-row">
             {!retired && <Stat label="Max Spend Now (While Working)"
               value={`${fmtMoney(maxspend.working_max_total_annual ?? maxspend.working_max_living_annual ?? maxspend.max_living_annual)}/yr`}
-              sub={`${((maxspend.working_max_total_annual ?? maxspend.working_max_living_annual ?? maxspend.max_living_annual) / Math.max(maxspend.working_base_total_annual ?? maxspend.working_base_living_annual ?? maxspend.base_living_annual, 1)).toFixed(2)}× planned spending${maxspend.capped ? " (capped 8×)" : ""}`}
+              sub={spendMultiple(maxspend.working_max_total_annual ?? maxspend.working_max_living_annual ?? maxspend.max_living_annual,
+                maxspend.working_base_total_annual ?? maxspend.working_base_living_annual ?? maxspend.base_living_annual, hasLoans, maxspend.capped)}
               info={A.maxSpend} />}
             <Stat label={retired ? "Most You Can Spend And Meet Your Target" : "Max Sustainable Retirement Spend"}
               value={`${fmtMoney(maxspend.retirement_max_total_annual ?? maxspend.retirement_max_living_annual)}/yr`}
-              sub={`${((maxspend.retirement_max_total_annual ?? maxspend.retirement_max_living_annual) / Math.max(maxspend.base_total_annual ?? maxspend.base_living_annual, 1)).toFixed(2)}× planned spending${maxspend.retirement_capped ? " (capped 8×)" : ""}`}
+              sub={spendMultiple(maxspend.retirement_max_total_annual ?? maxspend.retirement_max_living_annual,
+                maxspend.base_total_annual ?? maxspend.base_living_annual, hasLoans, maxspend.retirement_capped)}
               info={A.maxSpendRetire} />
           </div>
         ) : (
@@ -815,6 +823,8 @@ export default function CashFlow() {
           const estimated = ss.benefit_mode === "estimated";
           const estMonthly = result?.ss_estimated_monthly_at_fra ?? 0;
           const pending = estimated && !result;
+          // once benefits have started there is no claiming age left to choose
+          const claimed = startAge >= ss.claiming_age;
           const baseMonthly = estimated ? estMonthly : ss.monthly_at_fra;
           return (
         <div className="ss-body">
@@ -845,7 +855,8 @@ export default function CashFlow() {
                   </Field>
                 </>
               ) : (
-                <Field label="Monthly Benefit At FRA (Today's $)">
+                <Field label={claimed && ss.claiming_age === 67 ? "Your Monthly Benefit" : "Monthly Benefit At 67 (Today's $)"}
+                  info={claimed && ss.claiming_age !== 67 ? `What the benefit would have been at 67. Claimed at ${ss.claiming_age}, it pays ${fmtMoney(baseMonthly * claimingShare(ss.claiming_age))} a month.` : undefined}>
                   <NumberInput value={ss.monthly_at_fra} step={100}
                     onChange={(v) => up({ social_security: { ...ss, monthly_at_fra: v } })} />
                 </Field>
@@ -867,27 +878,27 @@ export default function CashFlow() {
             </div>
             {estimated ? (
               <div className="ss-estimate-row">
-                <Field label="Estimated Monthly At FRA (Today's $)"
+                <Field label="Estimated Monthly At 67 (Today's $)"
                   info="Your gross scheduled benefit at full retirement age (67), before claiming-age adjustment or haircut. Derived from your 35 highest earning years (covered wages, capped at the Social Security max each year), including the $0 years after you retire.">
                   <div className="readout">{result ? fmtMoney(estMonthly) : "…"}</div>
                 </Field>
                 <p className="hint">
                   Your benefit averages your 35 highest earning years — including the $0
                   years after you retire, which an ssa.gov projection (it assumes you work
-                  until FRA) leaves out. That's why this runs lower. The table applies each
+                  until 67) leaves out. That's why this runs lower. The table applies each
                   claiming-age factor and your selected haircut to this figure.
                 </p>
               </div>
             ) : (
-              <p className="hint">
+              !claimed && <p className="hint">
                 Find your estimate at full retirement age on your ssa.gov statement. The
                 table applies each claiming-age factor and your selected haircut to it.
               </p>
             )}
           </div>
-          <table className="table fit ss-mini">
+          {!claimed && <table className="table fit ss-mini">
             <thead>
-              <tr><th>Milestone</th><th>Claim At</th><th>Monthly</th><th>Annual</th><th>Vs FRA</th><th>Lifetime To {s.profile.horizon_age}</th></tr>
+              <tr><th>Milestone</th><th>Claim At</th><th>Monthly</th><th>Annual</th><th>Vs Age 67</th><th>Lifetime To {s.profile.horizon_age}</th></tr>
             </thead>
             <tbody>
               {SS_KEY_CLAIM_AGES.map(({ age, factor, note }) => {
@@ -907,7 +918,7 @@ export default function CashFlow() {
                 );
               })}
             </tbody>
-          </table>
+          </table>}
           </div>
         </div>
           );

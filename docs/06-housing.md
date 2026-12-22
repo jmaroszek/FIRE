@@ -22,6 +22,9 @@ up private mortgage insurance, which ends on schedule as equity builds. A live l
 alongside, running instant what-ifs (15- versus 30-year, buying points, a fixed rate
 versus an ARM) without ever touching your saved plan.
 
+If you already own your home, choose I Own It Now and enter what it is worth, what you still
+owe, and what you pay each year. Nothing is bought, and the mortgage runs down from today.
+
 ## Home Equity, Debt, and Net Worth
 
 The equity chart tracks home value, mortgage owed, and the growing equity between them. Here is the principled part: that home

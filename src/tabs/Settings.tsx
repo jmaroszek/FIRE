@@ -55,7 +55,7 @@ export default function Settings() {
       </Section>
       <Section
         title="Spending Categories"
-        info="Categories for recorded spending snapshots (Dashboard → Record A Snapshot) and the Cash Flow → Lifestyle Creep chart. Add-only by design: names and order are freely editable, but each category keeps a permanent internal id so renames never break your history. Order is purely organizational."
+        info="Categories for recorded spending snapshots (Accounts → Record A Snapshot) and the Cash Flow → Lifestyle Creep chart. Add-only by design: names and order are freely editable, but each category keeps a permanent internal id so renames never break your history. Order is purely organizational."
         actions={
           <button className="ghost" onClick={() => {
             const name = "New Category";

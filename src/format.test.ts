@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fmtInput, fmtMoney, fmtPct, fmtTipMoney, parseInput, planFileName, stepInput } from "./format";
+import { fmtChance, fmtInput, fmtMoney, fmtPct, fmtTipMoney, parseInput, planFileName, stepInput } from "./format";
 
 describe("fmtMoney", () => {
   it("formats whole dollars with grouping", () => {
@@ -56,4 +56,8 @@ describe("planFileName", () => {
     expect(planFileName(" Age 45, (frugal) ")).toBe("Age 45 frugal");
     expect(planFileName("?!")).toBe("");
   });
+});
+
+it("never rounds a chance up to certain or down to none", () => {
+  expect([1, 0.997, 0.94, 0.002, 0].map(fmtChance)).toEqual(["100%", "over 99%", "94%", "under 1%", "0%"]);
 });

@@ -362,7 +362,7 @@ main { padding: 18px; max-width: 1500px; width: 100%; margin: 0 auto; }
 .healthcare-grid .card { flex: none; min-width: 0; }
 .healthcare-left-stack {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr));
   gap: 16px;
 }
 .healthcare-premiums {
@@ -672,7 +672,8 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
    the guardrails grid wrapping to multiple rows for Constant Dollar) on the left,
    with the strategy description and the in-tile spending preview filling the right.
    The same skeleton holds for every strategy — only the knobs and the plot change. */
-.strategy-controls { flex: 0 0 320px; max-width: 320px; }
+.strategy-controls { flex: 0 0 340px; max-width: 340px; overflow: visible; }
+.strategy-controls .num { max-width: 110px; }
 .strategy-explain { flex: 1 1 360px; min-width: 300px;
   display: flex; flex-direction: column; gap: 8px; }
 .strategy-explain .hint { margin: 0; max-width: 640px; }
@@ -1222,3 +1223,6 @@ button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
 .setup-error { margin: 16px 0 0; color: var(--red); }
 .setup-actions { justify-content: space-between; margin-top: 24px; }
 @media (max-width: 640px) { .setup-fields, .setup-loan { grid-template-columns: 1fr; } }
+.answer-headline.is-updating { opacity: 0.45; }
+.setup-note { grid-column: 1 / -1; margin: 0; }
+.infotip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 50%; }

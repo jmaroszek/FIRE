@@ -51,6 +51,9 @@ async function newestPost<T>(tag: string, path: string, body: unknown): Promise<
   return latest(tag, (signal) => cachedPost<T>(tag, path, body, signal));
 }
 
+/** Enough futures to rank the moves; more would only make the Overview slower. */
+export const movePaths = (s: Scenario) => Math.min(s.sim?.n_paths ?? 2000, 2000);
+
 export const api = {
   health: () => req<{
     ok: boolean; schema_version: number; result_cache_version?: number;
@@ -91,8 +94,10 @@ export const api = {
     newestPost<SensitivityResult>("sensitivity", "/simulate/sensitivity",
       { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   /** Sent as is, so that each move comes back as a plan with its sections and ids kept. */
-  levers: (scenario: Scenario, nPaths = 1000) =>
-    newestPost<LeversResult>("levers", "/simulate/levers", { scenario, n_paths: nPaths }),
+  standing: (scenario: Scenario, nPaths = movePaths(scenario)) =>
+    newestPost<Omit<LeversResult, "moves">>("standing", "/simulate/standing", { scenario, n_paths: nPaths }),
+  levers: (scenario: Scenario, base: Omit<LeversResult, "moves">, nPaths = movePaths(scenario)) =>
+    newestPost<LeversResult>("levers", "/simulate/levers", { scenario, base, n_paths: nPaths }),
   stress: (scenario: Scenario, shockAge: number, duration = 1, nPaths = scenario.sim.n_paths) =>
     newestPost<StressResult>("stress", "/simulate/stress",
       { scenario: scenarioForEngine(scenario), shock_age: shockAge, duration, n_paths: nPaths }),

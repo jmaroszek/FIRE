@@ -123,7 +123,9 @@ def test_sensitivity_endpoint(client):
 
 def test_levers_endpoint_returns_plans_the_app_can_open(client):
     s = small_scenario(client)
-    body = client.post("/simulate/levers", json={"scenario": s, "n_paths": 50}).json()
+    base = client.post("/simulate/standing", json={"scenario": s, "n_paths": 50}).json()
+    body = client.post("/simulate/levers", json={"scenario": s, "base": base, "n_paths": 50}).json()
+    assert body["base_success"] == base["base_success"]
     assert {"spend_less_now", "earn_more"} <= {m["id"] for m in body["moves"]}
     first = body["moves"][0]["scenario"]
     assert first["expense_sections"] == s["expense_sections"]

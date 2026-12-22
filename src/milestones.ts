@@ -2,7 +2,8 @@
 
 import { PENALTY_FREE_AGE } from "./constants";
 import { fmtMoney } from "./format";
-import { currentLoans, startAge } from "./stage";
+import { yearsToRepay } from "./housing";
+import { currentLoans, savedAt, startAge, worthFan } from "./stage";
 import type { Scenario, SimulateResult } from "./types";
 
 export interface Milestone {
@@ -22,16 +23,6 @@ const MEDICARE_AGE = 65;
 
 const roundTo = (v: number, unit: number) => fmtMoney(Math.round(v / unit) * unit);
 
-/** Whole years until a loan is gone, or Infinity if the payment never clears it. */
-export function yearsToRepay(balance: number, rate: number, payment: number): number {
-  let left = balance;
-  for (let year = 1; year <= 60; year++) {
-    left = left * (1 + rate) - payment;
-    if (left <= 1) return year;
-  }
-  return Infinity;
-}
-
 export function milestones(s: Scenario, result: SimulateResult): Milestone[] {
   const now = startAge(s);
   const end = s.profile.horizon_age;
@@ -47,7 +38,7 @@ export function milestones(s: Scenario, result: SimulateResult): Milestone[] {
   }
 
   // Year-end net worth: index 0 is today, index i is i years from now.
-  const median = result.fan.real.p50;
+  const median = worthFan(result).p50;
   if (s.retirement_age > now) {
     NET_WORTH_MARKS.filter((mark) => mark > median[0])
       .map((mark) => ({ mark, years: median.findIndex((v) => v >= mark) }))
@@ -55,14 +46,19 @@ export function milestones(s: Scenario, result: SimulateResult): Milestone[] {
       .slice(0, MARKS_SHOWN)
       .forEach(({ mark, years }) => add(now + years, 
         mark === 0 ? "Own More Than You Owe" : `Net Worth ${fmtMoney(mark)}`, "In a typical future"));
-    const atRetirement = median[s.retirement_age - now];
+    const atRetirement = savedAt(result, s.retirement_age - now);
     add(s.retirement_age, "Retire", atRetirement > 0
-      ? `With about ${roundTo(atRetirement, 10_000)} in a typical future` : undefined, true);
+      ? `With about ${roundTo(atRetirement, 10_000)} saved in a typical future` : undefined, true);
   }
 
   const home = s.housing;
   if (home?.enabled) {
-    add(home.purchase_age, "Buy A Home", `${fmtMoney(home.home_price)} in today's dollars`);
+    if (home.owned) {
+      const years = yearsToRepay(home.owned_balance ?? 0, home.mortgage_rate, home.owned_payment ?? 0);
+      if (isFinite(years) && (home.sale_age ?? Infinity) > now + years) add(now + years, "Mortgage Paid Off");
+    } else {
+      add(home.purchase_age, "Buy A Home", `${fmtMoney(home.home_price)} in today's dollars`);
+    }
     if (home.sale_age != null) add(home.sale_age, "Sell The Home");
   }
   if (s.retirement_age < PENALTY_FREE_AGE) {

@@ -6,8 +6,9 @@
 // applies the raises the plan already expected. Account balances are the exception:
 // only the owner knows what the market did, so they stay put for the user to update.
 
+import { annualPayment } from "./housing";
 import type {
-  Allocation, ExpenseStream, FireEvent, Income, IncomeStream, Liability, Scenario,
+  Allocation, ExpenseStream, FireEvent, HousingConfig, Income, IncomeStream, Liability, Scenario,
 } from "./types";
 
 /** Years between the plan's start and `year`; zero when the plan is current. */
@@ -54,6 +55,35 @@ function jobAfter(s: Scenario, years: number, lastChange: number): { income: Inc
   }
   growTo(years);
   return { income, allocation };
+}
+
+/** The home `years` on. One bought in that time becomes a home already owned. */
+function homeAfter(h: HousingConfig, years: number, oldAge: number, mean: number): HousingConfig {
+  const growth = (1 + mean) * (1 + h.appreciation_real);
+  const moved = {
+    ...h,
+    home_price: Math.round(h.home_price * growth ** years),
+    insurance_annual: Math.round(h.insurance_annual * (1 + mean) ** years),
+  };
+  if (!h.enabled) return moved;
+  const bought = h.owned ? 0 : Math.max(h.purchase_age - oldAge, 0) + 1; // payments start the year after
+  if (bought > years) return moved;
+  const price = h.home_price * growth ** Math.max(bought - 1, 0);
+  let balance = h.owned ? h.owned_balance ?? 0 : price * (1 - h.down_payment_pct);
+  let payment = h.owned ? h.owned_payment ?? 0 : annualPayment(balance, h.mortgage_rate, h.loan_term_years);
+  let rate = h.mortgage_rate;
+  for (let paid = 0; paid < years - bought; paid++) {
+    if (!h.owned && h.loan_type === "arm" && paid === h.arm_fixed_years) {
+      rate = h.arm_reset_rate;
+      payment = annualPayment(balance, rate, Math.max(h.loan_term_years - paid, 1));
+    }
+    balance = Math.max(balance * (1 + rate) - payment, 0);
+  }
+  return {
+    ...moved, owned: true, mortgage_rate: rate,
+    owned_balance: Math.round(balance), owned_payment: Math.round(payment),
+    owned_purchase_price: h.owned ? h.owned_purchase_price ?? h.home_price : Math.round(price),
+  };
 }
 
 export function rollForward(s: Scenario, year: number): Scenario {
@@ -154,10 +184,6 @@ export function rollForward(s: Scenario, year: number): Scenario {
       })),
     },
     ltc: s.ltc && { ...s.ltc, annual_cost: Math.round(s.ltc.annual_cost * price * (1 + s.ltc.extra_inflation) ** years) },
-    housing: s.housing && {
-      ...s.housing,
-      home_price: Math.round(s.housing.home_price * price * (1 + s.housing.appreciation_real) ** years),
-      insurance_annual: dollars(s.housing.insurance_annual),
-    },
+    housing: s.housing && homeAfter(s.housing, years, oldAge, mean),
   };
 }

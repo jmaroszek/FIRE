@@ -24,7 +24,8 @@ def aged_to(scenario: Scenario, age: int) -> Scenario:
     s = scenario.model_copy(deep=True)
     # Loans owed on a home bought by then are fixed contracts, like any other loan.
     owns_home = (scenario.housing.enabled
-                 and max(scenario.housing.purchase_age, scenario.start_age) < age)
+                 and (scenario.housing.owned
+                      or max(scenario.housing.purchase_age, scenario.start_age) < age))
     if owns_home:
         _settle_home(scenario, s, years, prices)
 

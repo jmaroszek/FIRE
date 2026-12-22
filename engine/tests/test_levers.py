@@ -6,7 +6,7 @@ from fire_engine import example_scenario, metrics, run
 from fire_engine.metrics.levers import _scale_spending, earliest_retirement
 from fire_engine.sampling import sample_paths
 from fire_engine.scenario import (
-    Event, EventKind, ExpenseStream, Liability, RegimeOverrides, Scenario,
+    Account, AccountType, Event, EventKind, ExpenseStream, Liability, RegimeOverrides, Scenario,
 )
 
 
@@ -50,6 +50,37 @@ def test_each_move_is_a_plan_that_gives_its_own_result():
         assert run(edited, paths=paths).success_rate == pytest.approx(move["success"]), move["id"]
     assert by_id(result)["spend_less_now"]["delta"] > 0
     assert by_id(result)["work_longer"]["scenario"]["retirement_age"] == s.retirement_age + 1
+
+
+def test_the_moves_are_the_same_however_they_are_shared_out():
+    s = plan()
+    base = metrics.standing(s, n_paths=100)
+    parts = [metrics.try_moves(s, base, 100, i, 3) for i in range(3)]
+    shared = metrics.ranked(base, [m for part in parts for m in part])
+    assert shared == metrics.levers(s, n_paths=100)
+
+
+def _mostly_locked(**changes) -> Scenario:
+    """Plenty saved, nearly all of it in a 401(k)."""
+    s = plan(retirement_age=60, accounts=[
+        Account(type=AccountType.trad_401k, balance=2_500_000),
+        Account(type=AccountType.cash, balance=60_000)], **changes)
+    s.profile.birth_year = s.sim.start_year - 50
+    s.income.gross_salary = 60_000
+    s.expense_streams = [ExpenseStream(name="Living", annual=50_000)]
+    s.conversion_rule.kind = "none"
+    return s
+
+
+def test_locked_savings_are_named_and_opening_them_is_a_move():
+    s = _mostly_locked()
+    result = metrics.levers(s, n_paths=100)
+    assert result["locked_savings"] is True
+    moves = by_id(result)
+    assert moves["rule_of_55"]["earliest_age"] == 55 < result["base_earliest_age"]
+    assert moves["sepp"]["scenario"]["withdrawal_policy"]["early_access"] == "sepp"
+    s.accounts = [Account(type=AccountType.taxable, balance=300_000)]
+    assert metrics.standing(s, n_paths=100)["locked_savings"] is False
 
 
 def test_cutting_spending_only_touches_the_chosen_years():

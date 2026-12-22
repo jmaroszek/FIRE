@@ -233,6 +233,13 @@ export interface LTCConfig {
  *  withdrawal / FIRE-success math. Off by default. Mirrors engine HousingConfig. */
 export interface HousingConfig {
   enabled: boolean;
+  // A home already owned: home_price is what it is worth today
+  owned?: boolean;
+  /** Mortgage still owed today, and its yearly principal and interest. */
+  owned_balance?: number;
+  owned_payment?: number;
+  /** What was paid for it, for the tax on a sale. Null = today's value. */
+  owned_purchase_price?: number | null;
   // Purchase
   purchase_age: number;
   home_price: number;
@@ -266,6 +273,10 @@ export interface HousingConfig {
 /** The default HousingConfig (mirror of engine defaults: WI/Madison seed, off). */
 export const DEFAULT_HOUSING: HousingConfig = {
   enabled: false,
+  owned: false,
+  owned_balance: 0,
+  owned_payment: 0,
+  owned_purchase_price: null,
   purchase_age: 30,
   home_price: 350000,
   down_payment_pct: 0.20,
@@ -454,6 +465,10 @@ export interface SimulateResult {
   /** The plan's typical real portfolio CAGR (median path), mode-agnostic — used by
    *  rent-vs-buy so Bootstrap mode reflects the dataset's real return, not inputs. */
   median_real_return?: number;
+  /** Working years in which some futures need a penalized early withdrawal. */
+  working_squeeze?: {
+    share: number; first_age: number; last_age: number; median_penalty_real: number;
+  } | null;
   // outcome-distribution & robustness views
   ending_balance: { nominal: number[]; real: number[] };
   spending_distribution: { total_real: number[]; years_in_cut: number[] };
@@ -587,7 +602,10 @@ export interface LeverMove {
 export interface LeversResult {
   base_success: number;
   base_earliest_age: number | null;
-  moves: LeverMove[];
+  /** The date is held back by money locked until 59½, not by too little of it. */
+  locked_savings: boolean;
+  /** Null while the moves are still being tried. */
+  moves: LeverMove[] | null;
 }
 
 export interface StressResult {

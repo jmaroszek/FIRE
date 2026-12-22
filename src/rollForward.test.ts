@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { Scenario } from "./types";
+import { annualPayment } from "./housing";
+import { DEFAULT_HOUSING } from "./types";
 import { rollForward, yearsBehind } from "./rollForward";
 
 function plan(): Scenario {
@@ -94,5 +96,16 @@ describe("rollForward", () => {
     const r = rollForward(s, 2029);
     expect(r.liabilities[0].balance).toBe(10_492);
     expect(r.income_streams[0].annual).toBe(Math.round(10_000 * 1.05 ** 2 * 1.03 ** 3));
+  });
+
+  it("turns a home bought in the years that passed into one already owned", () => {
+    const housing = { ...DEFAULT_HOUSING, enabled: true, purchase_age: 31, home_price: 300_000 };
+    // the plan starts at 30, so the first payment falls in the year after buying, at 32
+    const s = rollForward({ ...plan(), housing }, 2029).housing!;
+    const price = 300_000 * 1.03;
+    const payment = annualPayment(price * 0.8, 0.065, 30);
+    expect(s).toMatchObject({ owned: true, owned_payment: Math.round(payment), owned_purchase_price: Math.round(price) });
+    expect(s.owned_balance).toBe(Math.round(price * 0.8 * 1.065 - payment));
+    expect(rollForward({ ...plan(), housing }, 2027).housing!.owned).toBe(false);
   });
 });

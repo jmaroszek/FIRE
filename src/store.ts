@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { api } from "./api";
+import { api, movePaths } from "./api";
 import { COMPARE_PALETTE } from "./constants";
 import { getCached, setCacheSchemaVersion } from "./simCache";
 import {
@@ -337,7 +337,7 @@ export const sensitivityKey = (s: Scenario) => analysisKey({
 
 export const leversKey = (s: Scenario) => analysisKey({
   scenario: analysisScenario(s),
-  n_paths: 1000,
+  n_paths: movePaths(s),
 });
 
 export const stressKey = (s: Scenario, shockAge: number, duration: number) => analysisKey({
@@ -673,7 +673,10 @@ export const useStore = create<AppState>((set, get) => {
     taxReminderEnabled: readTaxReminderEnabled(),
     taxReminderDismissedYear: readTaxReminderDismissedYear(),
 
-    setTab: (tab) => set({ tab }),
+    setTab: (tab) => {
+      if (tab !== get().tab) globalThis.scrollTo?.(0, 0);
+      set({ tab });
+    },
     setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
     setTaxReminderEnabled: (taxReminderEnabled) => {
       writeTaxReminderEnabled(taxReminderEnabled);
@@ -1031,11 +1034,16 @@ export const useStore = create<AppState>((set, get) => {
         ...(state.leversComputedKey === key ? {} : { levers: null, leversComputedKey: null }),
       }));
       try {
-        const levers = await api.levers(scenario);
-        const current = get().scenario;
-        if (seq === leversSeq && current && leversKey(current) === key) {
-          set({ levers, leversComputedKey: key, simError: null });
-        }
+        const stillWanted = () => {
+          const current = get().scenario;
+          return seq === leversSeq && current != null && leversKey(current) === key;
+        };
+        // Where the plan stands is the headline, so show it before trying the moves.
+        const base = await api.standing(scenario);
+        if (!stillWanted()) return;
+        set({ levers: { ...base, moves: null }, leversComputedKey: key, simError: null });
+        const levers = await api.levers(scenario, base);
+        if (stillWanted()) set({ levers });
       } catch (e) {
         const current = get().scenario;
         if (seq === leversSeq && current && leversKey(current) === key) {

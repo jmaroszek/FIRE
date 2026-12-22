@@ -196,13 +196,19 @@ export function validateScenario(s: Scenario): ValidationIssue[] {
       out.push({ level: "warning", field: "housing.home_price",
         message: `Home price is negative (${h.home_price}).` });
     }
-    if (h.purchase_age < startAge) {
-      out.push({ level: "warning", field: "housing.purchase_age",
-        message: `Purchase age (${h.purchase_age}) is before your current age (${startAge}); v1 models a fresh purchase from today onward.` });
+    if (h.owned && (h.owned_balance ?? 0) > 0
+        && (h.owned_payment ?? 0) <= (h.owned_balance ?? 0) * h.mortgage_rate) {
+      out.push({ level: "warning", field: "housing.owned_payment",
+        message: "The mortgage payment does not cover its interest, so the loan would never be paid off." });
     }
-    if (h.sale_age != null && h.sale_age <= h.purchase_age) {
+    if (!h.owned && h.purchase_age < startAge) {
+      out.push({ level: "warning", field: "housing.purchase_age",
+        message: `Purchase age (${h.purchase_age}) is before your current age (${startAge}). If you already own it, choose Own It Now on the Housing tab.` });
+    }
+    const since = h.owned ? startAge - 1 : h.purchase_age;
+    if (h.sale_age != null && h.sale_age <= since) {
       out.push({ level: "warning", field: "housing.sale_age",
-        message: `Sale age (${h.sale_age}) is at or before the purchase age (${h.purchase_age}).` });
+        message: `Sale age (${h.sale_age}) is ${h.owned ? "in the past" : `at or before the purchase age (${h.purchase_age})`}.` });
     }
     // Double-count guard: the Housing config already generates the mortgage and
     // the property-tax / insurance / maintenance costs. Flag manual rows that

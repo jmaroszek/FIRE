@@ -6,9 +6,12 @@ import numpy as np
 import pytest
 
 from fire_engine import example_scenario, run
-from fire_engine.engine import _annual_payment, _expand_housing_streams, _housing_schedule
+from fire_engine.aging import aged_to
+from fire_engine.engine import (
+    _annual_payment, _expand_housing_streams, _housing_schedule, _liability_schedule,
+)
 from fire_engine.metrics import summarize
-from fire_engine.scenario import HousingConfig, Scenario
+from fire_engine.scenario import HousingConfig, Liability, Scenario
 
 
 def _afford() -> Scenario:
@@ -313,3 +316,45 @@ def test_home_sale_exclusion_is_not_indexed():
     assert gain > 100_000
     assert untaxed.sale_proceeds - sched.sale_proceeds == pytest.approx(
         0.15 * (gain - 100_000))
+
+
+# --- a home already owned ---------------------------------------------------
+
+def _owned(**kw) -> Scenario:
+    base = dict(owned=True, home_price=400_000, owned_balance=200_000, owned_payment=20_000,
+                mortgage_rate=0.04)
+    return _with_house(_afford(), **{**base, **kw})
+
+
+def test_an_owned_home_is_there_today_and_nothing_is_paid_to_buy_it():
+    s = _owned()
+    h = _housing_schedule(s, s.n_years)
+    assert (h.home_value[0], h.mortgage_balance[0], h.down_outflow) == (400_000, 200_000, 0.0)
+    assert h.payment[0] == pytest.approx(20_000)
+    assert h.mortgage_balance[1] == pytest.approx(200_000 * 1.04 - 20_000)
+    # the same loan entered by hand runs down the same way
+    by_hand = _afford()
+    by_hand.liabilities = [Liability(name="Mortgage", balance=200_000, interest_rate=0.04,
+                                     annual_payment=20_000)]
+    _, balance = _liability_schedule(by_hand, by_hand.n_years)
+    np.testing.assert_allclose(h.mortgage_balance, balance, atol=1.0)
+    names = [e.name for e in _expand_housing_streams(s).expense_streams]
+    assert "PMI" not in names
+    assert next(e for e in _expand_housing_streams(s).expense_streams
+                if e.name == "Property Tax").start_age == s.start_age
+
+
+def test_the_gain_on_an_owned_home_counts_from_what_was_paid():
+    age = _afford().start_age + 5
+    fresh = _owned(sale_age=age, owned_balance=0, cap_gains_exclusion=0)
+    older = _owned(sale_age=age, owned_balance=0, cap_gains_exclusion=0, owned_purchase_price=100_000)
+    proceeds = [_housing_schedule(s, s.n_years).sale_proceeds for s in (fresh, older)]
+    assert proceeds[0] - proceeds[1] > 0.15 * 250_000
+
+
+def test_an_owned_home_survives_moving_the_plan_later():
+    s = _owned()
+    aged = aged_to(s, 60)
+    assert not aged.housing.enabled
+    assert any(e.name == "Mortgage" for e in aged.expense_streams) == bool(
+        _housing_schedule(s, s.n_years).payment[60 - s.start_age] > 0)
