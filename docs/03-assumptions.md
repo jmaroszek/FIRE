@@ -24,6 +24,21 @@ The first tile sets the frame around the entire run.
 | State Tax | A flat state tax rate, not a full state-by-state model, which would be significantly more complicated. Federal tax, however, is modeled in full detail. |
 | Success Threshold | The success probability a plan must clear to be called safe. |
 
+## Partner
+
+Turn on Plan With A Spouse if you are married and file taxes together. The plan then uses joint tax brackets and limits, and follows two people: two paychecks, two retirement dates, two Social Security benefits, and Medicare when each of you reaches 65. Enter spending, balances and marketplace premiums for the household.
+
+| Input | What it sets |
+|-------|--------------|
+| Partner's Salary, Raise & Match | Their pay while they work. It can fund their own 401(k) and an IRA for each of you. |
+| Stops Work | The same year as you, or at an age of their own. If one of you works longer, marketplace insurance waits until you have both stopped. |
+| Social Security | Their own statement, or an estimate from their pay. Once you have both claimed, the lower earner gets at least half of the other's full benefit. |
+| After The First Death | Who dies first and at what age. The survivor keeps the larger benefit, files as single, and spends the share you set. |
+
+It is worth leaving the survivor years on. The same income is taxed at higher rates for one person, and one benefit stops, so a plan that ignores them looks safer than it is. The guided setup assumes the older of you dies at 85 or later.
+
+Balances are shared, and rules that depend on age, such as 59½ and required withdrawals, follow your age and not your partner's. If the two of you are far apart in age, read the years around those dates with care.
+
 ## Advanced Settings
 
 ![Advanced settings](img/assumptions-02-advanced.png)

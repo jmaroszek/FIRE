@@ -18,7 +18,7 @@ import type { Scenario, SimulateResult, SweepResult } from "./types";
 const scenario = (overrides: Partial<Scenario> = {}): Scenario => ({
   schema_version: 10,
   name: "Baseline",
-  profile: { birth_year: 1996, horizon_age: 95, state_tax_rate: 0.05, filing_status: "single" },
+  profile: { birth_year: 1996, horizon_age: 95, state_tax_rate: 0.05 },
   accounts: [{ type: "taxable", balance: 100000 }],
   allocation: { stocks: 0.8, bonds: 0.15, cash: 0.05 },
   allocation_schedule: [],

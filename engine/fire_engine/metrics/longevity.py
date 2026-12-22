@@ -33,9 +33,13 @@ def chance_alive(table: str, from_age: int, ages: np.ndarray) -> np.ndarray:
 
 def longevity_odds(result: SimResult) -> dict:
     """Weigh each failure by the odds of living to see it. A plan that runs dry at 88
-    has only failed you if you reach 88."""
-    ages = result.ages
+    has only failed you if you reach 88. For a couple, either of you being alive counts."""
+    ages, partner = result.ages, result.scenario.partner
     alive = chance_alive(result.scenario.profile.life_table, int(ages[0]), ages)
+    if partner.enabled:
+        partner_now = result.scenario.sim.start_year - partner.birth_year
+        theirs = chance_alive(partner.life_table, partner_now, partner_now + np.arange(len(ages)))
+        alive = 1.0 - (1.0 - alive) * (1.0 - theirs)
     failed = result.fail.any(axis=1)
     first = result.fail.argmax(axis=1)
     broke_while_alive = np.where(failed, alive[first], 0.0)

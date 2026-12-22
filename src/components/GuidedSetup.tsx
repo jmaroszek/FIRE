@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api";
+import { MEDICARE_AGE } from "../constants";
 import { fmtMoney, planFileName } from "../format";
 import {
-  MEDICARE_AGE, MEDICARE_PREMIUMS, buildPlan, defaultAnswers, problemWith, type Answers, type LoanAnswer,
+  MEDICARE_PREMIUMS, buildPlan, defaultAnswers, problemWith, setPartnered, type Answers, type LoanAnswer, type PartnerAnswers,
 } from "../quickPlan";
 import { useStore } from "../store";
 import { Field, NumberInput, PercentInput } from "./ui";
@@ -49,6 +50,9 @@ function SetupPages({ first }: { first: boolean }) {
 
   const setHome = (patch: Partial<Answers["home"]>) => up({ home: { ...a.home, ...patch } });
 
+  const setPartner = (patch: Partial<PartnerAnswers>) => up({ partner: { ...a.partner, ...patch } });
+  const youngest = a.hasPartner ? Math.min(a.age, a.partner.age) : a.age;
+
   const planName = planFileName(name);
   const problem = (): string | null => {
     if (step === 0) {
@@ -86,10 +90,6 @@ function SetupPages({ first }: { first: boolean }) {
               {first ? "Three short pages, then you see where you stand. Rough numbers are fine, and you can change everything later."
                 : "This starts from a blank plan. Your other plans stay as they are."}
             </p>
-            <p className="setup-lead">
-              FIRE plans for one person who files taxes as single. For a couple, joint tax rates and a
-              second Social Security benefit are not included, so treat the results as rough.
-            </p>
             <div className="setup-fields">
               {!first && (
                 <Field label="Plan Name">
@@ -111,6 +111,30 @@ function SetupPages({ first }: { first: boolean }) {
                   <NumberInput value={a.retireAge} step={1} onChange={(retireAge) => up({ retireAge })} />
                 </Field>
               )}
+              <Field label="Who Is This Plan For?" info="Choose both of you if you are married and file taxes together.">
+                <select value={a.hasPartner ? "two" : "one"} onChange={(e) => up(setPartnered(a, e.target.value === "two"))}>
+                  <option value="one">Just Me</option>
+                  <option value="two">Me And My Spouse</option>
+                </select>
+              </Field>
+              {a.hasPartner && (
+                <>
+                  <Field label="Your Partner's Age">
+                    <NumberInput value={a.partner.age} step={1} onChange={(age) => setPartner({ age })} />
+                  </Field>
+                  <Field label="Does Your Partner Work?">
+                    <select value={a.partner.works ? "yes" : "no"} onChange={(e) => setPartner({ works: e.target.value === "yes" })}>
+                      <option value="yes">Yes</option>
+                      <option value="no">No</option>
+                    </select>
+                  </Field>
+                  {a.partner.works && (
+                    <Field label="When They Hope To Retire" info="Your partner's own age then.">
+                      <NumberInput value={a.partner.retireAge} step={1} onChange={(retireAge) => setPartner({ retireAge })} />
+                    </Field>
+                  )}
+                </>
+              )}
             </div>
           </>
         )}
@@ -128,16 +152,26 @@ function SetupPages({ first }: { first: boolean }) {
                 </Field>
               </>
             )}
-            <Field label="Needs, Per Year"
+            {a.hasPartner && a.partner.works && (
+              <>
+                <Field label="Partner's Pay Before Tax, Per Year">
+                  <NumberInput value={a.partner.salary} step={1000} min={0} onChange={(salary) => setPartner({ salary })} />
+                </Field>
+                <Field label="Partner's Employer Match" info="As a share of their pay. Enter 0 if there is none.">
+                  <PercentInput value={a.partner.match} step={0.5} min={0} onChange={(match) => setPartner({ match })} />
+                </Field>
+              </>
+            )}
+            <Field label={a.hasPartner ? "Needs For Both, Per Year" : "Needs, Per Year"}
               info="Food, utilities, insurance, transport, and rent or a home's property tax and repairs. Leave out income tax, mortgage and loan payments, and Medicare premiums, which the plan adds itself.">
               <NumberInput value={a.needs} step={1000} min={0} onChange={(needs) => up({ needs })} />
             </Field>
-            <Field label="Wants, Per Year" info="Travel, eating out, hobbies.">
+            <Field label={a.hasPartner ? "Wants For Both, Per Year" : "Wants, Per Year"} info="Travel, eating out, hobbies.">
               <NumberInput value={a.wants} step={1000} min={0} onChange={(wants) => up({ wants })} />
             </Field>
-            {a.age < 65 && (
+            {youngest < MEDICARE_AGE && (
               <Field label="Health Insurance After Work, Per Year"
-                info="The full price of a plan you buy yourself between retiring and Medicare at 65. The app works out any subsidy.">
+                info="The full price of a plan you buy yourself between retiring and Medicare at 65. The app works out any subsidy. For a couple, enter the price for two.">
                 <NumberInput value={a.healthPremium} step={500} min={0} onChange={(healthPremium) => up({ healthPremium })} />
               </Field>
             )}
@@ -158,8 +192,25 @@ function SetupPages({ first }: { first: boolean }) {
                 : "The figure on your ssa.gov statement for age 67. Leave 0 and the app estimates it from your pay."}>
               <NumberInput value={a.benefit} step={100} min={0} onChange={(benefit) => up({ benefit })} />
             </Field>
+            {a.hasPartner && a.partner.age >= 62 && (
+              <Field label="Is Your Partner Getting It?" info="Social Security.">
+                <select value={a.partner.claimed ? "yes" : "no"} onChange={(e) => setPartner({ claimed: e.target.value === "yes" })}>
+                  <option value="no">Not Yet</option>
+                  <option value="yes">Yes</option>
+                </select>
+              </Field>
+            )}
+            {a.hasPartner && (
+              <Field label={a.partner.claimed ? "Partner's Benefit, Per Month" : "Partner's Social Security At 67, Per Month"}
+                info={`${a.partner.claimed ? "What they receive now." : "From their own ssa.gov statement."} ${
+                  a.partner.works && !a.partner.claimed ? "Leave 0 and the app estimates it from their pay."
+                    : "Leave 0 if they never worked. The app adds what they are due on your record."}`}>
+                <NumberInput value={a.partner.benefit} step={100} min={0} onChange={(benefit) => setPartner({ benefit })} />
+              </Field>
+            )}
             <p className="hint setup-note">
-              From age {MEDICARE_AGE} the plan adds standard Medicare premiums, about {fmtMoney(MEDICARE_PREMIUMS)} a year.
+              From age {MEDICARE_AGE} the plan adds standard Medicare premiums, about {fmtMoney(MEDICARE_PREMIUMS)} a year{a.hasPartner ? " each" : ""}.
+              {a.hasPartner && " It also plans for the older of you dying first, at 85 or later, because the survivor pays higher taxes on one benefit. You can change this under Assumptions."}
             </p>
           </div>
         )}

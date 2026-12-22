@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPlan, claimingShare, defaultAnswers, problemWith, type Answers } from "./quickPlan";
+import { buildPlan, claimingShare, defaultAnswers, problemWith, setPartnered, type Answers } from "./quickPlan";
 import type { Scenario } from "./types";
 
 const blank = {
@@ -63,5 +63,43 @@ describe("problemWith", () => {
     expect(problem({ ownsHome: false, home })).toBeNull();
     expect(problem({ needs: 0, wants: 0 })).toMatch(/spend/);
     expect(problem({ loans: [{ name: "Card", balance: 6000, rate: 0.2, payment: 1000 }] })).toMatch(/Card/);
+  });
+});
+
+describe("a plan for two", () => {
+  const two = (patch: Partial<Answers> = {}, partner: Partial<Answers["partner"]> = {}) =>
+    build({ age: 40, hasPartner: true, ...patch, partner: { ...defaultAnswers().partner, age: 36, ...partner } });
+
+  it("gives each person their own pay, dates and Medicare", () => {
+    const s = two({}, { salary: 60_000, retireAge: 58 });
+    expect(s.partner).toMatchObject({ enabled: true, birth_year: 1991, retirement_age: 58 });
+    expect(s.partner!.income.gross_salary).toBe(60_000);
+    // your age when each of you reaches 65
+    expect(s.medical_streams.map((m) => m.start_age)).toEqual([65, 69]);
+  });
+
+  it("runs until the younger one reaches the usual end, and plans for a survivor", () => {
+    const s = two();
+    expect(s.profile.horizon_age).toBe(94);
+    expect(s.partner).toMatchObject({ first_death: "you", first_death_age: 85 });
+    expect(two({}, { age: 50 }).partner!.first_death).toBe("partner");
+  });
+
+  it("leaves a partner without a record at zero, not estimated", () => {
+    const s = two({}, { works: false });
+    expect(s.partner!.income.gross_salary).toBe(0);
+    expect(s.partner!.social_security).toMatchObject({ benefit_mode: "manual", monthly_at_fra: 0 });
+  });
+
+  it("doubles first guesses but keeps what was typed", () => {
+    const a = setPartnered({ ...defaultAnswers(), age: 50, needs: 40_000 }, true);
+    expect([a.needs, a.healthPremium, a.partner.age]).toEqual([40_000, 19_000, 50]);
+    expect(setPartnered(a, false).healthPremium).toBe(9_500);
+  });
+
+  it("rejects a partner's impossible dates", () => {
+    const a = { ...defaultAnswers(), hasPartner: true };
+    expect(problemWith({ ...a, partner: { ...a.partner, age: 62 } })).toMatch(/partner's retirement/);
+    expect(problemWith(a)).toBeNull();
   });
 });

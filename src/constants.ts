@@ -8,6 +8,9 @@ export const PENALTY_FREE_AGE = 60;
 /** HSA non-medical withdrawals become penalty-free at 65. */
 export const HSA_PENALTY_FREE_AGE = 65;
 
+/** Medicare starts, and marketplace cover ends. */
+export const MEDICARE_AGE = 65;
+
 /** Display label for the 59½ penalty-free milestone (the model unlocks it at 60). */
 export const PENALTY_FREE_AGE_LABEL = "59½";
 

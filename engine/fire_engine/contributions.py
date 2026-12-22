@@ -35,12 +35,33 @@ def contribution_limits(age: int, infl: np.ndarray, coverage: str,
     elif age >= 50:
         k401 += lim["employee_401k_catchup_50"]
     ira = lim["ira"] + (lim["ira_catchup_50"] if age >= 50 else 0)
-    hsa = lim["hsa_self_only"] if coverage == "self_only" else lim["hsa_family"]
+    hsa = hsa_base_limit(coverage, plan_year)
     if age >= 55:
         hsa += lim["hsa_catchup_55"]
     if age >= MEDICARE_AGE:
         hsa = 0  # no contributions once enrolled, which the plan assumes happens at 65
     return {"401k": k401 * infl, "ira": ira * infl, "hsa": hsa * infl}
+
+
+def hsa_base_limit(coverage: str, plan_year: int | None = None) -> float:
+    """The yearly HSA limit for this coverage, before anyone's catch-up."""
+    return load_limits(plan_year)["hsa_self_only" if coverage == "self_only" else "hsa_family"]
+
+
+def couple_limits(yours: dict[str, np.ndarray], partners: dict[str, np.ndarray],
+                  your_pay: np.ndarray, partner_pay: np.ndarray,
+                  shared_hsa: np.ndarray) -> dict[str, np.ndarray]:
+    """What two people filing jointly may contribute together. A 401(k) needs that
+    person's own pay. An IRA can rest on the other's pay. HSA coverage is one limit for
+    the household, `shared_hsa`, plus each person's own catch-up."""
+    either = np.maximum(yours["hsa"], partners["hsa"])
+    catch_ups = yours["hsa"] + partners["hsa"] - 2 * shared_hsa
+    both = np.minimum(yours["hsa"], partners["hsa"]) > 0
+    return {
+        "401k": np.minimum(yours["401k"], your_pay) + np.minimum(partners["401k"], partner_pay),
+        "ira": yours["ira"] + partners["ira"],
+        "hsa": np.where(both, shared_hsa + catch_ups, either),
+    }
 
 
 _LIMIT_GROUP = {
@@ -57,20 +78,15 @@ def allocate_waterfall(
     available: np.ndarray,
     steps: list[WaterfallStep],
     limits: dict[str, np.ndarray],
-    match_pct: float,
-    wages: np.ndarray,
+    match_cap: np.ndarray,
     infl: np.ndarray,
-    match_wages: np.ndarray | None = None,
 ) -> tuple[dict[AccountType, np.ndarray], np.ndarray, np.ndarray]:
     """Allocate positive free cash flow down the waterfall.
 
     Returns (contributions by account type, pretax total, employer match).
     Pure function of the inputs; capped by group limits and available cash.
-    The employer match is keyed off `match_wages` (the primary salary) so
-    secondary income streams don't inflate the match; defaults to `wages`.
+    `match_cap` is the most the employers will match, a share of base salary.
     """
-    if match_wages is None:
-        match_wages = wages
     remaining = np.maximum(available, 0.0).copy()
     group_left = {k: v.copy() for k, v in limits.items()}
     contrib: dict[AccountType, np.ndarray] = {}
@@ -79,7 +95,7 @@ def allocate_waterfall(
         group = _LIMIT_GROUP.get(step.account)
         cap = group_left[group] if group else np.full_like(remaining, np.inf)
         if step.kind == "to_match":
-            want = np.minimum(match_pct * match_wages, cap)
+            want = np.minimum(match_cap, cap)
         elif step.kind == "fixed":
             want = np.minimum((step.amount or 0.0) * infl, cap)
         else:  # max
@@ -99,5 +115,5 @@ def allocate_waterfall(
         start=np.zeros_like(remaining),
     )
     # Dollar-for-dollar up to the cap: contributing less earns less.
-    match = np.minimum(employee_401k, match_pct * match_wages)
+    match = np.minimum(employee_401k, match_cap)
     return contrib, pretax, match

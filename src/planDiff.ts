@@ -20,6 +20,7 @@ export function planChanges(from: Scenario, to: Scenario): string[] {
   const amounts: [string, number, number][] = [
     ["spending", total(from.expense_streams) + total(from.medical_streams), total(to.expense_streams) + total(to.medical_streams)],
     ["pay", from.income.gross_salary, to.income.gross_salary],
+    ["partner's pay", from.partner?.income.gross_salary ?? 0, to.partner?.income.gross_salary ?? 0],
     ["other income", total(from.income_streams), total(to.income_streams)],
     ["savings", total(from.accounts.map((a) => ({ annual: a.balance }))), total(to.accounts.map((a) => ({ annual: a.balance })))],
   ];
@@ -31,6 +32,19 @@ export function planChanges(from: Scenario, to: Scenario): string[] {
   if (from.allocation.stocks !== to.allocation.stocks) out.push(`${Math.round(to.allocation.stocks * 100)}% stocks`);
   if (from.social_security.claiming_age !== to.social_security.claiming_age) {
     out.push(`claim at ${to.social_security.claiming_age}`);
+  }
+  const before = from.partner, after = to.partner;
+  if (Boolean(before?.enabled) !== Boolean(after?.enabled)) out.push(after?.enabled ? "with a partner" : "no partner");
+  if (after?.enabled && before?.enabled) {
+    if (before.retirement_age !== after.retirement_age) {
+      out.push(after.retirement_age == null ? "retire together" : `partner retires at ${after.retirement_age}`);
+    }
+    if (before.social_security.claiming_age !== after.social_security.claiming_age) {
+      out.push(`partner claims at ${after.social_security.claiming_age}`);
+    }
+    if (before.first_death !== after.first_death || before.first_death_age !== after.first_death_age) {
+      out.push(after.first_death === "none" ? "no survivor years" : "new survivor years");
+    }
   }
   const access = to.withdrawal_policy.early_access ?? "none";
   if ((from.withdrawal_policy.early_access ?? "none") !== access) out.push(EARLY_ACCESS[access]);

@@ -13,6 +13,7 @@ import { housingDerived } from "../housing";
 import { claimingShare } from "../quickPlan";
 import { useShallow } from "zustand/react/shallow";
 import { HSA_PENALTY_FREE_AGE, PENALTY_FREE_AGE } from "../constants";
+import { partnerDates } from "../partner";
 import { currentSpending, invested, isRetired } from "../stage";
 import { api } from "../api";
 import { median } from "../math";
@@ -319,6 +320,7 @@ export default function CashFlow() {
     stressLoading: s.stressLoading, runStress: s.runStress,
   })));
   const setScenario = useStore((s) => s.setScenario);
+  const setTab = useStore((s) => s.setTab);
   const [addKind, setAddKind] = useState<DisplayKind>("expense");
   const [expensePreviewAge, setExpensePreviewAge] = useState<number | null>(null);
   if (!scenario) return null;
@@ -387,9 +389,11 @@ export default function CashFlow() {
     (start ?? startAge) <= startAge && startAge <= (end ?? 999);
   const bonusNow = s.income.bonus ?? 0;
   const activeIncomeStreams = (s.income_streams ?? []).filter((i) => activeNow(i.start_age, i.end_age));
-  const grossIncomeNow = s.income.gross_salary + bonusNow
+  const spouse = s.partner?.enabled && partnerDates(s)!.retires > startAge ? s.partner.income : null;
+  const partnerPay = spouse ? spouse.gross_salary + (spouse.bonus ?? 0) : 0;
+  const grossIncomeNow = s.income.gross_salary + bonusNow + partnerPay
     + activeIncomeStreams.reduce((a, i) => a + i.annual, 0);
-  const retiredIncome = activeIncomeStreams.reduce((a, i) => a + i.annual, 0) + (result?.ss_income_median_real[0] ?? 0);
+  const retiredIncome = partnerPay + activeIncomeStreams.reduce((a, i) => a + i.annual, 0) + (result?.ss_income_median_real[0] ?? 0);
   const savings = invested(s);
   const drawNow = Math.max(0, currentSpending(s) - retiredIncome);
   const drawRate = savings > 0 ? drawNow / savings : 0;
@@ -407,14 +411,16 @@ export default function CashFlow() {
   const savingsRate = afterTaxIncomeNow > 0 ? contribNow / afterTaxIncomeNow : 0;
 
   // ---- gutter "mix" breakdowns beside the Income / Expenses tables (today's $) ---
-  const employerMatchNow = s.income.gross_salary * s.income.employer_match_pct;
+  const employerMatchNow = s.income.gross_salary * s.income.employer_match_pct
+    + (spouse ? spouse.gross_salary * spouse.employer_match_pct : 0);
   // The income mix is only worth showing once there's more than one source to
   // compare — salary alone (plus a sliver of match) is a pointless two-bar chart.
-  const hasSideIncome = bonusNow > 0 || (s.income_streams ?? [])
+  const hasSideIncome = bonusNow > 0 || partnerPay > 0 || (s.income_streams ?? [])
     .some((i) => activeNow(i.start_age, i.end_age) && i.annual > 0);
   const incomeMix = [
     { label: "Primary Salary", value: s.income.gross_salary, color: "#58a6ff" },
     ...(bonusNow > 0 ? [{ label: "Bonus", value: bonusNow, color: "#58a6ff" }] : []),
+    ...(partnerPay > 0 ? [{ label: "Partner's Pay", value: partnerPay, color: "#58a6ff" }] : []),
     ...activeIncomeStreams.map((i) => ({ label: i.name || "Side Income", value: i.annual, color: "#58a6ff" })),
     { label: "Employer Match", value: employerMatchNow, color: "#58a6ff" },
   ];
@@ -494,6 +500,10 @@ export default function CashFlow() {
           You are retired, so no salary is modeled. Add a pension, annuity, rent or part-time work below.
           Going back to work? Change your retirement age on Assumptions.
         </p>}
+        {s.partner?.enabled && <p className="hint">
+          Your partner's pay{partnerPay > 0 ? `, ${fmtMoney(partnerPay)} a year,` : ""} and Social Security are set on{" "}
+          <button type="button" className="link-action" onClick={() => setTab("assumptions")}>Assumptions</button>.
+        </p>}
         {!retired && <div className="fields">
           <Field label="Primary Gross Salary">
             <NumberInput value={s.income.gross_salary} step={1000}
@@ -525,7 +535,7 @@ export default function CashFlow() {
         <div className="card-head" style={{ marginTop: 12 }}>
           <h3 style={{ fontSize: 13, margin: 0 }}>
             Other Income Streams
-            <InfoTip text="Side income beyond the primary salary — consulting, rental, a spouse, or a barista-FI gig in early retirement. No employer match; active over its age range; Volatility adds year-to-year variability the steady primary salary doesn't have." />
+            <InfoTip text="Side income beyond the primary salary — consulting, rental, or a barista-FI gig in early retirement. No employer match; active over its age range; Volatility adds year-to-year variability the steady primary salary doesn't have." />
           </h3>
           <button className="ghost" onClick={() => up({ income_streams: [...(s.income_streams ?? []),
             { name: "Side Income", annual: 0, real_growth: 0, growth_mode: "nominal", vol: 0 }] })}>

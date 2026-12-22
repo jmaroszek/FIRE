@@ -11,6 +11,7 @@ from __future__ import annotations
 from .engine import (
     _expand_housing_streams, _housing_schedule, _liability_schedule, _precompute_regimes,
 )
+from .household import household, partner_earnings
 from .scenario import Event, EventKind, ExpenseStream, Liability, RegimeOverrides, Scenario
 from .social_security import covered_earnings_by_age
 
@@ -46,10 +47,25 @@ def aged_to(scenario: Scenario, age: int) -> Scenario:
     record = covered_earnings_by_age(
         scenario, [r.salary_real + r.bonus_real for r in regimes])
     s.social_security.recorded_earnings = {a: v for a, v in record.items() if a < age}
+    _age_partner(scenario, s, years)
     _keep_last_allocation(scenario, s, age)
     s.keep_tax_tables_of(scenario)
     s.sim.start_year = scenario.profile.birth_year + age
     return s
+
+
+def _age_partner(scenario: Scenario, s: Scenario, years: int) -> None:
+    """The partner grows older by birth year. Pay they still earn keeps its raises, and
+    what they earned until then joins their Social Security record."""
+    if not scenario.partner.enabled:
+        return
+    home = household(scenario, scenario.start_age + years)
+    before = int(home.partner_ages[0]) + years
+    s.partner.social_security.recorded_earnings = {
+        a: v for a, v in partner_earnings(scenario, home).items() if a < before}
+    growth = (1.0 + s.partner.income.effective_real_growth(scenario.inflation.mean)) ** years
+    s.partner.income.gross_salary *= growth
+    s.partner.income.bonus *= growth
 
 
 def _aged_loan(loan: Liability, scenario: Scenario, age: int, prices: float) -> Liability:

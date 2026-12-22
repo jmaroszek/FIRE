@@ -220,7 +220,7 @@ def test_waterfall_limits_and_match():
     wages = np.array([110000.0])
     available = np.array([60000.0])
     contrib, pretax, match = allocate_waterfall(
-        available, default_waterfall(), limits, match_pct=0.04, wages=wages, infl=infl)
+        available, default_waterfall(), limits, match_cap=0.04 * wages, infl=infl)
     assert contrib[AccountType.hsa][0] == pytest.approx(4400.0)
     assert contrib[AccountType.roth_ira][0] == pytest.approx(7500.0)
     # to_match 4,400 + max step (24,500 - 4,400) = 24,500 total employee 401k
@@ -246,7 +246,7 @@ def test_waterfall_scarce_cash_respects_order():
     limits = contribution_limits(age=26, infl=infl, coverage="self_only", plan_year=2026)
     contrib, _, _ = allocate_waterfall(
         np.array([6000.0]), default_waterfall(), limits,
-        match_pct=0.04, wages=np.array([100000.0]), infl=infl)
+        match_cap=0.04 * np.array([100000.0]), infl=infl)
     # match first (4,000), then HSA gets the remaining 2,000
     assert contrib[AccountType.trad_401k][0] == pytest.approx(4000.0)
     assert contrib[AccountType.hsa][0] == pytest.approx(2000.0)
@@ -258,6 +258,6 @@ def test_match_is_dollar_for_dollar_up_to_the_cap():
     limits = contribution_limits(age=26, infl=infl, coverage="self_only", plan_year=2026)
     contrib, _, match = allocate_waterfall(
         np.array([1000.0, 50000.0]), default_waterfall(), limits,
-        match_pct=0.04, wages=np.array([100000.0, 100000.0]), infl=infl)
+        match_cap=0.04 * np.array([100000.0, 100000.0]), infl=infl)
     assert contrib[AccountType.trad_401k][0] == pytest.approx(1000.0)
     assert match.tolist() == pytest.approx([1000.0, 4000.0])

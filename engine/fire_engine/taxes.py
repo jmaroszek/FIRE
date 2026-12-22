@@ -1,7 +1,7 @@
 """Federal and state tax math, vectorized across Monte Carlo paths.
 
 Modeling boundary (see docs/ASSUMPTIONS.md): federal ordinary brackets + standard
-deduction + LTCG stacking for a single filer, NIIT on investment income, FICA on
+deduction + LTCG stacking for a single filer or a couple filing jointly, NIIT on investment income, FICA on
 wages, a flat state rate, and the 10% early-withdrawal penalty. No AMT, itemizing
 (beyond the housing simplification), or credits. Bracket thresholds are scaled by
 each path's cumulative inflation factor; the NIIT and SS-provisional thresholds
@@ -43,7 +43,7 @@ class TaxTables:
     ss_bend_points: tuple[float, float]  # monthly AIME bend points
     ss_quarter_of_coverage: float  # earnings that buy one Social Security credit
     irmaa_tiers: tuple[tuple[float, float], ...]  # (MAGI threshold, annual Part B + D surcharge)
-    aca_fpl_single: float  # poverty guideline that applies to this coverage year
+    aca_fpl: float  # poverty guideline that applies to this coverage year, one or two people
     aca_applicable_pct: tuple[tuple[float, float], ...]  # (FPL multiple, share of MAGI)
 
 
@@ -63,16 +63,22 @@ def _raw_tax_data() -> dict:
     return json.loads((DATA_DIR / "tax_data.json").read_text(encoding="utf-8"))
 
 
-def load_tax_tables(plan_year: int | None = None) -> TaxTables:
-    """Tax parameters for a plan starting in `plan_year` (newest when None)."""
-    return _tax_tables(nearest_published_year(_raw_tax_data()["years"], plan_year))
+def load_tax_tables(plan_year: int | None = None, joint: bool = False) -> TaxTables:
+    """Tax parameters for a plan starting in `plan_year` (newest when None), for one
+    person or for a married couple filing jointly."""
+    return _tax_tables(nearest_published_year(_raw_tax_data()["years"], plan_year), joint)
 
 
 @lru_cache(maxsize=None)
-def _tax_tables(table_year: int) -> TaxTables:
+def _tax_tables(table_year: int, joint: bool) -> TaxTables:
     raw = _raw_tax_data()
     year = raw["years"][str(table_year)]
-    single, ss, aca = year["single"], year["social_security"], year["aca"]
+    status, ss, aca = year["joint" if joint else "single"], year["social_security"], year["aca"]
+    # thresholds fixed in the law, never indexed
+    fixed = raw["joint_statutory"] if joint else {**raw, **raw["fica"]}
+    irmaa = year["irmaa_single"]
+    irmaa_from = (year["irmaa_joint_thresholds"] if joint
+                  else [tier["magi_threshold"] for tier in irmaa])
 
     def parse(brackets):
         thresholds = np.array(
@@ -81,11 +87,11 @@ def _tax_tables(table_year: int) -> TaxTables:
         rates = np.array([b["rate"] for b in brackets])
         return thresholds, rates
 
-    ord_thr, ord_rates = parse(single["ordinary_brackets"])
-    ltcg_thr, ltcg_rates = parse(single["ltcg_brackets"])
+    ord_thr, ord_rates = parse(status["ordinary_brackets"])
+    ltcg_thr, ltcg_rates = parse(status["ltcg_brackets"])
     return TaxTables(
         base_year=table_year,
-        standard_deduction=single["standard_deduction"],
+        standard_deduction=status["standard_deduction"],
         ordinary_thresholds=ord_thr,
         ordinary_rates=ord_rates,
         ltcg_thresholds=ltcg_thr,
@@ -94,20 +100,20 @@ def _tax_tables(table_year: int) -> TaxTables:
         ss_wage_base=ss["wage_base"],
         medicare_rate=raw["fica"]["medicare_rate"],
         additional_medicare_rate=raw["fica"]["additional_medicare_rate"],
-        additional_medicare_threshold=raw["fica"]["additional_medicare_threshold"],
+        additional_medicare_threshold=fixed["additional_medicare_threshold"],
         early_penalty=raw["early_withdrawal_penalty"],
         ss_taxable_fraction=raw["ss_taxable_fraction"],
-        ss_base_lower=raw["ss_provisional_base_lower"],
-        ss_base_upper=raw["ss_provisional_base_upper"],
+        ss_base_lower=fixed["ss_provisional_base_lower"],
+        ss_base_upper=fixed["ss_provisional_base_upper"],
         niit_rate=raw["niit_rate"],
-        niit_threshold=raw["niit_magi_threshold"],
-        additional_deduction_65=single["additional_deduction_65"],
+        niit_threshold=fixed["niit_magi_threshold"],
+        additional_deduction_65=status["additional_deduction_65"],
         ss_bend_points=tuple(ss["bend_points"]),
         ss_quarter_of_coverage=ss["quarter_of_coverage"],
         irmaa_tiers=tuple(
-            (tier["magi_threshold"], 12 * (tier["part_b_monthly"] + tier["part_d_monthly"]))
-            for tier in year["irmaa_single"]),
-        aca_fpl_single=aca["fpl_single"],
+            (above, 12 * (tier["part_b_monthly"] + tier["part_d_monthly"]))
+            for above, tier in zip(irmaa_from, irmaa)),
+        aca_fpl=aca["fpl_couple" if joint else "fpl_single"],
         aca_applicable_pct=tuple(tuple(row) for row in aca["applicable_pct"]),
     )
 
@@ -206,7 +212,7 @@ def salt_cap(year: int, magi: np.ndarray | float) -> np.ndarray:
 def taxable_social_security(
     other_income: np.ndarray, ss_benefits: np.ndarray, tables: TaxTables
 ) -> np.ndarray:
-    """Federally taxable portion of Social Security benefits (single filer).
+    """Federally taxable portion of Social Security benefits.
 
     Implements the IRS provisional-income test (Pub. 915 worksheet):
 
@@ -222,7 +228,7 @@ def taxable_social_security(
                                            0.85*(provisional - upper)
                                            + min(0.5*B, 0.5*(upper - lower)))
 
-    The thresholds ($25,000 / $34,000) are fixed in statute and NOT indexed for
+    The thresholds ($25,000 / $34,000 single, $32,000 / $44,000 joint) are fixed in statute and NOT indexed for
     inflation, so they are intentionally compared against NOMINAL income with no
     `infl` scaling. Over a long, inflating retirement this realistically drags a
     rising share of the benefit into tax — the Social Security "tax torpedo" —
@@ -245,7 +251,7 @@ def niit_tax(investment_income: np.ndarray, magi: np.ndarray,
     """Net Investment Income Tax (IRC §1411): 3.8% on the lesser of net
     investment income (interest, dividends, capital gains — NOT wages, retirement
     distributions, conversions, or Social Security) and the MAGI excess over the
-    statutory threshold ($200,000 single).
+    statutory threshold ($200,000 single, $250,000 joint).
 
     The threshold is fixed in statute and NOT indexed for inflation, so — exactly
     like the SS provisional bases above — it is compared against NOMINAL MAGI with
@@ -258,10 +264,14 @@ def niit_tax(investment_income: np.ndarray, magi: np.ndarray,
     return tables.niit_rate * np.minimum(inv, excess)
 
 
-def fica_tax(wages: np.ndarray, tables: TaxTables, infl: np.ndarray | float) -> np.ndarray:
+def fica_tax(wages: np.ndarray, tables: TaxTables, infl: np.ndarray | float,
+             partner_wages: np.ndarray | float = 0.0) -> np.ndarray:
+    """Payroll tax on the household's `wages`, of which `partner_wages` are the
+    partner's. Each person has their own Social Security wage cap; the extra Medicare
+    tax looks at both paychecks together."""
     wages = np.asarray(wages, dtype=float)
-    infl = np.asarray(infl, dtype=float)
-    ss = tables.ss_rate * np.minimum(wages, tables.ss_wage_base * infl)
+    cap = tables.ss_wage_base * np.asarray(infl, dtype=float)
+    ss = tables.ss_rate * (np.minimum(wages - partner_wages, cap) + np.minimum(partner_wages, cap))
     surtax = tables.additional_medicare_rate * np.maximum(
         wages - tables.additional_medicare_threshold, 0.0)
     return ss + tables.medicare_rate * wages + surtax
@@ -347,6 +357,7 @@ def income_tax(
     itemized: np.ndarray | float = 0.0,
     state_taxes_ss: bool = False,
     payroll_wages: np.ndarray | None = None,
+    partner_wages: np.ndarray | float = 0.0,
 ) -> IncomeTax:
     """Total income tax for one year, co-resolving the Social Security
     provisional-income test (the "tax torpedo") and LTCG stacking.
@@ -358,7 +369,8 @@ def income_tax(
     torpedo from bracket-management decisions. `tables` carries the statutory
     SS/FICA/penalty params; `tables_eff` carries the (possibly sunset-adjusted)
     brackets used for the income tax itself. `payroll_wages` is the part of `wages`
-    that owes FICA (all of it when omitted). Pure — array inputs are (P,) nominal.
+    that owes FICA (all of it when omitted), and `partner_wages` the partner's
+    share of that. Pure — array inputs are (P,) nominal.
     """
     ordinary_excl_ss = (
         np.maximum(wages - pretax, 0.0)
@@ -367,7 +379,8 @@ def income_tax(
     ltcg = dividends + withdrawal_ltcg
     on = tax_on_income(ordinary_excl_ss, ltcg, cash_interest, ss_benefits, tables,
                        tables_eff, infl, state_rate, state_taxes_ss, itemized)
-    fica = fica_tax(wages if payroll_wages is None else payroll_wages, tables, infl)
+    fica = fica_tax(wages if payroll_wages is None else payroll_wages, tables, infl,
+                    partner_wages)
     penalty = tables.early_penalty * withdrawal_penalty_base
     return IncomeTax(
         ordinary_excl_ss=ordinary_excl_ss, ltcg=ltcg, taxable_ss=on.taxable_ss,

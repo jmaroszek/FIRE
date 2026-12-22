@@ -1,5 +1,5 @@
 {
-  "_comment": "Federal tax parameters by plan year, single filer. A scenario uses the entry for its start_year (or the nearest published year), because every scenario input is in start-year dollars; the engine then scales the thresholds by each path's cumulative inflation. To refresh: add the new year's entry, keep the old ones.",
+  "_comment": "Federal tax parameters by plan year, for a single filer and a married couple filing jointly (surcharges per person are the same for both). A scenario uses the entry for its start_year (or the nearest published year), because every scenario input is in start-year dollars; the engine then scales the thresholds by each path's cumulative inflation. To refresh: add the new year's entry, keep the old ones.",
   "_sources": {
     "2026": "Rev. Proc. 2025-32 (brackets), SSA 2026 determinations, CMS 2026 Part B/D notice, Rev. Proc. 2025-25 (ACA)",
     "2027": "Rev. Proc. 2026-35 (brackets), SSA 2027 determinations, CMS 2027 Part B/D notice, Rev. Proc. 2026-26 (ACA)"
@@ -54,6 +54,54 @@
           }
         ]
       },
+      "joint": {
+        "standard_deduction": 32200,
+        "additional_deduction_65": 1650,
+        "ordinary_brackets": [
+          {
+            "rate": 0.1,
+            "up_to": 24800
+          },
+          {
+            "rate": 0.12,
+            "up_to": 100800
+          },
+          {
+            "rate": 0.22,
+            "up_to": 211400
+          },
+          {
+            "rate": 0.24,
+            "up_to": 403550
+          },
+          {
+            "rate": 0.32,
+            "up_to": 512450
+          },
+          {
+            "rate": 0.35,
+            "up_to": 768700
+          },
+          {
+            "rate": 0.37,
+            "up_to": null
+          }
+        ],
+        "ltcg_brackets": [
+          {
+            "rate": 0.0,
+            "up_to": 98900
+          },
+          {
+            "rate": 0.15,
+            "up_to": 613700
+          },
+          {
+            "rate": 0.2,
+            "up_to": null
+          }
+        ]
+      },
       "social_security": {
         "wage_base": 184500,
         "bend_points": [
@@ -89,8 +137,16 @@
           "part_d_monthly": 91.0
         }
       ],
+      "irmaa_joint_thresholds": [
+        218000,
+        274000,
+        342000,
+        410000,
+        750000
+      ],
       "aca": {
         "fpl_single": 15650,
+        "fpl_couple": 21150,
         "applicable_pct": [
           [
             1.0,
@@ -176,6 +232,54 @@
           }
         ]
       },
+      "joint": {
+        "standard_deduction": 33200,
+        "additional_deduction_65": 1700,
+        "ordinary_brackets": [
+          {
+            "rate": 0.1,
+            "up_to": 25600
+          },
+          {
+            "rate": 0.12,
+            "up_to": 104050
+          },
+          {
+            "rate": 0.22,
+            "up_to": 218250
+          },
+          {
+            "rate": 0.24,
+            "up_to": 416650
+          },
+          {
+            "rate": 0.32,
+            "up_to": 529100
+          },
+          {
+            "rate": 0.35,
+            "up_to": 793650
+          },
+          {
+            "rate": 0.37,
+            "up_to": null
+          }
+        ],
+        "ltcg_brackets": [
+          {
+            "rate": 0.0,
+            "up_to": 102100
+          },
+          {
+            "rate": 0.15,
+            "up_to": 633600
+          },
+          {
+            "rate": 0.2,
+            "up_to": null
+          }
+        ]
+      },
       "social_security": {
         "wage_base": 192300,
         "bend_points": [
@@ -211,8 +315,16 @@
           "part_d_monthly": 96.4
         }
       ],
+      "irmaa_joint_thresholds": [
+        224000,
+        282000,
+        354000,
+        424000,
+        750000
+      ],
       "aca": {
         "fpl_single": 15960,
+        "fpl_couple": 21640,
         "applicable_pct": [
           [
             1.0,
@@ -264,5 +376,11 @@
   "ss_taxable_fraction": 0.85,
   "_ss_comment": "Social Security taxability, single filer (IRS Pub. 915). ss_taxable_fraction is the statutory MAXIMUM share of benefits that can be taxed. The provisional-income thresholds are fixed in statute and NOT inflation-indexed, so the engine compares nominal income against them WITHOUT scaling by simulated inflation — intentionally modeling the SS 'tax torpedo' worsening over a long, inflating retirement.",
   "ss_provisional_base_lower": 25000,
-  "ss_provisional_base_upper": 34000
+  "ss_provisional_base_upper": 34000,
+  "joint_statutory": {
+    "niit_magi_threshold": 250000,
+    "additional_medicare_threshold": 250000,
+    "ss_provisional_base_lower": 32000,
+    "ss_provisional_base_upper": 44000
+  }
 }

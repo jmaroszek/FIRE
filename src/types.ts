@@ -329,7 +329,6 @@ export interface Profile {
   birth_year: number; horizon_age: number; state_tax_rate: number;
   /** Most states exempt Social Security benefits; true for the few that tax them. */
   state_taxes_ss?: boolean;
-  filing_status: "single";
   /** Death rates used to weigh failures by the odds of living that long. */
   life_table?: "average" | "male" | "female";
 }
@@ -340,6 +339,24 @@ export interface SimSettings {
   /** Die-with-zero bequest floor (today's $); a path succeeds only if it ends
    *  with at least this much real net worth. 0 = pure die-with-zero. */
   legacy_target: number;
+}
+
+/** A spouse who files jointly. Balances are shared; pay, Social Security and Medicare
+ *  follow each person's own age. */
+export interface Partner {
+  enabled: boolean;
+  birth_year: number;
+  income: Income;
+  /** Their own age; null = stops work the same year you do. */
+  retirement_age: number | null;
+  /** `haircut` is unused: yours covers both. */
+  social_security: SocialSecurity;
+  first_death: "none" | "you" | "partner";
+  /** That person's own age in their last year. */
+  first_death_age: number;
+  /** Share of the joint living costs one survivor still needs. */
+  survivor_spending: number;
+  life_table: "average" | "male" | "female";
 }
 
 export interface Scenario {
@@ -384,6 +401,7 @@ export interface Scenario {
   ltc?: LTCConfig;
   /** Primary residence; absent = treated as disabled (default config). */
   housing?: HousingConfig;
+  partner?: Partner;
   events: FireEvent[];
   sim: SimSettings;
 }
@@ -496,6 +514,7 @@ export interface SimulateResult {
   wages_median_real: number[];
   /** PIA (monthly at FRA, today's $) estimated from the plan's covered earnings. */
   ss_estimated_monthly_at_fra: number;
+  partner_ss_estimated_monthly_at_fra?: number;
   rmds_median_real: number[];
   marginal_rate_median: number[];
   effective_rate_median: number[];

@@ -54,6 +54,7 @@ from .events import (
     RegimeOverrides,
     Event,
 )
+from .partner import Partner
 from .core import (
     Profile,
     SimSettings,

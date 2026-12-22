@@ -144,6 +144,30 @@ export function validateScenario(s: Scenario): ValidationIssue[] {
       message: `Benefit haircut (${ss.haircut}) should be a fraction in (0, 1].` });
   }
 
+  // --- Partner --------------------------------------------------------------
+  const p = s.partner;
+  if (p?.enabled) {
+    const age = s.sim.start_year - p.birth_year;
+    if (age < 16 || age > 110) {
+      out.push({ level: "error", field: "partner.birth_year",
+        message: `Your partner's birth year (${p.birth_year}) makes them ${age} at the ${s.sim.start_year} start.` });
+    }
+    if (p.social_security.claiming_age < MIN_CLAIM_AGE || p.social_security.claiming_age > MAX_CLAIM_AGE) {
+      out.push({ level: "warning", field: "partner.social_security.claiming_age",
+        message: `Your partner's claiming age (${p.social_security.claiming_age}) is outside the legal 62–70 window.` });
+    }
+    const dies = p.first_death === "you" ? startAge : age;
+    if (p.first_death !== "none" && p.first_death_age < dies) {
+      out.push({ level: "warning", field: "partner.first_death_age",
+        message: `The first death (age ${p.first_death_age}) is in the past.` });
+    }
+    const spouse = s.income_streams.find((i) => i.annual > 0 && /spouse|partner|wife|husband/i.test(i.name));
+    if (spouse && p.income.gross_salary > 0) {
+      out.push({ level: "warning", field: `income_streams[${spouse.name}]`,
+        message: `"${spouse.name}" looks like your partner's pay, which Assumptions already has. Remove one so it is not counted twice.` });
+    }
+  }
+
   // --- Sim settings -------------------------------------------------------
   if (s.sim.n_paths < 1) {
     out.push({ level: "error", field: "sim.n_paths",

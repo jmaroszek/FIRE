@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { A } from "../assumptions";
 import { Field, InfoTip, NumberInput, PercentInput, Section, fmtMoney, fmtPct } from "../components/ui";
 import { horizonsKey, useStore } from "../store";
+import PartnerCard from "../components/PartnerCard";
 import type { AssetParams, Scenario } from "../types";
 
 /** One labelled row in the read-only Assumptions Summary. */
@@ -192,6 +193,8 @@ export default function Assumptions() {
 
       </div>
 
+      <PartnerCard />
+
       <details className="card collapsible">
         <summary><h3>Advanced Settings <span className="hint">Most plans never need these</span></h3><span className="chev" aria-hidden="true">▸</span></summary>
         <div className="group-grid">
@@ -278,6 +281,7 @@ export default function Assumptions() {
             <tbody>
               <tr><td colSpan={2} className="snap-head" style={{ margin: 0 }}>Profile & Market</td></tr>
               <Row label="Born / Plan To" value={`${s.profile.birth_year} → age ${s.profile.horizon_age}`} />
+              <Row label="Filing" value={s.partner?.enabled ? "Married, Jointly" : "Single"} />
               <Row label="State Tax" value={fmtPct(s.profile.state_tax_rate, 1)} />
               <Row label="Market Mode" value={s.market.mode === "bootstrap" ? "Bootstrap" : "Parametric"} />
               <Row label="Stocks / Bonds / Cash CAGR"

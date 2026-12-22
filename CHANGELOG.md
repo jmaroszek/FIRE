@@ -3,6 +3,15 @@
 Each entry below is its own commit, so any one of them can be reverted alone
 (regenerate `golden_example.json` afterwards with `python engine/tests/test_golden.py`).
 
+## Unreleased
+
+- **Plans for couples.** A plan can include a spouse: joint tax brackets and limits, two
+  paychecks and retirement dates, two Social Security benefits with the spousal top-up, and
+  Medicare at each age. It can also plan for the years after the first death, when the
+  survivor files as single and keeps the larger benefit. The guided setup asks whether the
+  plan is for one or two, and the details are in a Partner card on Assumptions. Plans for
+  one person give exactly the results they gave before.
+
 ## 1.1
 
 ### Results that change
