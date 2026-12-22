@@ -179,3 +179,14 @@ def test_cover_includes_health_insurance_that_came_with_the_job():
     # nine or ten more years of premiums, at half price for a survivor
     assert 25_000 <= you["life"]["cover"] - without["life"]["cover"] <= 75_000
     assert you["work"]["income"] - without["work"]["income"] == pytest.approx(10_000, abs=2_000)
+
+
+def test_income_cover_is_the_same_whichever_partner_is_the_only_earner():
+    s = with_partner(aca=ACAConfig(enabled=True, actual_annual=10_000))
+    [you] = protection(s, 2)["people"]
+    s.partner.birth_year = s.profile.birth_year
+    s.partner.income, s.income = s.income, Income(gross_salary=0.0)
+    s.partner.retirement_age = s.retirement_age
+    [partner] = protection(s, 2)["people"]
+    assert partner["work"]["income"] == you["work"]["income"]
+    assert partner["life"]["cover"] == you["life"]["cover"]

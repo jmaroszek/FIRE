@@ -11,7 +11,7 @@ from fire_engine.metrics import summarize
 from fire_engine.household import household, social_security
 from fire_engine.scenario import (
     ACAConfig, Account, AccountType, Child, CollegeSavings, ExpenseStream, Income,
-    GuardrailRule, IRMAAConfig, Partner, Profile, Scenario, SimSettings, SocialSecurity,
+    IncomeStream, GuardrailRule, IRMAAConfig, Partner, Profile, Scenario, SimSettings, SocialSecurity,
     SpendingStrategy, WaterfallStep, default_waterfall,
 )
 from fire_engine.taxes import Dependents
@@ -261,3 +261,18 @@ def test_a_survivor_without_a_job_pays_for_health_cover_at_once():
     paid = one(s).net_health_cost[0] + one(s).aca_subsidy[0]
     assert paid[5] == 0.0
     assert paid[6] == pytest.approx(10_000)  # half of a premium for two
+
+
+@pytest.mark.parametrize("gig, premium", [(0, 14_000), (20_000, 0)])
+def test_health_cover_ends_with_the_partners_job_when_it_was_the_only_one(gig, premium):
+    s = parent(age=40, retire=60, horizon=80,
+               aca=ACAConfig(enabled=True, benchmark_annual=28_000, actual_annual=28_000),
+               income_streams=[IncomeStream(name="Gig", annual=gig, growth_mode="real",
+                                            ss_covered=True)],
+               partner=Partner(enabled=True, birth_year=1977, first_death="partner",
+                               first_death_age=52,
+                               income=Income(gross_salary=100_000, real_growth=0.0,
+                                             growth_mode="real")))
+    r = one(s)
+    paid = r.net_health_cost[0] + r.aca_subsidy[0]
+    assert paid[:5] == pytest.approx([0, 0, 0, premium, premium])

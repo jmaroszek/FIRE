@@ -667,6 +667,7 @@ def run(
     start_age = scenario.start_age
     state = PortfolioState(scenario, P, balance_scale=balance_scale)
     regimes = _precompute_regimes(scenario, retirement_age)
+    planned_pay = [r.salary_real + r.bonus_real for r in regimes]  # before any job loss
     for lost_age, share in (pay_shares or {}).items():
         if 0 <= lost_age - start_age < T:
             regimes[lost_age - start_age].salary_real *= share
@@ -1135,7 +1136,11 @@ def run(
         # Marketplace cover lasts from the last job in the household to Medicare. A
         # couple's premium is for two, so one person pays half.
         insured = sum(a < aca.coverage_end_age for a in home.ages_alive(t, age))
-        job_over = age >= job_ends or not home.you_alive[t]
+        # In a couple the main person may have no job of their own: then cover came with
+        # the partner's.
+        no_job = home.couple and planned_pay[t] <= 0 and not any(
+            is_earned and pay > 0 for pay, _, is_earned in secondary_income[t])
+        job_over = age >= job_ends or not home.you_alive[t] or no_job
         aca_active = (aca.enabled and job_over and age >= aca.coverage_start_age
                       and partner_wages[0] <= 0 and insured > 0)
         aca_year = aca
