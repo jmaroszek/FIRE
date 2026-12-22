@@ -123,8 +123,11 @@ class PortfolioState:
         self.hsa = hsa_parked * (1.0 + cash_return) + hsa_invested * (1.0 + blended_return["hsa"])
         self.cash *= 1.0 + cash_return
 
-    def accessible(self, age: int) -> dict[str, np.ndarray]:
-        """Penalty-free accessible dollars by source at a given age."""
+    def accessible(self, age: int, trad_open: bool | None = None) -> dict[str, np.ndarray]:
+        """Penalty-free accessible dollars by source at a given age. `trad_open` says
+        whether traditional money is reachable (default: from 59.5)."""
+        if trad_open is None:
+            trad_open = age >= PENALTY_FREE_AGE
         matured = self.conv_total if age >= PENALTY_FREE_AGE else self.conv_matured
         out = {
             "cash": self.cash.copy(),
@@ -132,7 +135,7 @@ class PortfolioState:
             "roth_basis": np.minimum(self.roth_contrib_basis, self.roth),
             "roth_matured_conversions": np.minimum(matured, self.roth),
         }
-        out["trad"] = self.trad.copy() if age >= PENALTY_FREE_AGE else np.zeros(self.n_paths)
+        out["trad"] = self.trad.copy() if trad_open else np.zeros(self.n_paths)
         out["hsa"] = self.hsa.copy() if age >= HSA_PENALTY_FREE_AGE else np.zeros(self.n_paths)
         roth_used = out["roth_basis"] + out["roth_matured_conversions"]
         out["roth_earnings"] = (
@@ -164,6 +167,7 @@ def plan_withdrawals(
     allow_early_trad: bool,
     forced: dict[WithdrawalSource, np.ndarray] | None = None,
     trad_ordinary_cap: np.ndarray | None = None,
+    trad_open: bool | None = None,
 ) -> WithdrawalPlan:
     """Plan withdrawals to cover `need`, walking the policy order.
 
@@ -181,9 +185,14 @@ def plan_withdrawals(
     uncapped (accepting the higher bracket) before the cash-buffer last
     resort — spending never fails just because Roth ran dry. `None` (the
     default) reproduces the strict-order behavior exactly.
+
+    `trad_open` says whether traditional money is penalty-free (default: from 59.5;
+    the Rule of 55 opens it sooner).
     """
     P = state.n_paths
     early = age < PENALTY_FREE_AGE
+    if trad_open is None:
+        trad_open = not early
     matured_avail = state.conv_total if not early else state.conv_matured
 
     avail = {
@@ -192,7 +201,7 @@ def plan_withdrawals(
         WithdrawalSource.roth_basis: np.minimum(state.roth_contrib_basis, state.roth),
         WithdrawalSource.roth_matured_conversions: np.minimum(matured_avail, state.roth),
         WithdrawalSource.trad: (
-            state.trad.copy() if (not early or allow_early_trad) else np.zeros(P)
+            state.trad.copy() if (trad_open or allow_early_trad) else np.zeros(P)
         ),
         WithdrawalSource.hsa: (
             state.hsa.copy() if age >= HSA_PENALTY_FREE_AGE else np.zeros(P)
@@ -252,7 +261,7 @@ def plan_withdrawals(
     # they are a separate penalty-paying fallback controlled by the Last Resort
     # toggle. Older scenarios may still include trad in the early order, so this
     # only draws whatever remains available.
-    if early and allow_early_trad:
+    if not trad_open and allow_early_trad:
         take = np.minimum(remaining, avail[WithdrawalSource.trad])
         takes[WithdrawalSource.trad] += take
         avail[WithdrawalSource.trad] -= take
@@ -279,7 +288,7 @@ def plan_withdrawals(
         where=state.taxable > 0,
     )
     plan.ltcg_income = takes[WithdrawalSource.taxable] * gain_fraction
-    plan.penalty_base = trad_take if early else np.zeros(P)
+    plan.penalty_base = np.zeros(P) if trad_open else trad_take
     return plan
 
 

@@ -23,6 +23,7 @@ export interface ValidationIssue {
 }
 
 const ALLOCATION_EPS = 1e-4;
+const RULE_OF_55_AGE = 55;
 const MIN_CLAIM_AGE = 62;
 const MAX_CLAIM_AGE = 70;
 
@@ -128,6 +129,10 @@ export function validateScenario(s: Scenario): ValidationIssue[] {
 
   // --- Bracket ceilings ---------------------------------------------------
   const wp: WithdrawalPolicy = s.withdrawal_policy;
+  if (wp.early_access === "rule_of_55" && s.retirement_age < RULE_OF_55_AGE) {
+    out.push({ level: "warning", field: "withdrawal_policy.early_access",
+      message: `The Rule of 55 only applies if you leave work at 55 or later; with retirement at ${s.retirement_age}, traditional money stays locked until 59½.` });
+  }
   if (wp.mode === "bracket_filled") checkCustomBracket(wp.bracket_top, wp.custom_top, "withdrawal_policy", out);
   const cr: ConversionRule = s.conversion_rule;
   if (cr.kind === "fill_bracket") checkCustomBracket(cr.bracket_top, cr.custom_top, "conversion_rule", out);

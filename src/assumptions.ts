@@ -141,6 +141,8 @@ export const A = {
     "Private mortgage insurance, charged when your down payment is under 20% (loan-to-value above 80%). It's an extra annual cost — a percent of the original loan — that automatically ends once you've paid the balance down to 78% of the home's value.",
   housingSale:
     "Optionally sell or downsize at a chosen age: the home's equity, net of selling costs and any capital-gains tax above the $250k single-filer exclusion, is moved into a liquid account — turning home equity into spendable wealth late in the plan.",
+  earlyAccess:
+    "Two legal ways to reach traditional money before 59½ without the 10% penalty. Rule of 55: if you leave your job in or after the year you turn 55, that employer's 401(k) opens. The app assumes your other traditional accounts were rolled into it first. 72(t) payments: at any age, commit to a level yearly payment until the later of five years and 59½. The payment is still taxable income, and changing it brings the penalty back.",
   housingItemize:
     "When on, the engine itemizes your mortgage interest plus property and state income tax (up to the federal SALT cap) in years it beats the standard deduction, which lowers taxable income. The cap is about $40,000 through 2029 and $10,000 from 2030. Off = always take the standard deduction.",
   housingRentVsBuy:

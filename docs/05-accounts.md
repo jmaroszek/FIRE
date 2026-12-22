@@ -5,7 +5,7 @@ Two plans with identical net worth can retire years apart, purely based on where
 | Pool | Tax treatment | Penalty-free access |
 |------|---------------|---------------------|
 | Brokerage | Gains taxed when realized (capital gains tax) | Anytime |
-| Traditional (401k / IRA) | Pre-tax in, ordinary income out | 59½ (unless you use a Roth Conversion Ladder) |
+| Traditional (401k / IRA) | Pre-tax in, ordinary income out | 59½ (sooner with a Roth Conversion Ladder, the Rule of 55, or 72(t) payments) |
 | Roth | After-tax in, tax-free out; contributions reachable early | Contributions anytime; earnings at 59½ |
 | HSA | Triple tax-advantaged for medical | Medical anytime; ordinary income at 65 |
 | Cash | Income tax (assumes cash is held in an HYSA)  | Anytime |

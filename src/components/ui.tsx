@@ -153,11 +153,15 @@ export function NumberInput(props: {
 /** Percent input: displays 5 for 0.05 */
 export function PercentInput(props: {
   value: number; onChange: (v: number) => void; step?: number;
+  /** Limits in percent, as typed. */
+  min?: number; max?: number;
 }) {
   return (
     <NumberInput
       value={Math.round(props.value * 10000) / 100}
       step={props.step ?? 0.5}
+      min={props.min}
+      max={props.max}
       suffix="%"
       onChange={(v) => props.onChange(v / 100)}
     />

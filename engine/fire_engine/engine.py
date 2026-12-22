@@ -20,6 +20,7 @@ from __future__ import annotations
 import copy
 import json
 from dataclasses import dataclass, field, fields, replace
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -67,6 +68,20 @@ def load_rmd_divisors() -> dict[int, float]:
         raw = json.loads((DATA_DIR / "rmd_table.json").read_text())["divisors"]
         _rmd_cache = {int(k): v for k, v in raw.items()}
     return _rmd_cache
+
+
+@lru_cache(maxsize=None)
+def _single_life_table() -> dict[int, float]:
+    raw = json.loads((DATA_DIR / "single_life_table.json").read_text())["factors"]
+    return {int(age): factor for age, factor in raw.items()}
+
+
+def sepp_payment_rate(age: int, rate: float) -> float:
+    """Level yearly 72(t) payment per dollar of balance when payments start at
+    `age`: the balance amortized over the IRS single-life expectancy."""
+    table = _single_life_table()
+    years = table[min(max(age, min(table)), max(table))]
+    return rate / (1.0 - (1.0 + rate) ** -years) if rate > 0 else 1.0 / years
 
 
 INVESTED_POOLS = ("taxable", "trad", "roth", "hsa")
@@ -740,6 +755,10 @@ def run(
     guard = scenario.guardrails
     strat = scenario.spending_strategy
     t_retire = max(retirement_age - start_age, 0)
+    # 72(t) payments run for five years or until 59.5, whichever is later
+    sepp_end = (max(t_retire + 5, PENALTY_FREE_AGE - start_age)
+                if start_age + t_retire < PENALTY_FREE_AGE else 0)
+    sepp_level: np.ndarray | None = None
     spend_mult = np.ones(P)
     w0: np.ndarray | None = None
     prev_disc_real: np.ndarray | None = None  # last year's realized discretionary (real $), for smoothing
@@ -811,6 +830,19 @@ def run(
         else:
             rmd = zeros
 
+        # 72(t) payments are forced out like an RMD, without the penalty. They are
+        # sized once, at retirement, and stay level in nominal dollars.
+        trad_open = policy.traditional_open(age, retirement_age, PENALTY_FREE_AGE)
+        sepp = conversion_hold = zeros
+        if policy.early_access == "sepp" and t_retire <= t < sepp_end:
+            if sepp_level is None:
+                sepp_level = (state.trad * policy.sepp_share
+                              * sepp_payment_rate(age, policy.sepp_rate))
+            sepp = np.minimum(sepp_level, state.trad)
+            state.trad = state.trad - sepp
+            rmd = rmd + sepp
+            conversion_hold = sepp_level * (sepp_end - t - 1)
+
         ess_nom, disc_nom, ess_med, disc_med = _expenses_for_year(scenario, t, age, infl)
         # spending_scale flexes the controllable living-expense lever (used by the
         # max-sustainable-spend solver and the success surface). It leaves medical
@@ -846,7 +878,7 @@ def run(
             #
             # The year's RMD has already left the traditional pool but is money in
             # hand, so it stays in the base.
-            pct_base = sum(state.accessible(age).values()) + rmd
+            pct_base = sum(state.accessible(age, trad_open).values()) + rmd
             if strat.rate_mode == "vpw":
                 rate = _vpw_rate(scenario.profile.horizon_age - age + 1, strat.vpw_real_return)
             else:
@@ -943,7 +975,7 @@ def run(
         # Bracket-filled decumulation (59.5+ only) holds the traditional spending
         # draw under a taxable-income ceiling; the ladder then fills any room left.
         # Inert before 59.5, where traditional is locked behind the penalty anyway.
-        wd_active = policy.mode == "bracket_filled" and age >= PENALTY_FREE_AGE
+        wd_active = policy.mode == "bracket_filled" and trad_open
         itemizes = housing is not None and scenario.housing.itemize_deductions
         # IRMAA keys off MAGI from two years prior (the statutory lag), so it is a
         # known cost within the year: a conversion spike shows its surcharge two
@@ -967,9 +999,10 @@ def run(
                 state_rate=scenario.profile.state_tax_rate,
                 state_taxes_ss=scenario.profile.state_taxes_ss,
                 waterfall=waterfall_by_year[t], match_pct=regime.match_pct,
-                withdrawal_order=policy.order_for_age(age, PENALTY_FREE_AGE),
+                withdrawal_order=policy.late_order if trad_open else policy.order,
                 cash_buffer=policy.cash_buffer,
                 allow_early_trad=policy.allow_early_trad_with_penalty,
+                trad_open=trad_open,
                 withdrawal_top=(_ceiling(policy.bracket_top, policy.custom_top)
                                 if wd_active else None),
                 conversion_amount=(conv_rule.annual_amount
@@ -988,7 +1021,7 @@ def run(
                 rebalance_gain=rebal_gain, expenses=oop_expenses + general_out,
                 irmaa_cost=(irmaa_surcharge(magi_hist[:, t - 2], irmaa_brackets, infl)
                             if irmaa_lagged else zeros),
-                limits=limits, forced=forced,
+                conversion_hold=conversion_hold, limits=limits, forced=forced,
             ),
         )
         wplan, need, conv = year.withdrawals, year.need, year.conversion
@@ -1034,7 +1067,9 @@ def run(
             + wplan.ordinary_income + wplan.ltcg_income + rebal_gain)
         wages_out[:, t] = wages
         for _src, _amt in wplan.takes.items():
-            withdrawals_out.setdefault(_src.value, np.zeros((P, T), order="F"))[:, t] = _amt
+            withdrawals_out.setdefault(
+                _src.value, np.zeros((P, T), order="F"))[:, t] = _amt
+        withdrawals_out["trad"][:, t] += sepp
 
         # marginal federal+state tax rate on the next dollar of Roth conversion
         # (ordinary income): captures the bracket, the Social Security
@@ -1143,14 +1178,14 @@ def run(
         for n in pool_names:
             pools[n][:, t + 1] = getattr(state, n)
         taxes_paid[:, t] = year.total_tax
-        rmds_out[:, t] = rmd
+        rmds_out[:, t] = rmd - sepp
         spending_mult_out[:, t] = spend_mult
         aca_subsidy_out[:, t] = year.aca_subsidy
         net_health_cost_out[:, t] = year.net_premium + year.irmaa_cost
         ss_out[:, t] = ss_nom
         expenses_out[:, t] = expenses_nom
         contributions_out[:, t] = sum(year.contributions.values(), start=zeros) + year.match
-        for src, amount in state.accessible(age).items():
+        for src, amount in state.accessible(age, trad_open).items():
             accessible_out.setdefault(src, np.zeros((P, T), order="F"))[:, t] = amount
 
     # die-with-zero floor: did each path end with at least the legacy target (real)?

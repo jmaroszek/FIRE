@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field, model_validator
 from .enums import AccountType, WithdrawalSource
 
 
+RULE_OF_55_AGE = 55
+
 PRE_59_ORDER_SOURCES = {
     WithdrawalSource.cash,
     WithdrawalSource.taxable,
@@ -155,6 +157,18 @@ class WithdrawalPolicy(BaseModel):
     cash_buffer: float = 10000.0
     # Last resort: tap traditional accounts before 59.5 paying the 10% penalty.
     allow_early_trad_with_penalty: bool = True
+    # Penalty-free ways into traditional money before 59.5.
+    # "rule_of_55": leaving an employer in or after the year you turn 55 opens that
+    # employer's 401(k). The model treats the whole traditional pool as that plan, so
+    # it assumes old 401(k)s and IRAs were rolled into it first.
+    # "sepp": substantially equal periodic payments under section 72(t). A level
+    # yearly payment, sized at retirement by the fixed amortization method, runs until
+    # the later of five years and 59.5.
+    early_access: Literal["none", "rule_of_55", "sepp"] = "none"
+    # The share of traditional money moved to the IRA that makes the payments. The
+    # rest stays free for Roth conversions, which the payment IRA must not make.
+    sepp_share: float = Field(default=0.5, ge=0.0, le=1.0)
+    sepp_rate: float = Field(default=0.05, ge=0.0, le=0.10)  # IRS allows at least 5%
     # Tax-aware decumulation (59.5+ only). "priority": strict order above (the
     # traditional draw is uncapped). "bracket_filled": the traditional spending
     # draw is capped so its ordinary income tops out at `bracket_top`; spending
@@ -174,10 +188,12 @@ class WithdrawalPolicy(BaseModel):
         self.order = [src for src in self.order if src in PRE_59_ORDER_SOURCES]
         return self
 
-    def order_for_age(self, age: int, penalty_free_age: int) -> list[WithdrawalSource]:
-        """Pre-59.5 vs 59.5+ ordering. Availability is still age-gated downstream
-        in plan_withdrawals; this only chooses the *preference* order."""
-        return self.order if age < penalty_free_age else self.late_order
+    def traditional_open(self, age: int, retirement_age: int, penalty_free_age: int) -> bool:
+        """Whether traditional money is penalty-free at `age`."""
+        if age >= penalty_free_age:
+            return True
+        return (self.early_access == "rule_of_55" and retirement_age >= RULE_OF_55_AGE
+                and age >= retirement_age)
 
 
 class ConversionRule(BaseModel):

@@ -43,3 +43,5 @@ Each entry below is its own commit, so any one of them can be reverted alone
   It now runs until it settles, and runs are still faster than before.
 - **The retirement-age sweep takes well under half the time** (27 s down to 11 s on the
   same machine). Working years that several retirement ages share are simulated once.
+- **New: penalty-free early access.** Accounts > Withdrawal Policy can use the Rule of 55
+  or a level 72(t) payment to reach traditional money before 59½.

@@ -402,13 +402,13 @@ def test_higher_equity_higher_median():
     assert med_a > med_c
 
 
-def test_two_phase_withdrawal_order_selects_by_age():
+def test_two_phase_withdrawal_order():
     from fire_engine.accounts import PENALTY_FREE_AGE
     from fire_engine.scenario import WithdrawalPolicy, WithdrawalSource
 
     p = WithdrawalPolicy()
-    assert p.order_for_age(45, PENALTY_FREE_AGE) is p.order
-    assert p.order_for_age(60, PENALTY_FREE_AGE) is p.late_order
+    assert not p.traditional_open(45, 45, PENALTY_FREE_AGE)
+    assert p.traditional_open(60, 45, PENALTY_FREE_AGE)
     # 59.5+ default taps traditional before Roth contributions; pre-59.5 is the
     # penalty-free bridge sources only.
     assert p.late_order.index(WithdrawalSource.trad) < \

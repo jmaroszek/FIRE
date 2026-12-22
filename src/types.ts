@@ -156,6 +156,10 @@ export interface WithdrawalPolicy {
   late_order: WithdrawalSource[]; // 59½ and after
   cash_buffer: number;
   allow_early_trad_with_penalty: boolean;
+  /** Penalty-free ways into traditional money before 59½. */
+  early_access?: "none" | "rule_of_55" | "sepp";
+  sepp_share?: number;
+  sepp_rate?: number;
   /** Tax-aware decumulation (59½+). "priority" = strict order (trad draw
    * uncapped). "bracket_filled" = cap the traditional spending draw at
    * `bracket_top`, spilling the overflow to Roth. */

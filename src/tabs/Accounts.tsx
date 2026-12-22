@@ -514,6 +514,31 @@ export default function Accounts() {
                   </Field>
                 )}
               </div>
+              <div className="policy-col-head">Early Access<InfoTip text={A.earlyAccess} /></div>
+              <div className="fields">
+                <Field label="Before 59½">
+                  <select value={s.withdrawal_policy.early_access ?? "none"}
+                    onChange={(e) => up({ withdrawal_policy: { ...s.withdrawal_policy, early_access: e.target.value as any } })}>
+                    <option value="none">Keep Traditional Locked</option>
+                    <option value="rule_of_55">Rule Of 55</option>
+                    <option value="sepp">72(t) Payments</option>
+                  </select>
+                </Field>
+                {s.withdrawal_policy.early_access === "sepp" && (
+                  <>
+                    <Field label="Share In Payment IRA"
+                      info="How much of your traditional money makes the 72(t) payments. The payment IRA cannot do Roth conversions, so the rest stays free for the ladder.">
+                      <PercentInput value={s.withdrawal_policy.sepp_share ?? 0.5} step={5} min={0} max={100}
+                        onChange={(v) => up({ withdrawal_policy: { ...s.withdrawal_policy, sepp_share: v } })} />
+                    </Field>
+                    <Field label="Payment Rate"
+                      info="The interest rate used to size the level payment. The IRS allows up to 5%, or 120% of the federal mid-term rate if that is higher.">
+                      <PercentInput value={s.withdrawal_policy.sepp_rate ?? 0.05} step={0.5} min={0} max={10}
+                        onChange={(v) => up({ withdrawal_policy: { ...s.withdrawal_policy, sepp_rate: v } })} />
+                    </Field>
+                  </>
+                )}
+              </div>
               <div className="policy-col-head">Reserves</div>
               <div className="fields">
                 <Field label="Cash Buffer"

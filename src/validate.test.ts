@@ -135,6 +135,14 @@ describe("validateScenario", () => {
     ];
     expect(fields(s)).toContain("expense_streams[0]");
   });
+
+  it("warns when the Rule of 55 cannot apply", () => {
+    const s = clone(base());
+    s.withdrawal_policy.early_access = "rule_of_55";
+    expect(fields(s)).toContain("withdrawal_policy.early_access");
+    s.retirement_age = 56;
+    expect(fields(s)).not.toContain("withdrawal_policy.early_access");
+  });
 });
 
 describe("tabForField", () => {
