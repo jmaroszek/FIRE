@@ -99,6 +99,15 @@ def sensitivity(req: SensitivityRequest) -> dict:
     return m.sensitivity_tornado(req.scenario, n_paths=req.n_paths)
 
 
+class LeversRequest(BaseModel):
+    scenario: Scenario
+    n_paths: int = 1000
+
+
+def levers(req: LeversRequest) -> dict:
+    return m.levers(req.scenario, n_paths=req.n_paths)
+
+
 class StressRequest(BaseModel):
     scenario: Scenario
     shock_age: int

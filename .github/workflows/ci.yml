@@ -13,8 +13,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Runs are free only while the repository is public, so both jobs skip if it goes private.
 jobs:
   test:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -31,6 +33,7 @@ jobs:
       - run: npm test
 
   windows-installer:
+    if: ${{ !github.event.repository.private }}
     runs-on: windows-latest
     timeout-minutes: 45
     steps:

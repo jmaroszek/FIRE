@@ -172,6 +172,11 @@ async def sensitivity(req: analyses.SensitivityRequest, request: Request) -> dic
     return await pool.run(request, analyses.sensitivity, req)
 
 
+@app.post("/simulate/levers")
+async def levers(req: analyses.LeversRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.levers, req)
+
+
 @app.post("/simulate/stress")
 async def stress(req: analyses.StressRequest, request: Request) -> dict:
     return await pool.run(request, analyses.stress, req)
