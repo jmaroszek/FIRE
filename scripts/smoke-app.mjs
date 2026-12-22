@@ -17,7 +17,10 @@ async function connect() {
 }
 
 const browser = await connect();
-const [page] = await browser.pages();
+// The window is blank for a moment before the app loads into it.
+const target = await browser.waitForTarget(
+  (t) => t.type() === "page" && t.url().startsWith("http"), { timeout: 60_000 });
+const page = await target.page();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 try {
