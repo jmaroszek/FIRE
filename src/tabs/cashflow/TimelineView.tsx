@@ -7,6 +7,7 @@ import { Axis, Bar, MoneyShape, PhaseBar, Point, Row, Timeline, type Scale } fro
 import { Field, InfoTip, NameInput, NumberInput, PercentInput, Switch, fmtMoney } from "../../components/ui";
 import { RowName, StreamRow, type Edit } from "../../components/StreamRow";
 import { useDraft } from "../../components/useDraft";
+import { useFold } from "../../components/useFold";
 import { HSA_PENALTY_FREE_AGE, PENALTY_FREE_AGE } from "../../constants";
 import { KIND_META, displayKindOf, newEventOf, type DisplayKind } from "../../events";
 import {
@@ -296,6 +297,9 @@ function IncomeRows({ edit, scale, result, added }: { edit: Edit; scale: Scale; 
   );
 }
 
+/** Up to this many living costs are listed one by one from the start. */
+const OPEN_COSTS = 6;
+
 function CostGroup({ edit, scale, group, sections, added, onAdd }: {
   edit: Edit; scale: Scale; group: ExpenseGroup; sections: number; added: string | null; onAdd: () => void;
 }) {
@@ -307,7 +311,10 @@ function CostGroup({ edit, scale, group, sections, added, onAdd }: {
   const lanes = lanesIn(s, group, scale);
   const total = expenseTotalAt(group.streams, scale.now);
   const editing = edit.open === `section-${group.id}`;
-  const collapsed = group.manual && group.collapsed;
+  // Many costs that never change are a wall of equal bars. The totals say more, and open on a click.
+  const crowded = lanesOf(s.expense_streams, scale).length > OPEN_COSTS;
+  const [folded, setFolded] = useFold(`${s.name}/${group.id}`, group.streams.length > 0 && (group.collapsed || crowded));
+  const collapsed = group.manual && folded && !group.streams.some((e) => edit.open === `cost-${e.id}`);
   const moveLane = (i: number, dir: -1 | 1) => {
     const order = [...lanes];
     [order[i], order[i + dir]] = [order[i + dir], order[i]];
@@ -317,7 +324,7 @@ function CostGroup({ edit, scale, group, sections, added, onAdd }: {
   };
   const head = (
     <button type="button" className="tl-open" aria-expanded={!collapsed} disabled={!group.manual}
-      title={collapsed ? "Show" : "Hide"} onClick={() => patchSection({ collapsed: !collapsed })}>
+      title={collapsed ? "Show" : "Hide"} onClick={() => { if (!collapsed) edit.setOpen(null); setFolded(!collapsed); }}>
       <span className="chev" aria-hidden="true">▸</span><span className="tl-text">{group.name}</span>
     </button>
   );
@@ -330,7 +337,7 @@ function CostGroup({ edit, scale, group, sections, added, onAdd }: {
       {collapsed ? (
         <Row className="tl-folded" name={head} amount={amount}>
           {lanes.length > 0 && <Bar start={Math.min(...group.streams.map((e) => startOf(e, scale)))} end={Math.max(...group.streams.map((e) => endOf(e, scale)))}
-            color={COLORS.cost} title={`${group.name}: ${lanes.length} costs`} onClick={() => patchSection({ collapsed: false })} />}
+            color={COLORS.cost} soft={group.streams.every((e) => !e.essential)} title={`${group.name}: ${lanes.length} costs`} onClick={() => setFolded(false)} />}
         </Row>
       ) : <GroupHead title={head} total={amount}>
         <button type="button" className="ghost add" onClick={onAdd}>+ Cost</button>
@@ -395,7 +402,10 @@ function ElsewhereRows({ edit, scale }: { edit: Edit; scale: Scale }) {
   const loans = (s.liabilities ?? []).filter((l) => l.balance > 0);
   const care = s.ltc?.enabled ? s.ltc : null;
   const medical = lanesOf(s.medical_streams ?? [], scale);
-  if (!running.length && !loans.length && !care && !medical.length) return null;
+  const names = [...medical.map((lane) => lane.name), ...(care ? ["Long-Term Care"] : []), ...(running.length || (home?.mortgage.loanToday ?? 0) > 0 ? ["Home"] : []),
+    ...loans.map((l) => l.name)];
+  const [folded, setFolded] = useFold(`${s.name}/elsewhere`, names.length > 1);
+  if (!names.length) return null;
   const paidOff = (l: Scenario["liabilities"][number]) => {
     let age = Math.max(l.start_age ?? scale.now, scale.now);
     for (let owed = l.balance; owed > 0.5 && age <= scale.horizon; age++) owed = owed * (1 + l.interest_rate) - l.annual_payment;
@@ -403,7 +413,13 @@ function ElsewhereRows({ edit, scale }: { edit: Edit; scale: Scale }) {
   };
   return (
     <div className="tl-section">
-      <GroupHead title={<span className="tl-heading is-small">Set On Other Tabs</span>} />
+      <GroupHead title={
+        <button type="button" className="tl-open" aria-expanded={!folded} title={folded ? "Show" : "Hide"} onClick={() => setFolded(!folded)}>
+          <span className="chev" aria-hidden="true">▸</span><span className="tl-text">Set On Other Tabs</span>
+        </button>}>
+        {folded && <span className="tl-names">{names.join(", ")}</span>}
+      </GroupHead>
+      {!folded && <>
       {medical.map((lane) => {
         const items = lane.parts.map((p) => p.item);
         return <LinkRow key={lane.name} name={lane.name} where="Healthcare" amount={items[0].annual} to={to("healthcare")}
@@ -417,6 +433,7 @@ function ElsewhereRows({ edit, scale }: { edit: Edit; scale: Scale }) {
         start={home.mortgage.startAge} end={Math.min(home.mortgage.payoffAge, s.housing!.sale_age ?? Infinity, scale.horizon)} to={to("housing", "home")} />}
       {loans.map((l, i) => <LinkRow key={`${l.name}-${i}`} name={l.name} where="Accounts" amount={l.annual_payment} to={to("accounts", "balances")}
         start={Math.max(l.start_age ?? scale.now, scale.now)} end={paidOff(l)} />)}
+      </>}
     </div>
   );
 }
@@ -564,6 +581,7 @@ export default function TimelineView({ scenario }: { scenario: Scenario }) {
         <CostGroup key={group.id ?? "none"} edit={edit} scale={scale} group={group} sections={sections} added={added}
           onAdd={() => addCost(group.id)} />
       ))}
+      <ElsewhereRows edit={edit} scale={scale} />
       <GroupHead title={<span className="tl-heading">Children<InfoTip text="What a child adds to the budget. It ends by itself when they are grown. The child tax credit and other tax savings are included. Drag a child who is not born yet." /></span>}>
         <button type="button" className="ghost add" onClick={() => {
           setScenario({ ...s, children: [...children, newChild(s)] });
@@ -572,7 +590,6 @@ export default function TimelineView({ scenario }: { scenario: Scenario }) {
       </GroupHead>
       {children.map((_, i) => <ChildRow key={i} edit={edit} scale={scale} index={i} isNew={added === `child-${i}`} />)}
       <CollegeFundRow edit={edit} scale={scale} result={known} />
-      <ElsewhereRows edit={edit} scale={scale} />
 
       <GroupHead title={<span className="tl-heading">Life Events<InfoTip text={A.events} /></span>}>
         {ADDABLE.map(({ kind, label }) => (

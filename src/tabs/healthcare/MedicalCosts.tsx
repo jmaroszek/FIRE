@@ -99,7 +99,7 @@ export default function MedicalCosts({ scenario }: { scenario: Scenario }) {
         {!streams.length && !care.enabled && <p className="hint tl-empty">Nothing here yet. Add copays, dental or prescriptions.</p>}
       </Timeline>
       {!covered && (
-        <p className="note">
+        <p className="note is-wide">
           There are no Medicare premiums in this plan. They cost about {fmtMoney(MEDICARE_PREMIUMS)} a year{dates ? " for each of you" : ""} from {MEDICARE_AGE}.{" "}
           <button type="button" className="link-action" onClick={() =>
             setScenario(put([...streams, medicarePremiums(), ...(dates ? [medicarePremiums(dates.offset)] : [])]))}>Add them</button>
