@@ -9,6 +9,7 @@ import pytest
 
 from fire_engine import Scenario, run
 from fire_engine import metrics as m
+from fire_engine.sampling import MarketPaths
 from fire_engine.scenario import (
     Account,
     AccountType,
@@ -22,6 +23,7 @@ from fire_engine.scenario import (
     Profile,
     SimSettings,
     SpendingStrategy,
+    SocialSecurity,
 )
 
 
@@ -32,7 +34,7 @@ def _frozen_market(stock: float = 0.05, bond: float = 0.05) -> dict:
                            stocks={"real_cagr": stock, "vol": 0.0},
                            bonds={"real_cagr": bond, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
 
@@ -146,8 +148,8 @@ def test_percent_portfolio_spends_fixed_fraction_and_never_depletes():
 
 
 def test_vpw_rate_matches_annuity_factor():
-    n, rr = 70 - 46, 0.03
-    rate = rr / (1 - (1 + rr) ** (-n))  # annuity payout factor at the retirement year
+    n, rr = 70 - 46 + 1, 0.03  # ages 46..70 inclusive, spent at the start of each year
+    rate = rr / (1 - (1 + rr) ** (-n)) / (1 + rr)  # annuity-due payout factor
     s = _pct_strategy_scenario(1_000_000, 50000, False, SpendingStrategy(
         kind="percent_portfolio", rate_mode="vpw", vpw_real_return=0.03, bounded=False))
     r = run(s)
@@ -329,3 +331,26 @@ def test_summarize_carries_new_keys():
     for key in ("ss_income_median_real", "marginal_rate_median", "port_return_fan",
                 "inflation_fan", "lifetime_tax", "failure_magnitude"):
         assert key in s
+
+
+@pytest.mark.parametrize("mode", ["fixed", "vpw"])
+def test_percentage_rules_spend_benefits_on_top_of_the_portfolio_share(mode):
+    """Age 70, $1M in a Roth, $48,000 a year of Social Security, nothing growing."""
+    s = Scenario(
+        profile=Profile(birth_year=1957, horizon_age=90, state_tax_rate=0.0),
+        sim=SimSettings(start_year=2027, n_paths=1), retirement_age=65,
+        accounts=[Account(type="roth_ira", balance=1_000_000, roth_contribution_basis=1_000_000)],
+        expense_streams=[ExpenseStream(name="Needs", annual=30_000),
+                         ExpenseStream(name="Wants", annual=30_000, essential=False)],
+        social_security=SocialSecurity(monthly_at_fra=4_000, claiming_age=67),
+        spending_strategy=SpendingStrategy(kind="percent_portfolio", rate_mode=mode, rate=0.04,
+                                           vpw_real_return=0.0, bounded=False),
+    )
+    flat = np.zeros((1, s.n_years))
+    r = run(s, paths=MarketPaths(stock=flat, bond=flat, cash=flat, inflation=flat,
+                                 cum_inflation=np.ones((1, s.n_years + 1))))
+    first = 40_000 if mode == "fixed" else 1_000_000 / s.n_years
+    assert r.expenses[0, 0] == pytest.approx(48_000 + first)
+    assert r.success_rate == 1.0
+    if mode == "vpw":  # level spending, instead of saving the benefit for the last year
+        assert r.expenses[0].max() < 1.1 * r.expenses[0].min()

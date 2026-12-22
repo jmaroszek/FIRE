@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fmtMoney, fmtPct, fmtTipMoney } from "./format";
+import { fmtChance, fmtInput, fmtMoney, fmtPct, fmtTipMoney, parseInput, planFileName, stepInput } from "./format";
 
 describe("fmtMoney", () => {
   it("formats whole dollars with grouping", () => {
@@ -33,4 +33,31 @@ describe("fmtTipMoney", () => {
   it("matches fmtMoney for finite values", () => {
     expect(fmtTipMoney(1000)).toBe(fmtMoney(1000));
   });
+});
+
+describe("numeric inputs", () => {
+  it("groups thousands and keeps decimals", () => {
+    expect([110000, 9500, 0.65, -12500, 12345.5].map(fmtInput))
+      .toEqual(["110,000", "9,500", "0.65", "-12,500", "12,345.5"]);
+  });
+  it("reads what people type or paste, and waits on half-typed numbers", () => {
+    expect(["$1,250,000", " 42 ", ".5", "7.", "-35"].map(parseInput)).toEqual([1250000, 42, 0.5, 7, -35]);
+    expect(["", "-", ".", "12abc", "1.2.3"].map(parseInput)).toEqual([null, null, null, null, null]);
+  });
+  it("steps cleanly inside the limits", () => {
+    expect(stepInput(0.65, 1, { step: 0.05 })).toBe(0.7);
+    expect(stepInput(105, 1, { max: 105 })).toBe(105);
+    expect(stepInput(200, -1, { step: 500, min: 0 })).toBe(0);
+  });
+});
+
+describe("planFileName", () => {
+  it("matches what the server stores", () => {
+    expect(planFileName(" Age 45, (frugal) ")).toBe("Age 45 frugal");
+    expect(planFileName("?!")).toBe("");
+  });
+});
+
+it("never rounds a chance up to certain or down to none", () => {
+  expect([1, 0.997, 0.94, 0.002, 0].map(fmtChance)).toEqual(["100%", "over 99%", "94%", "under 1%", "0%"]);
 });

@@ -1,29 +1,263 @@
 {
-  "_comment": "2026 federal tax parameters, single filer (verified against IRS Rev. Proc. / Tax Foundation, June 2026). All thresholds in nominal base_year dollars; the engine scales them by each path's cumulative simulated inflation. EXCEPTION: the Social Security provisional-income thresholds are not indexed in statute and are left unscaled (see _ss_comment). Refresh annually.",
-  "base_year": 2026,
-  "single": {
-    "standard_deduction": 16100,
-    "ordinary_brackets": [
-      { "rate": 0.10, "up_to": 12400 },
-      { "rate": 0.12, "up_to": 50400 },
-      { "rate": 0.22, "up_to": 105700 },
-      { "rate": 0.24, "up_to": 201775 },
-      { "rate": 0.32, "up_to": 256225 },
-      { "rate": 0.35, "up_to": 640600 },
-      { "rate": 0.37, "up_to": null }
-    ],
-    "ltcg_brackets": [
-      { "rate": 0.0, "up_to": 49450 },
-      { "rate": 0.15, "up_to": 545500 },
-      { "rate": 0.20, "up_to": null }
-    ]
+  "_comment": "Federal tax parameters by plan year, single filer. A scenario uses the entry for its start_year (or the nearest published year), because every scenario input is in start-year dollars; the engine then scales the thresholds by each path's cumulative inflation. To refresh: add the new year's entry, keep the old ones.",
+  "_sources": {
+    "2026": "Rev. Proc. 2025-32 (brackets), SSA 2026 determinations, CMS 2026 Part B/D notice, Rev. Proc. 2025-25 (ACA)",
+    "2027": "Rev. Proc. 2026-35 (brackets), SSA 2027 determinations, CMS 2027 Part B/D notice, Rev. Proc. 2026-26 (ACA)"
+  },
+  "years": {
+    "2026": {
+      "single": {
+        "standard_deduction": 16100,
+        "additional_deduction_65": 2050,
+        "ordinary_brackets": [
+          {
+            "rate": 0.1,
+            "up_to": 12400
+          },
+          {
+            "rate": 0.12,
+            "up_to": 50400
+          },
+          {
+            "rate": 0.22,
+            "up_to": 105700
+          },
+          {
+            "rate": 0.24,
+            "up_to": 201775
+          },
+          {
+            "rate": 0.32,
+            "up_to": 256225
+          },
+          {
+            "rate": 0.35,
+            "up_to": 640600
+          },
+          {
+            "rate": 0.37,
+            "up_to": null
+          }
+        ],
+        "ltcg_brackets": [
+          {
+            "rate": 0.0,
+            "up_to": 49450
+          },
+          {
+            "rate": 0.15,
+            "up_to": 545500
+          },
+          {
+            "rate": 0.2,
+            "up_to": null
+          }
+        ]
+      },
+      "social_security": {
+        "wage_base": 184500,
+        "bend_points": [
+          1286,
+          7749
+        ],
+        "quarter_of_coverage": 1890
+      },
+      "irmaa_single": [
+        {
+          "magi_threshold": 109000,
+          "part_b_monthly": 81.2,
+          "part_d_monthly": 14.5
+        },
+        {
+          "magi_threshold": 137000,
+          "part_b_monthly": 202.9,
+          "part_d_monthly": 37.5
+        },
+        {
+          "magi_threshold": 171000,
+          "part_b_monthly": 324.6,
+          "part_d_monthly": 60.4
+        },
+        {
+          "magi_threshold": 205000,
+          "part_b_monthly": 446.3,
+          "part_d_monthly": 83.3
+        },
+        {
+          "magi_threshold": 500000,
+          "part_b_monthly": 487.0,
+          "part_d_monthly": 91.0
+        }
+      ],
+      "aca": {
+        "fpl_single": 15650,
+        "applicable_pct": [
+          [
+            1.0,
+            0.021
+          ],
+          [
+            1.33,
+            0.021
+          ],
+          [
+            1.33,
+            0.0314
+          ],
+          [
+            1.5,
+            0.0419
+          ],
+          [
+            2.0,
+            0.066
+          ],
+          [
+            2.5,
+            0.0844
+          ],
+          [
+            3.0,
+            0.0996
+          ],
+          [
+            4.0,
+            0.0996
+          ]
+        ]
+      }
+    },
+    "2027": {
+      "single": {
+        "standard_deduction": 16600,
+        "additional_deduction_65": 2100,
+        "ordinary_brackets": [
+          {
+            "rate": 0.1,
+            "up_to": 12800
+          },
+          {
+            "rate": 0.12,
+            "up_to": 52025
+          },
+          {
+            "rate": 0.22,
+            "up_to": 109125
+          },
+          {
+            "rate": 0.24,
+            "up_to": 208325
+          },
+          {
+            "rate": 0.32,
+            "up_to": 264550
+          },
+          {
+            "rate": 0.35,
+            "up_to": 661375
+          },
+          {
+            "rate": 0.37,
+            "up_to": null
+          }
+        ],
+        "ltcg_brackets": [
+          {
+            "rate": 0.0,
+            "up_to": 51050
+          },
+          {
+            "rate": 0.15,
+            "up_to": 563200
+          },
+          {
+            "rate": 0.2,
+            "up_to": null
+          }
+        ]
+      },
+      "social_security": {
+        "wage_base": 192300,
+        "bend_points": [
+          1340,
+          8077
+        ],
+        "quarter_of_coverage": 1970
+      },
+      "irmaa_single": [
+        {
+          "magi_threshold": 112000,
+          "part_b_monthly": 83.7,
+          "part_d_monthly": 15.4
+        },
+        {
+          "magi_threshold": 141000,
+          "part_b_monthly": 209.4,
+          "part_d_monthly": 39.7
+        },
+        {
+          "magi_threshold": 177000,
+          "part_b_monthly": 335.0,
+          "part_d_monthly": 64.0
+        },
+        {
+          "magi_threshold": 212000,
+          "part_b_monthly": 460.6,
+          "part_d_monthly": 88.3
+        },
+        {
+          "magi_threshold": 500000,
+          "part_b_monthly": 502.4,
+          "part_d_monthly": 96.4
+        }
+      ],
+      "aca": {
+        "fpl_single": 15960,
+        "applicable_pct": [
+          [
+            1.0,
+            0.0215
+          ],
+          [
+            1.33,
+            0.0215
+          ],
+          [
+            1.33,
+            0.0323
+          ],
+          [
+            1.5,
+            0.043
+          ],
+          [
+            2.0,
+            0.0678
+          ],
+          [
+            2.5,
+            0.0866
+          ],
+          [
+            3.0,
+            0.1022
+          ],
+          [
+            4.0,
+            0.1022
+          ]
+        ]
+      }
+    }
   },
   "fica": {
     "social_security_rate": 0.062,
-    "social_security_wage_base": 184500,
-    "medicare_rate": 0.0145
+    "medicare_rate": 0.0145,
+    "_additional_medicare_comment": "0.9% on wages above the threshold (IRC 3101(b)(2)); like NIIT, the threshold is fixed in statute and not indexed.",
+    "additional_medicare_rate": 0.009,
+    "additional_medicare_threshold": 200000
   },
-  "early_withdrawal_penalty": 0.10,
+  "early_withdrawal_penalty": 0.1,
   "_niit_comment": "Net Investment Income Tax (IRC 1411): 3.8% on the lesser of net investment income and the MAGI excess over the threshold. The threshold is fixed in statute and NOT inflation-indexed — like the SS provisional bases below, it is compared against NOMINAL income unscaled, so an inflating retirement drifts more investment income into the 3.8% band.",
   "niit_rate": 0.038,
   "niit_magi_threshold": 200000,

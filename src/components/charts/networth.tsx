@@ -26,6 +26,9 @@ export const FanChart = React.memo(function FanChart(props: {
   birthYear?: number;
   glidepathToZero?: boolean;
   height?: number;
+  /** For the Overview: no title of its own, and scaled to the middle line so the
+   *  working years are not flattened by the best futures. */
+  compact?: boolean;
 }) {
   const fan = props.result.fan[props.display];
   const x = xValues(props.result, props.axisMode);
@@ -132,11 +135,12 @@ export const FanChart = React.memo(function FanChart(props: {
           // p95 tail doesn't stretch the axis to tens of millions. The full fan
           // is still drawn — double-click or drag to zoom out to it.
           yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s",
-            range: [0, Math.max(...fan.p75.filter((v) => isFinite(v)),
-                                ...fan.p50.filter((v) => isFinite(v))) * 1.1],
+            range: [0, Math.max(...(props.compact ? [] : fan.p75.filter((v) => isFinite(v))),
+                                ...fan.p50.filter((v) => isFinite(v))) * (props.compact ? 1.5 : 1.1)],
             autorange: false },
           xaxis: { ...baseLayout.xaxis, title: { text: props.axisMode === "age" ? "Age" : "Year" } },
-          title: { text: `Net Worth (${props.display === "real" ? "Today's" : "Nominal"} $)`, font: { size: 14 } },
+          ...(props.compact ? { margin: { ...baseLayout.margin, t: 24 } } : {}),
+          title: props.compact ? undefined : { text: `Net Worth (${props.display === "real" ? "Today's" : "Nominal"} $)`, font: { size: 14 } },
         }}
         config={config}
         style={{ width: "100%" }}

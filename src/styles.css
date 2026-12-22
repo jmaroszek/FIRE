@@ -356,51 +356,31 @@ main { padding: 18px; max-width: 1500px; width: 100%; margin: 0 auto; }
   min-width: 340px;
 }
 
-/* Healthcare: the medical-stream editor has a dense row of inputs, while ACA and
-   IRMAA are compact MAGI-dependent premium controls. Give the table the wide
-   lane and stack the premium toggles together. */
-.healthcare-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: stretch;
-}
-.healthcare-grid .card { min-width: 0; }
+/* Healthcare: spending and long-term care side by side, then the income-linked
+   premiums across the full width with ACA and IRMAA next to each other. */
+.healthcare-grid { display: flex; flex-direction: column; align-items: stretch; }
+.healthcare-grid .card { flex: none; min-width: 0; }
 .healthcare-left-stack {
-  grid-column: span 2;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr));
   gap: 16px;
-  min-width: 0;
-  min-height: 0;
 }
-.healthcare-grid .healthcare-medical {
-  flex: 1 1 auto;
-  min-height: 220px;
-  display: flex;
-  flex-direction: column;
+.healthcare-premiums {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-content: start;
+  gap: 0 40px;
 }
-.healthcare-grid .healthcare-ltc { flex: 0 0 auto; }
-.healthcare-ltc .hint { max-width: 760px; }
-.healthcare-grid .healthcare-premiums { grid-column: span 1; }
-.healthcare-grid .card.full { grid-column: 1 / -1; }
-.medical-table-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-.healthcare-medical .table.fit { width: 100%; table-layout: fixed; }
+.healthcare-premiums > .card-head, .healthcare-premiums > .card-head + :last-child { grid-column: 1 / -1; }
+.medical-table-scroll { overflow-x: auto; }
+.healthcare-medical .table.fit { width: 100%; min-width: 520px; table-layout: fixed; }
 .healthcare-medical .namecell input { width: 100%; }
-.healthcare-medical .table th:nth-child(1) { width: 42%; }
+.healthcare-medical .table th:nth-child(1) { width: 34%; }
 .healthcare-medical .table th:nth-child(2) { width: 18%; }
-.healthcare-medical .table th:nth-child(3) { width: 18%; }
-.healthcare-medical .table th:nth-child(4) { width: 14%; }
+.healthcare-medical .table th:nth-child(3) { width: 25%; }
+.healthcare-medical .table th:nth-child(4) { width: 15%; }
 .healthcare-medical .table th:nth-child(5) { width: 8%; }
 .healthcare-medical .table .agecell .numwrap input { max-width: 52px; }
-.premium-modeling-block + .premium-modeling-block {
-  border-top: 1px solid var(--border);
-  margin-top: 16px;
-  padding-top: 14px;
-}
 .premium-modeling-block h4 {
   margin: 0 0 10px;
   font-size: 13px;
@@ -408,9 +388,9 @@ main { padding: 18px; max-width: 1500px; width: 100%; margin: 0 auto; }
 }
 .premium-fields {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: flex-end;
 }
 .premium-row {
   display: flex;
@@ -419,15 +399,11 @@ main { padding: 18px; max-width: 1500px; width: 100%; margin: 0 auto; }
   align-items: flex-end;
 }
 .premium-row-paired .field { flex: 0 0 140px; }
-.premium-row-paired input[type="number"] { width: 110px; max-width: 110px; }
+.premium-row-paired input.num { width: 110px; max-width: 110px; }
 .healthcare-premiums .hint { max-width: 100%; }
 
 @media (max-width: 900px) {
-  .healthcare-grid { grid-template-columns: 1fr; }
-  .healthcare-left-stack,
-  .healthcare-grid .healthcare-medical,
-  .healthcare-grid .healthcare-premiums,
-  .healthcare-grid .card.full { grid-column: auto; }
+  .healthcare-premiums { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }
 
 /* Housing: when enabled, keep the core inputs and the loan what-if table in the
@@ -570,9 +546,11 @@ button {
   padding: 5px 12px;
   cursor: pointer;
   font-size: 13px;
+  font-family: inherit;
 }
 button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: 0.5; cursor: default; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 button.ghost { background: none; border-color: transparent; color: var(--muted); }
 button.ghost:hover:not(:disabled) { color: var(--fg); border-color: var(--border); }
 
@@ -590,6 +568,8 @@ textarea { resize: vertical; min-height: 70px; line-height: 1.45; }
 /* selects size to their longest option — never truncate a choice */
 select { max-width: none; width: auto; }
 input[type="checkbox"] { max-width: none; }
+/* under its label, a checkbox lines up with the text fields beside it */
+.field > input[type="checkbox"] { align-self: flex-start; width: 16px; height: 16px; margin: 6px 0; }
 input[type="range"] { max-width: 220px; accent-color: var(--accent); padding: 0; }
 input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
 
@@ -612,8 +592,8 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
 .numwrap { display: inline-flex; align-items: center; gap: 4px; }
 .suffix { color: var(--muted); font-size: 12px; }
 /* size inputs to their content type: percents are short, money is medium */
-.fields input[type="number"] { width: 110px; }
-.fields .numwrap:has(.suffix) input[type="number"] { width: 72px; }
+.fields input.num { width: 110px; }
+.fields .numwrap:has(.suffix) input.num { width: 72px; }
 
 /* Market-model asset returns: a compact stocks/bonds matrix so both assets sit
    on one row, with a per-cell "≈ X% real/nominal" conversion readout. */
@@ -658,7 +638,10 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
 .table input { max-width: 110px; }
 .table .numwrap input { max-width: 88px; }
 .agecell { white-space: nowrap; }
-.table .agecell .numwrap input { max-width: 46px; }
+/* two- and three-digit ages need the whole box, so drop the spinner arrows */
+.table .agecell .numwrap input { max-width: 46px; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.table .agecell .numwrap input::-webkit-inner-spin-button,
+.table .agecell .numwrap input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .namecell input { max-width: none; width: 190px; }
 .cpicell .numwrap input { max-width: 56px; }
 
@@ -667,7 +650,7 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
    leftover space (capped so its bars don't stretch absurdly wide), and the row
    wraps the panel below the table on narrow viewports. */
 .card-split { display: flex; flex-wrap: wrap; gap: 16px 36px; align-items: flex-start; }
-.card-split-main { flex: 0 0 auto; }
+.card-split-main { flex: 0 0 auto; min-width: 0; max-width: 100%; overflow-x: auto; }
 /* Grow the left column to fill the row so the side panel stays anchored in the
    right-hand gutter even when the main column is short (e.g. no income streams,
    just the header) instead of drifting in beside it. */
@@ -689,7 +672,8 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
    the guardrails grid wrapping to multiple rows for Constant Dollar) on the left,
    with the strategy description and the in-tile spending preview filling the right.
    The same skeleton holds for every strategy — only the knobs and the plot change. */
-.strategy-controls { flex: 0 0 320px; max-width: 320px; }
+.strategy-controls { flex: 0 0 340px; max-width: 340px; overflow: visible; }
+.strategy-controls .num { max-width: 110px; }
 .strategy-explain { flex: 1 1 360px; min-width: 300px;
   display: flex; flex-direction: column; gap: 8px; }
 .strategy-explain .hint { margin: 0; max-width: 640px; }
@@ -719,7 +703,7 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #0f141b;
-  overflow: hidden;
+  overflow-x: auto; /* the row buttons stay reachable in a small window */
 }
 .expense-section-head {
   display: flex;
@@ -841,8 +825,7 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
 .stat-sub { color: var(--muted); font-size: 12px; }
 
 /* Income shock: before/after numbers lead, inputs sit in a column to the right. */
-.shock-body { display: flex; align-items: flex-start; gap: 40px; flex-wrap: wrap; }
-.shock-inputs { flex-direction: column; align-items: flex-start; gap: 12px; }
+.shock-body { display: flex; align-items: flex-start; gap: 18px 40px; flex-wrap: wrap; }
 .shock-compare { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
 /* New-retirement-age cell sits to the right of the success comparison, set off
    by a divider. Top-aligned so its heading lines up with the others even before
@@ -905,7 +888,7 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
   color: var(--fg);
 }
 
-.infotip { color: var(--muted); margin-left: 6px; cursor: help; font-size: 12px; }
+.infotip { color: var(--muted); margin-left: 6px; cursor: help; font-size: 12px; text-transform: none; }
 .infotip-body {
   position: fixed;
   z-index: 100;
@@ -1149,3 +1132,97 @@ line.spikeline:not([stroke-dasharray]) { display: none !important; }
   border-radius: 6px;
   margin-top: 8px;
 }
+
+/* ── Plan headline: top bar status and the Freedom verdict ──────────── */
+.tone-good { --tone: var(--green); }
+.tone-close { --tone: var(--amber); }
+.tone-short { --tone: var(--red); }
+.plan-status { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.plan-status strong { color: var(--fg); font-variant-numeric: tabular-nums; }
+.plan-status-age { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.plan-status-age button { padding: 2px 8px; font-size: 15px; line-height: 1.2; }
+.plan-status-rate { white-space: nowrap; transition: opacity 0.15s ease; }
+.plan-status-rate strong { color: var(--tone, var(--fg)); font-size: 15px; }
+.plan-status-rate.is-updating { opacity: 0.5; }
+.plan-status-delta { margin-left: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.plan-status-delta.up { color: var(--green); }
+.plan-status-delta.down { color: var(--red); }
+.verdict {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--tone);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.verdict p { margin: 0; }
+.verdict-line { font-size: 18px; }
+.verdict-line strong { color: var(--tone); }
+.verdict .verdict-advice { color: var(--muted); min-height: 1.5em; margin-top: 4px; }
+/* keep the top bar on one row at the smallest window, so sticky section tabs clear it */
+@media (max-width: 1150px) {
+  .topbar { gap: 6px; padding: 8px 10px; }
+  .plan-status { gap: 2px; }
+  .scenario-switch { max-width: 110px; }
+}
+
+/* ── Overview ───────────────────────────────────────────────────────── */
+.overview { max-width: 1480px; gap: 22px; }
+.answer { padding: 8px 2px 0; }
+.answer p { margin: 0; }
+.answer h1 { margin: 6px 0 0; font-size: 16px; font-weight: 500; color: var(--muted); }
+.answer-stage { font-size: 12px; font-weight: 600; color: var(--accent); }
+.answer-headline { font-size: 40px; line-height: 1.2; font-weight: 300; min-height: 48px; }
+.answer-headline strong { font-weight: 700; color: var(--tone, var(--fg)); }
+.answer .answer-detail { font-size: 15px; margin-top: 4px; min-height: 1.5em; }
+.figures {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px 28px;
+  margin: 0; padding: 14px 2px; border-block: 1px solid var(--border);
+}
+.figures dt { color: var(--muted); font-size: 12px; }
+.figures dd { margin: 0; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.figures dd.figure-sub { color: var(--muted); font-size: 12px; font-weight: 400; }
+.overview-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+@media (max-width: 1100px) {
+  .overview-body { grid-template-columns: minmax(0, 1fr); }
+}
+.milestones, .moves, .basics { list-style: none; margin: 0; padding: 0; }
+.milestones li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding-bottom: 14px; position: relative; }
+.milestones li:not(:last-child)::before {
+  content: ""; position: absolute; left: 16px; top: 25px; bottom: 1px; width: 1px; background: var(--border);
+}
+.milestone-age {
+  height: 24px; border-radius: 12px; border: 1px solid var(--border); text-align: center;
+  font-size: 12px; line-height: 22px; font-variant-numeric: tabular-nums;
+}
+.is-major .milestone-age { background: var(--amber); border-color: var(--amber); color: var(--bg); font-weight: 700; }
+.milestone-label { display: block; font-weight: 600; line-height: 24px; }
+.milestone-detail { display: block; color: var(--muted); font-size: 12px; }
+.moves li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; align-items: center;
+  padding: 9px 0; border-bottom: 1px solid var(--border);
+}
+.moves + .hint { margin-bottom: 0; }
+.move-effect { color: var(--green); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.basics li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; padding: 9px 0; }
+.basic-mark { text-align: center; font-weight: 700; color: var(--green); }
+.is-todo .basic-mark { color: var(--amber); }
+
+/* ── Guided setup ───────────────────────────────────────────────────── */
+button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+.setup { background: rgba(1, 4, 9, 0.88); }
+.setup-card { width: min(680px, 100%); padding: 28px 32px; }
+.setup-step { margin: 0; color: var(--accent); font-size: 12px; font-weight: 600; }
+.setup-card h2 { margin: 2px 0 14px; font-size: 26px; outline: none; }
+.setup-card h3 { margin: 22px 0 8px; font-size: 14px; }
+.setup-lead { margin: 0 0 18px; color: var(--muted); max-width: 56ch; }
+.setup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; }
+.setup-fields :is(input, select), .setup-loan input { width: 100%; max-width: none; }
+.setup-fields .numwrap, .setup-loan .numwrap { width: 100%; }
+.setup-loan { display: grid; grid-template-columns: 1.4fr 1fr 0.8fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 10px; }
+.setup-add { padding-left: 0; }
+.setup-error { margin: 16px 0 0; color: var(--red); }
+.setup-actions { justify-content: space-between; margin-top: 24px; }
+@media (max-width: 640px) { .setup-fields, .setup-loan { grid-template-columns: 1fr; } }
+.answer-headline.is-updating { opacity: 0.45; }
+.setup-note { grid-column: 1 / -1; margin: 0; }
+.infotip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 50%; }

@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from fire_engine import Scenario, example_scenario, run
+from fire_engine.sampling import sample_paths
 from fire_engine.scenario import (
     Account,
     AccountType,
@@ -29,7 +30,7 @@ FROZEN_MARKET = dict(
                        stocks={"real_cagr": 0.05, "vol": 0.0},
                        bonds={"real_cagr": 0.05, "vol": 0.0},
                        cash={"real_cagr": 0.0, "vol": 0.0},
-                       dividend_yield=0.0),
+                       dividend_yield=0.0, bond_yield=0.0),
     inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
 )
 
@@ -66,7 +67,7 @@ def test_spend_down_exact_and_failure_year():
                            stocks={"real_cagr": 0.0, "vol": 0.0},
                            bonds={"real_cagr": 0.0, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
     result = run(s)
@@ -190,15 +191,15 @@ def test_rmd_forced_at_75():
                            stocks={"real_cagr": 0.0, "vol": 0.0},
                            bonds={"real_cagr": 0.0, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
     result = run(s)
     rmd = 1_000_000 / 24.6
     assert result.rmds[0, 0] == pytest.approx(rmd)
     assert result.pools["trad"][0, 1] == pytest.approx(1_000_000 - rmd)
-    # RMD is ordinary income: taxable = rmd - 16,100
-    taxable = rmd - 16100
+    # RMD is ordinary income: taxable = rmd - (16,100 + 2,050 for being 65 or older)
+    taxable = rmd - 18150
     fed = 12400 * 0.10 + (taxable - 12400) * 0.12
     state_tax = 0.05 * taxable
     assert result.taxes_paid[0, 0] == pytest.approx(fed + state_tax, rel=1e-6)
@@ -224,7 +225,7 @@ def test_horizon_sensitivity_spend_down():
                            stocks={"real_cagr": 0.0, "vol": 0.0},
                            bonds={"real_cagr": 0.0, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
     out = horizon_sensitivity(s, cutoff_ages=[85, 90, 100], n_paths=3)
@@ -247,7 +248,7 @@ def test_rmd_starts_at_73_for_pre_1960_births():
                            stocks={"real_cagr": 0.0, "vol": 0.0},
                            bonds={"real_cagr": 0.0, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
     result = run(s)
@@ -349,8 +350,9 @@ def test_social_security_torpedo_partial_taxation():
         provisional = 30,000 + 0.5*40,000 = 50,000 > $34k upper threshold
         taxable SS  = min(0.85*40k, 0.85*(50k-34k) + min(0.5*40k, 4,500))
                     = min(34,000, 13,600 + 4,500) = 18,100   (partial, not the cap)
-        ordinary    = 30,000 + 18,100 = 48,100; taxable = 48,100 - 16,100 = 32,000
-        federal tax = 12,400*10% + 19,600*12% = 3,592
+        deduction   = 16,100 + 2,050 (65 or older) = 18,150
+        ordinary    = 30,000 + 18,100 = 48,100; taxable = 48,100 - 18,150 = 29,950
+        federal tax = 12,400*10% + 17,550*12% = 3,346
     """
     s = Scenario(
         profile=Profile(birth_year=1951, horizon_age=76, state_tax_rate=0.0),
@@ -365,7 +367,7 @@ def test_social_security_torpedo_partial_taxation():
     result = run(s)
     t0 = 75 - s.start_age
     assert result.ss_income[0, t0] == pytest.approx(40000.0)
-    assert result.taxes_paid[0, t0] == pytest.approx(3592.0, abs=1.0)
+    assert result.taxes_paid[0, t0] == pytest.approx(3346.0, abs=1.0)
 
 
 def test_trinity_replication_bootstrap():
@@ -400,13 +402,13 @@ def test_higher_equity_higher_median():
     assert med_a > med_c
 
 
-def test_two_phase_withdrawal_order_selects_by_age():
+def test_two_phase_withdrawal_order():
     from fire_engine.accounts import PENALTY_FREE_AGE
     from fire_engine.scenario import WithdrawalPolicy, WithdrawalSource
 
     p = WithdrawalPolicy()
-    assert p.order_for_age(45, PENALTY_FREE_AGE) is p.order
-    assert p.order_for_age(60, PENALTY_FREE_AGE) is p.late_order
+    assert not p.traditional_open(45, 45, PENALTY_FREE_AGE)
+    assert p.traditional_open(60, 45, PENALTY_FREE_AGE)
     # 59.5+ default taps traditional before Roth contributions; pre-59.5 is the
     # penalty-free bridge sources only.
     assert p.late_order.index(WithdrawalSource.trad) < \
@@ -453,7 +455,7 @@ def test_late_order_trad_first_preserves_roth():
                                stocks={"real_cagr": 0.0, "vol": 0.0},
                                bonds={"real_cagr": 0.0, "vol": 0.0},
                                cash={"real_cagr": 0.0, "vol": 0.0},
-                               dividend_yield=0.0),
+                               dividend_yield=0.0, bond_yield=0.0),
             inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
         )
 
@@ -493,7 +495,7 @@ def test_port_return_is_nominal_blend():
                            stocks={"real_cagr": 0.08, "vol": 0.0},
                            bonds={"real_cagr": 0.02, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.03, persistence=0.0, sigma=0.0, initial=0.03),
     )
     result = run(s)
@@ -525,7 +527,7 @@ def test_port_return_follows_allocation_regime_change():
                            stocks={"real_cagr": 0.08, "vol": 0.0},
                            bonds={"real_cagr": 0.02, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
     result = run(s)
@@ -555,7 +557,7 @@ def test_salary_regime_event_after_retirement_never_fires():
                            stocks={"real_cagr": 0.0, "vol": 0.0},
                            bonds={"real_cagr": 0.0, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
     result = run(s)
@@ -575,7 +577,7 @@ def _scale_base() -> dict:
                            stocks={"real_cagr": 0.0, "vol": 0.0},
                            bonds={"real_cagr": 0.0, "vol": 0.0},
                            cash={"real_cagr": 0.0, "vol": 0.0},
-                           dividend_yield=0.0),
+                           dividend_yield=0.0, bond_yield=0.0),
         inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
     )
 
@@ -619,3 +621,27 @@ def test_performance_budget():
     elapsed = time.perf_counter() - start
     print(f"\n2000 paths x {s.n_years} years: {elapsed*1000:.0f} ms")
     assert elapsed < 0.6, f"engine too slow for interactive use: {elapsed:.2f}s"
+
+
+@pytest.mark.parametrize("benefit_mode", ["manual", "estimated"])
+def test_shared_working_years_match_separate_runs(benefit_mode):
+    """The sweep reuses the working years; every result must equal a fresh run."""
+    from dataclasses import fields
+
+    from fire_engine.metrics.success import run_by_retirement_age
+
+    s = example_scenario().model_copy(deep=True)
+    s.sim.n_paths = 60
+    s.social_security.benefit_mode = benefit_mode
+    s.guardrails.enabled = True
+    paths = sample_paths(s)
+    start = s.start_age
+    for age, shared in run_by_retirement_age(s, paths, [start, start + 12, 50, 64, 70]):
+        fresh = run(s, paths=paths, retirement_age=age)
+        for f in fields(fresh):
+            a, b = getattr(shared, f.name), getattr(fresh, f.name)
+            if isinstance(b, dict):
+                for key in b:
+                    np.testing.assert_array_equal(a[key], b[key], err_msg=f"{age} {f.name} {key}")
+            elif isinstance(b, np.ndarray):
+                np.testing.assert_array_equal(a, b, err_msg=f"{age} {f.name}")

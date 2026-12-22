@@ -26,7 +26,7 @@ def _flat_market(stocks: float, bonds: float = 0.0, cash: float = 0.0) -> Market
         stocks={"real_cagr": stocks, "vol": 0.0},
         bonds={"real_cagr": bonds, "vol": 0.0},
         cash={"real_cagr": cash, "vol": 0.0},
-        dividend_yield=0.0,
+        dividend_yield=0.0, bond_yield=0.0,
     )
 
 
@@ -215,6 +215,13 @@ def test_fire_number_mc_scales_above_current_balance_when_short():
     assert 450_000 < fire < 750_000
     at = fire / 100_000
     assert run(s, retirement_age=s.start_age, balance_scale=at).success_rate >= 0.90
+
+
+def test_fire_number_mc_answers_someone_just_starting_out():
+    # $1,000 saved is about 600 times short: the search used to stop at 200 times.
+    fire = m.fire_number_mc(_mc_scenario(balance=1_000), n_paths=8)
+    assert fire is not None
+    assert 450_000 < fire < 750_000
 
 
 def test_fire_number_mc_scales_below_five_percent_when_overfunded():

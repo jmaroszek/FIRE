@@ -54,6 +54,10 @@ class MarketModel(BaseModel):
     bootstrap_mean_shift: bool = False
     # Annual qualified dividend yield assumed for the taxable account's stock portion.
     dividend_yield: float = 0.02
+    # Annual interest paid by the taxable account's bond portion, taxed as ordinary
+    # income each year. Part of the bond return, not on top of it. 4% is close to
+    # the long-run average yield of the 10-year Treasury.
+    bond_yield: float = 0.04
     # Weighted fund expense ratio (e.g. 0.0005 = 0.05%), applied as a drag on the
     # invested (stock + bond) blended return each year. The dedicated cash pool is
     # unaffected (you hold cash directly, not in a fund). 0 = free index funds.

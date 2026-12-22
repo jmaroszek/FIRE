@@ -23,7 +23,7 @@ NO_GROWTH = dict(
                        stocks={"real_cagr": 0.0, "vol": 0.0},
                        bonds={"real_cagr": 0.0, "vol": 0.0},
                        cash={"real_cagr": 0.0, "vol": 0.0},
-                       dividend_yield=0.0),
+                       dividend_yield=0.0, bond_yield=0.0),
     inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
 )
 
@@ -131,7 +131,7 @@ def _post60_retiree(mode, *, annual=100000, conversion=None) -> Scenario:
 
 
 def _ceiling_12() -> float:
-    tables = load_tax_tables()
+    tables = load_tax_tables(2026)
     return float(ordinary_bracket_top("12", tables, 1.0)) + float(tables.standard_deduction)
 
 

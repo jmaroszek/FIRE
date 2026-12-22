@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -30,17 +31,48 @@ class TaxTables:
     ss_rate: float
     ss_wage_base: float
     medicare_rate: float
+    additional_medicare_rate: float  # 0.9% above a fixed nominal wage threshold
+    additional_medicare_threshold: float
     early_penalty: float
     ss_taxable_fraction: float  # statutory maximum (0.85) taxable share of benefits
     ss_base_lower: float  # provisional-income threshold where 50% taxation begins
     ss_base_upper: float  # provisional-income threshold where 85% taxation begins
     niit_rate: float  # Net Investment Income Tax rate (3.8%)
     niit_threshold: float  # NIIT MAGI threshold — statutory, NOT inflation-indexed
+    additional_deduction_65: float  # extra standard deduction from age 65
+    ss_bend_points: tuple[float, float]  # monthly AIME bend points
+    ss_quarter_of_coverage: float  # earnings that buy one Social Security credit
+    irmaa_tiers: tuple[tuple[float, float], ...]  # (MAGI threshold, annual Part B + D surcharge)
+    aca_fpl_single: float  # poverty guideline that applies to this coverage year
+    aca_applicable_pct: tuple[tuple[float, float], ...]  # (FPL multiple, share of MAGI)
 
 
-def load_tax_tables() -> TaxTables:
-    raw = json.loads((DATA_DIR / "tax_data.json").read_text())
-    single = raw["single"]
+def nearest_published_year(years, plan_year: int | None) -> int:
+    """The table year that governs a plan starting in `plan_year`: the latest
+    published year not after it, or the earliest one for an older plan. `None`
+    means the newest table."""
+    available = sorted(int(y) for y in years)
+    if plan_year is None:
+        return available[-1]
+    not_after = [y for y in available if y <= plan_year]
+    return not_after[-1] if not_after else available[0]
+
+
+@lru_cache(maxsize=None)
+def _raw_tax_data() -> dict:
+    return json.loads((DATA_DIR / "tax_data.json").read_text(encoding="utf-8"))
+
+
+def load_tax_tables(plan_year: int | None = None) -> TaxTables:
+    """Tax parameters for a plan starting in `plan_year` (newest when None)."""
+    return _tax_tables(nearest_published_year(_raw_tax_data()["years"], plan_year))
+
+
+@lru_cache(maxsize=None)
+def _tax_tables(table_year: int) -> TaxTables:
+    raw = _raw_tax_data()
+    year = raw["years"][str(table_year)]
+    single, ss, aca = year["single"], year["social_security"], year["aca"]
 
     def parse(brackets):
         thresholds = np.array(
@@ -52,59 +84,76 @@ def load_tax_tables() -> TaxTables:
     ord_thr, ord_rates = parse(single["ordinary_brackets"])
     ltcg_thr, ltcg_rates = parse(single["ltcg_brackets"])
     return TaxTables(
-        base_year=raw["base_year"],
+        base_year=table_year,
         standard_deduction=single["standard_deduction"],
         ordinary_thresholds=ord_thr,
         ordinary_rates=ord_rates,
         ltcg_thresholds=ltcg_thr,
         ltcg_rates=ltcg_rates,
         ss_rate=raw["fica"]["social_security_rate"],
-        ss_wage_base=raw["fica"]["social_security_wage_base"],
+        ss_wage_base=ss["wage_base"],
         medicare_rate=raw["fica"]["medicare_rate"],
+        additional_medicare_rate=raw["fica"]["additional_medicare_rate"],
+        additional_medicare_threshold=raw["fica"]["additional_medicare_threshold"],
         early_penalty=raw["early_withdrawal_penalty"],
         ss_taxable_fraction=raw["ss_taxable_fraction"],
         ss_base_lower=raw["ss_provisional_base_lower"],
         ss_base_upper=raw["ss_provisional_base_upper"],
         niit_rate=raw["niit_rate"],
         niit_threshold=raw["niit_magi_threshold"],
+        additional_deduction_65=single["additional_deduction_65"],
+        ss_bend_points=tuple(ss["bend_points"]),
+        ss_quarter_of_coverage=ss["quarter_of_coverage"],
+        irmaa_tiers=tuple(
+            (tier["magi_threshold"], 12 * (tier["part_b_monthly"] + tier["part_d_monthly"]))
+            for tier in year["irmaa_single"]),
+        aca_fpl_single=aca["fpl_single"],
+        aca_applicable_pct=tuple(tuple(row) for row in aca["applicable_pct"]),
     )
+
+
+_TOP_EDGE = 1e12  # stands in for the open-ended top bracket
+
+
+@lru_cache(maxsize=64)
+def _cumulative_schedule(thresholds: bytes, rates: bytes) -> tuple[np.ndarray, np.ndarray]:
+    """Bracket edges and the total tax due at each of them."""
+    edges = np.concatenate(([0.0], np.frombuffer(thresholds)[:-1], [_TOP_EDGE]))
+    return edges, np.concatenate(([0.0], np.cumsum(np.diff(edges) * np.frombuffer(rates))))
+
+
+def _schedule_tax(income: np.ndarray, thresholds: np.ndarray, rates: np.ndarray,
+                  infl: np.ndarray | float) -> np.ndarray:
+    """Tax from a bracket schedule whose thresholds scale with `infl`.
+
+    A bracket schedule is a piecewise-linear function of income, so interpolate
+    between the cumulative tax at each bracket edge instead of summing brackets.
+    """
+    edges, cumulative = _cumulative_schedule(thresholds.tobytes(), rates.tobytes())
+    return np.interp(income / infl, edges, cumulative) * infl
 
 
 def bracket_tax(income: np.ndarray, thresholds: np.ndarray, rates: np.ndarray,
                 infl: np.ndarray | float) -> np.ndarray:
-    """Piecewise tax on `income` with thresholds scaled by `infl`.
+    """Tax on `income` with thresholds scaled by `infl`.
 
     income: (P,) taxable income (already net of deductions, >= 0)
     infl:   (P,) or scalar cumulative inflation factor for the year
     """
-    income = np.atleast_1d(np.asarray(income, dtype=float))
-    infl = np.atleast_1d(np.asarray(infl, dtype=float))
-    # (P, B) scaled bracket bounds (infinite top bracket stays infinite)
-    inf_mask = np.isinf(thresholds[None, :])
-    upper = np.where(inf_mask, np.inf, thresholds[None, :] * infl[:, None])
-    lower = np.concatenate([np.zeros_like(upper[:, :1]), upper[:, :-1]], axis=1)
-    in_bracket = np.clip(income[:, None] - lower, 0.0, upper - lower)
-    return (in_bracket * rates[None, :]).sum(axis=1)
+    return _schedule_tax(np.atleast_1d(np.asarray(income, dtype=float)), thresholds, rates,
+                         np.asarray(infl, dtype=float))
 
 
 def ltcg_stacked_tax(ordinary_taxable: np.ndarray, ltcg_taxable: np.ndarray,
                      tables: TaxTables, infl: np.ndarray | float) -> np.ndarray:
-    """Tax on long-term gains stacked on top of ordinary taxable income.
-
-    Each LTCG bracket taxes the slice of gains falling between
-    max(threshold_lower, ordinary) and threshold_upper.
-    """
+    """Tax on long-term gains stacked on top of ordinary taxable income: the gains
+    schedule on everything, less the same schedule on the ordinary part below."""
     ordinary_taxable = np.atleast_1d(np.asarray(ordinary_taxable, dtype=float))
     ltcg_taxable = np.atleast_1d(np.asarray(ltcg_taxable, dtype=float))
-    infl = np.atleast_1d(np.asarray(infl, dtype=float))
-    inf_mask = np.isinf(tables.ltcg_thresholds[None, :])
-    upper = np.where(inf_mask, np.inf, tables.ltcg_thresholds[None, :] * infl[:, None])
-    lower = np.concatenate([np.zeros_like(upper[:, :1]), upper[:, :-1]], axis=1)
-    top = ordinary_taxable[:, None] + ltcg_taxable[:, None]
-    slice_lo = np.maximum(lower, ordinary_taxable[:, None])
-    slice_hi = np.minimum(upper, top)
-    taxed = np.clip(slice_hi - slice_lo, 0.0, None)
-    return (taxed * tables.ltcg_rates[None, :]).sum(axis=1)
+    infl = np.asarray(infl, dtype=float)
+    schedule = (tables.ltcg_thresholds, tables.ltcg_rates, infl)
+    return (_schedule_tax(ordinary_taxable + ltcg_taxable, *schedule)
+            - _schedule_tax(ordinary_taxable, *schedule))
 
 
 def federal_tax(ordinary_income: np.ndarray, ltcg_income: np.ndarray,
@@ -127,6 +176,31 @@ def federal_tax(ordinary_income: np.ndarray, ltcg_income: np.ndarray,
     tax = bracket_tax(ordinary_taxable, tables.ordinary_thresholds, tables.ordinary_rates, infl)
     tax = tax + ltcg_stacked_tax(ordinary_taxable, ltcg_taxable, tables, infl)
     return tax, ordinary_taxable, ltcg_taxable
+
+
+# State and local tax (SALT) deduction limit, IRC 164(b)(6)-(7) as amended in 2025:
+# $40,000 in 2025 growing 1% a year through 2029, shrinking by 30% of income above
+# $500,000 (also +1% a year) but never below $10,000, then a flat $10,000 from 2030.
+# None of it follows inflation.
+SALT_BASE_YEAR = 2025
+SALT_LAST_RAISED_YEAR = 2029
+SALT_CAP = 40_000.0
+SALT_PHASEOUT_MAGI = 500_000.0
+SALT_PHASEOUT_RATE = 0.30
+SALT_FLOOR = 10_000.0
+# Interest is deductible on this much home debt, also a flat nominal amount.
+MORTGAGE_INTEREST_DEBT_LIMIT = 750_000.0
+
+
+def salt_cap(year: int, magi: np.ndarray | float) -> np.ndarray:
+    """Most state and local tax a filer can deduct in `year` at this income (nominal $)."""
+    magi = np.asarray(magi, dtype=float)
+    if year > SALT_LAST_RAISED_YEAR:
+        return np.full_like(magi, SALT_FLOOR)
+    growth = 1.01 ** max(year - SALT_BASE_YEAR, 0)
+    phased = SALT_CAP * growth - SALT_PHASEOUT_RATE * np.maximum(
+        magi - SALT_PHASEOUT_MAGI * growth, 0.0)
+    return np.maximum(phased, SALT_FLOOR)
 
 
 def taxable_social_security(
@@ -188,7 +262,53 @@ def fica_tax(wages: np.ndarray, tables: TaxTables, infl: np.ndarray | float) -> 
     wages = np.asarray(wages, dtype=float)
     infl = np.asarray(infl, dtype=float)
     ss = tables.ss_rate * np.minimum(wages, tables.ss_wage_base * infl)
-    return ss + tables.medicare_rate * wages
+    surtax = tables.additional_medicare_rate * np.maximum(
+        wages - tables.additional_medicare_threshold, 0.0)
+    return ss + tables.medicare_rate * wages + surtax
+
+
+@dataclass(frozen=True)
+class TaxOnIncome:
+    """Federal, NIIT and state income tax on one year's income. (P,) nominal."""
+    taxable_ss: np.ndarray
+    ordinary_taxable: np.ndarray
+    ltcg_taxable: np.ndarray
+    federal: np.ndarray
+    niit: np.ndarray
+    state: np.ndarray
+
+    @property
+    def total(self) -> np.ndarray:
+        return self.federal + self.niit + self.state
+
+
+def tax_on_income(
+    ordinary_excl_ss: np.ndarray, ltcg: np.ndarray, interest: np.ndarray,
+    ss_benefits: np.ndarray, tables: TaxTables, tables_eff: TaxTables,
+    infl: np.ndarray | float, state_rate: float, state_taxes_ss: bool = False,
+    itemized: np.ndarray | float = 0.0,
+) -> TaxOnIncome:
+    """Income tax given the year's income, before payroll tax and penalties.
+
+    The engine also calls this for its what-ifs (one more converted dollar, no
+    conversion at all), so every readout uses the same rules as the bill itself.
+    Most states exempt Social Security, so benefits leave the state base unless
+    `state_taxes_ss` is set.
+    """
+    taxable_ss = taxable_social_security(ordinary_excl_ss + ltcg, ss_benefits, tables)
+    ordinary = ordinary_excl_ss + taxable_ss
+    fed, ord_taxable, ltcg_taxable = federal_tax(ordinary, ltcg, tables_eff, infl, itemized)
+    # NIIT: investment income = LTCG (incl. qualified dividends) + interest;
+    # MAGI ~= AGI = ordinary (incl. taxable SS) + LTCG. Conversions and trad
+    # withdrawals are NOT investment income, but they raise MAGI — pulling more
+    # investment income over the unindexed threshold (captured here naturally).
+    niit = niit_tax(ltcg + interest, ordinary + ltcg, tables)
+    state_base = ord_taxable + ltcg_taxable
+    if not state_taxes_ss:
+        state_base = np.maximum(state_base - taxable_ss, 0.0)
+    return TaxOnIncome(taxable_ss=taxable_ss, ordinary_taxable=ord_taxable,
+                       ltcg_taxable=ltcg_taxable, federal=fed, niit=niit,
+                       state=state_rate * state_base)
 
 
 @dataclass(frozen=True)
@@ -225,6 +345,8 @@ def income_tax(
     infl: np.ndarray | float,
     state_rate: float,
     itemized: np.ndarray | float = 0.0,
+    state_taxes_ss: bool = False,
+    payroll_wages: np.ndarray | None = None,
 ) -> IncomeTax:
     """Total income tax for one year, co-resolving the Social Security
     provisional-income test (the "tax torpedo") and LTCG stacking.
@@ -235,29 +357,23 @@ def income_tax(
     everything else) is then stacked on top — a flat fraction would hide that
     torpedo from bracket-management decisions. `tables` carries the statutory
     SS/FICA/penalty params; `tables_eff` carries the (possibly sunset-adjusted)
-    brackets used for the income tax itself. Pure — array inputs are (P,) nominal.
+    brackets used for the income tax itself. `payroll_wages` is the part of `wages`
+    that owes FICA (all of it when omitted). Pure — array inputs are (P,) nominal.
     """
     ordinary_excl_ss = (
         np.maximum(wages - pretax, 0.0)
         + rmd + conversions + withdrawal_ordinary + cash_interest
     )
     ltcg = dividends + withdrawal_ltcg
-    taxable_ss = taxable_social_security(ordinary_excl_ss + ltcg, ss_benefits, tables)
-    ordinary = ordinary_excl_ss + taxable_ss
-    fed, ord_taxable, ltcg_taxable = federal_tax(ordinary, ltcg, tables_eff, infl, itemized)
-    # NIIT: investment income = LTCG (incl. qualified dividends) + cash interest;
-    # MAGI ~= AGI = ordinary (incl. taxable SS) + LTCG. Conversions and trad
-    # withdrawals are NOT investment income, but they raise MAGI — pulling more
-    # investment income over the unindexed threshold (captured here naturally).
-    niit = niit_tax(ltcg + cash_interest, ordinary + ltcg, tables)
-    state = state_rate * (ord_taxable + ltcg_taxable)
-    fica = fica_tax(wages, tables, infl)
+    on = tax_on_income(ordinary_excl_ss, ltcg, cash_interest, ss_benefits, tables,
+                       tables_eff, infl, state_rate, state_taxes_ss, itemized)
+    fica = fica_tax(wages if payroll_wages is None else payroll_wages, tables, infl)
     penalty = tables.early_penalty * withdrawal_penalty_base
-    total = fed + niit + state + fica + penalty
     return IncomeTax(
-        ordinary_excl_ss=ordinary_excl_ss, ltcg=ltcg, taxable_ss=taxable_ss,
-        ordinary=ordinary, ordinary_taxable=ord_taxable, ltcg_taxable=ltcg_taxable,
-        federal=fed, niit=niit, state=state, fica=fica, penalty=penalty, total=total,
+        ordinary_excl_ss=ordinary_excl_ss, ltcg=ltcg, taxable_ss=on.taxable_ss,
+        ordinary=ordinary_excl_ss + on.taxable_ss, ordinary_taxable=on.ordinary_taxable,
+        ltcg_taxable=on.ltcg_taxable, federal=on.federal, niit=on.niit, state=on.state,
+        fica=fica, penalty=penalty, total=on.total + fica + penalty,
     )
 
 

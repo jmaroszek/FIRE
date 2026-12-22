@@ -5,7 +5,7 @@ Two plans with identical net worth can retire years apart, purely based on where
 | Pool | Tax treatment | Penalty-free access |
 |------|---------------|---------------------|
 | Brokerage | Gains taxed when realized (capital gains tax) | Anytime |
-| Traditional (401k / IRA) | Pre-tax in, ordinary income out | 59½ (unless you use a Roth Conversion Ladder) |
+| Traditional (401k / IRA) | Pre-tax in, ordinary income out | 59½ (sooner with a Roth Conversion Ladder, the Rule of 55, or 72(t) payments) |
 | Roth | After-tax in, tax-free out; contributions reachable early | Contributions anytime; earnings at 59½ |
 | HSA | Triple tax-advantaged for medical | Medical anytime; ordinary income at 65 |
 | Cash | Income tax (assumes cash is held in an HYSA)  | Anytime |
@@ -34,13 +34,20 @@ Allocation is not a single number, either. A base stock/bond/cash mix can follow
 
 ![Allocation and glidepath, with per-pool asset location](img/accounts-06-allocation-glidepath.png)
 
+### Reaching Locked Money Early
+
+There are two legal ways into traditional money before 59½ without the 10% penalty, besides the Roth ladder below. Withdrawal Policy lets you test both under Early Access.
+
+- **Rule of 55** opens the traditional pool from retirement if you leave work at 55 or later. It covers the plan at the employer you leave, so the model assumes you rolled older accounts into it.
+- **72(t) Payments** commit you to a fixed yearly withdrawal that runs for five years or until 59½, whichever is later. You choose what share of the money goes into the payment account and the interest rate used to size the payment.
+
 ## Projected Account Flows
 
 The waterfall and withdrawal policy above are the rules. This chart shows the result: every dollar that moves through the plan, year by year.
 
 ![Projected account flows](img/accounts-04-projected-account-flows.png)
 
-Bars above the line are contributions while you work, split by destination pool. Bars below the line are withdrawals in retirement, split by source. The story of an early-retirement plan is written in the shape. Contributions stack up until age 50, then flip to withdrawals. The brokerage (blue) carries the first years almost alone, since it is the only large penalty-free pool before 59½. Around 59½ the locked pools open, and traditional and Roth withdrawals join in. Social Security switches on later, and the dashed RMD marker at 75 is where the government begins forcing money out of the traditional accounts whether you need it or not. As you will see in the Taxes tab, this plan does not have any RMDs above planned spending.
+Bars above the line are contributions while you work, split by destination pool. Bars below the line are withdrawals in retirement, split by source. The story of an early-retirement plan is written in the shape. Contributions stack up until age 50, then flip to withdrawals. The brokerage (blue) carries the first years almost alone, since it is the only large penalty-free pool before 59½. Around 59½ the locked pools open, and traditional and Roth withdrawals join in. Social Security switches on later, and the dashed RMD marker at 75 is where the government begins forcing money out of the traditional accounts whether you need it or not. As you will see in the Taxes tab, those withdrawals stay below planned spending until the early 80s.
 
 ## Account Balances by Pool
 
@@ -65,9 +72,9 @@ This is the most important tool on the tab, and the one that makes early retirem
 
 ![The Roth conversion ladder](img/accounts-10-roth-conversion-ladder.png)
 
-You pick a strategy, and the engine builds the year-by-year schedule. The Demo uses Fill to Bracket Top, converting just enough each year to reach the top of the 12% federal bracket and no more (recall that the Demo profile assumes a Barista FIRE income of 10k per year, so the Roth conversion is lower than you might expect). The result is roughly \$56,000 a year at about a 16\% effective rate. The table provides other relevant information such as when each conversion matures, your total liquid and traditional wealth by year, and your effective and marginal tax rates.
+You pick a strategy, and the engine builds the year-by-year schedule. The Demo uses Fill to Bracket Top, converting just enough each year to reach the top of the 12% federal bracket and no more (recall that the Demo profile has $10,000 a year of rental income, so the Roth conversion is lower than you might expect). The result is roughly \$55,000 a year at about a 16\% effective rate. The table provides other relevant information such as when each conversion matures, your total liquid and traditional wealth by year, and your effective and marginal tax rates.
 
-Crucially, the ladder stops when Required Minimum Distributions begin. For the Demo, the first RMD lands around $30,000 at 75, and from that point the government forces taxable money out of the traditional accounts on its own schedule. Managing the drawdown of whatever traditional balance remains, and the tax bill that comes with it, is the job of the [Taxes](08-taxes.md) tab.
+Crucially, the ladder stops when Required Minimum Distributions begin. For the Demo, the first RMD lands around $54,000 at 75, and from that point the government forces taxable money out of the traditional accounts on its own schedule. Managing the drawdown of whatever traditional balance remains, and the tax bill that comes with it, is the job of the [Taxes](08-taxes.md) tab.
 
 ## Maximum Drawdown
 
@@ -75,9 +82,9 @@ A plan can succeed on paper and still be one you could never actually hold throu
 
 ![Maximum drawdown distribution](img/accounts-08-maximum-drawdown.png)
 
-It measures the deepest real peak-to-trough fall in net worth across the simulated paths. For the Demo, the median is 57.3%, and the tail is worse: a 1-in-10 path falls 89%, and a 1-in-20 path wipes out entirely. The table translates each into dollars on the starting $250,000. This is not a failure rate, since a plan can recover from a deep drawdown and still succeed. It is a preview of the ride, so you can decide honestly whether you could sit through it without selling at the bottom.
+It measures the deepest real peak-to-trough fall in net worth across the simulated paths. For the Demo, the median is 55.9%, and the tail is worse: a 1-in-10 path falls 87%, and a 1-in-20 path wipes out entirely. The table translates each into dollars on the starting $250,000. This is not a failure rate, since a plan can recover from a deep drawdown and still succeed. It is a preview of the ride, so you can decide honestly whether you could sit through it without selling at the bottom.
 
 **Next: [Housing →](06-housing.md)**
 
 ---
-<sub>Accurate as of version 1.0.</sub>
+<sub>Accurate as of version 1.1.</sub>

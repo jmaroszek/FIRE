@@ -7,6 +7,7 @@ import {
 } from "../components/ui";
 import { useShallow } from "zustand/react/shallow";
 import { useStore } from "../store";
+import { COVERS_MEDICARE, MEDICARE_AGE, MEDICARE_PREMIUMS, medicarePremiums } from "../quickPlan";
 import type { ExpenseStream, Scenario } from "../types";
 
 function Head({ id, children }: { id: string; children: React.ReactNode }) {
@@ -26,6 +27,10 @@ export default function Healthcare() {
   const s = scenario;
   const up = (patch: Partial<Scenario>) => setScenario({ ...s, ...patch });
   const startAge = s.sim.start_year - s.profile.birth_year;
+  const coversMedicare = s.profile.horizon_age < MEDICARE_AGE
+    || [...(s.medical_streams ?? []), ...s.expense_streams].some((e) => COVERS_MEDICARE.test(e.name));
+  const preMedicare = startAge < s.aca.coverage_end_age;
+  const modeled = s.irmaa.enabled || (preMedicare && s.aca.enabled);
   const upMedical = (i: number, patch: Partial<ExpenseStream>) =>
     up({ medical_streams: (s.medical_streams ?? []).map((e, j) => (j === i ? { ...e, ...patch } : e)) });
   const ltc = s.ltc ?? { enabled: false, onset_age: 84, annual_cost: 0, duration_years: 3, extra_inflation: 0.015 };
@@ -36,6 +41,11 @@ export default function Healthcare() {
   const peakHc = netHc.length ? Math.max(...netHc) : 0;
   const peakHcAge = peakHc > 1 && result ? result.ages[netHc.indexOf(peakHc)] : null;
   const subCaptured = subHc.reduce((a, b) => a + b, 0);
+  const medicalNow = (s.medical_streams ?? [])
+    .filter((e) => (e.start_age ?? startAge) <= startAge && (e.end_age ?? Infinity) >= startAge)
+    .reduce((sum, e) => sum + e.annual, 0);
+  // Retired with income below the surcharge: nothing here but the list itself.
+  const onlyMedical = !preMedicare && peakHc <= 1;
   const acaCoverageStartAge = s.aca.coverage_start_age > 0
     ? s.aca.coverage_start_age
     : s.retirement_age;
@@ -44,13 +54,16 @@ export default function Healthcare() {
     <div className="stack">
       <Head id="healthcare">Healthcare</Head>
       <HeroRow>
-        <HeroStat tone="purple" label="Lifetime Net Healthcare" value={fmtMoney(lifetimeHc)}
+        <HeroStat label="Medical Spending Now" value={`${fmtMoney(medicalNow)}/yr`} sub="the list below, at your age today" />
+        {!onlyMedical && <>
+        <HeroStat tone="purple" label="Lifetime Net Premiums" value={fmtMoney(lifetimeHc)}
           sub="premiums - subsidy + IRMAA, today's $"
           info="Sum of modeled net healthcare cost over the plan (median path). Zero until you enable ACA or IRMAA below." />
         <HeroStat tone="purple" label="Peak Annual Net Cost" value={fmtMoney(peakHc)}
-          sub={peakHcAge ? `at age ${peakHcAge}` : "enable ACA / IRMAA to model"} />
-        <HeroStat tone="green" label="ACA Subsidy Captured" value={fmtMoney(subCaptured)}
-          sub="lifetime, today's $" />
+          sub={modeled && !peakHcAge ? "no premiums or surcharges in this plan" : peakHcAge ? `at age ${peakHcAge}` : preMedicare ? "enable ACA / IRMAA to model" : "enable IRMAA to model"} />
+        </>}
+        {preMedicare && <HeroStat tone="green" label="ACA Subsidy Captured" value={fmtMoney(subCaptured)}
+          sub="lifetime, today's $" />}
       </HeroRow>
 
       <div className="group-grid stretch healthcare-grid">
@@ -58,7 +71,7 @@ export default function Healthcare() {
           <Section
             title="Medical Spending (HSA-Eligible)"
             className="healthcare-medical"
-            info="Out-of-pocket medical spending, kept separate from general expenses. Always essential; the HSA pays its share (set utilization under HSA on the Accounts tab). Don't list insurance premiums here - those are modeled under ACA / IRMAA, which add on top."
+            info="Out-of-pocket medical spending, kept separate from general expenses. Always essential; the HSA pays its share (set utilization under HSA on the Accounts tab). List standard Medicare premiums here. Leave out insurance before 65, which is modeled under ACA, and the Medicare surcharge on high incomes, which is added on top."
             actions={
               <button className="ghost" onClick={() =>
                 up({ medical_streams: [...(s.medical_streams ?? []), {
@@ -88,7 +101,7 @@ export default function Healthcare() {
                     <td className="cpicell"><PercentInput value={e.extra_inflation} step={0.25}
                       onChange={(v) => upMedical(i, { extra_inflation: v })} /></td>
                     <td><button className="ghost" onClick={() =>
-                      up({ medical_streams: (s.medical_streams ?? []).filter((_, j) => j !== i) })}>x</button></td>
+                      up({ medical_streams: (s.medical_streams ?? []).filter((_, j) => j !== i) })}>✕</button></td>
                   </tr>
                 ))}
               </tbody>
@@ -96,6 +109,14 @@ export default function Healthcare() {
               </div>
             ) : (
               <p className="hint">No medical streams yet. Add prescriptions, dental, copays - the spending your HSA is meant to cover.</p>
+            )}
+            {!coversMedicare && (
+              <p className="hint">
+                This list has no Medicare premiums. The standard ones cost about {fmtMoney(MEDICARE_PREMIUMS)} a year from {MEDICARE_AGE}.
+                If your spending does not already include them,{" "}
+                <button type="button" className="link-action" onClick={() =>
+                  up({ medical_streams: [...(s.medical_streams ?? []), medicarePremiums()] })}>Add Medicare Premiums</button>
+              </p>
             )}
           </Section>
 
@@ -123,7 +144,7 @@ export default function Healthcare() {
               </Field>
               <Field label="Starts At Age"
                 info="When care begins. Most long-term-care need lands in the mid-80s.">
-                <NumberInput value={ltc.onset_age} step={1} min={s.retirement_age} max={s.profile.horizon_age}
+                <NumberInput value={ltc.onset_age} step={1} min={Math.max(s.retirement_age, startAge)} max={s.profile.horizon_age}
                   onChange={(v) => up({ ltc: { ...ltc, onset_age: v } })} />
               </Field>
               <Field label="For How Long (Years)">
@@ -138,8 +159,8 @@ export default function Healthcare() {
           </Section>
         </div>
 
-        <Section title="Premium & MAGI Modeling" info={A.healthcareTrajectory} className="span1 healthcare-premiums">
-          <div className="premium-modeling-block">
+        <Section title="Premium & MAGI Modeling" info={A.healthcareTrajectory} className="healthcare-premiums">
+          {preMedicare && <div className="premium-modeling-block">
             <h4>ACA Premium Subsidy (Pre-65)<InfoTip text={A.aca} /></h4>
             <div className="premium-fields">
               <Field label="Enabled">
@@ -170,9 +191,27 @@ export default function Healthcare() {
                     onChange={(v) => up({ aca: { ...s.aca, coverage_end_age: v } })} />
                 </Field>
               </div>
+              <Field label="Subsidy Rules"
+                info="Current law ends the subsidy at 400% of the poverty line. The enhanced schedule that ran from 2021 to 2025 capped premiums at 8.5% of income with no cutoff; choose it to see what an extension would be worth.">
+                <select value={s.aca.subsidy_rules ?? "current_law"}
+                  onChange={(e) => up({ aca: { ...s.aca, subsidy_rules: e.target.value as "current_law" | "enhanced" } })}>
+                  <option value="current_law">Current Law (400% Cliff)</option>
+                  <option value="enhanced">Enhanced Credits Return</option>
+                </select>
+              </Field>
             </div>
+            {s.aca.enabled && (s.aca.subsidy_rules ?? "current_law") === "current_law"
+              && s.conversion_rule.kind !== "none" && !s.conversion_rule.protect_aca_subsidy && (
+              <p className="hint">
+                Your conversion ladder can push income over the cliff.{" "}
+                <button type="button" className="link-action"
+                  onClick={() => up({ conversion_rule: { ...s.conversion_rule, protect_aca_subsidy: true } })}>
+                  Keep Conversions Under The Cliff
+                </button>
+              </p>
+            )}
             <p className="hint">Models the MAGI-linked pre-65 subsidy. Do not also list this premium as an expense stream.</p>
-          </div>
+          </div>}
 
           <div className="premium-modeling-block">
             <h4>IRMAA Medicare Surcharge (65+)<InfoTip text={A.irmaa} /></h4>
@@ -200,8 +239,10 @@ export default function Healthcare() {
               birthYear={s.profile.birth_year} />
           ) : (
             <p className="hint">
-              No modeled healthcare cost yet. Turn on ACA Premium Subsidy or IRMAA above
-              to see net premium, subsidy, and surcharge over life.
+              {modeled
+                ? "Your income stays below the Medicare surcharge, so there is no extra cost to chart. List your regular Medicare premiums under Medical Spending."
+                : <>No modeled healthcare cost yet. Turn on {preMedicare ? "ACA Premium Subsidy or IRMAA" : "IRMAA"} above
+              to see net premium, subsidy, and surcharge over life.</>}
             </p>
           )
         ) : <p className="hint">Simulation pending...</p>}

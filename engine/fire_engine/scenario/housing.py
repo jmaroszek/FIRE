@@ -17,16 +17,16 @@ home equity" line, but it stays OUT of the withdrawal / FIRE-success math — yo
 can't eat your house, so counting it as spendable would overstate sustainability.
 See docs/ASSUMPTIONS.md.
 
-v1 models a fresh purchase at `purchase_age` (>= the plan's start age). A
-mid-amortization home you already own is still best modeled with a manual
-`Liability`; that path is unchanged.
+The home is either bought at `purchase_age` (>= the plan's start age) or already
+`owned`, with its remaining mortgage described by the `owned_*` fields. The purchase
+and loan-term fields are ignored for a home already owned.
 """
 
 from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .enums import AccountType
 
@@ -40,6 +40,13 @@ class HousingConfig(BaseModel):
     """
 
     enabled: bool = False
+
+    # ---- A home already owned -------------------------------------------
+    owned: bool = False  # home_price is then what it is worth today
+    owned_balance: float = Field(default=0.0, ge=0.0)  # mortgage still owed today
+    owned_payment: float = Field(default=0.0, ge=0.0)  # principal and interest per year
+    # what was paid for it, for the tax on a sale; None = today's value (no past gain)
+    owned_purchase_price: Optional[float] = None
 
     # ---- Purchase (today's dollars) -------------------------------------
     purchase_age: int = 30  # age at purchase; v1 expects >= the plan's start age
@@ -72,11 +79,11 @@ class HousingConfig(BaseModel):
     # ---- Sale / downsize (optional) -------------------------------------
     sale_age: Optional[int] = None  # sell at this age; net equity goes liquid
     selling_costs_pct: float = 0.06  # realtor + closing at sale (of sale price)
-    cap_gains_exclusion: float = 250000.0  # today's $, single-filer primary-residence §121
+    cap_gains_exclusion: float = 250000.0  # nominal $ (not indexed), single-filer §121
     cap_gains_rate: float = 0.15  # flat LTCG rate on the gain above the exclusion
     sale_proceeds_account: AccountType = AccountType.taxable  # where net proceeds land
 
     # ---- Taxes ----------------------------------------------------------
-    # Itemize mortgage interest + (SALT-capped) property tax when it beats the
+    # Itemize mortgage interest + (SALT-capped) property and state tax when it beats the
     # standard deduction; off = always take the standard deduction.
     itemize_deductions: bool = True

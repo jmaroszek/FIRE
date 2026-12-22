@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from fire_engine import Scenario, run
-from fire_engine.engine import _contribution_limits
+from fire_engine.contributions import contribution_limits
 
 ws = json.loads(Path.home().joinpath("AppData/Roaming/fire-app/workspace.json").read_text())
 s = Scenario.model_validate(ws)
@@ -25,7 +25,7 @@ for age in range(s.start_age, s.start_age + 12):
     t = age - s.start_age
     roth_nom = np.median(r.contrib_pools['roth'][:, t])
     # nominal cap for the IRA group this year (median across paths)
-    cap_nom = np.median(_contribution_limits(age, cum[:, t], s.hsa.coverage)['ira'])
+    cap_nom = np.median(contribution_limits(age, cum[:, t], s.hsa.coverage)['ira'])
     real_tp1 = np.median(r.contrib_pools['roth'][:, t] / end_deflate[:, t])
     real_t = np.median(r.contrib_pools['roth'][:, t] / start_deflate[:, t])
     cap_real = 7500.0 + (1100.0 if age >= 50 else 0.0)

@@ -1,0 +1,55 @@
+import { useEffect, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { fmtPct } from "../format";
+import { isRetired } from "../stage";
+import { useStore } from "../store";
+import { verdictTone } from "../verdict";
+
+const MAX_RETIREMENT_AGE = 70;
+
+/** The headline, on every tab: when you plan to retire, how likely the plan is to
+ *  work, and how far your edits have moved it since the plan was opened or saved. */
+export default function PlanStatus() {
+  const { scenario, result, simulating, dirty, setScenario, setTab } = useStore(useShallow((s) => ({
+    scenario: s.scenario, result: s.result, simulating: s.simulating, dirty: s.dirty,
+    setScenario: s.setScenario, setTab: s.setTab,
+  })));
+  const [baseline, setBaseline] = useState<number | null>(null);
+  const rate = result?.success_ci.rate ?? null;
+  useEffect(() => {
+    if (!dirty && !simulating) setBaseline(rate);
+  }, [dirty, simulating, rate]);
+
+  if (!scenario) return null;
+  const retired = isRetired(scenario);
+  const age = scenario.retirement_age;
+  const startAge = scenario.sim.start_year - scenario.profile.birth_year;
+  const setAge = (v: number) => setScenario({ ...scenario, retirement_age: v });
+  const points = dirty && rate != null && baseline != null ? (rate - baseline) * 100 : 0;
+  const moved = Math.abs(points) >= 0.05;
+  const tone = rate == null ? "" : `tone-${verdictTone(rate, scenario.sim.success_threshold)}`;
+
+  return (
+    <div className="plan-status">
+      {retired ? <strong>Retired</strong> : <span className="plan-status-age">
+        Retire At
+        <button className="ghost" aria-label="Retire a year earlier" title="Retire a year earlier"
+          disabled={age <= startAge + 1} onClick={() => setAge(age - 1)}>−</button>
+        <strong>{age}</strong>
+        <button className="ghost" aria-label="Retire a year later" title="Retire a year later"
+          disabled={age >= MAX_RETIREMENT_AGE} onClick={() => setAge(age + 1)}>+</button>
+      </span>}
+      <button className={`ghost plan-status-rate ${tone} ${simulating ? "is-updating" : ""}`}
+        title="The share of simulated futures in which this plan works. Open Freedom for the details."
+        onClick={() => setTab("freedom")}>
+        <strong>{rate == null ? "—" : fmtPct(rate)}</strong> Success
+        {moved && !simulating && (
+          <span className={`plan-status-delta ${points > 0 ? "up" : "down"}`}
+            title="Change since you opened or last saved this plan">
+            {points > 0 ? "▲" : "▼"} {Math.abs(points).toFixed(1)}
+          </span>
+        )}
+      </button>
+    </div>
+  );
+}

@@ -1,8 +1,10 @@
 """API tests against the FastAPI TestClient (uses a temp data dir)."""
 
 import importlib
+import json
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from pathlib import Path
 
@@ -15,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("FIRE_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("FIRE_WORKERS", "0")  # analyses run in-process, except where tested
     import main as server_main
     importlib.reload(server_main)
     return TestClient(server_main.app)
@@ -118,6 +121,24 @@ def test_sensitivity_endpoint(client):
     assert swings == sorted(swings, reverse=True)
 
 
+def test_levers_endpoint_returns_plans_the_app_can_open(client):
+    s = small_scenario(client)
+    base = client.post("/simulate/standing", json={"scenario": s, "n_paths": 50}).json()
+    body = client.post("/simulate/levers", json={"scenario": s, "base": base, "n_paths": 50}).json()
+    assert body["base_success"] == base["base_success"]
+    assert {"spend_less_now", "earn_more"} <= {m["id"] for m in body["moves"]}
+    first = body["moves"][0]["scenario"]
+    assert first["expense_sections"] == s["expense_sections"]
+    assert client.put("/scenarios/Tried", json=first).status_code == 200
+
+
+def test_blank_plan_has_nothing_filled_in(client):
+    s = client.get("/blank").json()
+    assert s["accounts"] == s["expense_streams"] == s["income_streams"] == s["liabilities"] == []
+    assert s["income"]["gross_salary"] == 0
+    assert s["sim"]["start_year"] >= 2026
+
+
 def test_stress_endpoint(client):
     s = small_scenario(client)
     body = client.post("/simulate/stress", json={
@@ -203,6 +224,17 @@ def test_expense_section_metadata_does_not_change_simulation(client):
 
 def test_compare_runs_default_empty(client):
     assert client.get("/compare-runs").json() == []
+
+
+def test_changes_to_saved_runs_at_the_same_moment_all_stick(client):
+    s = small_scenario(client)
+    ids = [client.post("/compare-runs", json={"name": f"run {i}", "scenario": s, "result": {}}).json()["id"]
+           for i in range(4)]
+    patches = [(i, patch) for i in ids for patch in ({"mcNumber": 1.0}, {"sweep": {"sweep": {}}})]
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda job: client.patch(f"/compare-runs/{job[0]}", json=job[1]), patches))
+    runs = client.get("/compare-runs").json()
+    assert all(r["mcNumber"] == 1.0 and r["sweep"] is not None for r in runs)
 
 
 def test_compare_runs_create_patch_delete(client):
@@ -301,3 +333,114 @@ def test_snapshot_v2_spending_and_liabilities(client):
     client.post("/snapshots", json={"date": "2026-06-13", "balances": {"cash": 5.0}})
     back = client.get("/snapshots").json()
     assert back[1]["spending"] == {} and back[1]["liabilities"] == {}
+
+
+# ---------------------------------------------------------------- analysis workers
+
+class _FakeRequest:
+    """Stands in for the HTTP request: connected until told otherwise."""
+
+    def __init__(self, gone_after_checks: int | None = None):
+        self.checks, self.gone_after = 0, gone_after_checks
+
+    async def is_disconnected(self) -> bool:
+        self.checks += 1
+        return self.gone_after is not None and self.checks > self.gone_after
+
+
+def test_workers_give_the_same_answer_and_reject_bad_plans():
+    import asyncio
+
+    import analyses
+    from analysis_pool import AnalysisPool
+    from fire_engine import example_scenario
+
+    scenario = example_scenario()
+    request = analyses.HorizonsRequest(scenario=scenario, n_paths=60)
+    bad = analyses.HorizonsRequest(scenario=scenario.model_copy(deep=True), n_paths=60)
+    bad.scenario.sim.n_paths = 0
+
+    async def go():
+        pool = AnalysisPool(size=1)
+        try:
+            answer = await pool.run(_FakeRequest(), analyses.horizons, request)
+            with pytest.raises(ValueError):
+                await pool.run(_FakeRequest(), analyses.horizons, bad)
+            # the worker survives a rejected plan
+            again = await pool.run(_FakeRequest(), analyses.horizons, request)
+        finally:
+            pool.close()
+        return answer, again
+
+    answer, again = asyncio.run(go())
+    assert answer == again == analyses.horizons(request)
+
+
+def test_a_cancelled_analysis_stops_and_frees_its_worker():
+    import asyncio
+    import time
+
+    import analyses
+    from analysis_pool import AnalysisPool
+    from fastapi import HTTPException
+    from fire_engine import example_scenario
+
+    slow = analyses.SweepRequest(scenario=example_scenario(), n_paths=4000)
+    quick = analyses.HorizonsRequest(scenario=example_scenario(), n_paths=60)
+
+    async def go():
+        pool = AnalysisPool(size=1)
+        try:
+            await pool.run(_FakeRequest(), analyses.horizons, quick)  # start the worker
+            worker = pool._idle[0]
+            started = time.perf_counter()
+            with pytest.raises(HTTPException):
+                await pool.run(_FakeRequest(gone_after_checks=1), analyses.sweep, slow)
+            stopped_after = time.perf_counter() - started
+            await pool.run(_FakeRequest(), analyses.horizons, quick)
+            assert pool._idle == [worker]  # same process, still working
+            return stopped_after
+        finally:
+            pool.close()
+
+    assert asyncio.run(go()) < 8.0  # the whole sweep takes far longer
+
+
+def test_plans_from_an_older_version_are_backed_up_once(client, tmp_path):
+    import main as server_main
+    old = {**small_scenario(client), "schema_version": 10}
+    (tmp_path / "scenarios").mkdir()
+    # 1.0 wrote files in the Windows default encoding
+    old["name"] = "Café"
+    (tmp_path / "scenarios" / "Mine.json").write_text(
+        json.dumps(old, ensure_ascii=False), encoding="cp1252")
+    (tmp_path / "snapshots.json").write_text("[]")
+    before = (tmp_path / "scenarios" / "Mine.json").read_bytes()
+
+    with TestClient(server_main.app) as started:
+        assert started.get("/scenarios/Mine").json()["name"] == "Café"
+        assert started.put("/scenarios/Mine", json=old).status_code == 200
+    backup = tmp_path / "backup-schema-10"
+    assert (backup / "scenarios" / "Mine.json").read_bytes() == before
+    assert (backup / "snapshots.json").exists()
+    saved = json.loads((tmp_path / "scenarios" / "Mine.json").read_text(encoding="utf-8"))
+    assert saved["schema_version"] == server_main.SCHEMA_VERSION
+
+    with TestClient(server_main.app):
+        pass  # a second start leaves the backup alone
+    assert (backup / "scenarios" / "Mine.json").read_bytes() == before
+
+
+def test_a_new_install_makes_no_backup(client, tmp_path):
+    import main as server_main
+    client.put("/workspace", json=small_scenario(client))
+    with TestClient(server_main.app):
+        pass
+    assert [f.name for f in tmp_path.iterdir()] == ["workspace.json"]
+
+
+def test_any_character_in_a_plan_survives_saving(client):
+    plan = small_scenario(client)
+    plan["expense_streams"][0]["name"] = "Rent → mortgage 🏠"
+    assert client.put("/workspace", json=plan).status_code == 200
+    assert client.get("/workspace").json()["expense_streams"][0]["name"] == "Rent → mortgage 🏠"

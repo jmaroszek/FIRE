@@ -61,11 +61,11 @@ describe("validateScenario", () => {
     expect(fields(s)).toContain("profile.horizon_age");
   });
 
-  it("warns when retiring before the current age", () => {
+  it("accepts someone who is already retired", () => {
     const s = clone(base());
     s.retirement_age = 20;
     const issues = validateScenario(s);
-    expect(issues.some((i) => i.field === "retirement_age" && i.level === "warning")).toBe(true);
+    expect(issues).toEqual([]);
   });
 
   it("warns on a non-ascending glidepath", () => {
@@ -134,6 +134,14 @@ describe("validateScenario", () => {
       { name: "Travel", annual: 5000, start_age: 60, end_age: 50 } as Scenario["expense_streams"][number],
     ];
     expect(fields(s)).toContain("expense_streams[0]");
+  });
+
+  it("warns when the Rule of 55 cannot apply", () => {
+    const s = clone(base());
+    s.withdrawal_policy.early_access = "rule_of_55";
+    expect(fields(s)).toContain("withdrawal_policy.early_access");
+    s.retirement_age = 56;
+    expect(fields(s)).not.toContain("withdrawal_policy.early_access");
   });
 });
 

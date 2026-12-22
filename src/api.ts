@@ -1,11 +1,12 @@
 import type {
   BridgeCrashResult, Category, CompareRunCreate, CompareRunPatch, FreedomResult,
-  HorizonsResult, LadderSavingsResult, MaxSpendResult, SavedCompareRun, Scenario,
+  HorizonsResult, LadderSavingsResult, LeversResult, MaxSpendResult, SavedCompareRun, Scenario,
   SensitivityResult, SimulateResult, Snapshot, StressEarliestResult, StressResult,
   SurfaceResult, SweepResult, TaxRegimeResult,
 } from "./types";
 import { getCached, putCached } from "./simCache";
 import { scenarioForEngine } from "./expenseSections";
+import { cancelLatest, latest } from "./latest";
 
 // Tauri injects the sidecar port on `window`; fall back to the dev default.
 // Guard `window` so this module is importable outside the browser (e.g. tests).
@@ -30,13 +31,28 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 // exact JSON sent to the server, so it doubles as the cache key. Storage-backed
 // endpoints (workspace/scenarios/snapshots/categories) are intentionally NOT
 // cached — they mutate.
-async function cachedPost<T>(tag: string, path: string, body: unknown): Promise<T> {
+async function cachedPost<T>(tag: string, path: string, body: unknown,
+                             signal?: AbortSignal): Promise<T> {
   const hit = getCached<T>(tag, body);
   if (hit !== null) return hit;
-  const value = await req<T>(path, { method: "POST", body: JSON.stringify(body) });
+  const value = await req<T>(path, { method: "POST", body: JSON.stringify(body), signal });
   putCached(tag, body, value);
   return value;
 }
+
+// The slow analyses follow whatever is on screen: a new request of the same kind
+// cancels the previous one, here and in the engine.
+async function newestPost<T>(tag: string, path: string, body: unknown): Promise<T> {
+  const hit = getCached<T>(tag, body);
+  if (hit !== null) {
+    cancelLatest(tag);
+    return hit;
+  }
+  return latest(tag, (signal) => cachedPost<T>(tag, path, body, signal));
+}
+
+/** Enough futures to rank the moves; more would only make the Overview slower. */
+export const movePaths = (s: Scenario) => Math.min(s.sim?.n_paths ?? 2000, 2000);
 
 export const api = {
   health: () => req<{
@@ -45,44 +61,58 @@ export const api = {
     dataset_start_year?: number; dataset_end_year?: number; tax_base_year?: number;
   }>("/health"),
   defaults: () => req<Scenario>("/defaults"),
+  /** A plan with nothing filled in, starting this year. */
+  blank: () => req<Scenario>("/blank"),
   simulate: (scenario: Scenario) =>
     cachedPost<SimulateResult>("simulate", "/simulate", scenarioForEngine(scenario)),
   // Success-probability analyses default to the scenario's own path count so they
   // sample the SAME seeded paths as the main /simulate run — every success number
   // on the Freedom tab then agrees exactly (no 800-vs-2000 sampling-noise gaps).
   sweep: (scenario: Scenario, nPaths = scenario.sim.n_paths) =>
-    cachedPost<SweepResult>("sweep", "/simulate/sweep",
+    newestPost<SweepResult>("sweep", "/simulate/sweep",
       { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
+  // For a run being saved: independent of what is on screen, so nothing cancels it.
+  sweepForRun: (scenario: Scenario) =>
+    cachedPost<SweepResult>("sweep", "/simulate/sweep",
+      { scenario: scenarioForEngine(scenario), n_paths: scenario.sim.n_paths }),
+  freedomForRun: (scenario: Scenario) =>
+    cachedPost<FreedomResult>("freedom", "/simulate/freedom",
+      { scenario: scenarioForEngine(scenario), n_paths: 800 }),
   horizons: (scenario: Scenario, nPaths = 1000) =>
-    cachedPost<HorizonsResult>("horizons", "/simulate/horizons",
+    newestPost<HorizonsResult>("horizons", "/simulate/horizons",
       { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   freedom: (scenario: Scenario, nPaths = 800) =>
-    cachedPost<FreedomResult>("freedom", "/simulate/freedom",
+    newestPost<FreedomResult>("freedom", "/simulate/freedom",
       { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   maxSpend: (scenario: Scenario, nPaths = 1000) =>
-    cachedPost<MaxSpendResult>("max-spend", "/simulate/max-spend",
+    newestPost<MaxSpendResult>("max-spend", "/simulate/max-spend",
       { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   surface: (scenario: Scenario, nPaths = scenario.sim.n_paths) =>
-    cachedPost<SurfaceResult>("surface", "/simulate/surface",
+    newestPost<SurfaceResult>("surface", "/simulate/surface",
       { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   sensitivity: (scenario: Scenario, nPaths = scenario.sim.n_paths) =>
-    cachedPost<SensitivityResult>("sensitivity", "/simulate/sensitivity",
+    newestPost<SensitivityResult>("sensitivity", "/simulate/sensitivity",
       { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
-  stress: (scenario: Scenario, shockAge: number, duration = 1, nPaths = 2000) =>
-    cachedPost<StressResult>("stress", "/simulate/stress",
+  /** Sent as is, so that each move comes back as a plan with its sections and ids kept. */
+  standing: (scenario: Scenario, nPaths = movePaths(scenario)) =>
+    newestPost<Omit<LeversResult, "moves">>("standing", "/simulate/standing", { scenario, n_paths: nPaths }),
+  levers: (scenario: Scenario, base: Omit<LeversResult, "moves">, nPaths = movePaths(scenario)) =>
+    newestPost<LeversResult>("levers", "/simulate/levers", { scenario, base, n_paths: nPaths }),
+  stress: (scenario: Scenario, shockAge: number, duration = 1, nPaths = scenario.sim.n_paths) =>
+    newestPost<StressResult>("stress", "/simulate/stress",
       { scenario: scenarioForEngine(scenario), shock_age: shockAge, duration, n_paths: nPaths }),
   stressEarliest: (scenario: Scenario, shockAge: number, duration = 1, nPaths = 800) =>
-    cachedPost<StressEarliestResult>("stress-earliest", "/simulate/stress-earliest",
+    newestPost<StressEarliestResult>("stress-earliest", "/simulate/stress-earliest",
       { scenario: scenarioForEngine(scenario), shock_age: shockAge, duration, n_paths: nPaths }),
   ladderSavings: (scenario: Scenario, nPaths = 1000) =>
-    cachedPost<LadderSavingsResult>("ladder-savings", "/simulate/ladder-savings",
+    newestPost<LadderSavingsResult>("ladder-savings", "/simulate/ladder-savings",
       { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
-  bridgeCrash: (scenario: Scenario, drop = 0.3, years = 2, nPaths = 2000) =>
-    cachedPost<BridgeCrashResult>("bridge-crash", "/simulate/bridge-crash",
+  bridgeCrash: (scenario: Scenario, drop = 0.3, years = 2, nPaths = scenario.sim.n_paths) =>
+    newestPost<BridgeCrashResult>("bridge-crash", "/simulate/bridge-crash",
       { scenario: scenarioForEngine(scenario), drop, years, n_paths: nPaths }),
   taxRegime: (scenario: Scenario, sunsetAge: number,
-              bracketRateMult = 1.15, stdDeductionMult = 0.5, nPaths = 2000) =>
-    cachedPost<TaxRegimeResult>("tax-regime", "/simulate/tax-regime", {
+              bracketRateMult = 1.15, stdDeductionMult = 0.5, nPaths = scenario.sim.n_paths) =>
+    newestPost<TaxRegimeResult>("tax-regime", "/simulate/tax-regime", {
       scenario: scenarioForEngine(scenario), sunset_age: sunsetAge, bracket_rate_mult: bracketRateMult,
       std_deduction_mult: stdDeductionMult, n_paths: nPaths,
     }),

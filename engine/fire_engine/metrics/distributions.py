@@ -96,11 +96,31 @@ def sequence_scatter(result: SimResult, window: int = 10) -> dict:
     }
 
 
+def working_years_squeeze(result: SimResult) -> dict | None:
+    """Tight years before retiring: how often a penalized early withdrawal covers a
+    working year, at which ages, and what it costs. None when it never happens. These
+    are not failed retirements, so the success rate leaves them out."""
+    working = result.ages < result.scenario.retirement_age
+    penalty = (result.penalty_paid / _flow_deflator(result))[:, working]
+    hit = penalty > 1.0
+    paths = hit.any(axis=1)
+    if not paths.any():
+        return None
+    # the ages that hold the middle 90% of these years, so one stray path cannot stretch them
+    ages = np.repeat(result.ages[working], hit.sum(axis=0))
+    first, last = np.percentile(ages, [5, 95], method="nearest")
+    return {
+        "share": float(paths.mean()),
+        "first_age": int(first), "last_age": int(last),
+        "median_penalty_real": float(np.median(penalty[paths].sum(axis=1))),
+    }
+
+
 def failure_magnitude(result: SimResult) -> dict:
     """Depth-of-ruin among the paths that actually run short of money: a binary
     success rate treats a $500 miss at 89 and a collapse at 70 identically. Sized
     on the HARD shortfall, not the global fail flag — the latter now also counts
-    early-penalty reliance, where spending was met and the dollar shortfall is
+    early-penalty reliance in retirement, where spending was met and the dollar shortfall is
     zero, and including those paths would dilute the severity. For each path that
     runs short, the total real unfunded spending (sum of the deflated annual
     shortfall) and the number of years it spent short."""

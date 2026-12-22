@@ -23,7 +23,7 @@ FROZEN = dict(
                        stocks={"real_cagr": 0.0, "vol": 0.0},
                        bonds={"real_cagr": 0.0, "vol": 0.0},
                        cash={"real_cagr": 0.0, "vol": 0.0},
-                       dividend_yield=0.0),
+                       dividend_yield=0.0, bond_yield=0.0),
     inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
 )
 
@@ -92,7 +92,7 @@ def test_boost_recovers_after_crash_but_capped_at_plan():
                                    stocks={"real_cagr": 0.08, "vol": 0.0},
                                    bonds={"real_cagr": 0.08, "vol": 0.0},
                                    cash={"real_cagr": 0.0, "vol": 0.0},
-                                   dividend_yield=0.0),
+                                   dividend_yield=0.0, bond_yield=0.0),
                 inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
                 events=[Event(kind=EventKind.crash, age=66, stock_return=-0.35,
                               bond_return=-0.35)])

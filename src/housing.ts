@@ -79,6 +79,17 @@ export function amortize(t: LoanTerms): AmortResult {
   };
 }
 
+/** Whole years until a loan is gone, or Infinity if the payment never clears it. */
+export function yearsToRepay(balance: number, rate: number, payment: number): number {
+  let left = balance;
+  if (left <= 1) return 0;
+  for (let year = 1; year <= 60; year++) {
+    left = left * (1 + rate) - payment;
+    if (left <= 1) return year;
+  }
+  return Infinity;
+}
+
 /** Level annual mortgage payment — mirrors the engine's annual amortization
  *  (`_annual_payment`), so the derived liability row matches what's simulated. */
 export function annualPayment(principal: number, annualRate: number, termYears: number): number {
@@ -116,37 +127,41 @@ export function housingDerived(
        mortgage_rate: number; loan_term_years: number; loan_type: "fixed" | "arm";
        arm_fixed_years: number; arm_reset_rate: number; points: number;
        property_tax_rate: number; insurance_annual: number; maintenance_pct: number;
-       pmi_rate: number; sale_age?: number | null },
+       pmi_rate: number; sale_age?: number | null;
+       owned?: boolean; owned_balance?: number; owned_payment?: number },
   startAge: number, horizonAge: number,
 ): DerivedHousing | null {
   if (!h.enabled) return null;
-  const buyAge = Math.max(h.purchase_age, startAge);
-  const loan = h.home_price * (1 - h.down_payment_pct);
+  const owned = h.owned === true;
+  const buyAge = owned ? startAge : Math.max(h.purchase_age, startAge);
+  const loan = owned ? h.owned_balance ?? 0 : h.home_price * (1 - h.down_payment_pct);
+  const payment = owned ? h.owned_payment ?? 0 : annualPayment(loan, h.mortgage_rate, h.loan_term_years);
   const amort = amortize({
     price: h.home_price, downPct: h.down_payment_pct, rate: h.mortgage_rate,
     termYears: h.loan_term_years, type: h.loan_type, armFixedYears: h.arm_fixed_years,
     armResetRate: h.arm_reset_rate, points: h.points,
   });
-  const ownAge = buyAge + 1; // carrying costs + payments begin the year after purchase
+  const ownAge = owned ? startAge : buyAge + 1; // costs and payments begin the year after a purchase
   const lastAge = h.sale_age != null && h.sale_age > ownAge ? h.sale_age - 1 : horizonAge;
   const mortgage: DerivedMortgage = {
     loanToday: loan, rate: h.mortgage_rate,
-    annualPaymentToday: annualPayment(loan, h.mortgage_rate, h.loan_term_years),
-    startAge: buyAge, payoffAge: buyAge + amort.payoffYear,
+    annualPaymentToday: payment,
+    startAge: buyAge,
+    payoffAge: buyAge + (owned ? yearsToRepay(loan, h.mortgage_rate, payment) : amort.payoffYear),
   };
   const expenses: DerivedExpense[] = [
     { name: "Property Tax", annualToday: h.property_tax_rate * h.home_price, startAge: ownAge, endAge: lastAge },
     { name: "Home Insurance", annualToday: h.insurance_annual, startAge: ownAge, endAge: lastAge },
     { name: "Home Maintenance", annualToday: h.maintenance_pct * h.home_price, startAge: ownAge, endAge: lastAge },
   ];
-  if (h.down_payment_pct < 0.2 && h.pmi_rate > 0) {
+  if (!owned && h.down_payment_pct < 0.2 && h.pmi_rate > 0) {
     expenses.push({ name: "PMI", annualToday: h.pmi_rate * loan, startAge: ownAge, endAge: lastAge });
   }
-  const events: DerivedEvent[] = [{ name: "Buy Home", age: buyAge, outflow: true }];
+  const events: DerivedEvent[] = owned ? [] : [{ name: "Buy Home", age: buyAge, outflow: true }];
   if (h.sale_age != null && h.sale_age > buyAge) {
     events.push({ name: "Sell Home", age: h.sale_age, outflow: false });
   }
-  return { mortgage, expenses, events };
+  return { mortgage, expenses: expenses.filter((e) => e.annualToday > 0), events };
 }
 
 export interface RentVsBuyInput {

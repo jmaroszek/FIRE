@@ -22,6 +22,9 @@ up private mortgage insurance, which ends on schedule as equity builds. A live l
 alongside, running instant what-ifs (15- versus 30-year, buying points, a fixed rate
 versus an ARM) without ever touching your saved plan.
 
+If you already own your home, choose I Own It Now and enter what it is worth, what you still
+owe, and what you pay each year. Nothing is bought, and the mortgage runs down from today.
+
 ## Home Equity, Debt, and Net Worth
 
 The equity chart tracks home value, mortgage owed, and the growing equity between them. Here is the principled part: that home
@@ -29,11 +32,13 @@ equity is reported but kept out of the FIRE-success math. You cannot spend your 
 buy groceries, so the app refuses to let a paper-rich home rescue a plan that cannot
 actually fund its spending. You can still model a downsize: sell at a chosen age, net of
 selling costs and the §121 capital-gains exclusion, and move the proceeds into a liquid
-account. In the Demo, the home lifts reported ending net worth by about $642k while
+account. In the Demo, the home adds about $370k of equity to the ending net worth while
 changing the success probability not at all, which is exactly the honest result.
 
 ![Home value, mortgage owed, and equity over time](img/housing-02-home-value-mortgage-equity.png)
 
+
+If you turn on itemized deductions, the engine follows current law: interest on the first $750,000 of debt, plus state and local taxes up to a cap that is about $40,000 through 2029 and falls to $10,000 in 2030.
 
 ## Renting vs Buying
 
@@ -53,4 +58,4 @@ That is why Healthcare gets the next specialist tab. It turns insurance from a v
 **Next: [Healthcare →](07-healthcare.md)**
 
 ---
-<sub>Accurate as of version 1.0.</sub>
+<sub>Accurate as of version 1.1.</sub>

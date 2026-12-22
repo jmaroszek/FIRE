@@ -6,9 +6,12 @@ import numpy as np
 import pytest
 
 from fire_engine import example_scenario, run
-from fire_engine.engine import _annual_payment, _expand_housing_streams, _housing_schedule
+from fire_engine.aging import aged_to
+from fire_engine.engine import (
+    _annual_payment, _expand_housing_streams, _housing_schedule, _liability_schedule,
+)
 from fire_engine.metrics import summarize
-from fire_engine.scenario import HousingConfig, Scenario
+from fire_engine.scenario import HousingConfig, Liability, Scenario
 
 
 def _afford() -> Scenario:
@@ -158,7 +161,7 @@ def test_sale_zeros_home_and_mortgage_after():
 
 
 def test_sale_proceeds_net_of_payoff_and_costs():
-    s = _with_house(_afford(), sale_age=55, selling_costs_pct=0.06, appreciation_real=0.01)
+    s = _with_house(_afford(), sale_age=42, selling_costs_pct=0.06, appreciation_real=0.01)
     sched = _housing_schedule(s, s.n_years)
     st = sched.sale_t
     value, mortgage = sched.home_value[st], sched.mortgage_balance[st]
@@ -220,7 +223,7 @@ def test_pmi_carrying_cost_streams_present():
 
 def test_federal_tax_takes_the_larger_deduction():
     import fire_engine.taxes as tx
-    tables = tx.load_tax_tables()
+    tables = tx.load_tax_tables(2026)
     inc = np.array([120000.0])
     std_tax, _, _ = tx.federal_tax(inc, np.array([0.0]), tables, 1.0, 0.0)
     # an itemized deduction well above the standard one lowers the tax
@@ -264,3 +267,94 @@ def test_down_payment_via_withdrawal_policy():
     nw_off = np.median(off.net_worth / off.cum_inflation, axis=0)
     nw_on = np.median(on.net_worth / on.cum_inflation, axis=0)
     assert nw_on[own0] < nw_off[own0]
+
+
+# --- deduction limits --------------------------------------------------------
+
+def test_salt_cap_follows_the_calendar():
+    from fire_engine.taxes import salt_cap
+    assert salt_cap(2026, 100_000) == pytest.approx(40_400)
+    assert salt_cap(2029, 100_000) == pytest.approx(40_000 * 1.01 ** 4)
+    assert salt_cap(2030, 100_000) == pytest.approx(10_000)
+    # 30% of income above $505,000 comes off, but never below $10,000
+    assert salt_cap(2026, 525_000) == pytest.approx(40_400 - 0.30 * 20_000)
+    assert salt_cap(2026, 2_000_000) == pytest.approx(10_000)
+
+
+def test_interest_deduction_stops_at_750k_of_debt():
+    s = _with_house(_afford(), home_price=2_000_000, down_payment_pct=0.2,
+                    mortgage_rate=0.06)
+    sched = _housing_schedule(s, s.n_years)
+    t = sched.purchase_t + 1
+    assert sched.mortgage_balance[t] > 750_000
+    assert sched.interest[t] == pytest.approx(0.06 * 750_000)
+
+
+def test_state_income_tax_counts_toward_itemizing():
+    """Part of an itemizer's state tax comes back as a lower federal bill."""
+    def cost_of_state_tax(itemize: bool) -> float:
+        bills = []
+        for rate in (0.05, 0.0):
+            s = _with_house(_afford(), purchase_age=28, home_price=400_000,
+                            mortgage_rate=0.07, itemize_deductions=itemize)
+            s.profile = s.profile.model_copy(update={"state_tax_rate": rate})
+            bills.append(run(s, deterministic=True).taxes_paid[0, 32 - s.start_age])
+        return bills[0] - bills[1]
+
+    assert cost_of_state_tax(True) < 0.9 * cost_of_state_tax(False)
+
+
+def test_home_sale_exclusion_is_not_indexed():
+    kw = dict(sale_age=60, appreciation_real=0.01, cap_gains_rate=0.15)
+    s = _with_house(_afford(), cap_gains_exclusion=100_000.0, **kw)
+    sched = _housing_schedule(s, s.n_years)
+    untaxed = _housing_schedule(
+        _with_house(_afford(), cap_gains_exclusion=1e12, **kw), s.n_years)
+    value = sched.home_value[sched.sale_t]
+    price = sched.home_value[sched.purchase_t + 1]
+    gain = value * (1 - s.housing.selling_costs_pct) - price
+    assert gain > 100_000
+    assert untaxed.sale_proceeds - sched.sale_proceeds == pytest.approx(
+        0.15 * (gain - 100_000))
+
+
+# --- a home already owned ---------------------------------------------------
+
+def _owned(**kw) -> Scenario:
+    base = dict(owned=True, home_price=400_000, owned_balance=200_000, owned_payment=20_000,
+                mortgage_rate=0.04)
+    return _with_house(_afford(), **{**base, **kw})
+
+
+def test_an_owned_home_is_there_today_and_nothing_is_paid_to_buy_it():
+    s = _owned()
+    h = _housing_schedule(s, s.n_years)
+    assert (h.home_value[0], h.mortgage_balance[0], h.down_outflow) == (400_000, 200_000, 0.0)
+    assert h.payment[0] == pytest.approx(20_000)
+    assert h.mortgage_balance[1] == pytest.approx(200_000 * 1.04 - 20_000)
+    # the same loan entered by hand runs down the same way
+    by_hand = _afford()
+    by_hand.liabilities = [Liability(name="Mortgage", balance=200_000, interest_rate=0.04,
+                                     annual_payment=20_000)]
+    _, balance = _liability_schedule(by_hand, by_hand.n_years)
+    np.testing.assert_allclose(h.mortgage_balance, balance, atol=1.0)
+    names = [e.name for e in _expand_housing_streams(s).expense_streams]
+    assert "PMI" not in names
+    assert next(e for e in _expand_housing_streams(s).expense_streams
+                if e.name == "Property Tax").start_age == s.start_age
+
+
+def test_the_gain_on_an_owned_home_counts_from_what_was_paid():
+    age = _afford().start_age + 5
+    fresh = _owned(sale_age=age, owned_balance=0, cap_gains_exclusion=0)
+    older = _owned(sale_age=age, owned_balance=0, cap_gains_exclusion=0, owned_purchase_price=100_000)
+    proceeds = [_housing_schedule(s, s.n_years).sale_proceeds for s in (fresh, older)]
+    assert proceeds[0] - proceeds[1] > 0.15 * 250_000
+
+
+def test_an_owned_home_survives_moving_the_plan_later():
+    s = _owned()
+    aged = aged_to(s, 60)
+    assert not aged.housing.enabled
+    assert any(e.name == "Mortgage" for e in aged.expense_streams) == bool(
+        _housing_schedule(s, s.n_years).payment[60 - s.start_age] > 0)

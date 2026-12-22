@@ -173,6 +173,10 @@ export const TornadoChart = React.memo(function TornadoChart(props: { data: Sens
   const labels = rows.map((e) => e.param);
   const bases = rows.map((e) => Math.min(e.low_success, e.high_success));
   const widths = rows.map((e) => Math.abs(e.high_success - e.low_success));
+  // Zoom to the bars: on a full 0-100% axis most of them are slivers.
+  const lo = Math.min(base_success, ...bases), hi = Math.max(base_success, ...bases.map((b, i) => b + widths[i]));
+  const pad = Math.max(0.02, (hi - lo) * 0.08);
+  const range: [number, number] = [Math.max(0, lo - pad), Math.min(1, hi + pad)];
   const customdata = rows.map((e) => [e.low_label, e.low_success, e.high_label, e.high_success]);
   return (
     <Plot
@@ -194,7 +198,7 @@ export const TornadoChart = React.memo(function TornadoChart(props: { data: Sens
           x: base_success, y: rows.length - 0.5, yanchor: "bottom", text: "base",
           showarrow: false, font: { color: "#8b949e", size: 11 },
         }] as Layout["annotations"],
-        xaxis: { ...baseLayout.xaxis, showspikes: false, tickformat: ".0%", range: [0, 1], title: { text: "Success Rate" } },
+        xaxis: { ...baseLayout.xaxis, showspikes: false, tickformat: ".0%", range, title: { text: "Success Rate" } },
         yaxis: { ...baseLayout.yaxis, automargin: true },
       }}
       config={config}
@@ -210,9 +214,49 @@ export const SurvivalChart = React.memo(function SurvivalChart(props: {
   const x = props.axisMode === "age" ? props.result.ages : props.result.years;
   return (
     <SeriesChart x={x} axisMode={props.axisMode} yFormat="percent"
-      series={[{ name: "Still Funded", values: props.result.survival_curve, color: "#3fb950", fill: true }]}
+      series={[
+        { name: "Still Funded", values: props.result.survival_curve, color: "#3fb950", fill: true },
+        ...(props.result.longevity
+          ? [{ name: "Chance You Are Alive", values: props.result.longevity.alive, color: "#8b949e" }]
+          : []),
+      ]}
       refLines={props.threshold != null ? [{ value: props.threshold, label: "Success Threshold", color: "#d29922" }] : []}
-      markers={lifeStageMarkers(props.axisMode, props.birthYear, [{ age: props.retirementAge, label: "Retire", color: "#d29922" }])}
-      title="" />
+      markers={lifeStageMarkers(props.axisMode, props.birthYear, [{ age: props.retirementAge, label: "Retire", color: "#d29922" }], props.result.ages[0])}
+      hideXTitle title="" />
+  );
+});
+
+/** Ending wealth had the plan's retirement begun in each year of actual history. */
+export const HistoryChart = React.memo(function HistoryChart(props: {
+  data: NonNullable<SimulateResult["history"]>; height?: number;
+}) {
+  const { retirement_years: years, ending_real: ending, failed_age: failedAge } = props.data;
+  const failed = years.map((_, i) => i).filter((i) => failedAge[i] != null);
+  const data: Data[] = [{
+    x: years, y: ending.map((v) => Math.max(v, 0)), type: "bar", name: "Ending Net Worth",
+    marker: { color: "rgba(63,185,80,0.55)" },
+    hovertemplate: "Retired in %{x}<br>ends with %{y:$,.3s} in today's $<extra></extra>",
+  }];
+  if (failed.length) {
+    data.push({
+      x: failed.map((i) => years[i]), y: failed.map(() => 0), type: "scatter", mode: "markers",
+      name: "Ran Short", customdata: failed.map((i) => failedAge[i] as number),
+      marker: { color: "#ff7b72", symbol: "x", size: 9 },
+      hovertemplate: "Retired in %{x}<br>ran short at age %{customdata}<extra></extra>",
+    });
+  }
+  return (
+    <Plot
+      data={data}
+      layout={{
+        ...baseLayout, height: props.height ?? 300, showlegend: failed.length > 0,
+        hovermode: "closest",
+        xaxis: { ...baseLayout.xaxis, title: { text: "Year Retirement Began" }, showspikes: false },
+        yaxis: { ...baseLayout.yaxis, title: { text: "Ending Net Worth (Today's $)" }, tickformat: "$.3~s", rangemode: "tozero" },
+        legend: { orientation: "h", y: -0.28 },
+      }}
+      config={config}
+      style={{ width: "100%" }}
+    />
   );
 });

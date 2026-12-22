@@ -8,7 +8,7 @@ from fire_engine import taxes
 
 @pytest.fixture(scope="module")
 def tables():
-    return taxes.load_tax_tables()
+    return taxes.load_tax_tables(2026)
 
 
 def test_bracket_tax_hand_case(tables):
@@ -146,7 +146,7 @@ def test_income_tax_ss_torpedo_and_ltcg_stacking(tables):
     # the decomposed pieces faithfully compose the standalone building blocks
     fed, ot, lt = taxes.federal_tax(r.ordinary, r.ltcg, tables, np.array([1.0]))
     assert r.federal[0] == pytest.approx(fed[0])
-    assert r.state[0] == pytest.approx(0.05 * (ot[0] + lt[0]))
+    assert r.state[0] == pytest.approx(0.05 * (ot[0] + lt[0] - r.taxable_ss[0]))
     assert r.total[0] == pytest.approx(r.federal[0] + r.state[0] + r.fica[0] + r.penalty[0])
 
 
@@ -224,3 +224,65 @@ def test_income_tax_conversion_raises_magi_for_niit(tables):
         ).niit[0]
     assert at_conversion(100000.0) == pytest.approx(0.0)        # MAGI 150k: none
     assert at_conversion(200000.0) == pytest.approx(0.038 * 50000.0)  # MAGI 250k: all 50k
+
+
+def test_tables_follow_the_plan_year():
+    y26, y27 = taxes.load_tax_tables(2026), taxes.load_tax_tables(2027)
+    assert (y26.standard_deduction, y27.standard_deduction) == (16100, 16600)
+    assert (y26.ss_wage_base, y27.ss_wage_base) == (184500, 192300)
+    assert y27.ordinary_thresholds[:3].tolist() == [12800, 52025, 109125]
+    # outside the published range: the nearest year, never an error
+    assert taxes.load_tax_tables(2020) is y26
+    assert taxes.load_tax_tables(2060) is taxes.load_tax_tables()
+
+
+def test_every_table_year_is_well_formed():
+    raw = taxes._raw_tax_data()["years"]
+    for year in raw:
+        t = taxes.load_tax_tables(int(year))
+        for thresholds in (t.ordinary_thresholds, t.ltcg_thresholds):
+            assert np.all(np.diff(thresholds) > 0) and np.isinf(thresholds[-1])
+        surcharges = [c for _, c in t.irmaa_tiers]
+        assert surcharges == sorted(surcharges)
+
+
+def test_limits_and_tax_tables_cover_the_same_years():
+    from fire_engine.contributions import _raw_limits
+    assert set(_raw_limits()) == set(taxes._raw_tax_data()["years"])
+
+
+def test_additional_medicare_tax_uses_an_unindexed_threshold(tables):
+    below = taxes.fica_tax(np.array([200_000.0]), tables, 1.0)
+    above = taxes.fica_tax(np.array([250_000.0]), tables, 1.0)
+    assert above[0] - below[0] == pytest.approx(50_000 * (0.0145 + 0.009))
+    # doubling the price level does not move the threshold
+    infl2 = taxes.fica_tax(np.array([250_000.0]), tables, 2.0)
+    assert infl2[0] == pytest.approx(250_000 * (0.062 + 0.0145) + 50_000 * 0.009)
+
+
+def test_state_exempts_social_security_by_default(tables):
+    args = (np.array([40_000.0]), np.array([0.0]), np.array([0.0]), np.array([30_000.0]),
+            tables, tables, 1.0, 0.05)
+    exempt = taxes.tax_on_income(*args)
+    taxed = taxes.tax_on_income(*args, state_taxes_ss=True)
+    assert taxed.federal[0] == exempt.federal[0]
+    assert taxed.state[0] - exempt.state[0] == pytest.approx(0.05 * exempt.taxable_ss[0])
+
+
+def test_senior_deduction_starts_at_65():
+    from fire_engine import example_scenario, run
+    from fire_engine.scenario import Account, AccountType
+    s = example_scenario()
+    s.profile.birth_year, s.retirement_age, s.sim.n_paths = 1962, 64, 1  # age 64 in 2026
+    s.profile.state_tax_rate = 0.0
+    s.social_security.haircut = 0.0
+    s.accounts = [Account(type=AccountType.trad_ira, balance=3_000_000)]
+    s.conversion_rule.kind = "fill_bracket"
+    s.conversion_rule.bracket_top = "std_deduction"
+    s.withdrawal_policy.bracket_top = "std_deduction"
+    s.expense_streams, s.medical_streams, s.income_streams = [], [], []
+    s.aca.enabled = False
+    r = run(s, deterministic=True)
+    real = r.conversions[0] / r.cum_inflation[0, :-1]
+    assert real[0] == pytest.approx(16_100, rel=1e-6)
+    assert real[1] == pytest.approx(16_100 + 2_050, rel=1e-6)

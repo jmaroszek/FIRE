@@ -22,7 +22,7 @@ NO_GROWTH = dict(
                        stocks={"real_cagr": 0.0, "vol": 0.0},
                        bonds={"real_cagr": 0.0, "vol": 0.0},
                        cash={"real_cagr": 0.0, "vol": 0.0},
-                       dividend_yield=0.0),
+                       dividend_yield=0.0, bond_yield=0.0),
     inflation=InflationModel(mean=0.0, persistence=0.0, sigma=0.0, initial=0.0),
 )
 
@@ -72,6 +72,23 @@ def test_locked_traditional_breaks_bridge_via_early_penalty():
     assert r.success_rate == 0.0
     # most of the portfolio is penalty-locked entering retirement
     assert b["at_retirement"]["pct_accessible"] < 0.10
+
+
+def test_a_tight_working_year_is_not_a_failed_retirement():
+    """The same penalized withdrawal while still working is reported, not failed."""
+    s = _early_retiree(
+        [Account(type=AccountType.trad_401k, balance=3_000_000),
+         Account(type=AccountType.cash, balance=45_000)])
+    s.retirement_age = 60
+    r = run(s)
+    assert r.penalty_paid.sum() > 0.0
+    assert r.success_rate == 1.0
+    squeeze = m.working_years_squeeze(r)
+    assert squeeze["share"] == 1.0
+    assert squeeze["first_age"] == 46 and squeeze["last_age"] < 60
+    assert run(s, retirement_age=50).success_rate == 0.0
+    s.accounts.append(Account(type=AccountType.cash, balance=1_000_000))
+    assert m.working_years_squeeze(run(s)) is None
 
 
 def test_locked_traditional_without_last_resort_fails_in_bridge():

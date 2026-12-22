@@ -63,7 +63,6 @@ export const TradOverfundingChart = React.memo(function TradOverfundingChart(pro
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero" },
         xaxis: { ...baseLayout.xaxis, dtick: 1,
           title: { text: props.axisMode === "age" ? "Age" : "Year", standoff: 8 } },
-        title: { text: "Forced Withdrawals vs Spending — Median Path, Today's $", font: { size: 14 } },
       }}
       config={config}
       style={{ width: "100%" }}
@@ -82,7 +81,7 @@ export const AnnualTaxRateChart = React.memo(function AnnualTaxRateChart(props: 
     { age: rmdAge, label: `RMD ${rmdAge}`, color: "#8b949e" },
   ];
   if (props.claimingAge) marks.push({ age: props.claimingAge, label: "SS", color: "#56d364" });
-  const lsm = lifeStageMarkers(props.axisMode, props.birthYear, marks);
+  const lsm = lifeStageMarkers(props.axisMode, props.birthYear, marks, props.result.ages[0]);
   const data: Data[] = [
     { x, y: props.result.taxes_median_real, type: "bar", name: "Annual Tax ($)", yaxis: "y1",
       marker: { color: "rgba(88,166,255,0.45)" }, hovertemplate: "Tax %{y:$,.0f}<extra></extra>" },

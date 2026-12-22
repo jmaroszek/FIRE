@@ -1,15 +1,27 @@
 {
-  "_comment": "2026 contribution limits (IRS Notice 2025-67). Nominal base_year dollars; engine scales by simulated inflation (assumption: linear growth, no $500-step rounding). Refresh annually.",
-  "base_year": 2026,
-  "limits": {
-    "employee_401k": 24500,
-    "employee_401k_catchup_50": 8000,
-    "employee_401k_catchup_60_63": 11250,
-    "total_401k_415c": 72000,
-    "ira": 7500,
-    "ira_catchup_50": 1100,
-    "hsa_self_only": 4400,
-    "hsa_family": 8750,
-    "hsa_catchup_55": 1000
+  "_comment": "Contribution limits by plan year. 2026: IRS Notice 2025-67, Rev. Proc. 2025-19 (HSA). 2027: Notice 2026-66, Rev. Proc. 2026-24 (HSA). Nominal dollars of that year; the engine scales them by simulated inflation (no $500-step rounding). To refresh: add the new year's entry.",
+  "years": {
+    "2026": {
+      "employee_401k": 24500,
+      "employee_401k_catchup_50": 8000,
+      "employee_401k_catchup_60_63": 11250,
+      "total_401k_415c": 72000,
+      "ira": 7500,
+      "ira_catchup_50": 1100,
+      "hsa_self_only": 4400,
+      "hsa_family": 8750,
+      "hsa_catchup_55": 1000
+    },
+    "2027": {
+      "employee_401k": 25500,
+      "employee_401k_catchup_50": 8500,
+      "employee_401k_catchup_60_63": 11750,
+      "total_401k_415c": 75000,
+      "ira": 7500,
+      "ira_catchup_50": 1100,
+      "hsa_self_only": 4500,
+      "hsa_family": 9000,
+      "hsa_catchup_55": 1000
+    }
   }
 }

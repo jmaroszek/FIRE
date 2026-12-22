@@ -1,0 +1,489 @@
+{
+ "schema_version": 11,
+ "name": "Barista FIRE",
+ "profile": {
+  "birth_year": 1994,
+  "horizon_age": 90,
+  "state_tax_rate": 0.05,
+  "state_taxes_ss": false,
+  "filing_status": "single",
+  "life_table": "average"
+ },
+ "accounts": [
+  {
+   "type": "taxable",
+   "balance": 75000.0,
+   "cost_basis": 50000.0,
+   "roth_contribution_basis": 0.0,
+   "roth_conversions": {}
+  },
+  {
+   "type": "trad_401k",
+   "balance": 100000.0,
+   "cost_basis": null,
+   "roth_contribution_basis": 0.0,
+   "roth_conversions": {}
+  },
+  {
+   "type": "roth_ira",
+   "balance": 50000.0,
+   "cost_basis": null,
+   "roth_contribution_basis": 40000.0,
+   "roth_conversions": {}
+  },
+  {
+   "type": "hsa",
+   "balance": 25000.0,
+   "cost_basis": null,
+   "roth_contribution_basis": 0.0,
+   "roth_conversions": {}
+  },
+  {
+   "type": "cash",
+   "balance": 25000.0,
+   "cost_basis": null,
+   "roth_contribution_basis": 0.0,
+   "roth_conversions": {}
+  }
+ ],
+ "allocation": {
+  "stocks": 0.9,
+  "bonds": 0.1,
+  "cash": 0.0
+ },
+ "allocation_schedule": [],
+ "pool_allocations": {
+  "taxable": null,
+  "trad": null,
+  "roth": null,
+  "hsa": null
+ },
+ "pool_allocation_schedule": [],
+ "market": {
+  "mode": "bootstrap",
+  "stocks": {
+   "real_cagr": 0.05,
+   "vol": 0.17
+  },
+  "bonds": {
+   "real_cagr": 0.018,
+   "vol": 0.07
+  },
+  "cash": {
+   "real_cagr": 0.005,
+   "vol": 0.01
+  },
+  "bootstrap_mean_block": 5.0,
+  "bootstrap_mean_shift": false,
+  "dividend_yield": 0.02,
+  "bond_yield": 0.04,
+  "expense_ratio": 0.0005
+ },
+ "inflation": {
+  "mean": 0.025,
+  "persistence": 0.65,
+  "sigma": 0.012,
+  "initial": 0.025
+ },
+ "income": {
+  "gross_salary": 120000.0,
+  "real_growth": 0.03,
+  "growth_mode": "nominal",
+  "employer_match_pct": 0.05,
+  "bonus": 5000.0,
+  "bonus_vol": 0.1
+ },
+ "income_streams": [
+  {
+   "name": "Rental Income",
+   "annual": 10000.0,
+   "start_age": 45,
+   "end_age": 90,
+   "real_growth": 0.02,
+   "growth_mode": "nominal",
+   "vol": 0.0,
+   "ss_covered": false
+  },
+  {
+   "name": "Part-Time Work",
+   "annual": 44000.0,
+   "start_age": 45,
+   "end_age": 59,
+   "real_growth": 0.03,
+   "growth_mode": "nominal",
+   "vol": 0.0,
+   "ss_covered": true
+  }
+ ],
+ "retirement_age": 45,
+ "expense_streams": [
+  {
+   "id": null,
+   "section_id": "essentials",
+   "name": "Groceries",
+   "annual": 9000.0,
+   "start_age": 32,
+   "end_age": 90,
+   "inflates": true,
+   "extra_inflation": 0.0,
+   "is_medical": false,
+   "essential": true
+  },
+  {
+   "id": null,
+   "section_id": "essentials",
+   "name": "Transportation",
+   "annual": 6000.0,
+   "start_age": 32,
+   "end_age": 90,
+   "inflates": true,
+   "extra_inflation": 0.0,
+   "is_medical": false,
+   "essential": true
+  },
+  {
+   "id": null,
+   "section_id": "essentials",
+   "name": "Health & Insurance",
+   "annual": 7200.0,
+   "start_age": 32,
+   "end_age": 90,
+   "inflates": true,
+   "extra_inflation": 0.0,
+   "is_medical": false,
+   "essential": true
+  },
+  {
+   "id": null,
+   "section_id": "essentials",
+   "name": "Utilities & Bills",
+   "annual": 5400.0,
+   "start_age": 32,
+   "end_age": 90,
+   "inflates": true,
+   "extra_inflation": 0.0,
+   "is_medical": false,
+   "essential": true
+  },
+  {
+   "id": null,
+   "section_id": "essentials",
+   "name": "Household & Personal",
+   "annual": 7400.0,
+   "start_age": 32,
+   "end_age": 90,
+   "inflates": true,
+   "extra_inflation": 0.0,
+   "is_medical": false,
+   "essential": true
+  },
+  {
+   "id": null,
+   "section_id": "discretionary",
+   "name": "Travel & Vacations",
+   "annual": 2160.0,
+   "start_age": 32,
+   "end_age": 90,
+   "inflates": true,
+   "extra_inflation": 0.0,
+   "is_medical": false,
+   "essential": false
+  },
+  {
+   "id": null,
+   "section_id": "discretionary",
+   "name": "Dining Out",
+   "annual": 1800.0,
+   "start_age": 32,
+   "end_age": 90,
+   "inflates": true,
+   "extra_inflation": 0.0,
+   "is_medical": false,
+   "essential": false
+  },
+  {
+   "id": null,
+   "section_id": "discretionary",
+   "name": "Entertainment & Subscriptions",
+   "annual": 1080.0,
+   "start_age": 32,
+   "end_age": 90,
+   "inflates": true,
+   "extra_inflation": 0.0,
+   "is_medical": false,
+   "essential": false
+  },
+  {
+   "id": null,
+   "section_id": "discretionary",
+   "name": "Hobbies & Shopping",
+   "annual": 960.0,
+   "start_age": 32,
+   "end_age": 90,
+   "inflates": true,
+   "extra_inflation": 0.0,
+   "is_medical": false,
+   "essential": false
+  }
+ ],
+ "expense_sections": [
+  {
+   "id": "essentials",
+   "name": "Essentials",
+   "collapsed": false
+  },
+  {
+   "id": "discretionary",
+   "name": "Discretionary",
+   "collapsed": false
+  }
+ ],
+ "medical_streams": [
+  {
+   "id": null,
+   "section_id": null,
+   "name": "Medical Out-of-Pocket",
+   "annual": 3000.0,
+   "start_age": 32,
+   "end_age": 90,
+   "inflates": true,
+   "extra_inflation": 0.0,
+   "is_medical": false,
+   "essential": false
+  }
+ ],
+ "liabilities": [
+  {
+   "name": "Student Loan",
+   "balance": 25000.0,
+   "interest_rate": 0.045,
+   "annual_payment": 4000.0,
+   "start_age": 32
+  }
+ ],
+ "waterfall": [
+  {
+   "account": "trad_401k",
+   "kind": "to_match",
+   "amount": null
+  },
+  {
+   "account": "hsa",
+   "kind": "max",
+   "amount": null
+  },
+  {
+   "account": "roth_ira",
+   "kind": "max",
+   "amount": null
+  },
+  {
+   "account": "trad_401k",
+   "kind": "max",
+   "amount": null
+  },
+  {
+   "account": "taxable",
+   "kind": "max",
+   "amount": null
+  }
+ ],
+ "waterfall_schedule": [
+  {
+   "start_age": 40,
+   "steps": [
+    {
+     "account": "trad_401k",
+     "kind": "to_match",
+     "amount": null
+    },
+    {
+     "account": "hsa",
+     "kind": "max",
+     "amount": null
+    },
+    {
+     "account": "roth_ira",
+     "kind": "max",
+     "amount": null
+    },
+    {
+     "account": "taxable",
+     "kind": "max",
+     "amount": null
+    }
+   ]
+  }
+ ],
+ "withdrawal_policy": {
+  "order": [
+   "cash",
+   "taxable",
+   "roth_basis",
+   "roth_matured_conversions"
+  ],
+  "late_order": [
+   "cash",
+   "taxable",
+   "trad",
+   "hsa",
+   "roth_matured_conversions",
+   "roth_basis",
+   "roth_earnings"
+  ],
+  "cash_buffer": 10000.0,
+  "allow_early_trad_with_penalty": true,
+  "early_access": "none",
+  "sepp_share": 0.5,
+  "sepp_rate": 0.05,
+  "mode": "priority",
+  "bracket_top": "12",
+  "custom_top": 0.0
+ },
+ "conversion_rule": {
+  "kind": "fill_bracket",
+  "annual_amount": 0.0,
+  "bracket_top": "12",
+  "custom_top": 0.0,
+  "start_age": 45,
+  "end_age": 72,
+  "protect_aca_subsidy": false
+ },
+ "social_security": {
+  "benefit_mode": "manual",
+  "monthly_at_fra": 2800.0,
+  "claiming_age": 67,
+  "haircut": 0.75,
+  "work_start_age": 22,
+  "prior_avg_earnings": 85000.0,
+  "recorded_earnings": {}
+ },
+ "hsa": {
+  "utilization": 1.0,
+  "coverage": "self_only",
+  "cash_buffer": 0.0
+ },
+ "guardrails": {
+  "enabled": true,
+  "band": 0.2,
+  "cut": 0.25,
+  "boost": 0.25,
+  "floor_mult": 0.7,
+  "cap_mult": 2.0
+ },
+ "spending_strategy": {
+  "kind": "constant_dollar",
+  "rate_mode": "fixed",
+  "rate": 0.04,
+  "vpw_real_return": 0.03,
+  "bounded": true,
+  "floor_mult": 0.75,
+  "ceiling_mult": 1.25,
+  "smoothing": 0.0
+ },
+ "aca": {
+  "enabled": true,
+  "benchmark_annual": 9000.0,
+  "actual_annual": 5000.0,
+  "coverage_start_age": 45,
+  "coverage_end_age": 65,
+  "subsidy_rules": "current_law",
+  "fpl_base_single": 0.0
+ },
+ "irmaa": {
+  "enabled": true,
+  "start_age": 65,
+  "brackets": []
+ },
+ "ltc": {
+  "enabled": true,
+  "onset_age": 87,
+  "annual_cost": 50000.0,
+  "duration_years": 3,
+  "extra_inflation": 0.015
+ },
+ "housing": {
+  "enabled": true,
+  "purchase_age": 35,
+  "home_price": 300000.0,
+  "down_payment_pct": 0.2,
+  "closing_costs_pct": 0.03,
+  "down_payment_account": null,
+  "loan_term_years": 30,
+  "loan_type": "fixed",
+  "mortgage_rate": 0.065,
+  "points": 0.0,
+  "arm_fixed_years": 5,
+  "arm_reset_rate": 0.075,
+  "property_tax_rate": 0.017,
+  "insurance_annual": 1673.0,
+  "maintenance_pct": 0.01,
+  "appreciation_real": 0.0,
+  "pmi_rate": 0.0075,
+  "sale_age": null,
+  "selling_costs_pct": 0.06,
+  "cap_gains_exclusion": 250000.0,
+  "cap_gains_rate": 0.15,
+  "sale_proceeds_account": "taxable",
+  "itemize_deductions": true
+ },
+ "events": [
+  {
+   "kind": "recurring_flow",
+   "name": "New Car",
+   "year": null,
+   "age": 40,
+   "amount": 20000.0,
+   "account": null,
+   "interval_years": 15,
+   "end_age": 70,
+   "stock_return": null,
+   "bond_return": null,
+   "overrides": null
+  },
+  {
+   "kind": "regime_change",
+   "name": "Raise",
+   "year": null,
+   "age": 36,
+   "amount": 0.0,
+   "account": null,
+   "interval_years": 1,
+   "end_age": null,
+   "stock_return": null,
+   "bond_return": null,
+   "overrides": {
+    "gross_salary": 130000.0,
+    "salary_real_growth": 0.03,
+    "allocation": null,
+    "employer_match_pct": null
+   }
+  },
+  {
+   "kind": "regime_change",
+   "name": "Raise",
+   "year": null,
+   "age": 42,
+   "amount": 0.0,
+   "account": null,
+   "interval_years": 1,
+   "end_age": null,
+   "stock_return": null,
+   "bond_return": null,
+   "overrides": {
+    "gross_salary": 140000.0,
+    "salary_real_growth": 0.03,
+    "allocation": null,
+    "employer_match_pct": null
+   }
+  }
+ ],
+ "sim": {
+  "n_paths": 1000,
+  "seed": 42,
+  "start_year": 2026,
+  "success_threshold": 0.9,
+  "coast_target_age": 60,
+  "legacy_target": 0.0
+ }
+}

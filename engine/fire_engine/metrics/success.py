@@ -2,19 +2,30 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import replace
 
 import numpy as np
 
+from ..aging import aged_to
 from ..constants import FIRE_MULTIPLE, PENALTY_FREE_AGE
-from ..engine import SimResult, run
+from ..engine import SharedWorkingYears, SimResult, run
 from ..sampling import MarketPaths, sample_paths
 from ..scenario import Event, EventKind, RegimeOverrides, Scenario, TaxRegimeShock
 from .common import DEFAULT_PERCENTILES, _flow_deflator, percentile_fan
 
 
+def run_by_retirement_age(scenario: Scenario, paths: MarketPaths, ages: list[int],
+                          **kwargs) -> Iterator[tuple[int, SimResult]]:
+    """One run per candidate retirement age on the same market paths, oldest age
+    first so the working years are simulated only once."""
+    shared = SharedWorkingYears()
+    for age in sorted(set(ages), reverse=True):
+        yield age, run(scenario, paths=paths, retirement_age=age, shared=shared, **kwargs)
+
+
 def retirement_sweep_full(scenario: Scenario, ages: list[int] | None = None,
-                          n_paths: int | None = None) -> dict:
+                          n_paths: int | None = None, **kwargs) -> dict:
     """For each candidate retirement age: success probability AND the median (with
     p25/p75) real ending estate — the die-with-zero companion to the success curve.
 
@@ -30,24 +41,25 @@ def retirement_sweep_full(scenario: Scenario, ages: list[int] | None = None,
     estate_p25: dict[int, float] = {}
     estate_p50: dict[int, float] = {}
     estate_p75: dict[int, float] = {}
-    for age in ages:
-        if age < start_age:
-            continue
-        r = run(scenario, paths=paths, retirement_age=age)
+    for age, r in run_by_retirement_age(scenario, paths, [a for a in ages if a >= start_age],
+                                        **kwargs):
         success[age] = r.success_rate
         real_end = r.net_worth[:, -1] / r.cum_inflation[:, -1]
         estate_p25[age] = float(np.percentile(real_end, 25))
         estate_p50[age] = float(np.median(real_end))
         estate_p75[age] = float(np.percentile(real_end, 75))
-    return {"success": success, "estate_p25": estate_p25,
-            "estate_p50": estate_p50, "estate_p75": estate_p75}
+    def by_age(values: dict[int, float]) -> dict[int, float]:
+        return dict(sorted(values.items()))
+
+    return {"success": by_age(success), "estate_p25": by_age(estate_p25),
+            "estate_p50": by_age(estate_p50), "estate_p75": by_age(estate_p75)}
 
 
 def retirement_sweep(scenario: Scenario, ages: list[int] | None = None,
-                     n_paths: int | None = None) -> dict[int, float]:
+                     n_paths: int | None = None, **kwargs) -> dict[int, float]:
     """Success probability for each candidate retirement age, reusing one set
     of sampled market paths across all candidates."""
-    return retirement_sweep_full(scenario, ages=ages, n_paths=n_paths)["success"]
+    return retirement_sweep_full(scenario, ages=ages, n_paths=n_paths, **kwargs)["success"]
 
 
 def years_to_fi(sweep: dict[int, float], threshold: float, start_age: int) -> int | None:
@@ -96,10 +108,14 @@ def fire_number_mc(scenario: Scenario, n_paths: int = 1000,
         return run(scenario, paths=paths, retirement_age=retire_now,
                    balance_scale=scale).success_rate
 
+    # Give up only at a portfolio no plan should need. Someone just starting out can
+    # be hundreds of times short, which is an answer worth showing, not a blank.
+    spend = annual_retirement_expenses(scenario, scenario.retirement_age)
+    ceiling = max(200.0, 100 * spend / current_total)
     lo, hi = 0.05, 1.0
     while success(hi) < threshold:
         lo, hi = hi, hi * 2
-        if hi > 200:
+        if hi > ceiling:
             return None
     if success(lo) >= threshold:
         hi = lo
@@ -119,7 +135,8 @@ def _fire_number_mc_at_age(scenario: Scenario, at_age: int,
     immediately then: the smallest portfolio (today's dollars, same account mix as
     now) whose retirement clears the success threshold. Shifts the sim's start to
     that age so the FIRE target reflects the horizon, expenses, and Social Security
-    timing *at that age* — the per-age input the coast discount needs.
+    timing *at that age* — the per-age input the coast discount needs. Loans, a home and
+    growing costs are carried forward to then (see aging.py).
 
     `fire_number_mc` scales current balances, so the absolute balances are
     irrelevant here; only their composition carries through."""
@@ -127,9 +144,7 @@ def _fire_number_mc_at_age(scenario: Scenario, at_age: int,
         return fire_number_mc(scenario, n_paths=n_paths)
     if at_age >= scenario.profile.horizon_age:
         return None  # no years left to simulate a retirement at/after the horizon
-    shifted = scenario.model_copy(deep=True)
-    shifted.sim.start_year = scenario.profile.birth_year + at_age
-    return fire_number_mc(shifted, n_paths=n_paths)
+    return fire_number_mc(aged_to(scenario, at_age), n_paths=n_paths)
 
 
 def coast_fire(scenario: Scenario, n_paths: int = 1000) -> dict[str, float | None]:

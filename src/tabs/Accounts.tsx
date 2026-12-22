@@ -13,6 +13,7 @@ import { useShallow } from "zustand/react/shallow";
 import { median, percentile } from "../math";
 import { housingDerived } from "../housing";
 import { PENALTY_FREE_AGE } from "../constants";
+import { currentSpending, isRetired } from "../stage";
 import { useStore } from "../store";
 import type {
   Account, AccountType, Liability, PoolAllocations, Scenario, WaterfallStep,
@@ -218,7 +219,9 @@ export default function Accounts() {
   const s = scenario;
   const up = (patch: Partial<Scenario>) => setScenario({ ...s, ...patch });
   const startAge = s.sim.start_year - s.profile.birth_year;
-  const retMarker = axisMode === "age" ? s.retirement_age : s.profile.birth_year + s.retirement_age;
+  const retired = isRetired(s);
+  const pastEarly = startAge >= PENALTY_FREE_AGE;
+  const retMarker = retired ? null : axisMode === "age" ? s.retirement_age : s.profile.birth_year + s.retirement_age;
 
   const pools = poolBalances(s.accounts);
   const assets = Object.values(pools).reduce((a, b) => a + b, 0);
@@ -230,7 +233,8 @@ export default function Accounts() {
 
   // Growth-section headline metrics (median path, real $)
   const endingRealMedian = result ? result.fan.real.p50[result.fan.real.p50.length - 1] : 0;
-  const growthMultiple = result && assets > 0 ? endingRealMedian / assets : 0;
+  // Measured against almost nothing, a multiple says nothing.
+  const growthMultiple = result && assets > currentSpending(s) ? endingRealMedian / assets : 0;
   const medianMaxDD = result ? median(result.max_drawdown) : 0;
 
   const upAccount = (i: number, patch: Partial<Account>) =>
@@ -280,13 +284,12 @@ export default function Accounts() {
             value={fmtMoney(total)} />
           {s.housing?.enabled && result?.net_worth_incl_home?.p50?.length && (() => {
             const incl = result.net_worth_incl_home.p50;
-            const fin = result.fan.real.p50;
-            const homeAtEnd = incl[incl.length - 1] - fin[fin.length - 1];
+            const homeAtEnd = result.home_equity_real?.[incl.length - 1] ?? 0;
             return (
               <Stat label="Ending Net Worth (Incl. Home)"
                 info="Median ending net worth in today's dollars with home equity added back. The home lifts your reported wealth but never funds the FIRE-success math — see the Housing tab."
                 value={fmtMoney(incl[incl.length - 1])}
-                sub={`+${fmtMoney(homeAtEnd)} home equity vs spendable-only`} />
+                sub={`about ${fmtMoney(homeAtEnd)} of it home equity`} />
             );
           })()}
           <div className="acc-scroll">
@@ -421,7 +424,7 @@ export default function Accounts() {
       {/* ───────────── STRATEGY ───────────── */}
       <Head id="acc-strategy">Strategy</Head>
       <div className="group-grid strategy-grid">
-        <Section title="Contribution Waterfall" info={A.waterfall}
+        {!retired && <Section title="Contribution Waterfall" info={A.waterfall}
           actions={
             <button className="ghost" onClick={() =>
               up({ waterfall: [...s.waterfall, { account: "taxable", kind: "max" }] })}>+ Step</button>
@@ -453,11 +456,11 @@ export default function Accounts() {
             </div>
           ))}
           </div>
-        </Section>
+        </Section>}
 
         <Section title="Withdrawal Policy" info={A.policy} className="strategy-policy">
           <div className="policy-row">
-            {(["order", "late_order"] as const).map((which) => {
+            {(pastEarly ? ["late_order"] as const : ["order", "late_order"] as const).map((which) => {
               const list = withdrawalListFor(s.withdrawal_policy, which);
               const move = (i: number, dir: -1 | 1) => {
                 const j = i + dir;
@@ -514,6 +517,31 @@ export default function Accounts() {
                   </Field>
                 )}
               </div>
+              {!pastEarly && <div className="policy-col-head">Early Access<InfoTip text={A.earlyAccess} /></div>}
+              {!pastEarly && <div className="fields">
+                <Field label="Before 59½">
+                  <select value={s.withdrawal_policy.early_access ?? "none"}
+                    onChange={(e) => up({ withdrawal_policy: { ...s.withdrawal_policy, early_access: e.target.value as any } })}>
+                    <option value="none">Keep Traditional Locked</option>
+                    <option value="rule_of_55">Rule Of 55</option>
+                    <option value="sepp">72(t) Payments</option>
+                  </select>
+                </Field>
+                {s.withdrawal_policy.early_access === "sepp" && (
+                  <>
+                    <Field label="Share In Payment IRA"
+                      info="How much of your traditional money makes the 72(t) payments. The payment IRA cannot do Roth conversions, so the rest stays free for the ladder.">
+                      <PercentInput value={s.withdrawal_policy.sepp_share ?? 0.5} step={5} min={0} max={100}
+                        onChange={(v) => up({ withdrawal_policy: { ...s.withdrawal_policy, sepp_share: v } })} />
+                    </Field>
+                    <Field label="Payment Rate"
+                      info="The interest rate used to size the level payment. The IRS allows up to 5%, or 120% of the federal mid-term rate if that is higher.">
+                      <PercentInput value={s.withdrawal_policy.sepp_rate ?? 0.05} step={0.5} min={0} max={10}
+                        onChange={(v) => up({ withdrawal_policy: { ...s.withdrawal_policy, sepp_rate: v } })} />
+                    </Field>
+                  </>
+                )}
+              </div>}
               <div className="policy-col-head">Reserves</div>
               <div className="fields">
                 <Field label="Cash Buffer"
@@ -521,11 +549,11 @@ export default function Accounts() {
                   <NumberInput value={s.withdrawal_policy.cash_buffer} step={1000}
                     onChange={(v) => up({ withdrawal_policy: { ...s.withdrawal_policy, cash_buffer: v } })} />
                 </Field>
-                <Field label="Last Resort"
-                  info="Last resort = tapping traditional early and paying the 10% penalty. If every other source is empty before 59½, draw traditional early rather than miss a year. Note: relying on this now counts as a FAILURE — it only changes how a failed path keeps going, not the success rate.">
+                {!pastEarly && <Field label="Last Resort"
+                  info="Last resort = tapping traditional early and paying the 10% penalty. If every other source is empty before 59½, draw traditional early rather than miss a year. Needing it in retirement counts as a failure. While you still work it is a tight year, not a failure.">
                   <input type="checkbox" checked={s.withdrawal_policy.allow_early_trad_with_penalty}
                     onChange={(e) => up({ withdrawal_policy: { ...s.withdrawal_policy, allow_early_trad_with_penalty: e.target.checked } })} />
-                </Field>
+                </Field>}
               </div>
               <div className="policy-col-head">HSA<InfoTip text={A.hsa} /></div>
               <div className="fields">
@@ -564,11 +592,11 @@ export default function Accounts() {
           sub={`real, at age ${s.profile.horizon_age}`} />
         <HeroStat tone="green" label="Real Growth Multiple"
           value={growthMultiple > 0 ? `${growthMultiple.toFixed(1)}×` : "—"}
-          sub={`median ending ÷ ${fmtMoney(assets)} invested today`}
+          sub={assets > currentSpending(s) ? `median ending ÷ ${fmtMoney(assets)} invested today` : "shown once you have a year of spending saved"}
           info="How many times your current invested balance the median path ends with, in today's dollars — the real (inflation-adjusted) growth multiple." />
-        <HeroStat tone="amber" label="Median Max Drawdown" value={result ? fmtMoney(medianMaxDD * total) : "—"}
-          sub={result ? `${fmtPct(medianMaxDD, 0)} of today's ${fmtMoney(total)}` : "deepest real peak-to-trough fall"}
-          info="The deepest real peak-to-trough fall on the median path, shown in today's dollars against your current net worth — how much wealth you'd watch evaporate at the bottom." />
+        <HeroStat tone="amber" label="Median Max Drawdown" value={result ? fmtMoney(medianMaxDD * assets) : "—"}
+          sub={result ? `${fmtPct(medianMaxDD, 0)} of today's ${fmtMoney(assets)}` : "deepest real peak-to-trough fall"}
+          info="The deepest real peak-to-trough fall on the median path, shown against what you have invested today — how much wealth you'd watch evaporate at the bottom." />
       </HeroRow>
       <Collapsible title="Allocation & Glidepath"
         info="Portfolio weights applied across all accounts (unless a pool has its own mix under Asset Location below). The base mix holds until the first glide phase; each phase re-sets the mix from its age onward — e.g. de-risk approaching retirement, or a rising-equity glide through it. De-risking sells appreciated brokerage holdings, so glidepath steps realize capital gains on the brokerage pool's turnover."
@@ -727,13 +755,20 @@ export default function Accounts() {
           <Field label="From / Until Age"
             info="Defaults: start at retirement, stop at 72. Before 59½ each rung becomes penalty-free after 5 years; from 59½ to ~72 it keeps draining traditional at a low bracket to shrink RMDs.">
             <span className="pair agecell">
-              <NumberInput value={cr.start_age ?? s.retirement_age} step={1}
+              <NumberInput value={cr.start_age ?? Math.max(s.retirement_age, startAge)} step={1}
                 onChange={(v) => up({ conversion_rule: { ...cr, start_age: v } })} />
               –
               <NumberInput value={cr.end_age ?? 72} step={1}
                 onChange={(v) => up({ conversion_rule: { ...cr, end_age: v } })} />
             </span>
           </Field>
+          {convStrategy !== "none" && s.aca.enabled && (
+            <Field label="Protect ACA Subsidy"
+              info="Before Medicare, cap each year's conversion so income stays just under 400% of the poverty line, where the premium subsidy ends. You convert less in those years but keep the credit.">
+              <input type="checkbox" checked={cr.protect_aca_subsidy ?? false}
+                onChange={(e) => up({ conversion_rule: { ...cr, protect_aca_subsidy: e.target.checked } })} />
+            </Field>
+          )}
         </div>
         {result && result.ladder_schedule.length > 0 ? (
           <table className="table">
@@ -769,7 +804,9 @@ export default function Accounts() {
             </tbody>
           </table>
         ) : (
-          <p className="hint">No conversions in the median path. Pick a strategy above to build penalty-free income for the bridge years.</p>
+          <p className="hint">{result
+            ? "No conversions in the median path. Pick a strategy above to build penalty-free income for the bridge years."
+            : "Simulation pending…"}</p>
         )}
       </Section>
 

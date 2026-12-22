@@ -1,8 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { planFileName } from "./format";
+import { rollForward, yearsBehind } from "./rollForward";
 import { useStore, type Tab } from "./store";
 import { tabForField, validateScenario } from "./validate";
 import { ErrorBoundary } from "./ErrorBoundary";
+import Overview from "./tabs/Overview";
 import Assumptions from "./tabs/Assumptions";
 import CashFlow from "./tabs/CashFlow";
 import Accounts from "./tabs/Accounts";
@@ -12,18 +15,20 @@ import Taxes from "./tabs/Taxes";
 import Freedom from "./tabs/Freedom";
 import Compare from "./tabs/Compare";
 import Settings from "./tabs/Settings";
+import GuidedSetup from "./components/GuidedSetup";
+import PlanStatus from "./components/PlanStatus";
 import { shouldShowTaxMaintenanceReminder, taxMaintenanceCycleYear } from "./taxMaintenance";
 
-/** Journey-ordered, grouped navigation: define your assumptions, build the plan
- *  across the money tabs, then read the verdict on Freedom. */
-const GROUPS: { label: string; tabs: { id: Tab; label: string }[] }[] = [
-  { label: "Setup", tabs: [{ id: "assumptions", label: "Assumptions" }] },
-  { label: "Plan", tabs: [
+/** The answer first, then what goes into it, then the deeper tools. */
+const GROUPS: { label: string | null; tabs: { id: Tab; label: string }[] }[] = [
+  { label: null, tabs: [{ id: "overview", label: "Overview" }] },
+  { label: "Your Plan", tabs: [
     { id: "cashflow", label: "Cash Flow" },
     { id: "accounts", label: "Accounts" },
     { id: "housing", label: "Housing" },
     { id: "healthcare", label: "Healthcare" },
     { id: "taxes", label: "Taxes" },
+    { id: "assumptions", label: "Assumptions" },
   ] },
   { label: "Decide", tabs: [
     { id: "freedom", label: "Freedom" },
@@ -40,9 +45,9 @@ function DisplayControls() {
   if (!scenario) return null;
   return (
     <span className="display-controls pair">
-      <select value={axisMode} onChange={(e) => setAxisMode(e.target.value as "age" | "year")}>
-        <option value="age">My Age</option>
-        <option value="year">Calendar Year</option>
+      <select value={axisMode} title="Chart axis: your age or the calendar year" aria-label="Chart axis" onChange={(e) => setAxisMode(e.target.value as "age" | "year")}>
+        <option value="age">By Age</option>
+        <option value="year">By Year</option>
       </select>
     </span>
   );
@@ -69,23 +74,47 @@ function UndoRedoControls() {
 function ScenarioBar() {
   const {
     scenario, savedAs, dirty, savedScenarios, result, resultKey, simulating,
-    saveAs, load, remove, saveCurrentRun, canSaveCurrentRun,
+    saveAs, load, remove, openSetup, discardChanges, saveCurrentRun, canSaveCurrentRun,
   } = useStore(useShallow((s) => ({
     scenario: s.scenario, savedAs: s.savedAs, dirty: s.dirty, savedScenarios: s.savedScenarios,
     result: s.result, resultKey: s.resultKey, simulating: s.simulating,
     saveAs: s.saveAs, load: s.load, remove: s.remove,
+    openSetup: s.openSetup, discardChanges: s.discardChanges,
     saveCurrentRun: s.saveCurrentRun, canSaveCurrentRun: s.canSaveCurrentRun,
   })));
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [savingRun, setSavingRun] = useState(false);
+  const menuRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
   const [runName, setRunName] = useState("");
   const [runDescription, setRunDescription] = useState("");
   const [runSaving, setRunSaving] = useState(false);
   if (!scenario) return null;
 
-  const commit = () => { if (name) { void saveAs(name); setNaming(false); setName(""); } };
+  const cancelNaming = () => { setNaming(false); setName(""); };
+  const commit = () => {
+    const chosen = planFileName(name);
+    if (!chosen) return;
+    const existing = savedScenarios.find((s) => s.toLowerCase() === chosen.toLowerCase());
+    const taken = existing && existing !== savedAs;
+    if (taken && !confirm(`Replace the saved plan "${existing}"?`)) return;
+    void saveAs(chosen);
+    cancelNaming();
+  };
   const canSaveRun = Boolean(result && resultKey && !simulating && canSaveCurrentRun());
   const openSaveRun = () => {
     setRunName(`${scenario.name}${dirty ? " (edited)" : ""}`);
@@ -109,11 +138,14 @@ function ScenarioBar() {
   if (naming) {
     return (
       <div className="scenario-bar">
-        <input autoFocus value={name} placeholder="Scenario Name"
+        <input autoFocus value={name} placeholder="Plan Name"
           onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && commit()} />
-        <button onClick={commit}>Save</button>
-        <button className="ghost" onClick={() => { setNaming(false); setName(""); }}>✕</button>
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commit();
+            if (e.key === "Escape") cancelNaming();
+          }} />
+        <button disabled={!name.trim()} onClick={commit}>Save</button>
+        <button className="ghost" aria-label="Cancel" onClick={cancelNaming}>✕</button>
       </div>
     );
   }
@@ -121,7 +153,7 @@ function ScenarioBar() {
   return (
     <>
       <div className="scenario-bar">
-        <select className="scenario-switch" value={savedAs} title="Switch scenario"
+        <select className="scenario-switch" value={savedAs} title="Switch plan"
           onChange={(e) => { const v = e.target.value; if (v !== savedAs) void load(v); }}>
           <option value="">Workspace</option>
           {savedScenarios.map((n) => <option key={n} value={n}>{n}</option>)}
@@ -129,7 +161,7 @@ function ScenarioBar() {
         <span className={`status-dot ${dirty ? "is-dirty" : "is-clean"}`}
           title={dirty
             ? (savedAs
-                ? "Unsaved changes since your last save under this name — click Save to store them."
+                ? "Changes since your last save under this name. They are kept as a draft until you Save or discard them."
                 : "Unsaved working changes — auto-saved to the Workspace, but not yet kept under a name. Use Save As… to name it.")
             : (savedAs
                 ? "Saved — no changes since your last save under this name."
@@ -139,14 +171,22 @@ function ScenarioBar() {
           onClick={() => (savedAs ? void saveAs(savedAs) : (setName(scenario.name), setNaming(true)))}>
           Save
         </button>
-        <span className="overflow">
-          <button className="ghost" title="More" onClick={() => setMenuOpen((o) => !o)}>⋯</button>
+        <span className="overflow" ref={menuRef}>
+          <button className="ghost" title="More" aria-label="More plan actions" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>⋯</button>
           {menuOpen && (
-            <span className="overflow-menu" onMouseLeave={() => setMenuOpen(false)}>
+            <span className="overflow-menu">
               <button className="ghost" onClick={openSaveRun}>Save Run…</button>
               <button className="ghost" onClick={() => {
                 setName(`${scenario.name} copy`); setNaming(true); setMenuOpen(false);
               }}>Save As…</button>
+              <button className="ghost" title="Answer a few questions to start another plan. Your other plans stay as they are."
+                onClick={() => { openSetup(); setMenuOpen(false); }}>New Plan…</button>
+              {savedAs && dirty && (
+                <button className="ghost" onClick={() => {
+                  if (confirm(`Discard your unsaved changes to "${savedAs}"?`)) void discardChanges();
+                  setMenuOpen(false);
+                }}>Discard Changes</button>
+              )}
               {savedAs && (
                 <button className="ghost" onClick={() => {
                   if (confirm(`Delete saved scenario "${savedAs}"?`)) void remove(savedAs);
@@ -253,15 +293,16 @@ function ValidationBanner() {
 
 function TaxMaintenanceBanner() {
   const {
-    enabled, dismissedYear, dismissTaxReminder, setTab,
+    enabled, dismissedYear, dismissTaxReminder, setTab, taxBaseYear,
   } = useStore(useShallow((s) => ({
     enabled: s.taxReminderEnabled,
     dismissedYear: s.taxReminderDismissedYear,
     dismissTaxReminder: s.dismissTaxReminder,
     setTab: s.setTab,
+    taxBaseYear: s.taxBaseYear,
   })));
   const now = useMemo(() => new Date(), []);
-  if (!shouldShowTaxMaintenanceReminder(now, enabled, dismissedYear)) return null;
+  if (!shouldShowTaxMaintenanceReminder(now, enabled, dismissedYear, taxBaseYear)) return null;
 
   const year = taxMaintenanceCycleYear(now);
   const taxYear = year + 1;
@@ -270,7 +311,7 @@ function TaxMaintenanceBanner() {
       <div className="maintenance-copy">
         <div className="maintenance-title">Annual tax-data refresh</div>
         <div className="maintenance-body">
-          Update the engine for tax year {taxYear}: refresh
+          Update the engine for tax year {taxYear}: add a {taxYear} entry to
           <code>engine/fire_engine/data/tax_data.json</code> and
           <code>engine/fire_engine/data/limits.json</code> from IRS/SSA releases,
           adjust matching test expectations, then run
@@ -285,7 +326,38 @@ function TaxMaintenanceBanner() {
   );
 }
 
+/** A plan started in an earlier year is still priced and aged as of that year. */
+function StalePlanBanner() {
+  const { scenario, setScenario, setTab } = useStore(useShallow((s) => ({
+    scenario: s.scenario, setScenario: s.setScenario, setTab: s.setTab,
+  })));
+  const thisYear = new Date().getFullYear();
+  if (!scenario || yearsBehind(scenario, thisYear) === 0) return null;
+  const start = scenario.sim.start_year;
+  return (
+    <div className="maintenance-banner" role="status">
+      <div className="maintenance-copy">
+        <div className="maintenance-title">This plan starts in {start}</div>
+        <div className="maintenance-body">
+          Move it to {thisYear} to use your current age, {thisYear} dollars and the newest tax
+          tables. Pay, spending and loans are carried forward at the plan's own growth rates. Then
+          enter today's account balances yourself.
+        </div>
+      </div>
+      <div className="maintenance-actions">
+        <button onClick={() => { setScenario(rollForward(scenario, thisYear)); setTab("accounts"); }}>
+          Move To {thisYear}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
+  const setup = useStore((s) => s.setup);
+  const firstRun = setup === "first";
+  // the page behind an open setup takes no keys or clicks
+  const behind = setup ? ({ inert: "" } as object) : {};
   const { tab, setTab, init, engineUp, sidebarCollapsed, setSidebarCollapsed } = useStore(useShallow((s) => ({
     tab: s.tab, setTab: s.setTab, init: s.init, engineUp: s.engineUp,
     sidebarCollapsed: s.sidebarCollapsed, setSidebarCollapsed: s.setSidebarCollapsed,
@@ -347,12 +419,12 @@ export default function App() {
 
   return (
     <div className={sidebarCollapsed ? "app collapsed" : "app"}>
-      <aside className="sidebar">
+      <aside className="sidebar" {...behind}>
         <div className="sidebar-brand">FIRE</div>
         <nav className="sidebar-nav">
           {GROUPS.map((g) => (
-            <div className="sidebar-group" key={g.label}>
-              <div className="sidebar-group-label">{g.label}</div>
+            <div className="sidebar-group" key={g.label ?? "home"}>
+              {g.label && <div className="sidebar-group-label">{g.label}</div>}
               {g.tabs.map((t) => (
                 <button key={t.id} className={tab === t.id ? "navitem active" : "navitem"}
                   onClick={() => setTab(t.id)}>{t.label}</button>
@@ -367,19 +439,22 @@ export default function App() {
         </nav>
       </aside>
 
-      <div className="content">
+      <div className="content" {...behind}>
         <div className="topbar">
           <button className="ghost sidebar-toggle"
             title={sidebarCollapsed ? "Show navigation" : "Hide navigation"}
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>☰</button>
           <UndoRedoControls />
           <DisplayControls />
+          {!firstRun && <PlanStatus />}
           <ScenarioBar />
         </div>
-        <main>
+        {!firstRun && <main>
           <TaxMaintenanceBanner />
+          <StalePlanBanner />
           <ValidationBanner />
           <ErrorBoundary key={tab}>
+            {tab === "overview" && <Overview />}
             {tab === "assumptions" && <Assumptions />}
             {tab === "cashflow" && <CashFlow />}
             {tab === "accounts" && <Accounts />}
@@ -390,8 +465,9 @@ export default function App() {
             {tab === "compare" && <Compare />}
             {tab === "settings" && <Settings />}
           </ErrorBoundary>
-        </main>
+        </main>}
       </div>
+      <GuidedSetup />
     </div>
   );
 }

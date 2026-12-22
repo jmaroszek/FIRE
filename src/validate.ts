@@ -23,6 +23,7 @@ export interface ValidationIssue {
 }
 
 const ALLOCATION_EPS = 1e-4;
+const RULE_OF_55_AGE = 55;
 const MIN_CLAIM_AGE = 62;
 const MAX_CLAIM_AGE = 70;
 
@@ -93,10 +94,6 @@ export function validateScenario(s: Scenario): ValidationIssue[] {
     out.push({ level: "error", field: "retirement_age",
       message: `Retirement age (${s.retirement_age}) is past the horizon (${s.profile.horizon_age}).` });
   }
-  if (s.retirement_age < startAge) {
-    out.push({ level: "warning", field: "retirement_age",
-      message: `Retirement age (${s.retirement_age}) is before your current age (${startAge}) — modeling someone already retired.` });
-  }
 
   // --- Allocation (base, glidepath, event overrides) ----------------------
   checkAllocation(s.allocation, "allocation", out);
@@ -128,6 +125,10 @@ export function validateScenario(s: Scenario): ValidationIssue[] {
 
   // --- Bracket ceilings ---------------------------------------------------
   const wp: WithdrawalPolicy = s.withdrawal_policy;
+  if (wp.early_access === "rule_of_55" && s.retirement_age < RULE_OF_55_AGE) {
+    out.push({ level: "warning", field: "withdrawal_policy.early_access",
+      message: `The Rule of 55 only applies if you leave work at 55 or later; with retirement at ${s.retirement_age}, traditional money stays locked until 59½.` });
+  }
   if (wp.mode === "bracket_filled") checkCustomBracket(wp.bracket_top, wp.custom_top, "withdrawal_policy", out);
   const cr: ConversionRule = s.conversion_rule;
   if (cr.kind === "fill_bracket") checkCustomBracket(cr.bracket_top, cr.custom_top, "conversion_rule", out);
@@ -195,13 +196,19 @@ export function validateScenario(s: Scenario): ValidationIssue[] {
       out.push({ level: "warning", field: "housing.home_price",
         message: `Home price is negative (${h.home_price}).` });
     }
-    if (h.purchase_age < startAge) {
-      out.push({ level: "warning", field: "housing.purchase_age",
-        message: `Purchase age (${h.purchase_age}) is before your current age (${startAge}); v1 models a fresh purchase from today onward.` });
+    if (h.owned && (h.owned_balance ?? 0) > 0
+        && (h.owned_payment ?? 0) <= (h.owned_balance ?? 0) * h.mortgage_rate) {
+      out.push({ level: "warning", field: "housing.owned_payment",
+        message: "The mortgage payment does not cover its interest, so the loan would never be paid off." });
     }
-    if (h.sale_age != null && h.sale_age <= h.purchase_age) {
+    if (!h.owned && h.purchase_age < startAge) {
+      out.push({ level: "warning", field: "housing.purchase_age",
+        message: `Purchase age (${h.purchase_age}) is before your current age (${startAge}). If you already own it, choose Own It Now on the Housing tab.` });
+    }
+    const since = h.owned ? startAge - 1 : h.purchase_age;
+    if (h.sale_age != null && h.sale_age <= since) {
       out.push({ level: "warning", field: "housing.sale_age",
-        message: `Sale age (${h.sale_age}) is at or before the purchase age (${h.purchase_age}).` });
+        message: `Sale age (${h.sale_age}) is ${h.owned ? "in the past" : `at or before the purchase age (${h.purchase_age})`}.` });
     }
     // Double-count guard: the Housing config already generates the mortgage and
     // the property-tax / insurance / maintenance costs. Flag manual rows that

@@ -20,7 +20,7 @@ ALL_BONDS = Allocation(stocks=0.0, bonds=1.0, cash=0.0)
 START_AGE = 50  # 2026 - 1976
 
 
-def _market(stock_cagr=0.10, dividend_yield=0.0):
+def _market(stock_cagr=0.10, dividend_yield=0.0, bond_yield=0.0):
     return dict(
         market=MarketModel(mode="parametric",
                            stocks={"real_cagr": stock_cagr, "vol": 0.0},
@@ -92,6 +92,7 @@ def test_dividends_follow_taxable_pool_stock_weight():
     accounts = [Account(type=AccountType.taxable, balance=100000, cost_basis=100000)]
     sc = _holder(accounts, pool_allocations=PoolAllocations(taxable=ALL_BONDS))
     sc = sc.model_copy(update=_market(dividend_yield=0.02))
+    sc.market.bond_yield = 0.0
     res = run(sc)
     assert res.gross_income is not None
     np.testing.assert_allclose(res.gross_income, 0.0)

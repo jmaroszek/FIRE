@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import Enum
 
 
-SCHEMA_VERSION = 10  # v10: per-pool asset allocation (asset location) + rebalance-gain charge
+SCHEMA_VERSION = 11  # v11: tax tables, poverty line and IRMAA tiers come from the plan's start year
 
 
 class AccountType(str, Enum):

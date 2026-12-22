@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class SocialSecurity(BaseModel):
@@ -39,18 +39,27 @@ class HSARule(BaseModel):
 
 
 class ACAConfig(BaseModel):
-    """Pre-65 ACA marketplace premium with the post-2021 (IRA-extended) subsidy:
-    the expected contribution caps at 8.5% of MAGI with no 400%-FPL cliff. The
-    subsidy is keyed to one benchmark (second-lowest-cost Silver) premium you
-    supply, against your actual plan's premium. Only applies once retired and
-    before Medicare. See docs/ASSUMPTIONS.md #26."""
+    """Pre-65 ACA marketplace premium and its income-linked subsidy.
+
+    The enhanced 2021-2025 credits expired, so current law pays nothing above
+    400% of the poverty line (the "cliff") and expects a larger share of income
+    below it. The subsidy is keyed to one benchmark (second-lowest-cost Silver)
+    premium you supply, against your actual plan's premium. Only applies once
+    retired and before Medicare. See docs/10-assumptions-and-limitations.md."""
 
     enabled: bool = False
     benchmark_annual: float = 0.0  # today's $, the SLCSP benchmark premium
     actual_annual: float = 0.0  # today's $, your chosen plan's premium
     coverage_start_age: int = 0  # 0 = start when retired; otherwise delay until this age
     coverage_end_age: int = 65  # Medicare starts; ACA stops
-    fpl_base_single: float = 15060.0  # 2025 federal poverty line, single (today's $)
+    subsidy_rules: Literal["current_law", "enhanced"] = "current_law"
+    fpl_base_single: float = 0.0  # 0 = the published guideline for the plan's start year
+
+    @field_validator("fpl_base_single")
+    @classmethod
+    def _drop_legacy_default(cls, value):
+        """Older saves stored the outdated $15,060 default; no UI ever edited it."""
+        return 0.0 if value == 15060.0 else value
 
 
 class IRMAABracket(BaseModel):
@@ -58,15 +67,9 @@ class IRMAABracket(BaseModel):
     annual_surcharge: float  # today's $, combined Part B + D, per year
 
 
-def default_irmaa_brackets() -> list["IRMAABracket"]:
-    # 2025 single-filer tiers, combined Part B + D annual surcharge (approximate).
-    return [
-        IRMAABracket(magi_threshold=106000, annual_surcharge=1050),
-        IRMAABracket(magi_threshold=133000, annual_surcharge=2640),
-        IRMAABracket(magi_threshold=167000, annual_surcharge=4230),
-        IRMAABracket(magi_threshold=200000, annual_surcharge=5810),
-        IRMAABracket(magi_threshold=500000, annual_surcharge=6370),
-    ]
+# The 2025 tiers that schema v10 and earlier wrote into every saved scenario.
+_LEGACY_2025_TIERS = [(106000, 1050), (133000, 2640), (167000, 4230), (200000, 5810),
+                      (500000, 6370)]
 
 
 class IRMAAConfig(BaseModel):
@@ -75,13 +78,24 @@ class IRMAAConfig(BaseModel):
     conversion spike shows its surcharge two years later; the first two sim
     years (no history) fall back to current-year MAGI. See docs/ASSUMPTIONS.md #27.
 
-    On by default: it only bites above ~$106k MAGI (so it's $0 for modest paths)
+    `brackets` left empty (the default) uses the published tiers for the plan's
+    start year; a non-empty list overrides them.
+
+    On by default: it only bites above ~$110k MAGI (so it's $0 for modest paths)
     and folds into the existing per-year fixed point, so enabling it is strictly
     more accurate at negligible cost."""
 
     enabled: bool = True
     start_age: int = 65
-    brackets: list[IRMAABracket] = Field(default_factory=default_irmaa_brackets)
+    brackets: list[IRMAABracket] = Field(default_factory=list)
+
+    @field_validator("brackets")
+    @classmethod
+    def _drop_legacy_default(cls, brackets):
+        """Older saves stored the 2025 defaults verbatim (no UI ever edited them),
+        which would freeze them there. Treat that exact list as "use the table"."""
+        stored = [(b.magi_threshold, b.annual_surcharge) for b in brackets]
+        return [] if stored == _LEGACY_2025_TIERS else brackets
 
 
 class LTCConfig(BaseModel):

@@ -7,6 +7,8 @@ import {
 import { useShallow } from "zustand/react/shallow";
 import { Section, SectionNav, fmtMoney, fmtPct } from "../components/ui";
 import { median } from "../math";
+import { runName } from "../planDiff";
+import { firstYearDraw, isRetired } from "../stage";
 import { useStore, type CompareSlot } from "../store";
 import type { SavedCompareRun } from "../types";
 
@@ -19,6 +21,7 @@ function Head({ id, children }: { id: string; children: React.ReactNode }) {
  *  as a display string. "…" while the sweep is pending, "—" with no sweep, "> 70"
  *  if no swept age through 70 clears. */
 function fiAge(slot: CompareSlot): string {
+  if (isRetired(slot.scenario)) return "Retired";
   if (slot.sweepPending) return "…";
   if (!slot.sweep) return "—";
   const yrs = yearsToFiNum(slot);
@@ -123,7 +126,8 @@ function discretionaryAt(sc: CompareSlot["scenario"], age: number): number {
       && (s.end_age == null || s.end_age >= age) ? s.annual : 0), 0);
 }
 
-/** Liquid withdrawal rate at retirement: early-retirement spending ÷ penalty-free
+/** Liquid withdrawal rate at retirement: early-retirement spending that benefits and
+ *  part-time pay do not cover ÷ penalty-free
  *  (accessible) net worth at retirement. Shared by the summary table and the bridge
  *  table so both read the exact same number. */
 function liquidWithdrawalRate(s: CompareSlot): number | null {
@@ -131,7 +135,9 @@ function liquidWithdrawalRate(s: CompareSlot): number | null {
   const idxAtAge = (age: number) => { const i = ages.findIndex((a) => a >= age); return i < 0 ? ages.length - 1 : i; };
   const retire = s.scenario.retirement_age;
   const retIdx = idxAtAge(retire);
-  const retSpend = (r.expenses_median_real ?? [])[idxAtAge(retire + 2)] ?? 0;
+  const at = idxAtAge(retire + 2);
+  const retSpend = Math.max(0, (r.expenses_median_real?.[at] ?? 0)
+    - (r.ss_income_median_real?.[at] ?? 0) - (r.wages_median_real?.[at] ?? 0));
   const accFan = r.accessibility_fan?.p50 ?? [];
   const accAtRet = accFan[retIdx + 1] ?? accFan[retIdx] ?? 0;
   return accAtRet > 0 ? retSpend / accAtRet : null;
@@ -145,7 +151,6 @@ function derive(s: CompareSlot) {
   const idxAtAge = (age: number) => { const i = ages.findIndex((a) => a >= age); return i < 0 ? ages.length - 1 : i; };
   const retire = sc.retirement_age;
   const workIdx = Math.max(0, idxAtAge(retire) - 1);
-  const retIdx = idxAtAge(retire);
   const retSpendIdx = idxAtAge(retire + 2);
   const exp = r.expenses_median_real ?? [];
   const tax = r.taxes_median_real ?? [];
@@ -169,7 +174,6 @@ function derive(s: CompareSlot) {
   const retAge = ages[retSpendIdx] ?? retire + 2;
   const discWork = discretionaryAt(sc, workAge);
   const discRet = discretionaryAt(sc, retAge);
-  const nwAtRet = r.fan?.real?.p50?.[retIdx + 1] ?? 0;
   const al = sc.allocation, mk = sc.market;
   const cagr = al.stocks * mk.stocks.real_cagr + al.bonds * mk.bonds.real_cagr + al.cash * mk.cash.real_cagr;
   const totalExp = exp.reduce((a, b) => a + b, 0);
@@ -205,7 +209,7 @@ function derive(s: CompareSlot) {
     secondaryStreams: (sc.income_streams ?? []).length,
     incomeChanges: (sc.events ?? []).filter((e) => e.kind === "regime_change"
       && (e.overrides?.gross_salary != null || e.overrides?.salary_real_growth != null)).length,
-    savingsRate: workWage > 0 ? Math.max(0, (workWage - workTax - workSpend) / workWage) : null,
+    savingsRate: workWage > workTax ? Math.max(0, 1 - workSpend / (workWage - workTax)) : null,
     activeShare,
     spendStrat: sc.spending_strategy.kind === "constant_dollar" ? "Steady Paycheck" : "Percent Of Portfolio",
     spendDetail: spendDetailLabel(sc),
@@ -213,7 +217,7 @@ function derive(s: CompareSlot) {
     cagr,
     allocChanges: sc.allocation_schedule?.length ?? 0,
     roth: rothLabel(sc.conversion_rule),
-    withdrawRate: nwAtRet > 0 ? retSpend / nwAtRet : null,
+    withdrawRate: firstYearDraw(sc, r).rate,
     withdrawRateLiquid: liquidWithdrawalRate(s),
     maxDD: r.max_drawdown?.length ? median(r.max_drawdown) : null,
     effTax: r.lifetime_tax?.effective_rate ?? null,
@@ -244,7 +248,7 @@ const SUMMARY_GROUPS: { title: string; metrics: Metric[] }[] = [
     { label: "Average Gross Income While Working", show: (d) => fmtMoney(d.income) },
     { label: "Income Changes", show: (d) => String(d.incomeChanges) },
     { label: "Secondary Income Sources", show: (d) => String(d.secondaryStreams) },
-    { label: "Social Security At FRA", show: (d) => d.ssLabel },
+    { label: "Social Security At 67", show: (d) => d.ssLabel },
   ] },
   { title: "Spending", metrics: [
     { label: "Total While Working", show: (d) => fmtMoney(d.workSpend) },
@@ -258,15 +262,15 @@ const SUMMARY_GROUPS: { title: string; metrics: Metric[] }[] = [
     { label: "Share Spent Through Age 75", show: (d) => fmtPct(d.activeShare, 0) },
   ] },
   { title: "Portfolio", metrics: [
-    { label: "Savings Rate While Working", show: (d) => fmtPct(d.savingsRate, 0) },
+    { label: "Savings Rate In Last Working Year", show: (d) => fmtPct(d.savingsRate, 0) },
     { label: "Equity Allocation", show: (d) => fmtPct(d.equity, 0) },
     { label: "Assumed Real Return (CAGR)", show: (d) => fmtPct(d.cagr, 1) },
     { label: "Scheduled Allocation Changes", show: (d) => String(d.allocChanges) },
   ] },
   { title: "Withdrawals", metrics: [
     { label: "Roth Conversion Strategy", show: (d) => d.roth },
-    { label: "Withdrawal Rate At Retirement — Total Net Worth", show: (d) => fmtPct(d.withdrawRate, 1) },
-    { label: "Withdrawal Rate At Retirement — Liquid Only", show: (d) => fmtPct(d.withdrawRateLiquid, 1) },
+    { label: "First-Year Draw — All Savings", show: (d) => fmtPct(d.withdrawRate, 1) },
+    { label: "Early Draw — Penalty-Free Savings Only", show: (d) => fmtPct(d.withdrawRateLiquid, 1) },
   ] },
   { title: "Taxes", metrics: [
     { label: "Average Effective Tax Rate", show: (d) => fmtPct(d.effTax, 1) },
@@ -277,8 +281,21 @@ const SUMMARY_GROUPS: { title: string; metrics: Metric[] }[] = [
 
 function SummaryTable({ slots, focusId }: { slots: CompareSlot[]; focusId: string | null }) {
   const derived = useMemo(() => new Map(slots.map((s) => [s.id, derive(s)])), [slots]);
+  const [showAll, setShowAll] = useState(false);
+  const differs = (metric: Metric) => new Set(slots.map((s) => metric.show(derived.get(s.id)!))).size > 1;
+  const same = slots.length > 1 ? SUMMARY_GROUPS.flatMap((g) => g.metrics).filter((m) => !differs(m)).length : 0;
+  const groups = same === 0 || showAll ? SUMMARY_GROUPS
+    : SUMMARY_GROUPS.map((g) => ({ ...g, metrics: g.metrics.filter(differs) })).filter((g) => g.metrics.length > 0);
   return (
     <div className="summary-scroll">
+      {same > 0 && (
+        <p className="hint">
+          {showAll ? "Every line is shown." : `Only the lines that differ are shown. ${same} more are the same in every run.`}{" "}
+          <button type="button" className="link-action" onClick={() => setShowAll(!showAll)}>
+            {showAll ? "Show Only Differences" : "Show All"}
+          </button>
+        </p>
+      )}
       <table className="table summary-table">
         <thead>
           <tr>
@@ -291,7 +308,7 @@ function SummaryTable({ slots, focusId }: { slots: CompareSlot[]; focusId: strin
           </tr>
         </thead>
         <tbody>
-          {SUMMARY_GROUPS.map((g) => (
+          {groups.map((g) => (
             <React.Fragment key={g.title}>
               <tr className="summary-group"><td colSpan={slots.length + 1}>{g.title}</td></tr>
               {g.metrics.map((metric) => (
@@ -315,6 +332,7 @@ function SummaryTable({ slots, focusId }: { slots: CompareSlot[]; focusId: strin
 function SavedRunLibrary() {
   const {
     runs, activate, deactivate, update, deleteRun, restore, schemaVersion, resultCacheVersion,
+    planName, scenario, canSave, saveRun,
   } = useStore(useShallow((s) => ({
     runs: s.compareRuns,
     activate: s.activateCompareRun,
@@ -324,7 +342,24 @@ function SavedRunLibrary() {
     restore: s.restoreCompareRun,
     schemaVersion: s.schemaVersion,
     resultCacheVersion: s.resultCacheVersion,
+    planName: s.savedAs || s.scenario?.name || "Workspace",
+    scenario: s.scenario,
+    canSave: s.canSaveCurrentRun(),
+    saveRun: s.saveCurrentRun,
   })));
+  const [saving, setSaving] = useState(false);
+  const addCurrent = async () => {
+    if (!scenario) return;
+    setSaving(true);
+    try {
+      const last = runs.filter((r) => r.source_scenario_name === planName)
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+      const run = await saveRun(runName(planName, scenario, last?.scenario ?? null), "");
+      if (run) await activate(run.id);
+    } finally {
+      setSaving(false);
+    }
+  };
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftDescription, setDraftDescription] = useState("");
@@ -344,10 +379,17 @@ function SavedRunLibrary() {
   return (
     <Section
       title="Saved Runs"
-      info="Saved simulation outputs are durable. Activate only the runs you want to compare now; saving a run does not automatically add it here.">
+      info="Saved simulation outputs are durable. Activate only the runs you want to compare now; Save Run in the ⋯ menu stores one without adding it here."
+      actions={
+        <button disabled={!canSave || saving} onClick={() => void addCurrent()}
+          title="Freeze the open plan and its results, and add them to the comparison">
+          {saving ? "Saving…" : `Add "${planName}"`}
+        </button>
+      }>
       {sorted.length === 0 ? (
         <p className="hint">
-          No saved runs yet. Use Save Run from the profile menu after a simulation finishes.
+          Nothing to compare yet. Add the open plan with the button above, change something such as
+          your retirement age, then come back and add it again to see the two side by side.
         </p>
       ) : (
         <div className="saved-run-list">

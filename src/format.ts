@@ -15,5 +15,31 @@ export const fmtMoney = (v: number | null | undefined, digits = 0): string =>
 export const fmtPct = (v: number | null | undefined, digits = 1): string =>
   v == null || !isFinite(v) ? "—" : `${(v * 100).toFixed(digits)}%`;
 
+/** A chance in whole percent that never rounds up to certainty: 0.996 → "over 99%". */
+export const fmtChance = (v: number): string =>
+  v < 1 && v >= 0.995 ? "over 99%" : v > 0 && v < 0.005 ? "under 1%" : fmtPct(v, 0);
+
 /** Compact currency for chart tooltips, where the value is always finite. */
 export const fmtTipMoney = (v: number): string => fmtMoney(v);
+
+/** A number at rest in an input: 110000 → "110,000". */
+export const fmtInput = (v: number): string =>
+  v.toLocaleString("en-US", { maximumFractionDigits: 10 });
+
+/** A typed number, forgiving "$", commas and spaces. Null while it is not one yet. */
+export function parseInput(text: string): number | null {
+  const bare = text.replace(/[$,\s]/g, "");
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(bare)) return null;
+  return Number(bare);
+}
+
+/** One arrow-key step, kept within the input's limits and free of float dust. */
+export function stepInput(
+  v: number, direction: 1 | -1, limits: { step?: number; min?: number; max?: number },
+): number {
+  const next = Number((v + direction * (limits.step ?? 1)).toFixed(10));
+  return Math.min(limits.max ?? Infinity, Math.max(limits.min ?? -Infinity, next));
+}
+
+/** The name a plan is stored under: the server keeps only what is safe in a file name. */
+export const planFileName = (name: string) => name.replace(/[^A-Za-z0-9 _-]/g, "").trim();

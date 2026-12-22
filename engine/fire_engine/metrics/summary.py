@@ -10,7 +10,9 @@ from .bridge import bridge_analysis, ladder_schedule, rmd_schedule
 from .distributions import (
     age_at_ruin, ending_balance_distribution, failure_magnitude, lifetime_tax,
     max_drawdown_distribution, sequence_scatter, spending_distribution,
+    working_years_squeeze,
 )
+from .longevity import longevity_odds
 from .success import success_ci
 from .timeseries import (
     accessibility_fan, accessibility_medians_real, effective_rate_median,
@@ -101,6 +103,7 @@ def summarize(result: SimResult) -> dict:
         "inflation_fan": inflation_fan(result),
         "lifetime_tax": lifetime_tax(result),
         "failure_magnitude": failure_magnitude(result),
+        "working_squeeze": working_years_squeeze(result),
         "investing_real": investing_medians_real(result),
         "liability_balance": (
             result.liability_balance.tolist()
@@ -117,6 +120,7 @@ def summarize(result: SimResult) -> dict:
         "ending_balance": ending_balance_distribution(result),
         "spending_distribution": spending_distribution(result),
         "age_at_ruin": age_at_ruin(result),
+        "longevity": longevity_odds(result),
         "max_drawdown": max_drawdown_distribution(result),
         "sequence_scatter": sequence_scatter(result),
         "success_ci": success_ci(result),

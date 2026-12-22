@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { api } from "./api";
+import { api, movePaths } from "./api";
 import { COMPARE_PALETTE } from "./constants";
 import { getCached, setCacheSchemaVersion } from "./simCache";
 import {
@@ -11,13 +11,13 @@ import {
 import { normalizeExpenseOrganization, scenarioForEngine } from "./expenseSections";
 import type {
   BridgeCrashResult, Category, CompareRunPatch, FreedomResult, HorizonsResult,
-  LadderSavingsResult, MaxSpendResult, SavedCompareRun, Scenario, SensitivityResult,
+  LadderSavingsResult, LeversResult, MaxSpendResult, SavedCompareRun, Scenario, SensitivityResult,
   SimulateResult, Snapshot, StressResult, SurfaceResult, SweepResult, TaxRegimeResult,
 } from "./types";
 import { DEFAULT_HOUSING } from "./types";
 
 export type Tab =
-  | "assumptions" | "cashflow" | "accounts" | "housing" | "healthcare"
+  | "overview" | "assumptions" | "cashflow" | "accounts" | "housing" | "healthcare"
   | "taxes" | "freedom" | "compare" | "settings";
 
 /** Every living expense is subject to inflation — the per-stream Inflates / CPI+
@@ -117,6 +117,9 @@ interface AppState {
   sensitivity: SensitivityResult | null;
   sensitivityComputedKey: string | null;
   sensitivityLoading: boolean;
+  levers: LeversResult | null;
+  leversComputedKey: string | null;
+  leversLoading: boolean;
   stress: StressResult | null;
   stressComputedKey: string | null;
   stressComputedParams: StressAnalysisParams | null;
@@ -175,12 +178,24 @@ interface AppState {
   runMaxSpend: () => Promise<void>;
   runSurface: () => Promise<void>;
   runSensitivity: () => Promise<void>;
+  runLevers: () => Promise<void>;
   runStress: (shockAge: number, duration: number) => Promise<void>;
   runTaxRegime: (sunsetAge: number) => Promise<void>;
   runLadderSavings: () => Promise<void>;
   runBridgeCrash: (drop: number, years: number) => Promise<void>;
   saveAs: (name: string) => Promise<void>;
   load: (name: string) => Promise<void>;
+  /** The guided setup: on first launch, or for a new named plan. Null when closed. */
+  setup: null | "first" | "new";
+  openSetup: () => void;
+  /** Leave the setup. On first launch that keeps the example plan. */
+  closeSetup: () => void;
+  /** Open the plan the setup built, saved under `name`, or as the Workspace when null. */
+  finishSetup: (plan: Scenario, name: string | null) => Promise<void>;
+  /** Save this plan under a new name and open it. */
+  createPlan: (name: string, plan: Scenario) => Promise<void>;
+  /** Drop the unsaved edits to the open plan and go back to its last save. */
+  discardChanges: () => Promise<void>;
   remove: (name: string) => Promise<void>;
   canSaveCurrentRun: () => boolean;
   saveCurrentRun: (name: string, description: string) => Promise<SavedCompareRun | null>;
@@ -207,6 +222,7 @@ let horizonsSeq = 0;
 let maxspendSeq = 0;
 let surfaceSeq = 0;
 let sensitivitySeq = 0;
+let leversSeq = 0;
 let stressSeq = 0;
 let taxregimeSeq = 0;
 let laddersavingsSeq = 0;
@@ -217,6 +233,7 @@ let horizonsPendingKey: string | null = null;
 let maxspendPendingKey: string | null = null;
 let surfacePendingKey: string | null = null;
 let sensitivityPendingKey: string | null = null;
+let leversPendingKey: string | null = null;
 let stressPendingKey: string | null = null;
 let taxregimePendingKey: string | null = null;
 let laddersavingsPendingKey: string | null = null;
@@ -251,6 +268,26 @@ const readLastProfile = (): string => {
 const writeLastProfile = (name: string): void => {
   try { localStorage.setItem(LAST_PROFILE_KEY, name); } catch { /* ignore */ }
 };
+
+// Unsaved edits to named plans, by plan name. The workspace autosaves to the engine;
+// a named plan changes only on Save, so its edits wait here through a plan switch
+// or an app restart.
+const DRAFTS_KEY = "fire:drafts";
+const readDrafts = (): Record<string, Scenario> => {
+  try { return JSON.parse(localStorage.getItem(DRAFTS_KEY) ?? "{}") ?? {}; } catch { return {}; }
+};
+const writeDraft = (name: string, draft: Scenario | null): void => {
+  try {
+    const drafts = readDrafts();
+    if (draft) drafts[name] = draft; else delete drafts[name];
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
+  } catch { /* storage unavailable: edits stay in memory */ }
+};
+
+/** The workspace scratchpad, or the example plan before anything was saved there. */
+const loadWorkspace = (): Promise<Scenario> =>
+  api.getWorkspace().catch(() => api.defaults());
+
 const analysisKey = (body: unknown) => JSON.stringify(body);
 
 const analysisScenario = (s: Scenario): Scenario => ({
@@ -298,11 +335,16 @@ export const sensitivityKey = (s: Scenario) => analysisKey({
   n_paths: s.sim?.n_paths ?? null,
 });
 
+export const leversKey = (s: Scenario) => analysisKey({
+  scenario: analysisScenario(s),
+  n_paths: movePaths(s),
+});
+
 export const stressKey = (s: Scenario, shockAge: number, duration: number) => analysisKey({
   scenario: analysisScenario(s),
   shock_age: shockAge,
   duration,
-  n_paths: 2000,
+  n_paths: s.sim?.n_paths ?? null,
 });
 
 export const taxRegimeKey = (s: Scenario, sunsetAge: number) => analysisKey({
@@ -310,7 +352,7 @@ export const taxRegimeKey = (s: Scenario, sunsetAge: number) => analysisKey({
   sunset_age: sunsetAge,
   bracket_rate_mult: 1.15,
   std_deduction_mult: 0.5,
-  n_paths: 2000,
+  n_paths: s.sim?.n_paths ?? null,
 });
 
 export const ladderSavingsKey = (s: Scenario) => analysisKey({
@@ -322,7 +364,7 @@ export const bridgeCrashKey = (s: Scenario, drop: number, years: number) => anal
   scenario: analysisScenario(s),
   drop,
   years,
-  n_paths: 2000,
+  n_paths: s.sim?.n_paths ?? null,
 });
 
 const resultInput = (s: Scenario, snapshots: Snapshot[]) =>
@@ -387,6 +429,9 @@ const clearAnalysisState = (): Partial<AppState> => ({
   sensitivity: null,
   sensitivityComputedKey: null,
   sensitivityLoading: false,
+  levers: null,
+  leversComputedKey: null,
+  leversLoading: false,
   stress: null,
   stressComputedKey: null,
   stressComputedParams: null,
@@ -411,6 +456,7 @@ const cancelAnalysisRequests = () => {
   maxspendSeq++;
   surfaceSeq++;
   sensitivitySeq++;
+  leversSeq++;
   stressSeq++;
   taxregimeSeq++;
   laddersavingsSeq++;
@@ -421,6 +467,7 @@ const cancelAnalysisRequests = () => {
   maxspendPendingKey = null;
   surfacePendingKey = null;
   sensitivityPendingKey = null;
+  leversPendingKey = null;
   stressPendingKey = null;
   taxregimePendingKey = null;
   laddersavingsPendingKey = null;
@@ -460,6 +507,10 @@ const invalidateStaleInputs = (
   if (state.sensitivityComputedKey && state.sensitivityComputedKey !== sensitivityKey(scenario)) {
     patch.sensitivity = null;
     patch.sensitivityComputedKey = null;
+  }
+  if (state.leversComputedKey && state.leversComputedKey !== leversKey(scenario)) {
+    patch.levers = null;
+    patch.leversComputedKey = null;
   }
   if (state.stressComputedKey && state.stressComputedParams) {
     const p = state.stressComputedParams;
@@ -503,6 +554,21 @@ export const useStore = create<AppState>((set, get) => {
     setCompareRuns(runs);
   };
 
+  // The retirement-age curve and FIRE number are worked out after a run is saved. If the
+  // app closed before they finished, opening the run in Compare picks them up again.
+  const filling = new Set<string>();
+  const fillCompareRun = async ({ id, scenario, sweep, mcNumber }: SavedCompareRun) => {
+    if (filling.has(id) || (sweep && mcNumber != null)) return;
+    filling.add(id);
+    const save = async (patch: Promise<Parameters<typeof api.patchCompareRun>[1]>) =>
+      replaceCompareRun(await api.patchCompareRun(id, await patch));
+    await Promise.allSettled([
+      mcNumber == null && save(api.freedomForRun(scenario).then((f) => ({ mcNumber: f.fire_number_mc }))),
+      !sweep && save(api.sweepForRun(scenario).then((computed) => ({ sweep: computed }))),
+    ]);
+    filling.delete(id);
+  };
+
   const activationColor = (id: string): string => {
     const runs = get().compareRuns;
     const run = runs.find((r) => r.id === id);
@@ -544,7 +610,8 @@ export const useStore = create<AppState>((set, get) => {
     set({ canUndo: undoStack.length > 0, canRedo: redoStack.length > 0 });
 
   return {
-    tab: "freedom",
+    tab: "overview",
+    setup: null,
     scenario: null,
     savedAs: "",
     dirty: false,
@@ -570,6 +637,9 @@ export const useStore = create<AppState>((set, get) => {
     sensitivity: null,
     sensitivityComputedKey: null,
     sensitivityLoading: false,
+    levers: null,
+    leversComputedKey: null,
+    leversLoading: false,
     stress: null,
     stressComputedKey: null,
     stressComputedParams: null,
@@ -603,7 +673,10 @@ export const useStore = create<AppState>((set, get) => {
     taxReminderEnabled: readTaxReminderEnabled(),
     taxReminderDismissedYear: readTaxReminderDismissedYear(),
 
-    setTab: (tab) => set({ tab }),
+    setTab: (tab) => {
+      if (tab !== get().tab) globalThis.scrollTo?.(0, 0);
+      set({ tab });
+    },
     setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
     setTaxReminderEnabled: (taxReminderEnabled) => {
       writeTaxReminderEnabled(taxReminderEnabled);
@@ -660,20 +733,23 @@ export const useStore = create<AppState>((set, get) => {
       const last = readLastProfile();
       let scenario: Scenario;
       let savedAs = "";
+      let draft: Scenario | null = null;
       try {
         if (last && names.includes(last)) {
           scenario = await api.loadScenario(last);
           savedAs = last;
+          draft = readDrafts()[last] ?? null;
         } else {
           scenario = await api.getWorkspace();
         }
-      } catch {
+      } catch (e) {
+        if (names.length === 0 && String(e).includes("404")) set({ setup: "first" });
         scenario = names.length > 0
           ? await api.loadScenario(names[0])
           : await api.defaults();
         savedAs = "";
       }
-      scenario = normalizeScenario(scenario);
+      scenario = normalizeScenario(draft ?? scenario);
       // Paint the projection plots immediately from the last run, if this exact
       // profile was simulated before — no spinner, no waiting on the engine. The
       // scheduleSimulate() below revalidates against the same cache (a hit, so a
@@ -683,9 +759,10 @@ export const useStore = create<AppState>((set, get) => {
       const normalizedRuns = compareRuns.map(normalizeCompareRun);
       set({ savedScenarios: names, snapshots, categories,
             compareRuns: normalizedRuns, compare: activeCompareSlots(normalizedRuns),
-            scenario, savedAs, dirty: false, result: cachedResult,
+            scenario, savedAs, dirty: draft != null, result: cachedResult,
             resultKey: cachedResult ? key : null });
       scheduleSimulate();
+      for (const run of normalizedRuns) if (run.active) void fillCompareRun(run);
     },
 
     setScenario: (scenario) => {
@@ -709,10 +786,14 @@ export const useStore = create<AppState>((set, get) => {
         ...invalidateStaleInputs(state, scenario, state.snapshots),
       }));
       scheduleSimulate();
-      // Autosave only feeds the workspace scratchpad (savedAs === ""). While a
-      // named profile is loaded, edits stay in memory until an explicit Save, so
-      // the scratchpad is preserved and remains a place you can switch back to.
-      if (get().savedAs !== "") return;
+      // Autosave only feeds the workspace scratchpad (savedAs === ""). Edits to a
+      // named profile are kept as a draft until an explicit Save, so the scratchpad
+      // is preserved and remains a place you can switch back to.
+      const { savedAs } = get();
+      if (savedAs !== "") {
+        writeDraft(savedAs, scenario);
+        return;
+      }
       pendingWorkspace = scenario;
       if (autosaveTimer) clearTimeout(autosaveTimer);
       autosaveTimer = setTimeout(() => {
@@ -941,6 +1022,41 @@ export const useStore = create<AppState>((set, get) => {
       }
     },
 
+    runLevers: async () => {
+      const scenario = get().scenario;
+      if (!scenario) return;
+      const key = leversKey(scenario);
+      if (leversPendingKey === key) return;
+      const seq = ++leversSeq;
+      leversPendingKey = key;
+      set((state) => ({
+        leversLoading: true,
+        ...(state.leversComputedKey === key ? {} : { levers: null, leversComputedKey: null }),
+      }));
+      try {
+        const stillWanted = () => {
+          const current = get().scenario;
+          return seq === leversSeq && current != null && leversKey(current) === key;
+        };
+        // Where the plan stands is the headline, so show it before trying the moves.
+        const base = await api.standing(scenario);
+        if (!stillWanted()) return;
+        set({ levers: { ...base, moves: null }, leversComputedKey: key, simError: null });
+        const levers = await api.levers(scenario, base);
+        if (stillWanted()) set({ levers });
+      } catch (e) {
+        const current = get().scenario;
+        if (seq === leversSeq && current && leversKey(current) === key) {
+          set({ simError: String(e) });
+        }
+      } finally {
+        if (seq === leversSeq) {
+          leversPendingKey = null;
+          set({ leversLoading: false });
+        }
+      }
+    },
+
     runStress: async (shockAge, duration) => {
       const scenario = get().scenario;
       if (!scenario) return;
@@ -1094,29 +1210,35 @@ export const useStore = create<AppState>((set, get) => {
     saveAs: async (name) => {
       const scenario = get().scenario;
       if (!scenario) return;
-      const named = { ...scenario, name };
-      await api.saveScenario(name, named);
+      // the server drops characters that can't go in a file name
+      const { saved } = await api.saveScenario(name, { ...scenario, name });
+      const named = { ...scenario, name: saved };
       // Promote the current buffer to a named profile but leave the workspace
       // scratchpad untouched, so it stays available to switch back to.
       const names = (await api.listScenarios()).map((x) => x.name);
-      set({ scenario: named, savedAs: name, dirty: false, savedScenarios: names });
-      writeLastProfile(name);
+      // Saving under a new name keeps the edits there; the original goes back to
+      // its own last save.
+      writeDraft(get().savedAs, null);
+      writeDraft(saved, null);
+      set({ scenario: named, savedAs: saved, dirty: false, savedScenarios: names });
+      writeLastProfile(saved);
     },
 
     load: async (name) => {
       // name === "" is the workspace scratchpad; a non-empty name is a saved
       // profile. Loading a named profile must NOT overwrite the workspace, so
       // the scratchpad survives and the user can switch back to it.
-      const scenario = normalizeScenario(
-        name === "" ? await api.getWorkspace() : await api.loadScenario(name),
-      );
+      get().flushWorkspace();
+      const saved = name === "" ? await loadWorkspace() : await api.loadScenario(name);
+      const draft = name === "" ? undefined : readDrafts()[name];
+      const scenario = normalizeScenario(draft ?? saved);
       cancelAnalysisRequests();
       clearUndoHistory();
       set({
         ...clearAnalysisState(),
         scenario,
         savedAs: name,
-        dirty: false,
+        dirty: draft != null,
         result: null,
         resultKey: null,
         canUndo: false,
@@ -1128,8 +1250,45 @@ export const useStore = create<AppState>((set, get) => {
 
     remove: async (name) => {
       await api.deleteScenario(name);
+      writeDraft(name, null);
       const names = (await api.listScenarios()).map((x) => x.name);
       set({ savedScenarios: names });
+      if (get().savedAs === name) await get().load("");
+    },
+
+    openSetup: () => set({ setup: "new" }),
+
+    closeSetup: () => {
+      const { setup, scenario } = get();
+      set({ setup: null });
+      if (setup === "first" && scenario) void api.saveWorkspace(scenario).catch(() => {});
+    },
+
+    finishSetup: async (plan, name) => {
+      if (name) await get().createPlan(name, plan);
+      else {
+        writeLastProfile("");
+        set({ savedAs: "" });
+        get().setScenario({ ...plan, name: "My Plan" });
+        clearUndoHistory();
+        refreshHistoryFlags();
+      }
+      // a plan just built has no earlier version to compare with
+      set({ setup: null, tab: "overview", dirty: false });
+    },
+
+    createPlan: async (name, plan) => {
+      const { saved } = await api.saveScenario(name, { ...plan, name });
+      writeDraft(saved, null);
+      set({ savedScenarios: (await api.listScenarios()).map((x) => x.name) });
+      await get().load(saved);
+    },
+
+    discardChanges: async () => {
+      const { savedAs } = get();
+      if (savedAs === "") return;
+      writeDraft(savedAs, null);
+      await get().load(savedAs);
     },
 
     canSaveCurrentRun: () => {
@@ -1159,15 +1318,7 @@ export const useStore = create<AppState>((set, get) => {
       }));
       setCompareRuns([...get().compareRuns, created]);
 
-      api.freedom(snapshot).then((f) =>
-        api.patchCompareRun(created.id, { mcNumber: f.fire_number_mc }),
-      ).then(replaceCompareRun).catch(() => {});
-
-      if (!created.sweep) {
-        api.sweep(snapshot).then((computed) =>
-          api.patchCompareRun(created.id, { sweep: computed }),
-        ).then(replaceCompareRun).catch(() => {});
-      }
+      void fillCompareRun(created);
       return created;
     },
 
@@ -1175,6 +1326,7 @@ export const useStore = create<AppState>((set, get) => {
       const color = activationColor(id);
       const patched = await api.patchCompareRun(id, { active: true, color });
       replaceCompareRun(patched);
+      void fillCompareRun(patched);
     },
 
     deactivateCompareRun: async (id) => {

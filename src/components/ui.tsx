@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { fmtMoney, fmtPct } from "../format";
+import { fmtInput, fmtMoney, fmtPct, parseInput, stepInput } from "../format";
 
 // Re-exported so existing `import { fmtMoney, fmtPct } from "../components/ui"`
 // call sites keep working; the implementations live in ../format.
@@ -80,22 +80,37 @@ export function InfoTip({ text }: { text: string }) {
   // or require scrollbars
   const [pos, setPos] = useState<{ x: number; y: number; above: boolean } | null>(null);
   const ref = React.useRef<HTMLSpanElement>(null);
+  const show = () => {
+    const r = ref.current!.getBoundingClientRect();
+    const above = r.bottom > window.innerHeight - 190;
+    setPos({
+      x: Math.max(8, Math.min(r.left - 20, window.innerWidth - 320)),
+      y: above ? r.top - 8 : r.bottom + 8,
+      above,
+    });
+  };
+  const hide = () => setPos(null);
   return (
     <span
       ref={ref}
       className="infotip"
-      onMouseEnter={() => {
-        const r = ref.current!.getBoundingClientRect();
-        const above = r.bottom > window.innerHeight - 190;
-        setPos({
-          x: Math.max(8, Math.min(r.left - 20, window.innerWidth - 320)),
-          y: above ? r.top - 8 : r.bottom + 8,
-          above,
-        });
+      role="note"
+      aria-label={text}
+      tabIndex={0}
+      onFocus={show}
+      onBlur={hide}
+      onKeyDown={(e) => { if (e.key === "Escape" && pos) { e.stopPropagation(); hide(); } }}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onClick={(e) => {
+        // works on touch screens, and keeps a tap inside a <label> or <summary>
+        // from also focusing the input or folding the card
+        e.preventDefault();
+        e.stopPropagation();
+        show();
       }}
-      onMouseLeave={() => setPos(null)}
     >
-      ⓘ
+      <span aria-hidden="true">ⓘ</span>
       {pos && (
         <span
           className="infotip-body"
@@ -124,24 +139,42 @@ export function Field(props: { label: string; info?: string; children: React.Rea
   );
 }
 
-/** Numeric input that tolerates intermediate editing states. */
+/** Numeric input that tolerates intermediate editing states. Shows thousands
+ *  separators while idle and the bare number while you type; the up and down
+ *  arrow keys move it by `step`, kept within `min` and `max`. */
 export function NumberInput(props: {
   value: number; onChange: (v: number) => void;
   step?: number; min?: number; max?: number; suffix?: string;
+  /** For a year or a seed: a number that is not an amount. */
+  ungrouped?: boolean;
 }) {
   const [text, setText] = useState<string | null>(null);
+  const input = React.useRef<HTMLInputElement>(null);
+  const editing = text !== null;
+  // Dropping the thousands separators on focus loses the browser's selection, and
+  // the next digits would land after the old number instead of replacing it.
+  React.useLayoutEffect(() => { if (editing) input.current?.select(); }, [editing]);
   return (
     <span className="numwrap">
       <input
-        type="number"
-        value={text ?? String(props.value)}
-        step={props.step}
-        min={props.min}
-        max={props.max}
+        ref={input}
+        type="text"
+        inputMode="decimal"
+        className="num"
+        value={text ?? (props.ungrouped ? String(props.value) : fmtInput(props.value))}
+        onFocus={() => setText(String(props.value))}
         onChange={(e) => {
           setText(e.target.value);
-          const v = parseFloat(e.target.value);
-          if (!Number.isNaN(v)) props.onChange(v);
+          const v = parseInput(e.target.value);
+          if (v !== null) props.onChange(v);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+          e.preventDefault();
+          const v = stepInput(props.value, e.key === "ArrowUp" ? 1 : -1, props);
+          setText(String(v));
+          if (v !== props.value) props.onChange(v);
         }}
         onBlur={() => setText(null)}
       />
@@ -153,11 +186,15 @@ export function NumberInput(props: {
 /** Percent input: displays 5 for 0.05 */
 export function PercentInput(props: {
   value: number; onChange: (v: number) => void; step?: number;
+  /** Limits in percent, as typed. */
+  min?: number; max?: number;
 }) {
   return (
     <NumberInput
       value={Math.round(props.value * 10000) / 100}
       step={props.step ?? 0.5}
+      min={props.min}
+      max={props.max}
       suffix="%"
       onChange={(v) => props.onChange(v / 100)}
     />

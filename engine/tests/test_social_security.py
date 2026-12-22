@@ -18,16 +18,17 @@ from fire_engine.scenario import (
     SocialSecurity,
 )
 from fire_engine.social_security import (
-    SS_BEND_POINTS,
-    SS_TAXABLE_MAX,
     aime_from_earnings,
     covered_earnings_by_age,
     estimate_monthly_at_fra,
     estimate_pia,
     pia_from_aime,
+    work_credits,
 )
+from fire_engine.taxes import load_tax_tables
 
-B1, B2 = SS_BEND_POINTS
+B1, B2 = load_tax_tables().ss_bend_points
+SS_TAXABLE_MAX = load_tax_tables().ss_wage_base
 
 
 def test_pia_bend_points_each_tier():
@@ -117,9 +118,23 @@ def test_estimate_pia_matches_manual_record():
     scn = _mini_scenario(work_start_age=22, prior_avg_earnings=50_000)
     earned = covered_earnings_by_age(scn, SALARY_PATH)
     assert estimate_pia(scn, SALARY_PATH) == pytest.approx(
-        estimate_monthly_at_fra(earned)
+        estimate_monthly_at_fra(earned, load_tax_tables(2026))
     )
 
 
 def test_empty_record_yields_zero():
     assert estimate_monthly_at_fra({}) == 0.0
+
+
+def test_fewer_than_forty_credits_earns_no_benefit():
+    nine_years = {age: 100_000 for age in range(25, 34)}
+    ten_years = {age: 100_000 for age in range(25, 35)}
+    assert work_credits(nine_years) == 36
+    assert estimate_monthly_at_fra(nine_years) == 0.0
+    assert work_credits(ten_years) == 40
+    assert estimate_monthly_at_fra(ten_years) > 0.0
+
+
+def test_a_low_earning_year_buys_fewer_credits():
+    per_credit = load_tax_tables().ss_quarter_of_coverage
+    assert work_credits({30: 2.5 * per_credit, 31: 0.5 * per_credit}) == 2

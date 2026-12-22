@@ -2,6 +2,14 @@
 
 The Freedom tab answers the question the whole app is built around: when can I retire? Once you see the payoff, the careful income, expense, and account bookkeeping on the planning tabs seems worthwhile.
 
+## The Verdict
+
+The page opens with the answer in a sentence: how often the plan works at your chosen retirement age, whether that meets your target, and what would change it. If the plan falls short, it names the retirement age or the spending cut that would get there. If there is room to spare, it says how much. The Demo is a near miss: retiring at 50 works in 88.2% of futures, and one more year of work, or spending about 2% less, reaches the 90% target.
+
+![The verdict and headline tiles](img/freedom-00-overview.png)
+
+The success rate also stays in the top bar on every tab, next to your retirement age, so you can see what each edit does as you make it.
+
 ## The Hero Tiles
 
 The top of the Freedom tab is a scoreboard. Three cards turn a thousand simulated
@@ -11,9 +19,11 @@ lifetimes into numbers that help assess where you are today, and whether your st
 
 | Tile | What it tells you | Demo example |
 |------|-------------------|--------------|
-| **Coast FIRE** | How close today's invested balance is to *coasting*: growing untouched into a full retirement number by a target age, with no further contributions. | 73.8% of the way to coasting to age 60. |
-| **FIRE Number** | Two targets. The classic 25x annual expenses rule of thumb, and a simulation-derived number: the portfolio size at which retiring today would clear the success threshold you set in the assumptions tab. | 25x is $1.13M. Simulation-derived is $2.78M. |
-| **Plan Success** | The share of simulated futures in which the money lasts to the horizon, ending with at least your legacy target and never running dry. | 90.0% success, with a 95% confidence interval of 88.0 to 91.7%. |
+| **Coast FIRE** | How close today's invested balance is to *coasting*: growing untouched into a full retirement number by a target age, with no further contributions. | 92.9% of the way to coasting to age 60. |
+| **FIRE Number** | Two targets. The classic 25x annual expenses rule of thumb, and a simulation-derived number: the portfolio size at which retiring today would clear the success threshold you set in the assumptions tab. | 25x is $1.13M. Simulation-derived is $3.44M. |
+| **Plan Success** | The share of simulated futures in which the money lasts to the horizon, ending with at least your legacy target and never running dry. | 88.2% success, with a 95% confidence interval of 86.1 to 90.1%. That is just short of the 90% target. |
+
+Plan Success treats every plan as if you live to the horizon. Below it, **Money Outlasts You** weighs each failure by the odds of being alive to see it, using Social Security death rates. Running dry at 88 counts for less than running dry at 60, so this number is usually a little higher. The survival curve further down draws your own odds of being alive next to the money's.
 
 ## Why Two FIRE Numbers?
 The two numbers often disagree, as they do here, and the gap is the point.
@@ -28,11 +38,11 @@ This is my favorite plot in the whole app.
 
 ![Success probability by retirement age, with the earliest safe age marked](img/freedom-02-when-can-i-retire.png)
 
-The green curve is the plan's success probability at every possible retirement age. For the Demo profile, it sits near zero at 30, climbs steeply through the 40s, and levels off near 100% past the mid-50s. The app marks the earliest safe retirement age according to your risk tolerance; for this saver, that age is 50.
+The green curve is the plan's success probability at every possible retirement age. For the Demo profile, it stays near zero until the mid-40s, climbs steeply to 50, and levels off near 100% past the mid-50s. The app marks the earliest safe retirement age according to your risk tolerance; for this saver, that age is 51.
 
 The blue bars answer the question every planner asks next: what does one more year of
 work actually buy me? Each bar is the jump in success from retiring a year later. They
-are tallest in the mid-40s, near the decision boundary, where a single extra year moves
+are tallest in the late 40s, near the decision boundary, where a single extra year moves
 the needle a lot. They shrink to almost nothing past 55, where you would mostly be
 working for money you will never spend.
 
@@ -65,7 +75,7 @@ The first row sizes the risk of running out. Three tiles put a number on it.
 
 ![Undersaving tiles: paths that run short, median shortfall, bridge draw rate](img/freedom-04-paths-that-run-short.png)
 
-For the Demo saver, 7% of paths run short (68 of 1,000). Among those that fail, the median shortfall is about $587,000. That is the typical amount of lifetime spending a failing path cannot cover, the gap the retiree would have to give up. A small shortfall means the plan is close: a little extra income or some belt-tightening in bad years would likely close it. A large one means the plan is unstable at its core, not just unlucky. The third tile, the bridge draw rate of 15%, is the share of penalty-free money spent each year in the early-retirement years, and a high value warns that the liquid runway is strained.
+For the Demo saver, 6% of paths run short (60 of 1,000). The rest of the failures got through, but only by raiding a locked account early and paying the penalty. Among the paths that run short, the median shortfall is about $715,000. That is the typical amount of lifetime spending a failing path cannot cover, the gap the retiree would have to give up. A small shortfall means the plan is close: a little extra income or some belt-tightening in bad years would likely close it. A large one means the plan is unstable at its core, not just unlucky. The third tile, the bridge draw rate of 17%, is the share of penalty-free money spent each year in the early-retirement years, and a high value warns that the liquid runway is strained.
 
 ## Longevity
 The next row shows when and how failures happen.
@@ -94,9 +104,9 @@ without a 10% penalty. A plan can hold plenty of total wealth and still fail her
 
 ![Bridge tiles: bridge holds, liquid needed, available over needed](img/freedom-07-retirement-bridge-tiles.png)
 
-For the Demo saver, the bridge holds in 95% of paths, meaning penalty-free money lasts to
-59½ without an early-penalty raid. The plan needs about $519,000 of liquid money for the
-first five retirement years. That includes spending, withdrawal taxes, and taxes created by Roth conversions. At retirement, the plan has about $775,000 available, or 1.49 times what it needs.
+For the Demo saver, the bridge holds in 90% of paths, meaning penalty-free money lasts to
+59½ without an early-penalty raid. The plan needs about $511,000 of liquid money for the
+first five retirement years. That includes spending, withdrawal taxes, and taxes created by Roth conversions. At retirement, the plan has about $712,000 available, or 1.39 times what it needs.
 
 The chart traces that liquid cushion over time.
 
@@ -108,8 +118,13 @@ each path reaches during the bridge. The median line tells you what a typical pa
 
 Your own risk tolerance decides how much cushion is enough. You may want every path to keep at least $100,000 of penalty-free assets, or you may accept a thinner runway if it lets you retire sooner. This is the analysis a median net-worth-only model cannot do, and it is why the [Accounts](05-accounts.md) structure matters.
 
+### Tested Against Actual History
+Simulated futures are shuffled history. This tile uses the real thing: it runs your plan from every start year with enough data behind it, back to 1871, and marks the ones that would have run short. It is a small sample, and neighboring start years share most of their markets, so read it as a gut check on the success rate and not as a second probability. The Demo would have worked in 76 of 97 starting years. The misses cluster around a few bad stretches, such as retiring into the high inflation of the 1970s.
+
+![The plan run from every historical start year](img/freedom-09-history.png)
+
 ### Stress Test
-The *Retire Into a Crash* tile drops the market right as you retire and re-runs the plan. You pick the size of the crash, from a 20% dip to a 50% depression-scale fall, and how long it lasts. It answers the early-retirement fear directly: what if the market tanks the year I quit? Because it runs against the same plan as the base case, the comparison shows how much of your bridge depends on markets behaving at the start. You can control the impact of market crashes through asset allocation.
+The *Retire Into a Crash* tile drops the market right as you retire and re-runs the plan. You pick the size of the crash, from a 20% dip to a 50% depression-scale fall, and how long it lasts. It answers the early-retirement fear directly: what if the market tanks the year I quit? Because it runs against the same plan as the base case, the comparison shows how much of your bridge depends on markets behaving at the start. For the Demo, a 35% fall over two years cuts success from 88% to 43%, which shows how much a stock-heavy plan depends on its first years. You can control the impact of market crashes through asset allocation.
 
 ![Retire into a crash: a market drop at the worst possible moment](img/freedom-crash-test-populated.png)
 
@@ -121,9 +136,9 @@ Three tiles help you assess that.
 
 ![Oversaving tiles: estate above legacy, years unspent, portfolio growth](img/freedom-10-estate-above-your-legacy.png)
 
-For the Demo saver, the median estate ends about $12.6M above the legacy target. That is roughly 280 years of spending left on the table, and the portfolio grows to about 6 times its retirement value.
+For the Demo saver, the median estate ends about $13.9M above the legacy target. That is roughly 308 years of spending left on the table, and the portfolio grows to about 6.7 times its retirement value.
 
-That does not mean the model is broken. It means the Demo plan is buying a lot of safety. It targets 90% success, uses a Steady Paycheck spending strategy, and allows guardrails to cut discretionary spending in bad markets, but does not allow it to rise proportionally in good markets. The result is a plan sized for the fragile tail, while most ordinary and good paths keep compounding the surplus instead of spending it. The relatively stock-heavy allocation widens that spread: it creates more early-sequence risk to survive, but also more upside when the early years go well.
+That does not mean the model is broken. It means the Demo plan is buying a lot of safety. It targets 90% success, uses a Steady Paycheck spending strategy, and lets guardrails raise only discretionary spending, to at most twice the plan, however well markets do. The result is a plan sized for the fragile tail, while most ordinary and good paths keep compounding the surplus instead of spending it. The relatively stock-heavy allocation widens that spread: it creates more early-sequence risk to survive, but also more upside when the early years go well.
 
 ### Success and Legacy
 
@@ -178,4 +193,4 @@ trade-off?"
 **Next: [The Compare Tab →](02-compare.md)**
 
 ---
-<sub>Accurate as of version 1.0.</sub>
+<sub>Accurate as of version 1.1.</sub>

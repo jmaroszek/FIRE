@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { A } from "../assumptions";
 import {
-  AccessibilityFanChart, FrontierChart, FulfillmentChart, HistogramChart, RuinAgeChart,
+  AccessibilityFanChart, FrontierChart, FulfillmentChart, HistogramChart, HistoryChart, RuinAgeChart,
   SpendingDepthChart, SurfaceHeatmap, SurvivalChart, SweepGainChart, TornadoChart,
   discretionaryPlanSeries,
 } from "../components/charts";
@@ -13,9 +13,11 @@ import { useShallow } from "zustand/react/shallow";
 import { niceStep, percentile } from "../math";
 import { PENALTY_FREE_AGE } from "../constants";
 import {
-  bridgeCrashKey, freedomKey, sensitivityKey, surfaceKey, sweepKey, useStore,
+  bridgeCrashKey, freedomKey, maxSpendKey, sensitivityKey, surfaceKey, sweepKey, useStore,
 } from "../store";
+import { isRetired } from "../stage";
 import type { Scenario } from "../types";
+import { affordableSpending, verdictAdvice, verdictTone } from "../verdict";
 
 /** Section heading that doubles as a scroll anchor for the in-page sub-nav. */
 function Head({ id, children }: { id: string; children: React.ReactNode }) {
@@ -42,6 +44,11 @@ export default function Freedom() {
     bridgecrashLoading: s.bridgecrashLoading, runBridgeCrash: s.runBridgeCrash,
   })));
   const setScenario = useStore((s) => s.setScenario);
+  const { maxspend: rawMaxSpend, maxspendComputedKey, runMaxSpend } = useStore(useShallow((s) => ({
+    maxspend: s.maxspend, maxspendComputedKey: s.maxspendComputedKey, runMaxSpend: s.runMaxSpend,
+  })));
+  const retired = scenario ? isRetired(scenario) : false;
+  const maxspend = scenario && maxspendComputedKey === maxSpendKey(scenario) ? rawMaxSpend : null;
   const [goGoEnd, setGoGoEnd] = useState(75);
   const [enjoyFloor, setEnjoyFloor] = useState(0.3);
   const [crashDrop, setCrashDrop] = useState(0.35);
@@ -69,19 +76,29 @@ export default function Freedom() {
   // shows its own spinner until its result lands.
   useEffect(() => { if (scenario && freedomComputedKey !== freedomCurrentKey) void runFreedom(); },
     [scenario, freedomComputedKey, freedomCurrentKey, runFreedom]);
-  useEffect(() => { if (scenario && sweepComputedKey !== sweepCurrentKey) void runSweep(); },
-    [scenario, sweepComputedKey, sweepCurrentKey, runSweep]);
+  // Someone already retired has no retirement age to choose, only what to spend.
+  useEffect(() => { if (retired && !maxspend) void runMaxSpend(); }, [scenario, retired, maxspend, runMaxSpend]);
+  useEffect(() => { if (scenario && !retired && sweepComputedKey !== sweepCurrentKey) void runSweep(); },
+    [scenario, retired, sweepComputedKey, sweepCurrentKey, runSweep]);
   useEffect(() => { if (scenario && sensitivityComputedKey !== sensitivityCurrentKey) void runSensitivity(); },
     [scenario, sensitivityComputedKey, sensitivityCurrentKey, runSensitivity]);
-  useEffect(() => { if (scenario && surfaceComputedKey !== surfaceCurrentKey) void runSurface(); },
-    [scenario, surfaceComputedKey, surfaceCurrentKey, runSurface]);
+  useEffect(() => { if (scenario && !retired && surfaceComputedKey !== surfaceCurrentKey) void runSurface(); },
+    [scenario, retired, surfaceComputedKey, surfaceCurrentKey, runSurface]);
 
   if (!scenario) return null;
   const s = scenario;
   const up = (patch: Partial<Scenario>) => setScenario({ ...s, ...patch });
   const startAge = s.sim.start_year - s.profile.birth_year;
   const suggestedAge = sweep && sweep.years_to_fi != null ? startAge + sweep.years_to_fi : null;
-  const retMarker = axisMode === "age" ? s.retirement_age : s.profile.birth_year + s.retirement_age;
+  const threshold = s.sim.success_threshold;
+  const advice = result && verdictAdvice({
+    rate: result.success_ci.rate, threshold, retirementAge: s.retirement_age,
+    earliestAge: sweep ? suggestedAge : undefined,
+    spending: retired
+      ? maxspend && { scale: maxspend.retirement_max_scale, capped: maxspend.retirement_capped }
+      : surface ? affordableSpending(surface, s.retirement_age) : undefined,
+  });
+  const retMarker = retired ? null : axisMode === "age" ? s.retirement_age : s.profile.birth_year + s.retirement_age;
   const lastReal = result?.fan.real.p50[result.fan.real.p50.length - 1] ?? 0;
   // Portfolio growth multiple (oversaving): median ending net worth ÷ median net
   // worth at the retirement year. fan.real.p50 carries a leading "today" point, so
@@ -126,37 +143,58 @@ export default function Freedom() {
       <SectionNav items={[
         { id: "freedom-success", label: "Overall Success" },
         { id: "freedom-under", label: "Undersaving" },
-        { id: "freedom-bridge", label: "Retirement Bridge" },
-        { id: "freedom-over", label: "Oversaving" },
+        ...(!hasBridge ? [] : [{ id: "freedom-bridge", label: "Retirement Bridge" }]),
+        { id: "freedom-over", label: retired ? "Underspending" : "Oversaving" },
       ]} />
 
       {/* ───────────── OVERALL SUCCESS ───────────── */}
       <Head id="freedom-success">Overall Success</Head>
+      {result && (
+        <div className={`verdict tone-${verdictTone(result.success_ci.rate, threshold)}`} role="status">
+          <p className="verdict-line">
+            {retired ? "Your" : `Retiring at ${s.retirement_age}, your`} plan works in{" "}
+            <strong>{fmtPct(result.success_ci.rate)}</strong> of simulated futures.{" "}
+            {result.success_ci.rate >= threshold
+              ? `That meets your ${fmtPct(threshold, 0)} target.`
+              : `Your target is ${fmtPct(threshold, 0)}.`}
+          </p>
+          <p className="verdict-advice">
+            {advice ?? (sweepPending || surfacePending || (retired && !maxspend) ? "Working out what would change that…" : "")}
+          </p>
+        </div>
+      )}
       <div className="stat-grid">
-        <Section title="Coast FIRE" info={A.coast}>
+        {!retired && <Section title="Coast FIRE" info={A.coast}>
           {freedom ? (
             <>
               <Stat label="Current Invested Total" value={fmtMoney(freedom.current_total)} />
               <Stat label={`Needed Today To Coast To ${s.sim.coast_target_age}`}
                 value={freedom.coast.coast_number != null ? fmtMoney(freedom.coast.coast_number) : "—"}
-                sub={`assumes ${fmtPct(freedom.coast.assumed_real_return)} real return for ${freedom.coast.years_to_target} years`} />
+                sub={`assumes ${fmtPct(freedom.coast.assumed_real_return)} real return for ${freedom.coast.years_to_target} year${freedom.coast.years_to_target === 1 ? "" : "s"}`} />
               <ProgressBar fraction={freedom.coast.progress ?? 0} />
             </>
           ) : freedomPending
             ? <div className="tile-loading"><span className="spinner" />Computing…</div>
             : <p className="hint">—</p>}
-        </Section>
+        </Section>}
 
         <Section title="FIRE Number" info={A.fireMc}>
           {freedom ? (
             <>
               <Stat label="Classic 25× Expenses" value={fmtMoney(freedom.fire_number_simple)}
-                sub={`${fmtMoney(freedom.annual_retirement_expenses)}/yr at retirement age`}
+                sub={`${fmtMoney(freedom.annual_retirement_expenses)}/yr${retired ? "" : " at retirement age"}`}
                 info={A.fireSimple} />
               <ProgressBar fraction={freedom.fire_progress_simple ?? 0} />
-              <Stat label={`MC-derived (≥${fmtPct(freedom.success_threshold, 0)} Success, Retire Today)`}
-                value={fmtMoney(freedom.fire_number_mc)} />
+              <Stat label={`From Your Simulation (${fmtPct(freedom.success_threshold, 0)} Success${retired ? "" : ", Retire Today"})`}
+                value={fmtMoney(freedom.fire_number_mc)}
+                sub={freedom.fire_number_mc == null ? "not reachable with today's mix of accounts" : undefined} />
               <ProgressBar fraction={freedom.fire_progress_mc ?? 0} />
+              {!retired && startAge < 60 && (freedom.fire_number_mc ?? 0) > 1.5 * (freedom.fire_number_simple ?? Infinity) && (
+                <p className="hint">
+                  This is far above the classic number because it asks for enough to stop today with your present mix
+                  of accounts, and much of that mix cannot be spent before 59½ without a penalty.
+                </p>
+              )}
             </>
           ) : freedomPending
             ? <div className="tile-loading"><span className="spinner" />Computing…</div>
@@ -167,16 +205,21 @@ export default function Freedom() {
           {result ? (
             <>
               <Stat label="Success Probability" value={fmtPct(result.success_ci.rate)}
-                sub={`Retire at ${s.retirement_age}, horizon ${s.profile.horizon_age}`} />
+                sub={retired ? `Through age ${s.profile.horizon_age}` : `Retire at ${s.retirement_age}, horizon ${s.profile.horizon_age}`} />
               <Stat label="Monte Carlo 95% Interval"
                 value={`${fmtPct(result.success_ci.lo)} – ${fmtPct(result.success_ci.hi)}`}
                 sub={`Sampling error across ${result.success_ci.n_paths.toLocaleString()} paths`} info={A.successCi} />
+              {result.longevity && (
+                <Stat label="Money Outlasts You" value={fmtPct(result.longevity.money_outlasts_you)}
+                  sub={`${fmtPct(result.longevity.alive_at_horizon, 0)} chance of reaching ${s.profile.horizon_age}`}
+                  info={A.longevity} />
+              )}
             </>
           ) : <p className="hint">Simulation pending…</p>}
         </Section>
       </div>
 
-      <Section title="When Can I Retire?"
+      {!retired && <Section title="When Can I Retire?"
         info={"Success probability by retirement age, with the gain each extra year buys. The earliest age clearing your success threshold (and staying above it) is the suggested age. " + A.sweep}
         actions={sweep && (
           <button className="ghost" onClick={runSweep} disabled={sweeping}>
@@ -212,22 +255,24 @@ export default function Freedom() {
             </div>
           </Field>
         </div>
-      </Section>
+      </Section>}
 
-      <div className="grid2">
+      <div className={retired ? "" : "grid2"}>
         <Section title="Sensitivity Analysis" info={A.tornado}
           actions={sensitivity && (
             <button className="ghost" onClick={runSensitivity} disabled={sensitivityLoading}>
               {sensitivityLoading ? "Computing…" : "Recompute"}
             </button>
           )}>
-          {sensitivity ? <TornadoChart data={sensitivity} height={360} />
+          {sensitivity ? <TornadoChart height={360} data={retired
+            ? { ...sensitivity, entries: sensitivity.entries.filter((e) => e.param !== "Retirement Age") }
+            : sensitivity} />
             : sensitivityPending
               ? <div className="tile-loading"><span className="spinner" />Computing…</div>
               : <button onClick={runSensitivity}>Compute Sensitivity</button>}
         </Section>
 
-        <Section title="Success Surface" info={A.surface}
+        {!retired && <Section title="Success Surface" info={A.surface}
           actions={surface && (
             <button className="ghost" onClick={runSurface} disabled={surfaceLoading}>
               {surfaceLoading ? "Computing…" : "Recompute"}
@@ -241,11 +286,12 @@ export default function Freedom() {
           ) : (
             <button onClick={runSurface}>Compute Surface</button>
           )}
-        </Section>
+        </Section>}
       </div>
 
       {/* ───────────── UNDERSAVING ───────────── */}
       <Head id="freedom-under">Undersaving — Could It Fall Short?</Head>
+      {!result && <p className="hint">Simulation pending…</p>}
       {result && (
         <>
           {result.failure_magnitude.failing_paths > 0 ? (
@@ -253,20 +299,20 @@ export default function Freedom() {
               <Section title="Paths That Run Short" info={A.failureSeverity}>
                 <Stat label="Of All Monte Carlo Paths"
                   value={fmtPct(result.failure_magnitude.failing_paths / result.failure_magnitude.total_paths, 0)}
-                  sub={`${result.failure_magnitude.failing_paths} of ${result.failure_magnitude.total_paths} paths`} />
+                  sub={`${result.failure_magnitude.failing_paths} of ${result.failure_magnitude.total_paths} paths${hasBridge ? "; other failures needed a penalized early withdrawal" : ""}`} />
               </Section>
               <Section title="Median Shortfall" info={A.failureSeverity}>
                 <Stat label="Among Failing Paths (Today's $)"
                   value={fmtMoney(result.failure_magnitude.median_total_shortfall_real)}
                   sub={`worst 10%: ${fmtMoney(result.failure_magnitude.p90_total_shortfall_real)}`} />
               </Section>
-              <Section title="Bridge Draw Rate" info={A.bridgeDrawRate}>
+              {hasBridge && <Section title="Bridge Draw Rate" info={A.bridgeDrawRate}>
                 {bridgeDrawRate != null ? (
                   <Stat label="Draw ÷ Accessible, Avg Over The Bridge"
                     value={fmtPct(bridgeDrawRate, 0)}
                     sub="penalty-free money, retire→59½; high = strained" />
-                ) : <p className="hint">No bridge — retiring at/after 59½.</p>}
-              </Section>
+                ) : <p className="hint">—</p>}
+              </Section>}
             </div>
           ) : (
             <Section title="Failure Severity" info={A.failureSeverity}>
@@ -285,6 +331,18 @@ export default function Freedom() {
             </Section>
           </div>
 
+          {result.history && result.history.total > 0 && (
+            <Section title="Tested Against Actual History" info={A.history}>
+              <p className="hint">
+                Your plan would have worked in{" "}
+                <strong>{result.history.survived} of {result.history.total}</strong>{" "}
+                starting years, with retirement beginning
+                between {result.history.retirement_years[0]} and {result.history.retirement_years[result.history.total - 1]}.
+              </p>
+              <HistoryChart data={result.history} />
+            </Section>
+          )}
+
           {(s.spending_strategy.kind !== "constant_dollar" || s.guardrails.enabled) && (
             <Section title="Realized Spending" info={A.spendingDepth}>
               <SpendingDepthChart result={result} axisMode={axisMode} retirementAge={s.retirement_age}
@@ -300,14 +358,10 @@ export default function Freedom() {
       )}
 
       {/* ───────────── RETIREMENT BRIDGE ───────────── */}
-      <Head id="freedom-bridge">Retirement Bridge — Reaching 59½</Head>
+      {(hasBridge || !result) && <Head id="freedom-bridge">Retirement Bridge — Reaching 59½</Head>}
       {!result ? (
         <p className="hint">Simulation pending…</p>
-      ) : !hasBridge || !bridge ? (
-        <Section title="Bridge Confidence: Can You Reach 59½?" info={A.bridgeConfidence}>
-          <p className="hint">No bridge to cross — your retirement age is at or past 59½.</p>
-        </Section>
-      ) : (
+      ) : !hasBridge || !bridge ? null : (
         <>
           <HeroRow>
             <HeroStat tone="green" label="Bridge Holds" value={fmtPct(1 - (bridge.bridge_break_rate ?? 0), 0)}
@@ -378,7 +432,7 @@ export default function Freedom() {
       )}
 
       {/* ───────────── OVERSAVING ───────────── */}
-      <Head id="freedom-over">Oversaving — Could You Stop Sooner?</Head>
+      <Head id="freedom-over">{retired ? "Underspending — Could You Enjoy More?" : "Oversaving — Could You Stop Sooner?"}</Head>
       <div className="stat-grid">
         <Section title="Estate Above Your Legacy" info={A.estateAboveLegacy}>
           {result ? (
@@ -398,14 +452,14 @@ export default function Freedom() {
         </Section>
         <Section title="Portfolio Growth In Retirement" info={A.growthMultiple}>
           {result && growthMultiple > 0 ? (
-            <Stat label="Median Ending ÷ Median At Retirement"
+            <Stat label={`Median Ending ÷ ${retired ? "Today" : "Median At Retirement"}`}
               value={`${growthMultiple.toFixed(1)}×`}
               sub="you lived on less than it earned" />
           ) : <p className="hint">{result ? "—" : "Simulation pending…"}</p>}
         </Section>
       </div>
 
-      <Section title="Over-Saving Frontier" info={A.frontier}
+      {!retired && <Section title="Over-Saving Frontier" info={A.frontier}
         actions={sweep && (
           <button className="ghost" onClick={runSweep} disabled={sweeping}>
             {sweeping ? "Computing…" : "Recompute"}
@@ -422,7 +476,7 @@ export default function Freedom() {
             {sweeping ? "Computing…" : "Compute Frontier"}
           </button>
         )}
-      </Section>
+      </Section>}
 
       <Section title="Ending Net Worth Distribution" info={A.endingBalance}>
         {result ? (() => {
@@ -452,12 +506,19 @@ export default function Freedom() {
             total > 0 ? discretionary.reduce((acc, v, i) => acc + (pred(ages[i]) ? v : 0), 0) / total : 0;
           const active = shareWhere((a) => a <= goGoEnd);
           const inactive = shareWhere((a) => a > goGoEnd);
+          if (total <= 0) return (
+            <p className="hint">
+              This compares the spending you choose in your active years with later ones, but every
+              expense in this plan is marked essential. On Cash Flow, untick Essential for travel,
+              dining out and other extras to use it.
+            </p>
+          );
           return (
             <>
               <div className="fields">
                 <Field label="Active Years End At Age"
                   info="Through this age a dollar buys full enjoyment; after it, enjoyment tapers as health and energy fade.">
-                  <NumberInput value={goGoEnd} step={1} min={s.retirement_age} max={90} onChange={setGoGoEnd} />
+                  <NumberInput value={goGoEnd} step={1} min={Math.max(s.retirement_age, startAge)} max={90} onChange={setGoGoEnd} />
                 </Field>
                 <Field label="Late-Life Enjoyment Floor"
                   info="How much a dollar is still worth from age 90 on, relative to the active years. Perkins' rough default is 30%.">

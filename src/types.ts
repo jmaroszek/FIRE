@@ -1,4 +1,4 @@
-// TypeScript mirror of engine/fire_engine/scenario.py (SCHEMA_VERSION 10)
+// TypeScript mirror of engine/fire_engine/scenario.py (SCHEMA_VERSION 11)
 
 export type AccountType =
   | "taxable" | "trad_401k" | "trad_ira" | "roth_ira" | "roth_401k" | "hsa" | "cash";
@@ -48,6 +48,8 @@ export interface MarketModel {
   bootstrap_mean_block: number;
   bootstrap_mean_shift: boolean;
   dividend_yield: number;
+  /** Interest paid by bonds in the brokerage, taxed as ordinary income each year. */
+  bond_yield?: number;
   /** Weighted fund expense ratio (e.g. 0.0005 = 0.05%); drags the invested return. */
   expense_ratio: number;
 }
@@ -154,6 +156,10 @@ export interface WithdrawalPolicy {
   late_order: WithdrawalSource[]; // 59½ and after
   cash_buffer: number;
   allow_early_trad_with_penalty: boolean;
+  /** Penalty-free ways into traditional money before 59½. */
+  early_access?: "none" | "rule_of_55" | "sepp";
+  sepp_share?: number;
+  sepp_rate?: number;
   /** Tax-aware decumulation (59½+). "priority" = strict order (trad draw
    * uncapped). "bracket_filled" = cap the traditional spending draw at
    * `bracket_top`, spilling the overflow to Roth. */
@@ -169,6 +175,8 @@ export interface ConversionRule {
   custom_top?: number;
   start_age?: number | null;
   end_age?: number | null;
+  /** Hold conversions under the ACA subsidy cliff while on marketplace coverage. */
+  protect_aca_subsidy?: boolean;
 }
 
 export interface SocialSecurity {
@@ -194,6 +202,9 @@ export interface ACAConfig {
   /** 0 = start when retired; otherwise delay ACA marketplace coverage until this age. */
   coverage_start_age: number;
   coverage_end_age: number;
+  /** current_law = 400%-FPL cliff; enhanced = the expired 2021-2025 schedule. */
+  subsidy_rules?: "current_law" | "enhanced";
+  /** 0 = the published guideline for the plan's start year. */
   fpl_base_single: number;
 }
 
@@ -202,6 +213,7 @@ export interface IRMAABracket { magi_threshold: number; annual_surcharge: number
 export interface IRMAAConfig {
   enabled: boolean;
   start_age: number;
+  /** Empty = the published tiers for the plan's start year. */
   brackets: IRMAABracket[];
 }
 
@@ -221,6 +233,13 @@ export interface LTCConfig {
  *  withdrawal / FIRE-success math. Off by default. Mirrors engine HousingConfig. */
 export interface HousingConfig {
   enabled: boolean;
+  // A home already owned: home_price is what it is worth today
+  owned?: boolean;
+  /** Mortgage still owed today, and its yearly principal and interest. */
+  owned_balance?: number;
+  owned_payment?: number;
+  /** What was paid for it, for the tax on a sale. Null = today's value. */
+  owned_purchase_price?: number | null;
   // Purchase
   purchase_age: number;
   home_price: number;
@@ -254,6 +273,10 @@ export interface HousingConfig {
 /** The default HousingConfig (mirror of engine defaults: WI/Madison seed, off). */
 export const DEFAULT_HOUSING: HousingConfig = {
   enabled: false,
+  owned: false,
+  owned_balance: 0,
+  owned_payment: 0,
+  owned_purchase_price: null,
   purchase_age: 30,
   home_price: 350000,
   down_payment_pct: 0.20,
@@ -304,7 +327,11 @@ export interface FireEvent {
 
 export interface Profile {
   birth_year: number; horizon_age: number; state_tax_rate: number;
+  /** Most states exempt Social Security benefits; true for the few that tax them. */
+  state_taxes_ss?: boolean;
   filing_status: "single";
+  /** Death rates used to weigh failures by the odds of living that long. */
+  life_table?: "average" | "male" | "female";
 }
 
 export interface SimSettings {
@@ -438,11 +465,24 @@ export interface SimulateResult {
   /** The plan's typical real portfolio CAGR (median path), mode-agnostic — used by
    *  rent-vs-buy so Bootstrap mode reflects the dataset's real return, not inputs. */
   median_real_return?: number;
+  /** Working years in which some futures need a penalized early withdrawal. */
+  working_squeeze?: {
+    share: number; first_age: number; last_age: number; median_penalty_real: number;
+  } | null;
   // outcome-distribution & robustness views
   ending_balance: { nominal: number[]; real: number[] };
   spending_distribution: { total_real: number[]; years_in_cut: number[] };
   age_at_ruin: {
     ages: number[]; counts: number[]; success_paths: number; total_paths: number;
+  };
+  longevity?: {
+    /** Chance of being alive at each simulated age, given alive today. */
+    alive: number[]; alive_at_horizon: number; money_outlasts_you: number;
+  };
+  /** The plan run through each stretch of actual market history. */
+  history?: {
+    retirement_years: number[]; ending_real: number[]; failed_age: (number | null)[];
+    survived: number; total: number;
   };
   max_drawdown: number[];
   sequence_scatter: {
@@ -545,6 +585,27 @@ export interface SensitivityResult {
   base_success: number;
   entries: TornadoEntry[];
   delta: number;
+}
+
+/** One decision the person could make, and what it does to the plan. */
+export interface LeverMove {
+  id: string;
+  label: string;
+  success: number;
+  delta: number;
+  /** Null when no age through 70 works, or when already retired. */
+  earliest_age: number | null;
+  /** The whole plan with this move made. */
+  scenario: Scenario;
+}
+
+export interface LeversResult {
+  base_success: number;
+  base_earliest_age: number | null;
+  /** The date is held back by money locked until 59½, not by too little of it. */
+  locked_savings: boolean;
+  /** Null while the moves are still being tried. */
+  moves: LeverMove[] | null;
 }
 
 export interface StressResult {

@@ -6,10 +6,15 @@ The Tauri shell spawns this as a sidecar and injects the port via FIRE_PORT.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import multiprocessing
 import os
 import re
+import threading
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
+from functools import wraps
 from pathlib import Path
 from typing import Any, Optional
 from uuid import uuid4
@@ -23,6 +28,10 @@ from fire_engine import SCHEMA_VERSION, Scenario, example_scenario, run
 from fire_engine import metrics as m
 from fire_engine.sampling import historical_meta, sample_paths
 from fire_engine.taxes import load_tax_tables
+
+import analyses
+import storage
+from analysis_pool import AnalysisPool
 
 APP_DATA = Path(os.environ.get("FIRE_DATA_DIR",
                                Path(os.environ.get("APPDATA", Path.home())) / "fire-app"))
@@ -50,10 +59,24 @@ DEFAULT_CATEGORIES = [
     {"slug": "other", "name": "Other", "essential": False},
 ]
 
-app = FastAPI(title="fire-engine", version="1.0.0")
-RESULT_CACHE_VERSION = 6  # bump when /simulate output math changes without a schema bump
+pool = AnalysisPool()
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    try:
+        storage.back_up_older_plans(APP_DATA, SCHEMA_VERSION)
+    except OSError as error:  # a failed copy must not keep the app from starting
+        print(f"could not back up older plans: {error}")
+    yield
+    pool.close()
+
+
+app = FastAPI(title="fire-engine", version="1.1.0", lifespan=_lifespan)
+RESULT_CACHE_VERSION = 9  # bump when /simulate output math changes without a schema bump
 # v5: NIIT added, IRMAA moved to two-year-lagged MAGI, RMD age by birth year
 # v6: historical dataset extended to 1871-2025 (bootstrap draws change)
+# v7: tax tables by plan year plus the 1.1 modeling corrections (see CHANGELOG.md)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:1420", "http://localhost:1430",
@@ -101,7 +124,20 @@ def health() -> dict:
 
 @app.get("/defaults")
 def defaults() -> Scenario:
-    return example_scenario()
+    """The demo plan, starting this year with the demo person at the same age."""
+    demo = example_scenario()
+    years = max(date.today().year - demo.sim.start_year, 0)
+    demo.sim.start_year += years
+    demo.profile.birth_year += years
+    return demo
+
+
+@app.get("/blank")
+def blank() -> Scenario:
+    """A plan with nothing filled in, for the guided setup."""
+    plan = Scenario()
+    plan.sim.start_year = max(date.today().year, plan.sim.start_year)
+    return plan
 
 
 @app.post("/simulate")
@@ -109,163 +145,81 @@ def simulate(scenario: Scenario) -> dict:
     result = run(scenario)
     summary = m.summarize(result)
     summary["scenario_name"] = scenario.name
+    summary["history"] = m.history_test(scenario)
     return summary
 
 
-class HorizonsRequest(BaseModel):
-    scenario: Scenario
-    n_paths: int = 1000
-
+# ---------------------------------------------------------------- analyses
+# These each take many simulations. They run in worker processes so /simulate stays
+# quick, and stop when the page that asked has moved on (see analysis_pool.py).
 
 @app.post("/simulate/horizons")
-def horizons(req: HorizonsRequest) -> dict:
-    """Success probability at several horizon cutoffs (85/90/95/100) from one
-    run to the latest cutoff — how much work the fixed-horizon choice is doing."""
-    return m.horizon_sensitivity(req.scenario, n_paths=req.n_paths)
-
-
-class SweepRequest(BaseModel):
-    scenario: Scenario
-    ages: Optional[list[int]] = None
-    n_paths: int = 1000
+async def horizons(req: analyses.HorizonsRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.horizons, req)
 
 
 @app.post("/simulate/sweep")
-def sweep(req: SweepRequest) -> dict:
-    full = m.retirement_sweep_full(req.scenario, ages=req.ages, n_paths=req.n_paths)
-    success = full["success"]
-    threshold = req.scenario.sim.success_threshold
-    return {
-        "sweep": success,
-        "estate_p25": full["estate_p25"],
-        "estate_p50": full["estate_p50"],
-        "estate_p75": full["estate_p75"],
-        "threshold": threshold,
-        "years_to_fi": m.years_to_fi(success, threshold, req.scenario.start_age),
-        "horizon_age": req.scenario.profile.horizon_age,
-    }
-
-
-class FreedomRequest(BaseModel):
-    scenario: Scenario
-    n_paths: int = 1000
+async def sweep(req: analyses.SweepRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.sweep, req)
 
 
 @app.post("/simulate/freedom")
-def freedom(req: FreedomRequest) -> dict:
-    s = req.scenario
-    current_total = sum(a.balance for a in s.accounts)
-    fire_simple = m.fire_number_simple(s)
-    fire_mc = m.fire_number_mc(s, n_paths=req.n_paths)
-    coast = m.coast_fire(s, n_paths=req.n_paths)
-    return {
-        "current_total": current_total,
-        "fire_number_simple": fire_simple,
-        "fire_progress_simple": current_total / fire_simple if fire_simple else None,
-        "fire_number_mc": fire_mc,
-        "fire_progress_mc": current_total / fire_mc if fire_mc else None,
-        "success_threshold": s.sim.success_threshold,
-        "coast": coast,
-        "annual_retirement_expenses": m.annual_retirement_expenses(s, s.retirement_age),
-    }
-
-
-class MaxSpendRequest(BaseModel):
-    scenario: Scenario
-    n_paths: int = 1000
+async def freedom(req: analyses.FreedomRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.freedom, req)
 
 
 @app.post("/simulate/max-spend")
-def max_spend(req: MaxSpendRequest) -> dict:
-    return m.max_sustainable_spend(req.scenario, n_paths=req.n_paths)
-
-
-class SurfaceRequest(BaseModel):
-    scenario: Scenario
-    ages: Optional[list[int]] = None
-    spending_scales: Optional[list[float]] = None
-    n_paths: int = 800
+async def max_spend(req: analyses.MaxSpendRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.max_spend, req)
 
 
 @app.post("/simulate/surface")
-def surface(req: SurfaceRequest) -> dict:
-    return m.success_surface(req.scenario, ages=req.ages,
-                             spending_scales=req.spending_scales, n_paths=req.n_paths)
-
-
-class SensitivityRequest(BaseModel):
-    scenario: Scenario
-    n_paths: int = 2000
+async def surface(req: analyses.SurfaceRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.surface, req)
 
 
 @app.post("/simulate/sensitivity")
-def sensitivity(req: SensitivityRequest) -> dict:
-    return m.sensitivity_tornado(req.scenario, n_paths=req.n_paths)
+async def sensitivity(req: analyses.SensitivityRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.sensitivity, req)
 
 
-class StressRequest(BaseModel):
-    scenario: Scenario
-    shock_age: int
-    duration: float = 1.0  # years; fractional allowed (e.g. 0.5 ≈ six months)
-    n_paths: int = 2000
+@app.post("/simulate/standing")
+async def standing(req: analyses.StandingRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.standing, req)
+
+
+@app.post("/simulate/levers")
+async def levers(req: analyses.LeversRequest, request: Request) -> dict:
+    parts = max(pool.size, 1)
+    found = await asyncio.gather(*(
+        pool.run(request, analyses.try_moves, req.model_copy(update={"part": i, "parts": parts}))
+        for i in range(parts)))
+    return m.ranked(req.base.model_dump(), [move for moves in found for move in moves])
 
 
 @app.post("/simulate/stress")
-def stress(req: StressRequest) -> dict:
-    return m.income_stress(req.scenario, shock_age=req.shock_age,
-                           duration=req.duration, n_paths=req.n_paths)
-
-
-class StressEarliestRequest(BaseModel):
-    scenario: Scenario
-    shock_age: int
-    duration: float = 1.0
-    n_paths: int = 800
+async def stress(req: analyses.StressRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.stress, req)
 
 
 @app.post("/simulate/stress-earliest")
-def stress_earliest(req: StressEarliestRequest) -> dict:
-    return m.income_stress_earliest(req.scenario, shock_age=req.shock_age,
-                                    duration=req.duration, n_paths=req.n_paths)
-
-
-class TaxRegimeRequest(BaseModel):
-    scenario: Scenario
-    sunset_age: int
-    bracket_rate_mult: float = 1.15
-    std_deduction_mult: float = 0.5
-    n_paths: int = 2000
+async def stress_earliest(req: analyses.StressEarliestRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.stress_earliest, req)
 
 
 @app.post("/simulate/tax-regime")
-def tax_regime(req: TaxRegimeRequest) -> dict:
-    return m.tax_regime_stress(req.scenario, sunset_age=req.sunset_age,
-                               bracket_rate_mult=req.bracket_rate_mult,
-                               std_deduction_mult=req.std_deduction_mult,
-                               n_paths=req.n_paths)
-
-
-class BridgeCrashRequest(BaseModel):
-    scenario: Scenario
-    drop: float = 0.30
-    years: int = 2
-    n_paths: int = 2000
+async def tax_regime(req: analyses.TaxRegimeRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.tax_regime, req)
 
 
 @app.post("/simulate/bridge-crash")
-def bridge_crash(req: BridgeCrashRequest) -> dict:
-    return m.bridge_crash_stress(req.scenario, drop=req.drop, years=req.years,
-                                 n_paths=req.n_paths)
-
-
-class LadderSavingsRequest(BaseModel):
-    scenario: Scenario
-    n_paths: int = 1000
+async def bridge_crash(req: analyses.BridgeCrashRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.bridge_crash, req)
 
 
 @app.post("/simulate/ladder-savings")
-def ladder_savings(req: LadderSavingsRequest) -> dict:
-    return m.ladder_tax_savings(req.scenario, n_paths=req.n_paths)
+async def ladder_savings(req: analyses.LadderSavingsRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.ladder_savings, req)
 
 
 # ---------------------------------------------------------------- compare runs
@@ -301,11 +255,24 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+_library_lock = threading.Lock()
+
+
+def _one_at_a_time(change):
+    """Requests run in parallel threads, and each change rewrites the whole file: without
+    this, two changes at once would keep only the later one."""
+    @wraps(change)
+    def locked(*args, **kwargs):
+        with _library_lock:
+            return change(*args, **kwargs)
+    return locked
+
+
 def _load_compare_runs() -> list[dict]:
     if not COMPARE_RUNS_FILE.exists():
         return []
     try:
-        runs = json.loads(COMPARE_RUNS_FILE.read_text())
+        runs = json.loads(storage.read_text(COMPARE_RUNS_FILE))
     except (json.JSONDecodeError, OSError):
         return []
     return runs if isinstance(runs, list) else []
@@ -313,7 +280,7 @@ def _load_compare_runs() -> list[dict]:
 
 def _save_compare_runs(runs: list[dict]) -> None:
     APP_DATA.mkdir(parents=True, exist_ok=True)
-    COMPARE_RUNS_FILE.write_text(json.dumps(runs, indent=2))
+    storage.write_text(COMPARE_RUNS_FILE, json.dumps(runs, indent=2))
 
 
 @app.get("/compare-runs")
@@ -322,6 +289,7 @@ def list_compare_runs() -> list[dict]:
 
 
 @app.post("/compare-runs")
+@_one_at_a_time
 def create_compare_run(req: CompareRunCreate) -> dict:
     runs = _load_compare_runs()
     now = _now_iso()
@@ -350,6 +318,7 @@ def create_compare_run(req: CompareRunCreate) -> dict:
 
 
 @app.patch("/compare-runs/{run_id}")
+@_one_at_a_time
 def patch_compare_run(run_id: str, req: CompareRunPatch) -> dict:
     runs = _load_compare_runs()
     for i, run in enumerate(runs):
@@ -372,6 +341,7 @@ def patch_compare_run(run_id: str, req: CompareRunPatch) -> dict:
 
 
 @app.delete("/compare-runs/{run_id}")
+@_one_at_a_time
 def delete_compare_run(run_id: str) -> dict:
     runs = _load_compare_runs()
     kept = [r for r in runs if r.get("id") != run_id]
@@ -389,7 +359,7 @@ def delete_compare_run(run_id: str) -> dict:
 def get_workspace() -> Scenario:
     if not WORKSPACE_FILE.exists():
         raise HTTPException(404, "no workspace yet")
-    raw = json.loads(WORKSPACE_FILE.read_text())
+    raw = json.loads(storage.read_text(WORKSPACE_FILE))
     if raw.get("schema_version", 0) > SCHEMA_VERSION:
         raise HTTPException(409, "workspace was saved by a newer app version")
     return Scenario.model_validate(raw)
@@ -398,7 +368,8 @@ def get_workspace() -> Scenario:
 @app.put("/workspace")
 def save_workspace(scenario: Scenario) -> dict:
     APP_DATA.mkdir(parents=True, exist_ok=True)
-    WORKSPACE_FILE.write_text(scenario.model_dump_json(indent=2))
+    scenario.schema_version = SCHEMA_VERSION
+    storage.write_text(WORKSPACE_FILE, scenario.model_dump_json(indent=2))
     return {"saved": True}
 
 
@@ -410,7 +381,7 @@ def list_scenarios() -> list[dict]:
     out = []
     for f in sorted(SCENARIO_DIR.glob("*.json")):
         try:
-            raw = json.loads(f.read_text())
+            raw = json.loads(storage.read_text(f))
             out.append({"name": raw.get("name", f.stem),
                         "schema_version": raw.get("schema_version")})
         except (json.JSONDecodeError, OSError):
@@ -423,7 +394,7 @@ def get_scenario(name: str) -> Scenario:
     path = SCENARIO_DIR / f"{_safe_name(name)}.json"
     if not path.exists():
         raise HTTPException(404, f"scenario {name!r} not found")
-    raw = json.loads(path.read_text())
+    raw = json.loads(storage.read_text(path))
     if raw.get("schema_version", 0) > SCHEMA_VERSION:
         raise HTTPException(409, "scenario was saved by a newer app version")
     return Scenario.model_validate(raw)
@@ -433,8 +404,9 @@ def get_scenario(name: str) -> Scenario:
 def save_scenario(name: str, scenario: Scenario) -> dict:
     SCENARIO_DIR.mkdir(parents=True, exist_ok=True)
     scenario.name = _safe_name(name)
+    scenario.schema_version = SCHEMA_VERSION
     path = SCENARIO_DIR / f"{scenario.name}.json"
-    path.write_text(scenario.model_dump_json(indent=2))
+    storage.write_text(path, scenario.model_dump_json(indent=2))
     return {"saved": scenario.name}
 
 
@@ -458,7 +430,7 @@ class Category(BaseModel):
 @app.get("/categories")
 def get_categories() -> list[Category]:
     if CATEGORY_FILE.exists():
-        return [Category.model_validate(c) for c in json.loads(CATEGORY_FILE.read_text())]
+        return [Category.model_validate(c) for c in json.loads(storage.read_text(CATEGORY_FILE))]
     return [Category.model_validate(c) for c in DEFAULT_CATEGORIES]
 
 
@@ -468,7 +440,7 @@ def save_categories(categories: list[Category]) -> dict:
     if len(set(slugs)) != len(slugs):
         raise HTTPException(400, "duplicate category slugs")
     APP_DATA.mkdir(parents=True, exist_ok=True)
-    CATEGORY_FILE.write_text(json.dumps([c.model_dump() for c in categories], indent=2))
+    storage.write_text(CATEGORY_FILE, json.dumps([c.model_dump() for c in categories], indent=2))
     return {"saved": len(categories)}
 
 
@@ -488,7 +460,7 @@ class Snapshot(BaseModel):
 
 def _load_snapshots() -> list[dict]:
     if SNAPSHOT_FILE.exists():
-        return json.loads(SNAPSHOT_FILE.read_text())
+        return json.loads(storage.read_text(SNAPSHOT_FILE))
     return []
 
 
@@ -498,23 +470,26 @@ def get_snapshots() -> list[dict]:
 
 
 @app.post("/snapshots")
+@_one_at_a_time
 def add_snapshot(snap: Snapshot) -> dict:
     APP_DATA.mkdir(parents=True, exist_ok=True)
     snaps = [s for s in _load_snapshots() if s["date"] != snap.date.isoformat()]
     snaps.append(json.loads(snap.model_dump_json()))
     snaps.sort(key=lambda s: s["date"])
-    SNAPSHOT_FILE.write_text(json.dumps(snaps, indent=2))
+    storage.write_text(SNAPSHOT_FILE, json.dumps(snaps, indent=2))
     return {"count": len(snaps)}
 
 
 @app.delete("/snapshots/{snap_date}")
+@_one_at_a_time
 def delete_snapshot(snap_date: str) -> dict:
     snaps = [s for s in _load_snapshots() if s["date"] != snap_date]
-    SNAPSHOT_FILE.write_text(json.dumps(snaps, indent=2))
+    storage.write_text(SNAPSHOT_FILE, json.dumps(snaps, indent=2))
     return {"count": len(snaps)}
 
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()  # lets the packaged .exe start analysis workers
     import uvicorn
 
     port = int(os.environ.get("FIRE_PORT", "8765"))
