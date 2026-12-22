@@ -1,94 +1,50 @@
 # Comparing Retirement Plans
 
-One plan in isolation tells you whether it works. The Compare Tab tells you which of several
-plans is better. It overlays saved runs, where each run is a frozen, reproducible result
-you named and kept, so a comparison you made months ago still holds exactly.
+One plan in isolation tells you whether it works. The Compare tab tells you which of several plans is better. It lays saved runs over one another. A run is a plan and its results, frozen as they were, so a comparison you made months ago still holds.
 
-## How to Save a Run
+## Saving a Run
 
-The Compare tab starts with a saved run. After the current scenario has finished
-simulating, open the profile menu and choose Save Run. The app freezes the current inputs,
-simulation seed, and results into a named artifact that you can compare later.
+Press the Add button on the Compare tab. It freezes the plan you have open and puts it in the comparison. Change something, come back, and add it again.
 
-![Save Run dialog with name, description, trials, seed, and source scenario](img/compare-save-run-prompt.png)
+![The saved runs](img/compare-01-runs.png)
 
-The description field is part of the model, not just decoration. Use it to record what the
-scenario is trying to test: the change you made, the trade-off you care about, and any
-context you will forget later. A useful note might say "retire at 45 with part-time income
-through 55" or "larger retirement budget, later career exit." Those notes travel with the
-run, so the Compare tab can explain the decision instead of showing anonymous lines on a
-chart.
+To keep a note with a run, choose Save Run in the menu beside the plan's name. Write down what you were trying, such as "retire at 45 with part-time work until 59". You will not remember in six months.
 
-For a quick look, skip the dialog. The button on the Compare tab adds the open plan to the comparison in one click. Change something, come back, and add it again.
+![Saving a run with a description](img/compare-save-run-prompt.png)
 
-## Comparing Scenarios
+## Side by Side
 
-To show what this looks like, we start from the Demo saver and build two alternatives that
-change one big life decision each.
+To show what this looks like, we start from the Demo and build two others that change one big life decision each.
 
-![Saved runs: Demo, Barista FIRE, Fat FIRE](img/compare-01-saved-runs.png)
+![The three plans in one table](img/compare-02-side-by-side.png)
 
-## The Overview Table
+The table only shows the lines that differ. The row that tells the story is Earliest Age That Works: 45 for Barista FIRE, 51 for the Demo, and 56 for Fat FIRE. One decision, part-time work or a bigger budget, moves the date by **eleven** years.
 
-The scenario details table puts the defining inputs and headline outcomes of each plan in
-one place. The row that tells the story is Earliest FI Age: 45 for Barista FIRE, 51 for
-Demo, and 56 for Fat FIRE. One decision, part-time work versus a bigger budget, moves
-the safe retirement date by **eleven** years.
+The other rows show the price. Barista FIRE gets there first and has the lowest FIRE number ($2.54M), but it leans on fourteen years of part-time work. Fat FIRE has the highest success rate (93.4%), and pays for it with six more working years and a much larger tax bill. The Demo sits in the middle, as if by design!
 
-The other rows show the trade-offs behind that date. Barista FIRE reaches financial
-independence first and carries the lowest FIRE number ($2.54M), but it leans on
-fourteen years of part-time income. Fat FIRE has the highest success rate (93.4%)
-and the most comfortable bridge, but it pays for that with six more working years and a
-much larger lifetime tax bill. Our default demo profile sits in the middle, as if by design!
+Click a plan's name above the table to bring it forward everywhere, and double-click to rename it.
 
-![Scenario details table comparing the three plans](img/compare-02-scenario-details.png)
+## Charts
 
-## Success, Side by Side
+![Success, net worth and what is left, for all three](img/compare-03-charts.png)
 
-![Success probability and share of paths funded, all three plans](img/compare-03-success-probability-vs-retirement-age.png)
+The three success curves have the same shape at different ages. Net worth sits almost on top of itself, which is a finding too: three very different lives end up with a similar estate. The real difference is the years of freedom and the shape of the spending.
 
-Overlaying the success curves makes the choice legible at a glance. The three curves have
-the same shape but sit at different ages. Barista FIRE (green) crosses the success
-threshold around 45, Demo (blue) just after 50, and Fat FIRE (gold) around 56. The right-hand
-chart shows the share of paths still funded through the whole retirement, which is where
-you can see how each plan holds up deep into old age.
+### Before 59½
 
-## The Bridge, Side by Side
+![The years before 59½ compared](img/compare-04-before-59.png)
 
-Because two of these plans retire early, the pre-59½ bridge matters a lot. This view lines
-up each plan's bridge: how much liquid money it needs, how much it has, and how reliably
-the penalty-free runway lasts. Barista FIRE retires earliest and so has the longest bridge
-to cover, which is exactly why its part-time income is doing so much work. Fat FIRE retires
-latest and has the shortest, easiest bridge.
+Barista FIRE retires earliest, so it has the most years to cover, which is exactly why its part-time income does so much work. Fat FIRE retires latest and has the easiest stretch.
 
-![Bridge confidence compared across the three plans](img/compare-04-bridge-confidence-side-by-side.png)
+### Spending You Can Enjoy
 
-## Outcomes
+![Spending on extras, counted by enjoyment](img/compare-05-enjoyment.png)
 
-The outcome charts complete the picture. Median net-worth paths sit almost on top of one
-another here, which is itself a finding: these three very different lifestyles all end up
-with a similar median estate, so the real difference between them is the years of freedom
-and the shape of the spending, not the final balance. The ending distribution shows the
-full spread of final outcomes for each plan.
+This is where Barista and Fat FIRE separate most clearly. Fat FIRE ends up with twice the budget for extras, but most of the increase arrives after 60. Barista FIRE lives on the smallest budget, and what it buys with the difference is eleven years of free time that no spending chart can show.
 
-![Median net worth and ending net worth distribution, compared](img/compare-05-median-net-worth.png)
+Compare is how you turn "retire at 45 and work part-time" versus "retire at 56 and spend more" from a gut call into a decision you can defend.
 
-## Spending You Can Enjoy
-
-![Enjoyment-weighted spending across the three plans](img/compare-06-enjoyment-weighted-spending.png)
-
-The last chart re-weights each plan's discretionary spending by how much a dollar is worth
-at each age. A higher, more front-loaded line means more money lands while you can enjoy it. This is where
-Barista FIRE and Fat FIRE separate most clearly. Fat FIRE ends up with twice the budget for
-extras, but most of the increase arrives after 60. Barista FIRE lives on the smallest budget,
-and what it buys with the difference is eleven years of free time that no spending chart can show.
-
-## Conclusion
-
-Compare is how you turn "retire at 45 and work part-time" versus "retire at 56 and spend
-more" from a gut call into a decision you can defend.
-
-**Next: [Building the Plan — Assumptions →](03-assumptions.md)**
+**Next: [Building the Plan: Assumptions →](03-assumptions.md)**
 
 ---
 <sub>Accurate as of version 1.1.</sub>

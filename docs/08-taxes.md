@@ -1,51 +1,46 @@
 # Taxes
 
-Taxes are where FIRE most decisively outgrows a spreadsheet. Nearly every choice you have
-made -- how much you convert, which account you drain, when you claim Social Security -- lands here. The interactions are genuinely complex, but luckily, all that is hidden from the user behind the scenes in the FIRE engine.
+Taxes are where FIRE most decisively outgrows a spreadsheet. Nearly every choice you have made so far lands here: how much you convert, which account you spend first, and when you claim Social Security. The interactions are complex, but luckily the engine deals with them, and this tab only shows the result.
 
-## Tax Hero Tiles
+## Overview
 
-The three hero tiles answer the three questions people never think to ask until they have already retired.
+![Tax over your life, and the rate each year](img/taxes-01-overview.png)
 
-![Lifetime tax, effective rate, and tax saved by the ladder](img/taxes-01-lifetime-tax.png)
+| Number | What it tells you | Demo |
+|--------|-------------------|------|
+| **Tax Over Your Life** | The whole bill, which no single tax return ever shows you. | $1.34M, or 30% of everything the plan spends |
+| **Share Of Income** | Federal, state and payroll tax across every dollar you will ever earn. Most people think their top bracket is their rate. | 20.7% |
+| **Saved By Roth Conversions** | This plan against the same one with no conversions. | $904,000 |
 
-**Lifetime Tax** shows the total bill across every year of the plan, the number most savers have never seen because no single tax return reveals it. Expressed as a share of lifetime spending (30.0% for the Demo), it turns an abstraction into a budget line you can actually feel.
+The last one is the single best argument for the trouble the conversions take.
 
-**Effective Lifetime Tax Rate** blends federal, state, and FICA across every dollar you will ever earn, giving you one honest number to judge whether your structure is working; most people assume their marginal bracket *is* their rate, so seeing 20.7% next to a marginal rate near 30% is often a surprise.
+The chart tells the story by year: high rates while you work, then a valley in early retirement, on purpose, which is where the conversions do their work.
 
-**Tax Saved by the Ladder** is the payoff metric: it compares the plan you built to a do-nothing baseline with zero Roth conversions. For the Demo that gap is about $900K, which is the single best argument for why the account structure on the previous pages is worth the trouble.
+Brackets, limits and Medicare tiers come from the published tables for the year your plan starts. The app comes with 2026 and 2027, and Settings reminds you when a new year is due.
 
-The brackets, limits, and Medicare tiers come from the published tables for the year your plan starts. The app bundles 2026 and 2027, and an annual reminder in Settings tells you when a new year is due.
+## Required Withdrawals
 
-## Tax Rate
+From 75, the IRS makes you take money out of traditional accounts every year, and taxes it as income, whether you need it or not. (It is 73 if you were born before 1960.)
 
-![Marginal and effective tax rates over the whole horizon](img/taxes-02-taxes-over-time.png)
+![Required withdrawals against spending](img/taxes-02-required.png)
 
-The Taxes Over Time chart plots marginal and effective rates across the entire plan. The shape tells a story: high rates during the working years, a deliberately low-rate valley in early retirement where the conversion ladder does its work. And although it is not relevant for the demo profile, it is possible for taxes to rise *significantly* late in life as the result of RMDs.
+The Demo's first one is about $53,900, well under what it spends. From 80 they run a little above it. The conversions on [Accounts](05-accounts.md) are what keep that extra small.
 
-## RMDs
+For fun, let's see what happens if we convert only the standard deduction each year instead of filling the 12% bracket.
 
-From age 75 onward, the IRS forces minimum withdrawals from traditional accounts every year, taxed as ordinary income, whether you need the money or not. If you under-convert early, those forced distributions will push you into higher brackets later -- a phenomenon known as the **RMD bomb.**
+![Required withdrawals without the larger conversions](img/taxes-03-rmd-bomb.png)
 
-The Demo's first RMD lands around $54,000, which sits under their planned spending, as you can see in the visual on the right. From the early 80s the forced withdrawals run a little above it. The Roth conversion ladder on the Accounts tab is what keeps that surplus small.
+That's the **RMD bomb** right there. The first required withdrawal is $159,000, about $91,000 more than the plan spends. It is income you can't use, taxed at the time you can enjoy it least.
 
-![Projected RMDs and traditional over-funding](img/taxes-03-projected-rmds.png)
+## If The Law Changes
 
-For fun, let's see what happens if we swap out the 12% bracket filling strategy the demo used for one that only captures the standard deduction each year.
+![The same plan with higher taxes](img/taxes-04-law.png)
 
-![RMDs without a high Roth conversion ladder](img/taxes-rmd-bomb.png)
+Every other view assumes that today's tax law holds forever. This one raises rates by 15% and cuts the standard deduction to roughly half from an age you choose, much like a return to the law before 2018. If it happened as the Demo retires, it would pay about $152,000 more tax and succeed in 86.9% of futures instead of 88.2%.
 
-That's the RMD bomb right there. The first forced withdrawal is $159,000, about $91,000 more than the plan spends: forced income you can't use, exactly when you cannot enjoy it.
+## That Was the Last Tab
 
-## Tax Law Changes
-
-![Tax-law stress: the TCJA sunset](img/taxes-04-tax-law-stress-tcja-sunset.png)
-
-Finally, a TCJA-sunset stress test re-runs the entire plan as if today's tax law reverts to higher rates and a smaller standard deduction at an age you choose. It is the one decade-scale policy risk that every other view hides by assuming the current tax law holds forever, and it is especially pointed for a strategy, like the Demo's, that leans on low-bracket conversions.
-
-## The End of the App's Tabs
-
-You have now seen the full planning surface: assumptions, cash flow, accounts, housing, healthcare, taxes, Freedom, and Compare. The remaining question is not what the app shows, but how it produces those results. The next document opens the engine and explains how the scenario, tax solve, Monte Carlo paths, saved runs, and UI state fit together.
+You have now seen everything the app plans with. The remaining question is not what it shows, but how it gets there. The next page opens the engine and explains how the plan, the taxes, the simulated futures and the saved runs fit together.
 
 **Next: [App Architecture →](09-app-architecture.md)**
 

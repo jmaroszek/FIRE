@@ -38,7 +38,7 @@ export default function Bridge({ scenario: s, result, bridge }: {
   const draw = drawRate(s, result);
   const marker = axisMode === "age" ? s.retirement_age : s.profile.birth_year + s.retirement_age;
   const lowest = bridge.min_accessible_real ?? [];
-  const change = (before: number, after: number) => `from ${fmtPct(before, 0)}, ${after >= before ? "+" : ""}${fmtPct(after - before, 0)}`;
+  const without = (before: number) => `${fmtPct(before, 0)} without a crash`;
   return (
     <>
       <Figures items={[
@@ -63,9 +63,9 @@ export default function Bridge({ scenario: s, result, bridge }: {
           <Field label="Over"><NumberInput lazy value={years} step={1} min={1} max={5} suffix="years" onChange={(v) => setYears(Math.round(v))} /></Field>
         </div>
         {loading ? <Working /> : crash?.has_bridge && <Figures items={[
-          { label: "Success", value: fmtPct(crash.stressed_success, 0), sub: change(crash.base_success, crash.stressed_success) },
-          { label: "Runs Out Before 59½", value: fmtPct(crash.stressed_bridge_break_rate, 0), sub: change(crash.base_bridge_break_rate, crash.stressed_bridge_break_rate) },
-          { label: "Has To Pay A Penalty", value: fmtPct(crash.stressed_early_penalty_rate, 0), sub: change(crash.base_early_penalty_rate, crash.stressed_early_penalty_rate) },
+          { label: "Success", value: fmtPct(crash.stressed_success, 0), sub: without(crash.base_success) },
+          { label: "Runs Out Before 59½", value: fmtPct(crash.stressed_bridge_break_rate, 0), sub: without(crash.base_bridge_break_rate) },
+          { label: "Has To Pay A Penalty", value: fmtPct(crash.stressed_early_penalty_rate, 0), sub: without(crash.base_early_penalty_rate) },
         ]} />}
       </Section>
       {lowest.length > 0 && <Collapsible title="How Low It Gets" info={A.bridgeMinAccessible}>

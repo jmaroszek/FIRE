@@ -1,88 +1,65 @@
 # Accounts
 
-Two plans with identical net worth can retire years apart, purely based on where you put your money. The Accounts tab turns that pile into a usable timeline: which dollars are taxable, which are locked away, and which can fund the years before 59½.
+Two plans with identical net worth can retire years apart, purely based on where the money sits. The Accounts tab is about which dollars are taxed, which are locked away, and which can carry you to 59½.
 
-| Pool | Tax treatment | Penalty-free access |
-|------|---------------|---------------------|
-| Brokerage | Gains taxed when realized (capital gains tax) | Anytime |
-| Traditional (401k / IRA) | Pre-tax in, ordinary income out | 59½ (sooner with a Roth Conversion Ladder, the Rule of 55, or 72(t) payments) |
-| Roth | After-tax in, tax-free out; contributions reachable early | Contributions anytime; earnings at 59½ |
-| HSA | Triple tax-advantaged for medical | Medical anytime; ordinary income at 65 |
-| Cash | Income tax (assumes cash is held in an HYSA)  | Anytime |
+| Account | Tax | When you can use it without a penalty |
+|---------|-----|---------------------------------------|
+| **Brokerage** | Gains taxed when you sell | Anytime |
+| **Traditional** (401k, IRA) | Nothing going in, ordinary income coming out | 59½, or sooner with a Roth ladder, the Rule of 55, or 72(t) payments |
+| **Roth** | Taxed going in, free coming out | What you put in, anytime. Growth, at 59½ |
+| **HSA** | Free in every direction for medical costs | Medical costs anytime. Anything at 65, taxed as income |
+| **Cash** | Interest taxed as income, as in a high-yield savings account | Anytime |
 
-You can see the demo saver's profile in the screenshot below.
+## Balances
 
-![Net worth across five tax pools](img/accounts-01-net-worth.png)
+![What you own and what you owe](img/accounts-01-balances.png)
 
-## Debt and Liabilities
+Add up everything of the same kind. Two old 401(k)s and an IRA are all traditional. For a brokerage account, also enter what you paid for it, and for a Roth, what you put in. The first sets the tax when you sell, and the second is money you can always take back.
 
-Net worth is only half of the balance sheet. The Debt & Liabilities tile tracks what you owe, so the plan services real loans rather than assuming a debt-free life.
+Loans have a balance, a rate, and a yearly payment, and the app works out when each one ends. A mortgage comes from [Housing](06-housing.md) and is only shown here, so it is never counted twice.
 
-![Debt and liabilities](img/accounts-02-debt-liabilities.png)
+## Saving
 
-Each loan carries a balance, an interest rate, an annual payment, and a payoff age, and those payments flow through the plan like any other fixed cost. The Demo carries two: a $25,000 student loan, and the $240,000 mortgage. The mortgage is generated from the [Housing](06-housing.md) tab. It is shown here as read-only, so it is never double-counted. Edit its terms on the Housing tab.
+![Where savings go](img/accounts-02-saving.png)
 
-## Contributions, Withdrawals, and the Glidepath
-A Contribution Waterfall defines where each surplus dollar goes while you are working. The traditional advice is to capture the 401(k) match first, then fill your HSA (if you are on a high deductible healthcare plan), then max out your Roth IRA, and finally put whatever is left into your brokerage account. This is the most tax efficient route, to be sure, but it may lead to liquidity problems if you follow it up until you retire. That is why there is the option to change your contribution strategy based on your age. You could, for example, stop maxing out your traditional accounts a few years before retirement, so you can build up your liquidity bridge.
+The steps are filled in order, from top to bottom, every year you work. The usual advice is to take the full 401(k) match first, then the HSA if you have a high-deductible health plan, then the Roth IRA, and then whatever is left into the brokerage account. That is good for taxes, but it can leave too much money locked away if you follow it right up to an early retirement. So the order can change at an age. You could, for example, stop filling the traditional account a few years before you retire and build up money you can reach.
 
-The mirror image of the contribution waterfall is the Withdrawal Policy. This policy defines the drawdown order. Importantly, it runs two separate lists, one for before 59½ (restricted to penalty-free sources) and one for after, when the locked accounts open. The after-59½ policy can even run a tax-aware fill-to-bracket mode that caps traditional withdrawals at a chosen bracket and spills the rest to Roth, rather than blindly draining traditional first.
+The chart shows the result: money going into each account while you work, and coming out of each one afterwards. The Demo saves until 50 and then lives almost entirely off the brokerage account for the first years. The locked accounts join in around 59½, and Social Security eases the load later.
 
+## Investments
 
-![Contribution waterfall and withdrawal policy](img/accounts-03-contribution-waterfall.png)
+![The mix, and what each account grows to](img/accounts-03-investments.png)
 
-Allocation is not a single number, either. A base stock/bond/cash mix can follow an age-keyed glidepath (de-risk approaching retirement, or a rising-equity glide through it), and asset location lets individual pools carry their own mix. You might hold bonds in the brokerage to fund the pre-59½ bridge while the Roth stays all stocks. The engine even charges the capital-gains tax when a glidepath step sells appreciated brokerage holdings. You wouldn't want to be surprised with a massive capital gains tax while your Roth Conversion Ladder seasons.
+Set one mix of stocks, bonds and cash. Moving to a different mix at a later age is a common way to calm the ride around retirement, and the app charges the capital-gains tax when a change means selling holdings that have grown. Single accounts can also have a mix of their own, such as bonds in the brokerage account for the years before 59½ and all stocks in the Roth.
 
-![Allocation and glidepath, with per-pool asset location](img/accounts-06-allocation-glidepath.png)
+**Worst Fall To Expect** is the gut check. The Demo typically loses 56% from its peak at some point. A plan can recover from that and still succeed, so this is not a failure rate. It is a preview of the ride, so you can decide honestly whether you could sit through it without selling at the bottom. Open How Deep Falls Could Go for the full picture.
 
-### Reaching Locked Money Early
+## Withdrawals
 
-There are two legal ways into traditional money before 59½ without the 10% penalty, besides the Roth ladder below. Withdrawal Policy lets you test both under Early Access.
+![Which account is spent first](img/accounts-04-withdrawals.png)
 
-- **Rule of 55** opens the traditional pool from retirement if you leave work at 55 or later. It covers the plan at the employer you leave, so the model assumes you rolled older accounts into it.
-- **72(t) Payments** commit you to a fixed yearly withdrawal that runs for five years or until 59½, whichever is later. You choose what share of the money goes into the payment account and the interest rate used to size the payment.
+There are two orders, one before 59½ and one after, when the locked accounts open. After 59½ the order can also mind your tax bracket: it takes traditional money only up to the bracket you choose, and the rest from the Roth.
 
-## Projected Account Flows
+Besides the Roth ladder below, there are two legal ways into a traditional account early without the 10% penalty:
 
-The waterfall and withdrawal policy above are the rules. This chart shows the result: every dollar that moves through the plan, year by year.
+- **The Rule of 55** opens it from retirement if you leave work at 55 or later. It covers the plan at the employer you leave, so the app assumes you rolled older accounts into it.
+- **72(t) payments** commit you to a fixed yearly withdrawal for five years or until 59½, whichever is later.
 
-![Projected account flows](img/accounts-04-projected-account-flows.png)
+At the bottom is the chart that separates an early-retirement tool from a net worth calculator: the money you can reach without a penalty, year by year. A plan can be rich on paper and still fail right here.
 
-Bars above the line are contributions while you work, split by destination pool. Bars below the line are withdrawals in retirement, split by source. The story of an early-retirement plan is written in the shape. Contributions stack up until age 50, then flip to withdrawals. The brokerage (blue) carries the first years almost alone, since it is the only large penalty-free pool before 59½. Around 59½ the locked pools open, and traditional and Roth withdrawals join in. Social Security switches on later, and the dashed RMD marker at 75 is where the government begins forcing money out of the traditional accounts whether you need it or not. As you will see in the Taxes tab, those withdrawals stay below planned spending until the early 80s.
+## Roth Conversions
 
-## Account Balances by Pool
+This is the most important view on the tab, and what makes early retirement possible for many people. In the low-income years after you stop working, you move money from traditional to Roth and pay the tax now, at a lower rate than you would have otherwise. Five years later, each converted amount can be spent without a penalty.
 
-The allocation controls describe how each pool is invested. The Account Balances by Pool chart shows what those choices become over time.
+![The Roth conversion ladder](img/accounts-05-conversions.png)
 
-![Account balances by pool](img/accounts-07-account-balances-by-pool.png)
+Choose how much to convert and the app builds the schedule. The Demo fills the 12% bracket and goes no further, which comes to about $55,000 a year taxed at about 16%, state tax included. Its $10,000 a year of rent already uses part of that bracket. Over the plan it converts about $554,000 and pays $156,000 of tax to do it, and the [Taxes](08-taxes.md) tab shows what that saves.
 
-Each band is the median real balance of one tax pool: brokerage, traditional, Roth, HSA, and cash. This is not the same as the projected flows chart above. Flows show the yearly movement of money in and out. Balances show the stock of wealth that remains after contributions, withdrawals, taxes, growth, and conversions all interact.
+Converting stops when required withdrawals begin at 75.
 
-For the Demo, the traditional and Roth pools become the largest long-term stores of wealth. That is useful, but it also explains why liquidity gets its own section. A large balance is not the same as a reachable balance before 59½.
+## History
 
-## Account Liquidity: What Early Retirees Actually Live On
-
-This is the chart that separates a serious early-retirement tool from a net-worth projector. It plots your liquid wealth over time, broken down by source. A path can be rich on paper yet fail right here if its wealth is all locked away. The primary tool for providing "income" until age 59½ is the Roth conversion ladder, discussed next.
-
-![Penalty-free accessible wealth over time](img/accounts-09-liquidity-penalty-free-assets-by-source.png)
-
-
-## The Roth Conversion Ladder
-
-This is the most important tool on the tab, and the one that makes early retirement mechanically possible. During the low-income years after you stop working, you convert money from your traditional accounts into Roth and pay the tax now, at a lower tax bracket than you would've otherwise (you can see the total and significant tax savings on the Taxes tab). After a five-year seasoning period, each converted chunk becomes reachable penalty-free money, turning locked retirement money into spendable bridge income.
-
-![The Roth conversion ladder](img/accounts-10-roth-conversion-ladder.png)
-
-You pick a strategy, and the engine builds the year-by-year schedule. The Demo uses Fill to Bracket Top, converting just enough each year to reach the top of the 12% federal bracket and no more (recall that the Demo profile has $10,000 a year of rental income, so the Roth conversion is lower than you might expect). The result is roughly \$55,000 a year at about a 16\% effective rate. The table provides other relevant information such as when each conversion matures, your total liquid and traditional wealth by year, and your effective and marginal tax rates.
-
-Crucially, the ladder stops when Required Minimum Distributions begin. For the Demo, the first RMD lands around $54,000 at 75, and from that point the government forces taxable money out of the traditional accounts on its own schedule. Managing the drawdown of whatever traditional balance remains, and the tax bill that comes with it, is the job of the [Taxes](08-taxes.md) tab.
-
-## Maximum Drawdown
-
-A plan can succeed on paper and still be one you could never actually hold through. The Maximum Drawdown view is the gut-check.
-
-![Maximum drawdown distribution](img/accounts-08-maximum-drawdown.png)
-
-It measures the deepest real peak-to-trough fall in net worth across the simulated paths. For the Demo, the median is 55.9%, and the tail is worse: a 1-in-10 path falls 87%, and a 1-in-20 path wipes out entirely. The table translates each into dollars on the starting $250,000. This is not a failure rate, since a plan can recover from a deep drawdown and still succeed. It is a preview of the ride, so you can decide honestly whether you could sit through it without selling at the bottom.
+Record your balances and spending about once a year, and this view shows how you are doing against the plan.
 
 **Next: [Housing →](06-housing.md)**
 

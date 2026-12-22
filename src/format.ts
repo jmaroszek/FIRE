@@ -25,6 +25,12 @@ export const fmtAbout = (v: number | null | undefined): string =>
 export const fmtPct = (v: number | null | undefined, digits = 1): string =>
   v == null || !isFinite(v) ? "—" : `${(v * 100).toFixed(digits)}%`;
 
+/** How far a rate moved, in points: -0.173 → "17.3 points lower". */
+export const fmtMove = (delta: number, digits = 1): string => {
+  const points = Math.abs(delta * 100).toFixed(digits);
+  return Number(points) === 0 ? "no change" : `${points} ${points === "1" ? "point" : "points"} ${delta > 0 ? "higher" : "lower"}`;
+};
+
 /** A chance in whole percent that never rounds up to certainty: 0.996 → "over 99%". */
 export const fmtChance = (v: number): string =>
   v < 1 && v >= 0.995 ? "over 99%" : v > 0 && v < 0.005 ? "under 1%" : fmtPct(v, 0);

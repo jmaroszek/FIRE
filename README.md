@@ -89,9 +89,9 @@ The answer comes first, then the plan behind it, then the tools for deciding:
 | **Decide** | Freedom · Compare | How solid is this plan, and how does it compare to the alternatives? |
 
 A defining design choice: **inputs live next to the charts they drive.** Your salary
-sits on the same tab as your savings-rate readout; the Roth-conversion ladder sits next
-to the liquidity chart it feeds. There's no giant settings form — every tab is a
-self-contained workbench focused on one concept. The Decide tabs go a step further,
+sits right under your savings rate, and the Roth conversion settings sit above the schedule they produce. There's no giant settings form. Every tab is a
+workbench focused on one concept, split into short views that each answer one question. On Cash Flow,
+your whole life is a single timeline, and you change it by dragging. The Decide tabs go a step further,
 letting you split-test your assumptions to see how much each variable actually moves your
 odds.
 
@@ -109,11 +109,11 @@ the middle six are the plan you build; the last two explain the engine and its b
 | 1 | [Freedom](docs/01-freedom.md) | The retirement verdict: success probability, the earliest safe age, and the two failure modes, running out and oversaving. |
 | 2 | [Compare](docs/02-compare.md) | Weighing saved plans side by side, with three demo scenarios that retire at 45, 50, and 56. |
 | 3 | [Assumptions](docs/03-assumptions.md) | The things you don't control: the market model, inflation, and your profile. |
-| 4 | [Cash Flow](docs/04-cash-flow.md) | Income, spending, the savings rate, Social Security, and spending strategy. |
-| 5 | [Accounts](docs/05-accounts.md) | The five tax pools, contribution and withdrawal order, the glidepath, and the pre-59½ bridge. |
+| 4 | [Cash Flow](docs/04-cash-flow.md) | One timeline of income, costs, events and phases of life, plus Social Security and how spending reacts to markets. |
+| 5 | [Accounts](docs/05-accounts.md) | The five tax pools, contribution and withdrawal order, the investment mix, and Roth conversions. |
 | 6 | [Housing](docs/06-housing.md) | The home as a first-class asset, kept out of the FIRE-success math. |
 | 7 | [Healthcare](docs/07-healthcare.md) | The pre-Medicare wild card: ACA subsidies, IRMAA, and long-term care. |
-| 8 | [Taxes](docs/08-taxes.md) | Lifetime tax, the Roth conversion ladder, RMDs, and the TCJA-sunset stress test. |
+| 8 | [Taxes](docs/08-taxes.md) | Tax over your life, required withdrawals, and what happens if the law changes. |
 | 9 | [App Architecture](docs/09-app-architecture.md) | The engineering: a Python simulation engine, a local sidecar, and a React desktop shell. |
 | 10 | [Modeling Assumptions & Limitations](docs/10-assumptions-and-limitations.md) | The full register of the simplifications the model makes, and what to keep in mind acting on the results. |
 
