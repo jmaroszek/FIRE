@@ -12,6 +12,32 @@ Each entry below is its own commit, so any one of them can be reverted alone
   plan is for one or two, and the details are in a Partner card on Assumptions. Plans for
   one person give exactly the results they gave before.
 
+### Reliability, security and speed
+
+None of these change a financial result.
+
+- **A plan file the app cannot open is never erased.** A damaged file, or one saved by a
+  newer version, used to be replaced by an empty one on the next save. It is now set aside
+  with a new name, and the app says which file and where. Plans with impossible sizes are
+  refused with a message, and a full disk is named as the reason a save failed.
+- **Only the app window can use the local engine.** Another website open in a browser could
+  have reached it. The engine also stops when the app does, even after a crash, and writes
+  its errors to `engine.log` in the data folder.
+- **The engine restarts if it stops.** It also picks a free port, so another program on the
+  old one no longer keeps FIRE from starting. Opening FIRE twice shows the open window.
+- **Failures are shown.** A failed save, a failed chart or a lost engine used to be silent.
+  A banner now says so, and edits are kept and saved again when the engine is back.
+- **The window appears sooner.** The app loads a third of the chart code it used to, after
+  the page is on screen.
+- **The slow Freedom charts are faster.** The retirement-age curve and the spending surface
+  are split between up to six processor cores. With 20,000 trials the surface also needed
+  over 7 GB of memory; it now needs less than half a gigabyte for each core.
+- **Dependencies are updated** to clear every known vulnerability in what the app ships.
+- **The eleven slow analyses are described in one table** (`src/analyses.ts`) in place of
+  eleven copies of the same code.
+- **The code is checked for mistakes automatically** by Ruff and Oxlint, here and in CI. The
+  first run found a crash waiting in Cash Flow, which is fixed.
+
 ## 1.1
 
 ### Results that change

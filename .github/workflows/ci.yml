@@ -25,11 +25,13 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.lock
       - run: npm ci
       # The two wall-clock budgets are for a quiet desktop, not a shared runner.
       - run: python -m pytest engine/tests server -q -k "not performance_budget"
+      - run: ruff check
       - run: npx tsc --noEmit
+      - run: npm run lint
       - run: npm test
 
   windows-installer:
@@ -42,8 +44,10 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.lock
       - run: npm ci
+      # Files, processes and pipes behave differently here, where the app really runs.
+      - run: python -m pytest server -q
       - name: Build the installers
         run: npm run build:desktop
       - name: Install the app and use it

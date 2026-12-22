@@ -100,7 +100,7 @@ function resetStore() {
     simError: null,
     sweep: null,
     sweepComputedKey: null,
-    sweeping: false,
+    sweepLoading: false,
     freedom: null,
     freedomComputedKey: null,
     freedomLoading: false,
@@ -199,7 +199,7 @@ describe("analysis async guards", () => {
     const next = scenario({ allocation: { stocks: 0.6, bonds: 0.35, cash: 0.05 } });
     useStore.setState({ scenario: base, savedAs: "Saved", snapshots: [] });
     const pending = useStore.getState().runSweep();
-    expect(useStore.getState().sweeping).toBe(true);
+    expect(useStore.getState().sweepLoading).toBe(true);
 
     // the request goes out after a short settling pause
     await vi.waitFor(() => expect(resolveSweep).toBeDefined());

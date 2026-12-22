@@ -2,19 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 
 import numpy as np
 
-from ..constants import FIRE_MULTIPLE, PENALTY_FREE_AGE
-from ..engine import SimResult, run
-from ..sampling import MarketPaths, sample_paths
-from ..scenario import Event, EventKind, RegimeOverrides, Scenario, TaxRegimeShock
+from ..engine import SimResult
 from .common import (
     DEFAULT_PERCENTILES,
     _flow_deflator,
     expected_real_flows_by_source,
-    percentile_fan,
 )
 
 

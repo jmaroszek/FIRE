@@ -102,7 +102,7 @@ function resetStore() {
     simulating: false,
     sweep: null,
     sweepComputedKey: null,
-    sweeping: false,
+    sweepLoading: false,
     freedom: null,
     freedomComputedKey: null,
     freedomLoading: false,

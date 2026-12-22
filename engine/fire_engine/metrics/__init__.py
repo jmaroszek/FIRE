@@ -26,6 +26,7 @@ from .timeseries import (
 from .success import (
     retirement_sweep_full,
     retirement_sweep,
+    sweep_ages,
     years_to_fi,
     annual_retirement_expenses,
     fire_number_simple,
@@ -64,6 +65,7 @@ from .levers import (
 from .surfaces import (
     max_sustainable_spend,
     success_surface,
+    surface_ages,
     sensitivity_tornado,
 )
 from .stress import (

@@ -7,8 +7,6 @@ shortfall late in the plan, and the early-withdrawal penalty cost that an overal
 rates collapse to a crisp 0 or 1.
 """
 
-import numpy as np
-import pytest
 
 from fire_engine import Scenario, run
 from fire_engine import metrics as m

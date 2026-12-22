@@ -3,7 +3,7 @@ import { cancelLatest, latest } from "./latest";
 
 describe("latest", () => {
   it("only starts the newest of a burst", async () => {
-    const start = vi.fn(async (_: AbortSignal) => "done");
+    const start = vi.fn(async (__: AbortSignal) => "done");
     const calls = [1, 2, 3].map(() => latest("sweep", start, 5));
     const settled = await Promise.allSettled(calls);
     expect(settled.map((r) => r.status)).toEqual(["rejected", "rejected", "fulfilled"]);

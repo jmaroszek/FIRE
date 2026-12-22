@@ -194,3 +194,21 @@ def test_tornado_base_is_the_headline_success_rate():
     paths = sample_paths(s, n_paths=300)
     res = m.sensitivity_tornado(s, n_paths=300)
     assert res["base_success"] == pytest.approx(run(s, paths=paths).success_rate)
+
+
+def test_running_paths_in_blocks_gives_the_same_answers(monkeypatch):
+    """The sweeps run a few thousand paths at a time, to bound their memory."""
+    s = example_scenario()
+    s.sim.legacy_target = 100_000
+    ages = [45, 55]
+
+    def both() -> tuple[dict, dict]:
+        return (m.retirement_sweep_full(s, ages=ages, n_paths=230),
+                m.success_surface(s, ages=ages, n_paths=230))
+    whole = both()
+    for module in (m.success, m.surfaces):
+        monkeypatch.setattr(module, "BLOCK_PATHS", 100)
+    sweep, surface = both()
+    assert surface == whole[1]
+    for series, by_age in sweep.items():
+        assert by_age == pytest.approx(whole[0][series], rel=1e-6)

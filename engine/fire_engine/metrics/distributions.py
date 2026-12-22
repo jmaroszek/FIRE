@@ -2,15 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 
 import numpy as np
 
-from ..constants import FIRE_MULTIPLE, PENALTY_FREE_AGE
-from ..engine import SimResult, run
-from ..sampling import MarketPaths, sample_paths
-from ..scenario import Event, EventKind, RegimeOverrides, Scenario, TaxRegimeShock
-from .common import DEFAULT_PERCENTILES, _flow_deflator, percentile_fan
+from ..engine import SimResult
+from .common import _flow_deflator
 
 
 def ending_balance_distribution(result: SimResult) -> dict[str, list[float]]:

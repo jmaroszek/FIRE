@@ -6,11 +6,10 @@ from dataclasses import replace
 
 import numpy as np
 
-from ..constants import FIRE_MULTIPLE, PENALTY_FREE_AGE
-from ..engine import SimResult, run
-from ..sampling import MarketPaths, sample_paths
-from ..scenario import Event, EventKind, RegimeOverrides, Scenario, TaxRegimeShock
-from .common import DEFAULT_PERCENTILES, _flow_deflator, percentile_fan
+from ..engine import run
+from ..sampling import sample_paths
+from ..scenario import Scenario, TaxRegimeShock
+from .common import _flow_deflator
 from .bridge import bridge_analysis
 from .success import retirement_sweep, years_to_fi
 

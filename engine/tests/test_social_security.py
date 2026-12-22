@@ -5,7 +5,6 @@ the post-retirement $0 years, so the estimate lands well below a work-until-FRA
 projection. Also covers the bend-point math, the taxable-max cap, and the
 three-layer earnings record (modeled wages / prior history / recorded actuals).
 """
-import math
 
 import pytest
 

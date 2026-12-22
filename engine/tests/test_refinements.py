@@ -9,7 +9,7 @@ import pytest
 
 from fire_engine import Scenario, example_scenario, run
 from fire_engine.scenario import (
-    Account, AccountType, ExpenseStream, Income, InflationModel, MarketModel,
+    Account, AccountType, Income, InflationModel, MarketModel,
     Profile, SimSettings,
 )
 

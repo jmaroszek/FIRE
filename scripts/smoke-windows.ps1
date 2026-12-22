@@ -28,13 +28,17 @@ Push-Location $root
 try {
     node scripts/smoke-app.mjs $out
     if ($LASTEXITCODE -ne 0) { throw "the app did not work" }
+    Write-Host "Opening a second copy"
+    $second = Start-Process $exe.FullName -PassThru
+    if (-not $second.WaitForExit(20000)) { throw "a second copy of the app stayed open" }
+    if ($app.HasExited) { throw "opening a second copy closed the first" }
 } catch {
     # Enough to tell a broken app from a window the script could not reach.
     Get-Process | Where-Object { $_.Name -match "fire" } |
         Format-Table Id, Name, MainWindowTitle | Out-Host
     Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" |
         ForEach-Object { Write-Host $_.CommandLine }
-    Get-NetTCPConnection -State Listen -LocalPort 8765, 9222 -ErrorAction SilentlyContinue |
+    Get-NetTCPConnection -State Listen -LocalPort 9222 -ErrorAction SilentlyContinue |
         Format-Table LocalAddress, LocalPort, OwningProcess | Out-Host
     curl.exe -s -m 5 http://127.0.0.1:9222/json/list | Out-Host
     try {

@@ -14,6 +14,12 @@ from fire_engine import Scenario
 from fire_engine import metrics as m
 
 
+def share_ages(ages: list[int], parts: int) -> list[list[int]]:
+    """Split candidate retirement ages between workers, taking turns: young ages take
+    longer to simulate than old ones."""
+    return [ages[i::parts] for i in range(min(parts, len(ages)))] or [[]]
+
+
 class HorizonsRequest(BaseModel):
     scenario: Scenario
     n_paths: int = 1000
@@ -31,8 +37,13 @@ class SweepRequest(BaseModel):
     n_paths: int = 1000
 
 
-def sweep(req: SweepRequest) -> dict:
-    full = m.retirement_sweep_full(req.scenario, ages=req.ages, n_paths=req.n_paths)
+def sweep_part(req: SweepRequest) -> dict:
+    return m.retirement_sweep_full(req.scenario, ages=req.ages, n_paths=req.n_paths)
+
+
+def merge_sweep(req: SweepRequest, parts: list[dict]) -> dict:
+    full = {series: dict(sorted(pair for part in parts for pair in part[series].items()))
+            for series in parts[0]}
     success = full["success"]
     threshold = req.scenario.sim.success_threshold
     return {
@@ -85,9 +96,17 @@ class SurfaceRequest(BaseModel):
     n_paths: int = 800
 
 
-def surface(req: SurfaceRequest) -> dict:
+def surface_part(req: SurfaceRequest) -> dict:
     return m.success_surface(req.scenario, ages=req.ages,
                              spending_scales=req.spending_scales, n_paths=req.n_paths)
+
+
+def merge_surface(ages: list[int], parts: list[dict]) -> dict:
+    """Put the columns (one for each age) that the workers found back in order."""
+    columns = {age: [row[j] for row in part["matrix"]]
+               for part in parts for j, age in enumerate(part["ages"])}
+    rows = range(len(parts[0]["spending_scales"]))
+    return {**parts[0], "ages": ages, "matrix": [[columns[age][i] for age in ages] for i in rows]}
 
 
 class SensitivityRequest(BaseModel):

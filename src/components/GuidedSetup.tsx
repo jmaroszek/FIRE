@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { MEDICARE_AGE } from "../constants";
 import { fmtMoney, planFileName } from "../format";
@@ -73,7 +73,7 @@ function SetupPages({ first }: { first: boolean }) {
     try {
       await finishSetup(buildPlan(await api.blank(), a), first ? null : planName);
     } catch (e) {
-      setError(`The plan could not be created. ${String(e)}`);
+      setError(`The plan could not be created. ${e instanceof Error ? e.message : String(e)}`);
       setWorking(false);
     }
   };

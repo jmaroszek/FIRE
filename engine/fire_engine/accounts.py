@@ -21,7 +21,6 @@ from .constants import (
     PENALTY_FREE_AGE,
 )
 from .scenario import (
-    Account,
     AccountType,
     ROTH_TYPES,
     TRAD_TYPES,

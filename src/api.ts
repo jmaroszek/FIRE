@@ -13,15 +13,43 @@ import { cancelLatest, latest } from "./latest";
 const FIRE_PORT = typeof window !== "undefined" ? (window as any).__FIRE_PORT__ : undefined;
 const BASE = `http://127.0.0.1:${FIRE_PORT ?? 8765}`;
 
-async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const resp = await fetch(`${BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
-    ...init,
-  });
-  if (!resp.ok) {
-    const body = await resp.text();
-    throw new Error(`${resp.status} ${path}: ${body.slice(0, 300)}`);
+/** True in the installed app, where the shell starts the engine and restarts it if it stops. */
+export const INSTALLED = FIRE_PORT != null;
+
+/** A request the engine answered with an error, or (status 0) did not answer at all. The
+ *  message is written for the user. */
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
   }
+  get unreachable(): boolean { return this.status === 0; }
+}
+
+/** FastAPI sends `{detail: "text"}`, or a list of problems for a malformed request. */
+function errorText(status: number, body: string): string {
+  try {
+    const { detail } = JSON.parse(body);
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+      return detail.slice(0, 3).map((d) => `${(d.loc ?? []).slice(1).join(" › ")}: ${d.msg}`).join("; ");
+    }
+  } catch { /* not JSON */ }
+  return `The engine had an internal error (${status}).`;
+}
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  let resp: Response;
+  try {
+    resp = await fetch(`${BASE}${path}`, {
+      headers: { "Content-Type": "application/json" },
+      ...init,
+    });
+  } catch (error) {
+    if (init?.signal?.aborted) throw error; // we cancelled it ourselves
+    throw new ApiError(0, "The calculation engine is not responding.");
+  }
+  if (!resp.ok) throw new ApiError(resp.status, errorText(resp.status, await resp.text()));
   return resp.json();
 }
 
@@ -116,6 +144,8 @@ export const api = {
       scenario: scenarioForEngine(scenario), sunset_age: sunsetAge, bracket_rate_mult: bracketRateMult,
       std_deduction_mult: stdDeductionMult, n_paths: nPaths,
     }),
+  /** Data files the engine could not open, each described in a sentence. */
+  fileProblems: () => req<string[]>("/file-problems"),
   getWorkspace: () => req<Scenario>("/workspace"),
   saveWorkspace: (scenario: Scenario) =>
     req<{ saved: boolean }>("/workspace", { method: "PUT", body: JSON.stringify(scenario) }),

@@ -1,18 +1,12 @@
 // Tax-strategy charts: traditional overfunding and the annual tax-rate view.
-import React, { useRef, useState } from "react";
-import type { Data, Layout, Shape } from "plotly.js";
-import type { CompareSlot } from "../../store";
+import React from "react";
+import type { Data, Layout } from "plotly.js";
 import type {
-  Category, FanSeries, SensitivityResult, SimulateResult, Snapshot, SurfaceResult, SweepResult,
+  SimulateResult,
 } from "../../types";
-import { POOL_LABELS, SOURCE_LABELS } from "../../labels";
-import { fmtTipMoney } from "../../format";
-import { median, percentileAt, rmdStartAge } from "../../math";
-import { PENALTY_FREE_AGE } from "../../constants";
+import { rmdStartAge } from "../../math";
 import {
-  ACCENT, CONTRIB_COLORS, CONTRIB_LABELS, FLOW_COLORS, POOL_COLORS, POOL_ORDER,
-  Plot, SOURCE_COLORS, baseLayout, config, lifeStageMarkers, xValues, yHover, yTick,
-  type LifeMark, type YFmt,
+  ACCENT, Plot, baseLayout, config, lifeStageMarkers, type LifeMark,
 } from "../chartShared";
 
 
@@ -30,7 +24,7 @@ export const TradOverfundingChart = React.memo(function TradOverfundingChart(pro
   let start = ages.findIndex((a) => a >= rmdAge);
   if (start < 0) start = 0;
   const x = props.axisMode === "age"
-    ? [...ages.slice(start)] : [...props.result.years.slice(start)];
+    ? ages.slice(start) : props.result.years.slice(start);
   const rmdS = rmd.slice(start);
   const spendS = spend.slice(start);
   // Split each RMD bar at the spending line: the part you'd have spent anyway,

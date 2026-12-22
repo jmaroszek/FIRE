@@ -3,14 +3,14 @@
 // of truth for how every chart looks, so a theming or palette change lands once.
 
 import React, { useEffect, useRef } from "react";
-import Plotly from "plotly.js-dist-min";
-import type { Config, Layout, Shape } from "plotly.js";
-import createPlotlyComponent from "react-plotly.js/factory";
+import type { Config, Data, Layout, PlotlyHTMLElement, Shape } from "plotly.js";
 import type { SimulateResult } from "../types";
 
-const RawPlot = createPlotlyComponent(Plotly);
+// The Cartesian build has every chart type used here and is a third of the full size. It
+// loads on its own, so the page appears without waiting for it.
+const plotly = import("plotly.js-cartesian-dist-min").then((module) => module.default);
 
-/** Wraps react-plotly so each chart reliably resizes to its CONTAINER, whatever
+/** Draws a Plotly chart, redraws it when its props change, and makes sure that it chart reliably resizes to its CONTAINER, whatever
  * triggers the change. Plotly's own `responsive: true` only fires synchronously on
  * the window `resize` event — but our auto-fit grids (`repeat(auto-fit, minmax(...))`)
  * reflow their column count on maximize/restore, so Plotly measures the tile BEFORE
@@ -23,16 +23,58 @@ const RawPlot = createPlotlyComponent(Plotly);
  * ResizeObserver on the wrapper AND a window `resize` listener funnel into one
  * scheduler that defers the actual resize across two animation frames — long enough
  * for the browser to finish the grid relayout, so we always measure the SETTLED
- * container width rather than an intermediate one. onInitialized/onUpdate are
- * forwarded so callers (e.g. FanChart's hover) still get the gd. */
-export function Plot(props: React.ComponentProps<typeof RawPlot>) {
-  const gdRef = useRef<any>(null);
+ * container width rather than an intermediate one. `onDraw` hands callers (e.g.
+ * FanChart's hover) the drawn element. */
+export function Plot({ data, layout, config: options, style, onDraw }: {
+  data: Data[];
+  layout: Partial<Layout>;
+  config?: Partial<Config>;
+  style?: React.CSSProperties;
+  onDraw?: (gd: PlotlyHTMLElement) => void;
+}) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const plotRef = useRef<HTMLDivElement>(null);
+  const drawnRef = useRef(false);
+  const onDrawRef = useRef(onDraw);
+  useEffect(() => { onDrawRef.current = onDraw; });
   const scheduleRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    let replaced = false;
+    void plotly.then(async (Plotly) => {
+      const el = plotRef.current;
+      if (replaced || !el) return;
+      const gd = await Plotly.react(el, data, layout, options);
+      if (replaced) return;
+      onDrawRef.current?.(gd);
+      if (!drawnRef.current) {
+        drawnRef.current = true;
+        // The first draw can measure a stale or zero container width during a tab's mount
+        // reflow, leaving the chart collapsed until something else nudges it (e.g. pinning
+        // another scenario). Resize to the settled container.
+        scheduleRef.current();
+      }
+    });
+    return () => { replaced = true; };
+  }, [data, layout, options]);
+
+  useEffect(() => {
+    const el = plotRef.current;
+    return () => {
+      drawnRef.current = false;
+      void plotly.then((Plotly) => { if (el) Plotly.purge(el); });
+    };
+  }, []);
+
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const resizeNow = () => { if (gdRef.current) void Plotly.Plots.resize(gdRef.current); };
+    const resizeNow = () => {
+      if (drawnRef.current && plotRef.current) {
+        const drawn = plotRef.current;
+        void plotly.then((Plotly) => { if (drawn.isConnected) void Plotly.Plots.resize(drawn); });
+      }
+    };
     let t0 = 0, t1 = 0;
     const schedule = () => {
       // Resize immediately AND on trailing timers. The immediate pass handles the
@@ -61,19 +103,7 @@ export function Plot(props: React.ComponentProps<typeof RawPlot>) {
   }, []);
   return (
     <div ref={wrapRef} style={{ width: "100%" }}>
-      <RawPlot
-        {...props}
-        onInitialized={(fig, gd) => {
-          gdRef.current = gd;
-          // The first draw can measure a stale or zero container width during a
-          // tab's mount reflow, leaving the chart collapsed until something else
-          // nudges it (e.g. pinning another scenario) — the Compare-tab "tiles
-          // won't size" bug. Force a resize to the settled container.
-          scheduleRef.current();
-          props.onInitialized?.(fig, gd);
-        }}
-        onUpdate={(fig, gd) => { gdRef.current = gd; props.onUpdate?.(fig, gd); }}
-      />
+      <div ref={plotRef} style={style ?? { position: "relative", display: "inline-block" }} />
     </div>
   );
 }

@@ -1,0 +1,3 @@
+# Only for the scripts in this folder, which rebuild the market history and the icon.
+pandas>=2.2
+pillow>=10

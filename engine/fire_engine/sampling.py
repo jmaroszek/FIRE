@@ -21,7 +21,8 @@ from __future__ import annotations
 
 import csv
 import json
-from dataclasses import dataclass
+from collections.abc import Iterator
+from dataclasses import dataclass, fields
 from pathlib import Path
 
 import numpy as np
@@ -57,6 +58,16 @@ class MarketPaths:
     def n_years(self) -> int:
         return self.stock.shape[1]
 
+    def blocks(self, size: int) -> Iterator[MarketPaths]:
+        """The same paths, at most `size` at a time. No path affects another, so running
+        the blocks in turn gives the same answers (to within the year solver's tolerance)
+        in far less memory."""
+        for start in range(0, self.n_paths, size):
+            yield MarketPaths(**{
+                f.name: None if (a := getattr(self, f.name)) is None
+                else np.asfortranarray(a[start:start + size])
+                for f in fields(self)})
+
 
 _historical_cache: dict[str, np.ndarray] | None = None
 _meta_cache: dict | None = None
@@ -79,9 +90,13 @@ def historical_meta() -> dict:
     return _meta_cache
 
 
+def _historical_rows() -> list[dict[str, str]]:
+    with (DATA_DIR / "historical_annual.csv").open(encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
 def _year_range_from_csv() -> tuple[int, int]:
-    years = [int(r["year"])
-             for r in csv.DictReader((DATA_DIR / "historical_annual.csv").open())]
+    years = [int(r["year"]) for r in _historical_rows()]
     return min(years), max(years)
 
 
@@ -95,7 +110,7 @@ def historical_year_range() -> tuple[int, int]:
 def load_historical() -> dict[str, np.ndarray]:
     global _historical_cache
     if _historical_cache is None:
-        rows = list(csv.DictReader((DATA_DIR / "historical_annual.csv").open()))
+        rows = _historical_rows()
         _historical_cache = {
             key: np.array([float(r[key]) for r in rows])
             for key in ("stock_real", "bond_real", "inflation")
@@ -147,6 +162,21 @@ def _stationary_bootstrap_indices(n_obs: int, n_paths: int, n_years: int,
     return idx
 
 
+# Far beyond any real plan. They keep a mistyped age or trial count from using up the
+# computer's memory.
+MAX_YEARS = 130
+MAX_PATHS = 100_000
+
+
+def _check_size(n_paths: int, n_years: int) -> None:
+    if n_years > MAX_YEARS:
+        raise ValueError(f"invalid scenario: the plan covers {n_years:,} years; check the "
+                         f"birth year and the horizon age (at most {MAX_YEARS} years)")
+    if n_paths > MAX_PATHS:
+        raise ValueError(f"invalid scenario: {n_paths:,} trials is too many "
+                         f"(at most {MAX_PATHS:,})")
+
+
 def sample_paths(scenario: Scenario, n_paths: int | None = None,
                  deterministic: bool = False) -> MarketPaths:
     """Generate market paths for a scenario.
@@ -155,6 +185,7 @@ def sample_paths(scenario: Scenario, n_paths: int | None = None,
     CAGRs and mean inflation (used for Coast FIRE and simple projections).
     """
     n_years = scenario.n_years
+    _check_size(1 if deterministic else n_paths or scenario.sim.n_paths, n_years)
     rng = np.random.default_rng(scenario.sim.seed)
     market = scenario.market
 

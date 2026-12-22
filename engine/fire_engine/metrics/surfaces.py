@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 
 import numpy as np
 
-from ..constants import FIRE_MULTIPLE, PENALTY_FREE_AGE
 from ..engine import SimResult, run
 from ..sampling import MarketPaths, historical_real_cagr, sample_paths
-from ..scenario import Event, EventKind, RegimeOverrides, Scenario, TaxRegimeShock
-from .common import DEFAULT_PERCENTILES, _flow_deflator, percentile_fan
-from .success import run_by_retirement_age
+from ..scenario import Scenario
+from .common import _flow_deflator
+from .success import BLOCK_PATHS, run_by_retirement_age
 
 
 def _living_expenses_at(scenario: Scenario, at_age: int) -> float:
@@ -133,6 +131,11 @@ def _tile_paths(paths: MarketPaths, k: int) -> MarketPaths:
     )
 
 
+def surface_ages(scenario: Scenario) -> list[int]:
+    """The retirement ages the success surface covers."""
+    return list(range(max(scenario.start_age, 40), 68, 2))
+
+
 def success_surface(scenario: Scenario, ages: list[int] | None = None,
                     spending_scales: list[float] | None = None,
                     n_paths: int = 800) -> dict:
@@ -145,27 +148,20 @@ def success_surface(scenario: Scenario, ages: list[int] | None = None,
     handed its own per-path spending scale. This collapses the grid from
     len(ages)·k engine runs to len(ages) — same shared-paths result as the
     per-cell loop, far fewer (GIL-bound) per-year passes."""
-    start_age = scenario.start_age
     if ages is None:
-        ages = list(range(max(start_age, 40), 68, 2))
+        ages = surface_ages(scenario)
     if spending_scales is None:
         spending_scales = [round(0.8 + 0.1 * i, 2) for i in range(5)]  # 0.8 .. 1.2
-    base_paths = sample_paths(scenario, n_paths=n_paths)
-    P = base_paths.n_paths
+    paths = sample_paths(scenario, n_paths=n_paths)
     k = len(spending_scales)
-    tiled = _tile_paths(base_paths, k)
-    scale_vec = np.repeat(np.asarray(spending_scales, dtype=float), P)  # block i -> scale i
-
+    failures = {a: np.zeros(k, dtype=int) for a in ages}  # by spending scale
+    for block in paths.blocks(max(BLOCK_PATHS // k, 1)):
+        scale_vec = np.repeat(np.asarray(spending_scales, dtype=float), block.n_paths)
+        for a, r in run_by_retirement_age(scenario, _tile_paths(block, k), ages,
+                                          spending_scale=scale_vec):
+            failures[a] += r.failed.reshape(k, block.n_paths).sum(axis=1)
     # matrix[i][j] = success at spending_scales[i], ages[j]
-    matrix: list[list[float]] = [[0.0] * len(ages) for _ in range(k)]
-    for a, r in run_by_retirement_age(scenario, tiled, ages, spending_scale=scale_vec):
-        failed = r.fail.any(axis=1)
-        if r.legacy_met is not None:
-            failed = failed | ~r.legacy_met
-        succ = 1.0 - failed.reshape(k, P).mean(axis=1)  # success per scale block
-        for j in (j for j, candidate in enumerate(ages) if candidate == a):
-            for i in range(k):
-                matrix[i][j] = float(succ[i])
+    matrix = [[float(1.0 - failures[a][i] / paths.n_paths) for a in ages] for i in range(k)]
     return {
         "ages": ages,
         "spending_scales": spending_scales,

@@ -1,7 +1,6 @@
 """The effective (average) income-tax-rate series — the lower companion line to
 the marginal rate shown on the Taxes chart."""
 
-import numpy as np
 
 from fire_engine import Scenario, run
 from fire_engine import metrics as m

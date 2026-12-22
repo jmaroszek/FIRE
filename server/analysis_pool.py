@@ -21,10 +21,11 @@ from typing import Any, Callable
 from fastapi import HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
-MAX_WORKERS = 4
+MAX_WORKERS = 6
 POLL_SECONDS = 0.02
 DISCONNECT_CHECK_SECONDS = 0.2
 CLIENT_CLOSED_REQUEST = 499
+OUT_OF_RANGE = "One of the plan's numbers is too extreme to calculate with."
 
 
 class _Cancelled(Exception):
@@ -60,6 +61,8 @@ def _worker_main(pipe: Connection) -> None:
             reply = ("cancelled", None)
         except ValueError as exc:
             reply = ("invalid", str(exc))
+        except ArithmeticError as exc:
+            reply = ("invalid", f"{OUT_OF_RANGE} ({exc})")
         except Exception as exc:  # report it; the worker is still usable
             reply = ("failed", f"{type(exc).__name__}: {exc}")
         pipe.send(reply)
@@ -84,23 +87,26 @@ class AnalysisPool:
             configured = os.environ.get("FIRE_WORKERS")
             # leave one core for the server and the window
             size = int(configured) if configured else min(MAX_WORKERS, (os.cpu_count() or 2) - 1)
-        self.size = max(size, 0)
+        self.in_process = size <= 0
+        self.size = max(size, 1)
         self._idle: list[_Worker] = []
         self._slots: asyncio.Semaphore | None = None
 
     async def run(self, http: Request, analysis: Callable[[Any], dict], request: Any) -> dict:
-        if self.size == 0:
+        if self.in_process:
             return await run_in_threadpool(analysis, request)
         if self._slots is None:
             self._slots = asyncio.Semaphore(self.size)
         async with self._slots:
             if await http.is_disconnected():
                 raise HTTPException(CLIENT_CLOSED_REQUEST, "request cancelled")
-            worker = self._idle.pop() if self._idle else await run_in_threadpool(_Worker)
+            worker = self._take_idle() or await run_in_threadpool(_Worker)
             try:
                 status, value = await self._ask(worker, http, (analysis, request))
-            except BaseException:
-                # The worker crashed or was abandoned midway: do not reuse it.
+            except (EOFError, OSError) as error:
+                worker.stop()
+                raise RuntimeError("a worker process stopped during an analysis") from error
+            except BaseException:  # abandoned midway: do not reuse it
                 worker.stop()
                 raise
             self._idle.append(worker)
@@ -111,6 +117,20 @@ class AnalysisPool:
         if status == "cancelled":
             raise HTTPException(CLIENT_CLOSED_REQUEST, "request cancelled")
         raise RuntimeError(value)
+
+    async def run_all(self, http: Request, analysis: Callable[[Any], Any],
+                      requests: list[Any]) -> list[Any]:
+        """One analysis shared between workers: the answers, in the order of `requests`."""
+        return await asyncio.gather(*(self.run(http, analysis, r) for r in requests))
+
+    def _take_idle(self) -> _Worker | None:
+        """A worker that is waiting for a job, passing over any that died meanwhile."""
+        while self._idle:
+            worker = self._idle.pop()
+            if worker.process.is_alive():
+                return worker
+            worker.stop()
+        return None
 
     @staticmethod
     async def _ask(worker: _Worker, http: Request, job: tuple) -> tuple[str, Any]:

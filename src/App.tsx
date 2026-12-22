@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { planFileName } from "./format";
 import { rollForward, yearsBehind } from "./rollForward";
@@ -17,6 +17,8 @@ import Compare from "./tabs/Compare";
 import Settings from "./tabs/Settings";
 import GuidedSetup from "./components/GuidedSetup";
 import PlanStatus from "./components/PlanStatus";
+import Problems from "./components/Problems";
+import { INSTALLED } from "./api";
 import { shouldShowTaxMaintenanceReminder, taxMaintenanceCycleYear } from "./taxMaintenance";
 
 /** The answer first, then what goes into it, then the deeper tools. */
@@ -363,7 +365,7 @@ export default function App() {
     sidebarCollapsed: s.sidebarCollapsed, setSidebarCollapsed: s.setSidebarCollapsed,
   })));
 
-  useEffect(() => { void init(); }, []);
+  useEffect(() => { void init(); }, [init]);
 
   // Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) step the scenario through the edit
   // history. Skipped while a text field has focus, where the browser's own
@@ -391,8 +393,8 @@ export default function App() {
   // beforeunload backstop uses a keepalive request that outlives the page.
   useEffect(() => {
     const flush = useStore.getState().flushWorkspace;
-    const onHide = () => { if (document.visibilityState === "hidden") flush(false); };
-    const onUnload = () => flush(true);
+    const onHide = () => { if (document.visibilityState === "hidden") void flush(false); };
+    const onUnload = () => void flush(true);
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("beforeunload", onUnload);
     window.addEventListener("pagehide", onUnload);
@@ -407,12 +409,20 @@ export default function App() {
     return (
       <div className="offline">
         <h2>Engine Not Running</h2>
-        <p>
-          Start the Python sidecar first:
-          <code>conda activate fire &amp;&amp; python server/main.py</code>
-          then reload this window.
-        </p>
-        <button onClick={() => location.reload()}>Retry</button>
+        {INSTALLED ? (
+          <p>
+            The part of FIRE that does the calculations did not start. Your plans are safe. If
+            trying again does not help, restart the app. Details are in <code>engine.log</code> in
+            the <code>fire-app</code> data folder.
+          </p>
+        ) : (
+          <p>
+            Start the Python sidecar first:
+            <code>conda activate fire &amp;&amp; python server/main.py</code>
+            then try again.
+          </p>
+        )}
+        <button onClick={() => location.reload()}>Try Again</button>
       </div>
     );
   }
@@ -450,6 +460,7 @@ export default function App() {
           <ScenarioBar />
         </div>
         {!firstRun && <main>
+          <Problems />
           <TaxMaintenanceBanner />
           <StalePlanBanner />
           <ValidationBanner />
