@@ -419,7 +419,7 @@ main { padding: 18px; max-width: 1500px; width: 100%; margin: 0 auto; }
   align-items: flex-end;
 }
 .premium-row-paired .field { flex: 0 0 140px; }
-.premium-row-paired input[type="number"] { width: 110px; max-width: 110px; }
+.premium-row-paired input.num { width: 110px; max-width: 110px; }
 .healthcare-premiums .hint { max-width: 100%; }
 
 @media (max-width: 900px) {
@@ -612,8 +612,8 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
 .numwrap { display: inline-flex; align-items: center; gap: 4px; }
 .suffix { color: var(--muted); font-size: 12px; }
 /* size inputs to their content type: percents are short, money is medium */
-.fields input[type="number"] { width: 110px; }
-.fields .numwrap:has(.suffix) input[type="number"] { width: 72px; }
+.fields input.num { width: 110px; }
+.fields .numwrap:has(.suffix) input.num { width: 72px; }
 
 /* Market-model asset returns: a compact stocks/bonds matrix so both assets sit
    on one row, with a per-cell "≈ X% real/nominal" conversion readout. */

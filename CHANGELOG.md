@@ -67,3 +67,5 @@ Each entry below is its own commit, so any one of them can be reverted alone
   success rate, and how far your edits have moved it since you opened or saved the plan.
   Freedom opens with a sentence that says whether the plan meets your target and what
   retirement age or spending change would get it there.
+- **Dollar inputs are readable.** They show "110,000" instead of "110000", and accept a pasted
+  "$110,000". The up and down arrow keys still step them.

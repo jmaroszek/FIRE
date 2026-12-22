@@ -17,3 +17,22 @@ export const fmtPct = (v: number | null | undefined, digits = 1): string =>
 
 /** Compact currency for chart tooltips, where the value is always finite. */
 export const fmtTipMoney = (v: number): string => fmtMoney(v);
+
+/** A number at rest in an input: 110000 → "110,000". */
+export const fmtInput = (v: number): string =>
+  v.toLocaleString("en-US", { maximumFractionDigits: 10 });
+
+/** A typed number, forgiving "$", commas and spaces. Null while it is not one yet. */
+export function parseInput(text: string): number | null {
+  const bare = text.replace(/[$,\s]/g, "");
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(bare)) return null;
+  return Number(bare);
+}
+
+/** One arrow-key step, kept within the input's limits and free of float dust. */
+export function stepInput(
+  v: number, direction: 1 | -1, limits: { step?: number; min?: number; max?: number },
+): number {
+  const next = Number((v + direction * (limits.step ?? 1)).toFixed(10));
+  return Math.min(limits.max ?? Infinity, Math.max(limits.min ?? -Infinity, next));
+}

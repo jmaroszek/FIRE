@@ -65,7 +65,7 @@ export default function Assumptions() {
         <Section title="Profile">
           <div className="fields">
             <Field label="Birth Year">
-              <NumberInput value={s.profile.birth_year} step={1}
+              <NumberInput value={s.profile.birth_year} step={1} ungrouped
                 onChange={(v) => up({ profile: { ...s.profile, birth_year: v } })} />
             </Field>
             <Field label="Coast Target Age">
@@ -126,7 +126,7 @@ export default function Assumptions() {
                 onChange={(v) => up({ sim: { ...s.sim, n_paths: v } })} />
             </Field>
             <Field label="Random Seed">
-              <NumberInput value={s.sim.seed} step={1}
+              <NumberInput value={s.sim.seed} step={1} ungrouped
                 onChange={(v) => up({ sim: { ...s.sim, seed: v } })} />
             </Field>
             <Field label="Success Threshold"
