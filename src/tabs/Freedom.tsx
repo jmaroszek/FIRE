@@ -16,6 +16,7 @@ import {
   bridgeCrashKey, freedomKey, sensitivityKey, surfaceKey, sweepKey, useStore,
 } from "../store";
 import type { Scenario } from "../types";
+import { affordableSpending, verdictAdvice, verdictTone } from "../verdict";
 
 /** Section heading that doubles as a scroll anchor for the in-page sub-nav. */
 function Head({ id, children }: { id: string; children: React.ReactNode }) {
@@ -81,6 +82,12 @@ export default function Freedom() {
   const up = (patch: Partial<Scenario>) => setScenario({ ...s, ...patch });
   const startAge = s.sim.start_year - s.profile.birth_year;
   const suggestedAge = sweep && sweep.years_to_fi != null ? startAge + sweep.years_to_fi : null;
+  const threshold = s.sim.success_threshold;
+  const advice = result && verdictAdvice({
+    rate: result.success_ci.rate, threshold, retirementAge: s.retirement_age,
+    earliestAge: sweep ? suggestedAge : undefined,
+    spending: surface ? affordableSpending(surface, s.retirement_age) : undefined,
+  });
   const retMarker = axisMode === "age" ? s.retirement_age : s.profile.birth_year + s.retirement_age;
   const lastReal = result?.fan.real.p50[result.fan.real.p50.length - 1] ?? 0;
   // Portfolio growth multiple (oversaving): median ending net worth ÷ median net
@@ -132,6 +139,20 @@ export default function Freedom() {
 
       {/* ───────────── OVERALL SUCCESS ───────────── */}
       <Head id="freedom-success">Overall Success</Head>
+      {result && (
+        <div className={`verdict tone-${verdictTone(result.success_ci.rate, threshold)}`} role="status">
+          <p className="verdict-line">
+            Retiring at {s.retirement_age}, your plan works in{" "}
+            <strong>{fmtPct(result.success_ci.rate, 0)}</strong> of simulated futures.{" "}
+            {result.success_ci.rate >= threshold
+              ? `That meets your ${fmtPct(threshold, 0)} target.`
+              : `Your target is ${fmtPct(threshold, 0)}.`}
+          </p>
+          <p className="verdict-advice">
+            {advice ?? (sweepPending || surfacePending ? "Working out what would change that…" : "")}
+          </p>
+        </div>
+      )}
       <div className="stat-grid">
         <Section title="Coast FIRE" info={A.coast}>
           {freedom ? (

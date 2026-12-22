@@ -1152,3 +1152,35 @@ line.spikeline:not([stroke-dasharray]) { display: none !important; }
   border-radius: 6px;
   margin-top: 8px;
 }
+
+/* ── Plan headline: top bar status and the Freedom verdict ──────────── */
+.tone-good { --tone: var(--green); }
+.tone-close { --tone: var(--amber); }
+.tone-short { --tone: var(--red); }
+.plan-status { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.plan-status strong { color: var(--fg); font-variant-numeric: tabular-nums; }
+.plan-status-age { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.plan-status-age button { padding: 2px 8px; font-size: 15px; line-height: 1.2; }
+.plan-status-rate { white-space: nowrap; transition: opacity 0.15s ease; }
+.plan-status-rate strong { color: var(--tone, var(--fg)); font-size: 15px; }
+.plan-status-rate.is-updating { opacity: 0.5; }
+.plan-status-delta { margin-left: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.plan-status-delta.up { color: var(--green); }
+.plan-status-delta.down { color: var(--red); }
+.verdict {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--tone);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.verdict p { margin: 0; }
+.verdict-line { font-size: 18px; }
+.verdict-line strong { color: var(--tone); }
+.verdict .verdict-advice { color: var(--muted); min-height: 1.5em; margin-top: 4px; }
+/* keep the top bar on one row at the smallest window, so sticky section tabs clear it */
+@media (max-width: 1150px) {
+  .topbar { gap: 6px; padding: 8px 10px; }
+  .plan-status { gap: 2px; }
+  .scenario-switch { max-width: 110px; }
+}

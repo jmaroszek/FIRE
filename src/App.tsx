@@ -13,6 +13,7 @@ import Taxes from "./tabs/Taxes";
 import Freedom from "./tabs/Freedom";
 import Compare from "./tabs/Compare";
 import Settings from "./tabs/Settings";
+import PlanStatus from "./components/PlanStatus";
 import { shouldShowTaxMaintenanceReminder, taxMaintenanceCycleYear } from "./taxMaintenance";
 
 /** Journey-ordered, grouped navigation: define your assumptions, build the plan
@@ -41,9 +42,9 @@ function DisplayControls() {
   if (!scenario) return null;
   return (
     <span className="display-controls pair">
-      <select value={axisMode} onChange={(e) => setAxisMode(e.target.value as "age" | "year")}>
-        <option value="age">My Age</option>
-        <option value="year">Calendar Year</option>
+      <select value={axisMode} title="Chart axis: your age or the calendar year" aria-label="Chart axis" onChange={(e) => setAxisMode(e.target.value as "age" | "year")}>
+        <option value="age">By Age</option>
+        <option value="year">By Year</option>
       </select>
     </span>
   );
@@ -406,6 +407,7 @@ export default function App() {
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>☰</button>
           <UndoRedoControls />
           <DisplayControls />
+          <PlanStatus />
           <ScenarioBar />
         </div>
         <main>
