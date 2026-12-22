@@ -391,7 +391,7 @@ function lanesIn(s: Scenario, group: ExpenseGroup, scale: Scale): Lane<ExpenseSt
 function ElsewhereRows({ edit, scale }: { edit: Edit; scale: Scale }) {
   const { s } = edit;
   const setTab = useStore((st) => st.setTab);
-  const to = (tab: Tab, view: string) => () => setTab(tab, view);
+  const to = (tab: Tab, view?: string) => () => setTab(tab, view);
   const home = s.housing ? housingDerived(s.housing, scale.now, scale.horizon) : null;
   const running = home?.expenses ?? [];
   const loans = (s.liabilities ?? []).filter((l) => l.balance > 0);
@@ -408,10 +408,10 @@ function ElsewhereRows({ edit, scale }: { edit: Edit; scale: Scale }) {
       <GroupHead title={<span className="tl-heading is-small">Set On Other Tabs</span>} />
       {medical.map((lane) => {
         const items = lane.parts.map((p) => p.item);
-        return <LinkRow key={lane.name} name={lane.name} where="Healthcare" amount={items[0].annual} to={to("healthcare", "costs")}
+        return <LinkRow key={lane.name} name={lane.name} where="Healthcare" amount={items[0].annual} to={to("healthcare")}
           start={startOf(items[0], scale)} end={endOf(items[items.length - 1], scale)} />;
       })}
-      {care && <LinkRow name="Long-Term Care" where="Healthcare" amount={care.annual_cost} to={to("healthcare", "costs")}
+      {care && <LinkRow name="Long-Term Care" where="Healthcare" amount={care.annual_cost} to={to("healthcare")}
         start={care.onset_age} end={care.onset_age + care.duration_years - 1} />}
       {running.length > 0 && <LinkRow name="Home Running Costs" where="Housing" amount={running.reduce((a, e) => a + e.annualToday, 0)}
         start={running[0].startAge} end={running[0].endAge} to={to("housing", "home")} />}

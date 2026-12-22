@@ -287,10 +287,10 @@ const PLACES: [prefix: string, tab: string, view: string, label: string][] = [
   ["waterfall_schedule", "accounts", "saving", "Saving"],
   ["withdrawal_policy", "accounts", "withdrawals", "Withdrawals"],
   ["conversion_rule", "accounts", "conversions", "Roth Conversions"],
-  ["medical_streams", "healthcare", "costs", "Medical Costs"],
-  ["ltc", "healthcare", "costs", "Long-Term Care"],
-  ["aca", "healthcare", "insurance", "Insurance"],
-  ["irmaa", "healthcare", "insurance", "Medicare"],
+  ["medical_streams", "healthcare", "", "Medical Costs"],
+  ["ltc", "healthcare", "", "Long-Term Care"],
+  ["aca", "healthcare", "", "Insurance"],
+  ["irmaa", "healthcare", "", "Medicare"],
   ["housing", "housing", "home", "Your Home"],
 ];
 

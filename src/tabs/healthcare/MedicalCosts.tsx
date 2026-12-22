@@ -41,7 +41,7 @@ export default function MedicalCosts({ scenario }: { scenario: Scenario }) {
       <Timeline scale={scale}>
         <div className="tl-group">
           <div className="tl-name"><span className="tl-heading">Medical Costs
-            <InfoTip text="What you pay yourself: copays, dental, prescriptions and standard Medicare premiums. Your HSA can pay for these. Leave out insurance before 65 and the Medicare surcharge, which are on the Insurance view." /></span></div>
+            <InfoTip text="What you pay yourself: copays, dental, prescriptions and standard Medicare premiums. Your HSA can pay for these. Leave out insurance before 65 and the Medicare surcharge, which are set below." /></span></div>
           <div className="tl-amount" />
           <div className="tl-group-actions">
             <button type="button" className="ghost add" onClick={() => {

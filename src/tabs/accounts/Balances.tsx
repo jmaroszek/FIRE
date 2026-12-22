@@ -3,6 +3,7 @@ import { Figures, NameInput, InfoTip, NumberInput, PercentInput, Section, fmtAbo
 import { housingDerived, yearsToRepay } from "../../housing";
 import { ACCOUNT_LABELS, POOL_LABELS } from "../../labels";
 import { netWorth, owed } from "../../stage";
+import History from "./History";
 import { useStore } from "../../store";
 import type { Account, AccountType, Liability, Scenario } from "../../types";
 import { POOLS, POOL_COLORS, poolBalances } from "./pools";
@@ -113,6 +114,7 @@ export default function Balances({ scenario: s }: { scenario: Scenario }) {
           </table></div>
         ) : <p className="hint">No loans. A mortgage goes on Housing.</p>}
       </Section>
+      <History scenario={s} />
     </>
   );
 }

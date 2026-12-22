@@ -33,7 +33,7 @@ Each entry below is its own commit, so any one of them can be reverted alone
   simulated amounts are rounded to what they can honestly claim.
 - **A yearly record takes one spending total.** It used to ask for thirteen categories, which is
   budgeting and not planning. Records you already have are kept and added up. Records and their
-  charts are together under History on Accounts.
+  charts are together under Balances on Accounts.
 - **Warnings say where to fix the problem** and take you there.
 
 ### Reliability, security and speed
