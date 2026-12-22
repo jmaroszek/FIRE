@@ -25,7 +25,6 @@ beforeEach(() => {
     "GET /health": () => json({ ok: true, schema_version: 11 }),
     "GET /scenarios": () => json([]),
     "GET /snapshots": () => json([]),
-    "GET /categories": () => json([]),
     "GET /compare-runs": () => json([]),
     "GET /file-problems": () => json([]),
     "GET /workspace": () => json(plan("Workspace")),

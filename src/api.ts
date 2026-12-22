@@ -57,7 +57,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 // body — wrap them so a repeat call (e.g. reopening an unchanged profile) is
 // served from localStorage instead of recomputing the Monte Carlo. `body` is the
 // exact JSON sent to the server, so it doubles as the cache key. Storage-backed
-// endpoints (workspace/scenarios/snapshots/categories) are intentionally NOT
+// endpoints (workspace/scenarios/snapshots) are intentionally NOT
 // cached — they mutate.
 async function cachedPost<T>(tag: string, path: string, body: unknown,
                              signal?: AbortSignal): Promise<T> {

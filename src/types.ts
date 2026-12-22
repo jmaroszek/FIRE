@@ -776,7 +776,7 @@ export interface ProtectionResult {
 export interface Snapshot {
   date: string;
   balances: Record<string, number>;
-  /** annual spending by category slug, nominal $ at the snapshot date */
+  /** annual spending by slug (one total since 1.1), nominal $ at the snapshot date */
   spending?: Record<string, number>;
   /** Social-Security-covered earnings that year, nominal $ at the snapshot date. */
   earnings?: number;
