@@ -4,7 +4,7 @@ One plan in isolation tells you whether it works. The Compare tab tells you whic
 
 ## Saving a Run
 
-Press the Add button on the Compare tab. It freezes the plan you have open and puts it in the comparison. Change something, come back, and add it again, and the two open side by side.
+Press the Add button on the Compare tab. It freezes the plan you have open and puts it in the comparison. Change something, come back, and add it again, and a table under the runs shows what is different. The switch on each run takes it in or out.
 
 ![The saved runs](img/compare-01-runs.png)
 
@@ -22,7 +22,7 @@ The table only shows the lines that differ. The row that tells the story is Earl
 
 The other rows show the price. Barista FIRE gets there first and has the lowest FIRE number ($2.54M), but it leans on fourteen years of part-time work. Fat FIRE has the highest success rate (93.4%), and pays for it with six more working years and a much larger tax bill. The Demo sits in the middle, as if by design!
 
-Click a plan's name above the table to bring it forward everywhere, and double-click to rename it.
+On the Charts view, click a plan's name to bring it forward in every chart, and double-click to rename it.
 
 ## Charts
 

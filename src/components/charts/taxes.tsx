@@ -70,17 +70,17 @@ export const AnnualTaxRateChart = React.memo(function AnnualTaxRateChart(props: 
     { age: props.retirementAge, label: "Retire", color: "#d29922" },
     { age: rmdAge, label: `RMD ${rmdAge}`, color: "#8b949e" },
   ];
-  if (props.claimingAge) marks.push({ age: props.claimingAge, label: "SS", color: "#56d364" });
+  if (props.claimingAge) marks.push({ age: props.claimingAge, label: "Social Security", color: "#56d364" });
   const lsm = lifeStageMarkers(props.axisMode, props.birthYear, marks, props.result.ages[0]);
   const data: Data[] = [
     { x, y: props.result.taxes_median_real, type: "bar", name: "Tax", yaxis: "y1",
       marker: { color: "rgba(88,166,255,0.45)" }, hovertemplate: "Tax %{y:$,.0f}<extra></extra>" },
     { x, y: props.result.marginal_rate_median ?? [], type: "scatter", mode: "lines",
-      name: "Marginal Rate", yaxis: "y2", line: { color: "#f0883e", width: 2 },
-      hovertemplate: "Marginal %{y:.1%}<extra></extra>" },
+      name: "Rate On The Next Dollar", yaxis: "y2", line: { color: "#f0883e", width: 2 },
+      hovertemplate: "Next dollar %{y:.1%}<extra></extra>" },
     { x, y: props.result.effective_rate_median ?? [], type: "scatter", mode: "lines",
-      name: "Effective Rate", yaxis: "y2", line: { color: "#3fb950", width: 2 },
-      hovertemplate: "Effective %{y:.1%}<extra></extra>" },
+      name: "Share Of Income", yaxis: "y2", line: { color: "#3fb950", width: 2 },
+      hovertemplate: "Share of income %{y:.1%}<extra></extra>" },
   ];
   return (
     <Plot
@@ -89,10 +89,9 @@ export const AnnualTaxRateChart = React.memo(function AnnualTaxRateChart(props: 
         ...baseLayout, height: props.height ?? 340, hovermode: "x unified",
         margin: { ...baseLayout.margin, r: 64 },
         shapes: lsm.shapes, annotations: lsm.annotations as Layout["annotations"],
-        yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero",
-          title: { text: "Annual Tax" } },
+        yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero" },
         yaxis2: { tickformat: ".0%", overlaying: "y", side: "right", rangemode: "tozero",
-          gridcolor: "transparent", automargin: true, title: { text: "Rate", standoff: 8 } },
+          gridcolor: "transparent", automargin: true },
         xaxis: baseLayout.xaxis,
       }}
       config={config}

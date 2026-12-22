@@ -47,7 +47,7 @@ export const A = {
   lifetimeTax: "Every dollar of federal, state and payroll tax, and penalties, over the whole plan in today's dollars.",
   effLifetimeTax: "All of that tax as a share of all of your income. It is lower than your tax bracket, which only applies to the last dollars.",
   ladderSavings: "The tax you save over your life by moving traditional money to Roth, compared with never doing so.",
-  marginalCurve: "Your effective rate is tax as a share of all your income. The marginal rate is what one more dollar would be taxed at, so years where it is low are good ones to convert in.",
+  marginalCurve: "The green line is tax as a share of all your income. The orange line is what one more dollar would be taxed at, so years where it is low are good ones to convert in.",
   tradOverfunding: "Where the bars rise above your spending, you have to take out and pay tax on more than you need. Converting to Roth earlier makes them smaller.",
   taxRegime: "The plan is run again with tax rates about 15% higher and half the standard deduction from this age, close to the law before 2018.",
 

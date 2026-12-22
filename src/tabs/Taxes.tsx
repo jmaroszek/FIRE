@@ -47,7 +47,7 @@ function TaxOverview({ scenario: s }: { scenario: Scenario }) {
         ...(converts ? [{ label: "Saved By Roth Conversions", value: saved ? fmtAbout(saved.saved_real) : "…",
           sub: saved ? `${fmtAbout(saved.without_ladder_real)} without them` : undefined, info: A.ladderSavings }] : []),
       ]} />
-      <Section title="Tax Rate Each Year" info={A.marginalCurve}>
+      <Section title="Tax Each Year" info={A.marginalCurve}>
         <AnnualTaxRateChart result={result} axisMode={axisMode} retirementAge={s.retirement_age}
           claimingAge={s.social_security.claiming_age} birthYear={s.profile.birth_year} />
       </Section>

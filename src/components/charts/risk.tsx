@@ -189,7 +189,7 @@ export const TornadoChart = React.memo(function TornadoChart(props: { data: Sens
           line: { color: "#8b949e", width: 1.5, dash: "dash" },
         }],
         annotations: [{
-          x: base_success, y: rows.length - 0.5, yanchor: "bottom", text: "base",
+          x: base_success, y: rows.length - 0.5, yanchor: "bottom", text: "Your Plan",
           showarrow: false, font: { color: "#8b949e", size: 11 },
         }] as Layout["annotations"],
         xaxis: { ...baseLayout.xaxis, showspikes: false, tickformat: hi - lo < 0.06 ? ".1%" : ".0%", nticks: 6, range, title: { text: "Success Rate" } },

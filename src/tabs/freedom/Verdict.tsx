@@ -61,7 +61,7 @@ export default function Verdict({ scenario: s }: { scenario: Scenario }) {
           </label>
         </Section>
       )}
-      <div className="columns">
+      <div className="columns is-tight">
         <Section title="Your FIRE Number" info={A.fireMc}>
           {freedom ? <>
             <Figures items={[
