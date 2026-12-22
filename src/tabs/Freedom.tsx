@@ -27,7 +27,7 @@ function Head({ id, children }: { id: string; children: React.ReactNode }) {
 export default function Freedom() {
   const { scenario, result, axisMode,
           freedom: rawFreedom, freedomComputedKey, freedomLoading, runFreedom,
-          sweep: rawSweep, sweepComputedKey, sweeping, runSweep,
+          sweep: rawSweep, sweepComputedKey, sweepLoading, runSweep,
           surface: rawSurface, surfaceComputedKey, surfaceLoading, runSurface,
           sensitivity: rawSensitivity, sensitivityComputedKey, sensitivityLoading, runSensitivity,
           bridgecrash: rawBridgecrash, bridgecrashComputedKey, bridgecrashLoading, runBridgeCrash } = useStore(useShallow((s) => ({
@@ -35,7 +35,7 @@ export default function Freedom() {
     freedom: s.freedom, freedomComputedKey: s.freedomComputedKey,
     freedomLoading: s.freedomLoading, runFreedom: s.runFreedom,
     sweep: s.sweep, sweepComputedKey: s.sweepComputedKey,
-    sweeping: s.sweeping, runSweep: s.runSweep,
+    sweepLoading: s.sweepLoading, runSweep: s.runSweep,
     surface: s.surface, surfaceComputedKey: s.surfaceComputedKey,
     surfaceLoading: s.surfaceLoading, runSurface: s.runSurface,
     sensitivity: s.sensitivity, sensitivityComputedKey: s.sensitivityComputedKey,
@@ -64,7 +64,7 @@ export default function Freedom() {
   const sensitivity = sensitivityCurrentKey && sensitivityComputedKey === sensitivityCurrentKey ? rawSensitivity : null;
   const bridgecrash = bridgecrashCurrentKey && bridgecrashComputedKey === bridgecrashCurrentKey ? rawBridgecrash : null;
   const freedomPending = freedomLoading || Boolean(rawFreedom && !freedom);
-  const sweepPending = sweeping || Boolean(rawSweep && !sweep);
+  const sweepPending = sweepLoading || Boolean(rawSweep && !sweep);
   const surfacePending = surfaceLoading || Boolean(rawSurface && !surface);
   const sensitivityPending = sensitivityLoading || Boolean(rawSensitivity && !sensitivity);
 
@@ -222,8 +222,8 @@ export default function Freedom() {
       {!retired && <Section title="When Can I Retire?"
         info={"Success probability by retirement age, with the gain each extra year buys. The earliest age clearing your success threshold (and staying above it) is the suggested age. " + A.sweep}
         actions={sweep && (
-          <button className="ghost" onClick={runSweep} disabled={sweeping}>
-            {sweeping ? "Computing…" : "Recompute"}
+          <button className="ghost" onClick={runSweep} disabled={sweepLoading}>
+            {sweepLoading ? "Computing…" : "Recompute"}
           </button>
         )}>
         {sweep ? (
@@ -461,8 +461,8 @@ export default function Freedom() {
 
       {!retired && <Section title="Over-Saving Frontier" info={A.frontier}
         actions={sweep && (
-          <button className="ghost" onClick={runSweep} disabled={sweeping}>
-            {sweeping ? "Computing…" : "Recompute"}
+          <button className="ghost" onClick={runSweep} disabled={sweepLoading}>
+            {sweepLoading ? "Computing…" : "Recompute"}
           </button>
         )}>
         {sweep ? (
@@ -472,8 +472,8 @@ export default function Freedom() {
         ) : sweepPending ? (
           <div className="tile-loading"><span className="spinner" />Computing…</div>
         ) : (
-          <button onClick={runSweep} disabled={sweeping}>
-            {sweeping ? "Computing…" : "Compute Frontier"}
+          <button onClick={runSweep} disabled={sweepLoading}>
+            {sweepLoading ? "Computing…" : "Compute Frontier"}
           </button>
         )}
       </Section>}
