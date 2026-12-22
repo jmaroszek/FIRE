@@ -1,16 +1,20 @@
 """FastAPI sidecar: a thin HTTP wrapper around fire_engine.
 
 Run dev:  python server/main.py            (or: uvicorn server.main:app --port 8765)
-The Tauri shell spawns this as a sidecar and injects the port via FIRE_PORT.
+The Tauri shell spawns this as a sidecar on a free port, passed in FIRE_PORT, and sets
+FIRE_EXIT_WITH_PARENT so the engine never outlives the window (see src-tauri/src/lib.rs).
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import logging
+import logging.handlers
 import multiprocessing
 import os
 import re
+import sys
 import threading
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
@@ -22,6 +26,8 @@ from uuid import uuid4
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.datastructures import Headers
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 
 from fire_engine import SCHEMA_VERSION, Scenario, example_scenario, run
@@ -67,7 +73,7 @@ async def _lifespan(_app: FastAPI):
     try:
         storage.back_up_older_plans(APP_DATA, SCHEMA_VERSION)
     except OSError as error:  # a failed copy must not keep the app from starting
-        print(f"could not back up older plans: {error}")
+        logging.warning("could not back up older plans: %s", error)
     yield
     pool.close()
 
@@ -77,14 +83,35 @@ RESULT_CACHE_VERSION = 9  # bump when /simulate output math changes without a sc
 # v5: NIIT added, IRMAA moved to two-year-lagged MAGI, RMD age by birth year
 # v6: historical dataset extended to 1871-2025 (bootstrap draws change)
 # v7: tax tables by plan year plus the 1.1 modeling corrections (see CHANGELOG.md)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:1420", "http://localhost:1430",
-                   "http://localhost:5173",
-                   "tauri://localhost", "http://tauri.localhost"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+# Any page open in the user's browser can send requests to this port, so only the app's
+# own window may use it, plus the development servers when running from source.
+ALLOWED_ORIGINS = ["tauri://localhost", "http://tauri.localhost"]
+if not getattr(sys, "frozen", False):
+    ALLOWED_ORIGINS += ["http://localhost:1420", "http://localhost:1430", "http://localhost:5173"]
+
+
+class RefuseOtherSites:
+    """Turn away requests that a browser says come from another site. CORS alone only
+    keeps the other site from reading the answer; the request itself would still run."""
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        origin = Headers(scope=scope).get("origin") if scope["type"] == "http" else None
+        if origin is not None and origin not in ALLOWED_ORIGINS:
+            await JSONResponse({"detail": "not allowed from this site"}, 403)(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS,
+                   allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(RefuseOtherSites)
+# A site can point its own domain name at 127.0.0.1 to pass for this server ("DNS
+# rebinding"). Its requests still carry that name, so accept only the local ones.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
 
 @app.exception_handler(ValueError)
@@ -545,9 +572,33 @@ def delete_snapshot(snap_date: str) -> dict:
     return {"count": len(snaps)}
 
 
+def exit_with_parent() -> None:
+    """Stop when the app window's process ends, even if it crashed. The app holds the
+    other end of our standard input, which closes with it."""
+    def wait() -> None:
+        while sys.stdin.buffer.read(1024):
+            pass
+        os._exit(0)
+    threading.Thread(target=wait, daemon=True).start()
+
+
+def log_to_file() -> None:
+    """Keep warnings and errors in engine.log, next to the plans."""
+    APP_DATA.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(
+        level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        handlers=[logging.handlers.RotatingFileHandler(
+            APP_DATA / "engine.log", maxBytes=500_000, backupCount=1, encoding="utf-8")])
+
+
 if __name__ == "__main__":
     multiprocessing.freeze_support()  # lets the packaged .exe start analysis workers
     import uvicorn
 
     port = int(os.environ.get("FIRE_PORT", "8765"))
-    uvicorn.run(app, host="127.0.0.1", port=port)
+    if os.environ.get("FIRE_EXIT_WITH_PARENT"):  # started by the app, so nobody sees a console
+        exit_with_parent()
+        log_to_file()
+        uvicorn.run(app, host="127.0.0.1", port=port, log_config=None, access_log=False)
+    else:
+        uvicorn.run(app, host="127.0.0.1", port=port)

@@ -3,11 +3,15 @@
 import importlib
 import json
 import os
+import socket
+import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -20,7 +24,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("FIRE_WORKERS", "0")  # analyses run in-process, except where tested
     import main as server_main
     importlib.reload(server_main)
-    return TestClient(server_main.app)
+    return TestClient(server_main.app, base_url="http://127.0.0.1:8765")
 
 
 def small_scenario(client) -> dict:
@@ -560,3 +564,47 @@ def test_a_worker_that_died_while_waiting_is_replaced():
         finally:
             pool.close()
     asyncio.run(scenario())
+
+
+# ---------------------------------------------------------------- other sites
+
+def test_only_the_app_window_may_use_the_engine(client):
+    snapshot = json.dumps({"date": "2026-01-01"})
+    for origin in ("https://evil.example", "http://localhost:9999", "null"):
+        for content_type in ("text/plain", "application/json"):
+            sent = client.post("/snapshots", content=snapshot,
+                               headers={"origin": origin, "content-type": content_type})
+            assert sent.status_code == 403
+    assert client.get("/snapshots").json() == []
+    allowed = client.post("/snapshots", content=snapshot, headers={
+        "origin": "http://tauri.localhost", "content-type": "application/json"})
+    assert allowed.status_code == 200
+    assert allowed.headers["access-control-allow-origin"] == "http://tauri.localhost"
+
+
+def test_a_site_posing_as_this_computer_is_refused(client):
+    assert client.get("/workspace", headers={"host": "evil.example:8765"}).status_code == 400
+    assert client.get("/health", headers={"host": "localhost:8765"}).status_code == 200
+
+
+def test_the_engine_stops_when_the_app_does(tmp_path):
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    engine = subprocess.Popen(
+        [sys.executable, str(Path(__file__).parent / "main.py")], stdin=subprocess.PIPE,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        env={**os.environ, "FIRE_PORT": str(port), "FIRE_DATA_DIR": str(tmp_path),
+             "FIRE_EXIT_WITH_PARENT": "1"})
+    try:
+        for _ in range(200):
+            try:
+                assert httpx.get(f"http://127.0.0.1:{port}/health").json()["ok"]
+                break
+            except httpx.TransportError:
+                time.sleep(0.05)
+        assert engine.poll() is None
+        engine.stdin.close()  # what the system does when the app's process ends
+        assert engine.wait(timeout=10) == 0
+    finally:
+        engine.kill()
