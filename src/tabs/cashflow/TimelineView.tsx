@@ -3,8 +3,9 @@
 
 import React, { useMemo, useState } from "react";
 import { A } from "../../assumptions";
-import { AgePoint, Axis, Bar, MoneyShape, PhaseBar, Point, Row, Timeline, type Scale } from "../../components/Timeline";
+import { Axis, Bar, MoneyShape, PhaseBar, Point, Row, Timeline, type Scale } from "../../components/Timeline";
 import { Field, InfoTip, NameInput, NumberInput, PercentInput, Switch, fmtMoney } from "../../components/ui";
+import { RowName, StreamRow, type Edit } from "../../components/StreamRow";
 import { useDraft } from "../../components/useDraft";
 import { HSA_PENALTY_FREE_AGE, PENALTY_FREE_AGE } from "../../constants";
 import { KIND_META, displayKindOf, newEventOf, type DisplayKind } from "../../events";
@@ -18,111 +19,12 @@ import { partnerDates } from "../../partner";
 import { benefitsOf, eventAge, moneyByYear, occurrences } from "../../planShape";
 import { useStore, type Tab } from "../../store";
 import {
-  addPhase, averageSpending, copyStream, dragPart, endOf, lanesOf, lifeOf, movePhase, moveTo, ownPhases, phasesOf,
-  setPartEdge, setSectionTotal, setSpending, splitAge, splitItem, startOf, type Lane, type Phase, type Ranged,
+  addPhase, averageSpending, copyStream, endOf, lanesOf, lifeOf, movePhase, ownPhases, phasesOf, setSectionTotal,
+  setSpending, startOf, type Lane, type Phase,
 } from "../../timeline";
 import type { AccountType, ExpenseStream, FireEvent, IncomeStream, Scenario, SimulateResult } from "../../types";
 
 const COLORS = { pay: "#39c5cf", income: "#3fb950", benefit: "#f778ba", cost: "#58a6ff", elsewhere: "#6e7a8a" };
-
-interface Edit {
-  s: Scenario;
-  /** Save a change at once. */
-  save: (next: Scenario) => void;
-  preview: (next: Scenario) => void;
-  commit: () => void;
-  open: string | null;
-  setOpen: (key: string | null) => void;
-}
-
-const amountRange = (items: { annual: number }[]) => {
-  const amounts = items.map((i) => i.annual);
-  const [lo, hi] = [Math.min(...amounts), Math.max(...amounts)];
-  return lo === hi ? fmtShort(lo) : `${fmtShort(lo)} – ${fmtShort(hi)}`;
-};
-
-/** A row's name. Pressing it opens the details below. */
-function RowName({ id, edit, children }: { id: string; edit: Edit; children: React.ReactNode }) {
-  const open = edit.open === id;
-  return (
-    <button type="button" className="tl-open" aria-expanded={open} onClick={() => edit.setOpen(open ? null : id)}>
-      <span className="chev" aria-hidden="true">▸</span><span className="tl-text">{children}</span>
-    </button>
-  );
-}
-
-/** One row of living costs or income: a bar for each amount, side by side. */
-function StreamRow<T extends (ExpenseStream | IncomeStream)>(props: {
-  id: string; edit: Edit; lane: Lane<T>; items: T[]; color: string; soft?: boolean; isNew?: boolean;
-  put: (items: T[]) => Scenario; copy: (item: T) => T; extra: React.ReactNode; remove: () => void;
-}) {
-  const { edit, lane, items, put } = props;
-  const life = lifeOf(edit.s);
-  const parts = lane.parts;
-  const change = (index: number, patch: Partial<T>) =>
-    edit.save(put(items.map((item, i) => (i === index ? { ...item, ...patch } : item))));
-  const many = parts.length > 1;
-  const cut = many ? null : splitAge(parts[0].item, life);
-  const longest = parts.reduce((a, b) =>
-    (endOf(b.item, life) - startOf(b.item, life) > endOf(a.item, life) - startOf(a.item, life) ? b : a));
-  const splitAt = cut ?? splitAge(longest.item, life);
-  const setEdge = (part: number, edge: "start" | "end", to: Ranged) =>
-    edit.save(put(setPartEdge(items, lane, part, edge, to, life)));
-  return (
-    <Row open={edit.open === props.id}
-      name={<RowName id={props.id} edit={edit}>{lane.name}</RowName>}
-      amount={many
-        ? <button type="button" className="tl-range" onClick={() => edit.setOpen(props.id)}>{amountRange(parts.map((p) => p.item))}</button>
-        : <NumberInput money value={parts[0].item.annual} step={500} min={0} label={`${lane.name}, a year`}
-            onChange={(v) => change(parts[0].index, { annual: v } as Partial<T>)} />}
-      detail={
-        <>
-          <div className="detail-name">
-            <Field label="Name">
-              <NameInput value={lane.name} autoFocus={props.isNew} onChange={(name) => {
-                const mine = new Set(parts.map((p) => p.index));
-                edit.save(put(items.map((item, i) => (mine.has(i) ? { ...item, name } : item))));
-              }} />
-            </Field>
-            {props.extra}
-          </div>
-          <div className="detail-parts">
-            {parts.map(({ item, index }, k) => (
-              <div className="detail-part" key={index}>
-                <NumberInput money value={item.annual} step={500} min={0} label="Amount a year"
-                  onChange={(v) => change(index, { annual: v } as Partial<T>)} />
-                <span className="detail-word">a year, from</span>
-                <AgePoint edge="start" range={item} life={life} onChange={(to) => setEdge(k, "start", to)} />
-                <span className="detail-word">to</span>
-                <AgePoint edge="end" range={item} life={life} onChange={(to) => setEdge(k, "end", to)} />
-                {many && <button type="button" className="ghost icon" aria-label="Remove this amount" title="Remove this amount"
-                  onClick={() => edit.save(put(items.filter((_, i) => i !== index)))}>✕</button>}
-              </div>
-            ))}
-          </div>
-          <div className="detail-actions">
-            {splitAt != null && (
-              <button type="button" onClick={() => edit.save(put(splitItem(items, longest.index, splitAt, life, props.copy)))}>
-                Change The Amount {splitAt === life.retire ? "At Retirement" : "Partway"}
-              </button>
-            )}
-            <button type="button" className="ghost danger" onClick={() => { edit.setOpen(null); props.remove(); }}>Delete</button>
-          </div>
-        </>
-      }>
-      {parts.map(({ item, index }, k) => (
-        <Bar key={index} start={startOf(item, life)} end={endOf(item, life)} color={props.color} soft={props.soft}
-          title={`${lane.name}: ${fmtMoney(item.annual)} a year`} label={many ? fmtShort(item.annual) : undefined}
-          selected={edit.open === props.id}
-          onDrag={(edge, age) => edit.preview(put(dragPart(items, lane, k, edge, age, life)))}
-          onMove={!many && endOf(item, life) - startOf(item, life) < life.horizon - life.now
-            ? (age) => edit.preview(put(items.map((x, i) => (i === index ? moveTo(x, age, life) : x)))) : undefined}
-          onDone={edit.commit}
-          onClick={() => edit.setOpen(edit.open === props.id ? null : props.id)} />
-      ))}
-    </Row>
-  );
-}
 
 function PhaseRows({ edit, scale }: { edit: Edit; scale: Scale }) {
   const { s, open, setOpen } = edit;
@@ -285,7 +187,7 @@ function IncomeRows({ edit, scale, result, added }: { edit: Edit; scale: Scale; 
     <>
       {scale.retire > scale.now && <PayRow edit={edit} scale={scale} />}
       {spouse && spouse.income.gross_salary > 0 && dates!.retires > scale.now && (
-        <LinkRow name="Partner's Pay" where="Household" amount={spouse.income.gross_salary + (spouse.income.bonus ?? 0)} color={COLORS.pay}
+        <LinkRow name="Partner's Pay" where="Partner" amount={spouse.income.gross_salary + (spouse.income.bonus ?? 0)} color={COLORS.pay}
           start={scale.now} end={dates!.retires - 1} to={() => setTab("assumptions", "partner")} />
       )}
       {lanesOf(streams, scale).map((lane) => {
@@ -314,7 +216,7 @@ function IncomeRows({ edit, scale, result, added }: { edit: Edit; scale: Scale; 
         onDrag={scale.now >= claim ? undefined : (age) => edit.preview({ ...s, social_security: { ...s.social_security,
           claiming_age: Math.min(Math.max(age, 62, scale.now), 70) } })} onDone={edit.commit} />
       {spouse && benefits.partner > 0 && (
-        <LinkRow name="Partner's Benefit" where="Household" color={COLORS.benefit} amount={benefits.partner}
+        <LinkRow name="Partner's Benefit" where="Partner" color={COLORS.benefit} amount={benefits.partner}
           start={dates!.claims} end={scale.horizon} to={() => setTab("assumptions", "partner")} />
       )}
     </>

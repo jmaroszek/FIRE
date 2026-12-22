@@ -453,3 +453,8 @@ h4 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
 .tl-phase.is-setting { background: var(--panel-2); border-right: 1px solid var(--panel); }
 .tl-phase.is-setting[aria-pressed="true"] { background: #1d3a5f; }
 .steps select { width: 172px; }
+.timeline.is-short { padding-block: 10px 14px; }
+.timeline.is-short { --name: 110px; --amount: 0px; }
+.tl-empty { padding: 14px 6px 0; }
+.numwrap.is-wide { width: 170px; }
+.is-current td { font-weight: 600; }
