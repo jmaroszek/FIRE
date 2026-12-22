@@ -46,6 +46,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: pip install -r requirements.lock
       - run: npm ci
+      # Files, processes and pipes behave differently here, where the app really runs.
+      - run: python -m pytest server -q
       - name: Build the installers
         run: npm run build:desktop
       - name: Install the app and use it

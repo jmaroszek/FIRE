@@ -629,7 +629,7 @@ def test_a_site_posing_as_this_computer_is_refused(client):
     assert client.get("/health", headers={"host": "localhost:8765"}).status_code == 200
 
 
-def test_the_engine_stops_when_the_app_does(tmp_path):
+def test_the_engine_works_as_the_app_starts_it_and_stops_with_the_app(tmp_path):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
@@ -637,7 +637,7 @@ def test_the_engine_stops_when_the_app_does(tmp_path):
         [sys.executable, str(Path(__file__).parent / "main.py")], stdin=subprocess.PIPE,
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         env={**os.environ, "FIRE_PORT": str(port), "FIRE_DATA_DIR": str(tmp_path),
-             "FIRE_EXIT_WITH_PARENT": "1"})
+             "FIRE_EXIT_WITH_PARENT": "1", "FIRE_WORKERS": "2"})
     try:
         for _ in range(200):
             try:
@@ -646,6 +646,11 @@ def test_the_engine_stops_when_the_app_does(tmp_path):
             except httpx.TransportError:
                 time.sleep(0.05)
         assert engine.poll() is None
+        # On Windows the workers once never started, because of how we wait for the app.
+        plan = httpx.get(f"http://127.0.0.1:{port}/defaults").json()
+        answer = httpx.post(f"http://127.0.0.1:{port}/simulate/horizons", timeout=30,
+                            json={"scenario": plan, "n_paths": 50})
+        assert answer.json()["cutoffs"]
         engine.stdin.close()  # what the system does when the app's process ends
         assert engine.wait(timeout=10) == 0
     finally:

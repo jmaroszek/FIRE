@@ -629,8 +629,16 @@ def delete_snapshot(snap_date: str) -> dict:
 def exit_with_parent() -> None:
     """Stop when the app window's process ends, even if it crashed. The app holds the
     other end of our standard input, which closes with it."""
+    # Windows gives the analysis workers our standard input too, and a program cannot start
+    # on one that somebody is waiting to read. So keep this one private and leave them an
+    # empty one.
+    pipe = os.dup(0)
+    empty = os.open(os.devnull, os.O_RDONLY)
+    os.dup2(empty, 0)
+    os.close(empty)
+
     def wait() -> None:
-        while sys.stdin.buffer.read(1024):
+        while os.read(pipe, 1024):
             pass
         os._exit(0)
     threading.Thread(target=wait, daemon=True).start()
