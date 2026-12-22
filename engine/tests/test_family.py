@@ -7,6 +7,7 @@ from fire_engine import taxes
 from fire_engine.aging import aged_to
 from fire_engine.engine import run
 from fire_engine.family import college_fund_at, family, family_maximum
+from fire_engine.metrics import summarize
 from fire_engine.household import household, social_security
 from fire_engine.scenario import (
     ACAConfig, Account, AccountType, Child, CollegeSavings, ExpenseStream, Income,
@@ -106,6 +107,11 @@ def test_college_fund_that_runs_short_draws_on_savings():
     r = one(s)
     assert r.college_unfunded[0, :4] == pytest.approx([0, 10_000, 20_000, 20_000])
     assert r.net_worth[0, 0] - r.net_worth[0, 2] == pytest.approx(90_000)
+    college = summarize(r)["college"]
+    assert college["covered"] == pytest.approx(30 / 80)
+    assert college["fund_real"][:3] == pytest.approx([30_000, 10_000, 0])
+    s.college_savings = CollegeSavings()
+    assert summarize(one(s))["college"] is None
 
 
 def test_saving_for_college_stops_at_retirement_or_college():

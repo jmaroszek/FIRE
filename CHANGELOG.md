@@ -12,6 +12,25 @@ Each entry below is its own commit, so any one of them can be reverted alone
   plan is for one or two, and the details are in a Partner card on Assumptions. Plans for
   one person give exactly the results they gave before.
 
+- **Children.** A child, born or planned, brings their own yearly cost, childcare until
+  kindergarten and college, and all of it ends by itself. The child tax credit, head of
+  household tax rates for one parent and the larger health subsidy are included. A college
+  fund pays college first and stays out of the money retirement can use. After a parent's
+  death, children are paid Social Security until 18.
+- **Accounts have an owner.** In a couple, 59½, the Rule of 55 and required withdrawals now
+  go by the age of the person who owns the account. They went by the main person's age. New
+  401(k) and IRA savings belong to whoever earned them, so couples with different ages see
+  different results.
+- **Moving.** From any age, or from retirement, a plan can use another state tax rate and
+  another cost of living.
+- **Compare a big decision every way at once.** When to claim Social Security (both of you,
+  in a couple), Roth or traditional 401(k), and how much to convert to Roth. Each is tried on
+  the same markets, and the engine says when the difference is too small to matter.
+- **What your people would need.** The life insurance that would keep the plan as safe as it
+  is after a death, and the yearly income that would do it if someone could never work again.
+- **A Roth account that has lost money is counted once.** When losses took it below what was
+  put in, contributions and conversions could both be withdrawn from the same dollars.
+
 ### Reliability, security and speed
 
 None of these change a financial result.

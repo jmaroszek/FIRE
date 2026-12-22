@@ -375,6 +375,16 @@ async def ladder_savings(req: analyses.LadderSavingsRequest, request: Request) -
     return await pool.run(request, analyses.ladder_savings, req)
 
 
+@app.post("/simulate/choice")
+async def choice(req: analyses.ChoiceRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.choice, req)
+
+
+@app.post("/simulate/protection")
+async def protection(req: analyses.ProtectionRequest, request: Request) -> dict:
+    return await pool.run(request, analyses.protection, req)
+
+
 # ---------------------------------------------------------------- compare runs
 # A saved compare run is a durable, user-curated simulation artifact: inputs,
 # outputs, notes, and version metadata. It is intentionally separate from the

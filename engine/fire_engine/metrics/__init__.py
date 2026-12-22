@@ -62,6 +62,14 @@ from .levers import (
     standing,
     try_moves,
 )
+from .choices import (
+    Question,
+    choice,
+    left_behind,
+)
+from .protection import (
+    protection,
+)
 from .surfaces import (
     max_sustainable_spend,
     success_surface,

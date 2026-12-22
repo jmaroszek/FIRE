@@ -686,3 +686,16 @@ def test_a_plan_too_old_for_the_age_charts_gets_empty_ones(client):
     assert client.post("/simulate/sweep", json={"scenario": s, "n_paths": 20}).json()["sweep"] == {}
     surface = client.post("/simulate/surface", json={"scenario": s, "n_paths": 20}).json()
     assert surface["ages"] == [] and not any(surface["matrix"])
+
+
+def test_choice_and_protection_endpoints(client):
+    s = client.get("/defaults").json()
+    s["children"] = [{"birth_year": 2028, "annual_cost": 10000}]
+    s["relocations"] = [{"start_age": 50, "state_tax_rate": 0.0}]
+    r = client.post("/simulate/choice",
+                    json={"scenario": s, "question": "saving", "n_paths": 50}).json()
+    assert [o["id"] for o in r["options"]] == ["traditional", "roth"]
+    assert client.post("/simulate/choice", json={
+        "scenario": s, "question": "lottery"}).status_code == 422
+    r = client.post("/simulate/protection", json={"scenario": s, "n_paths": 50}).json()
+    assert r["people"][0]["who"] == "you" and "cover" in r["people"][0]["life"]

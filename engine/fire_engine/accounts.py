@@ -188,19 +188,20 @@ class PortfolioState:
 
     def open_roth_parts(self, access: "Access") -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """(contributions, conversions, earnings) that can leave the Roth untaxed.
-        Conversions open after five years, or at the owner's 59.5 as earnings do."""
+        Conversions open after five years, or at the owner's 59.5 as earnings do. After
+        losses the account can hold less than was put in, and contributions come out first."""
         basis = np.minimum(self.roth_contrib_basis, self.roth)
+        rest = self.roth - basis
         if access.your_roth and access.partner_roth:
-            matured = np.minimum(self.conv_total, self.roth)
-            return basis, matured, np.maximum(self.roth - basis - matured, 0.0)
+            matured = np.minimum(self.conv_total, rest)
+            return basis, matured, rest - matured
         if not (access.your_roth or access.partner_roth):
-            return basis, np.minimum(self.conv_matured, self.roth), np.zeros(self.n_paths)
+            return basis, np.minimum(self.conv_matured, rest), np.zeros(self.n_paths)
         theirs = _share(self.roth_partner, self.roth)
         share = theirs if access.partner_roth else 1.0 - theirs
         waiting = np.maximum(self.conv_total - self.conv_matured, 0.0)
-        matured = np.minimum(self.conv_matured + share * waiting, self.roth)
-        all_conversions = np.minimum(self.conv_total, self.roth)
-        return basis, matured, share * np.maximum(self.roth - basis - all_conversions, 0.0)
+        matured = np.minimum(self.conv_matured + share * waiting, rest)
+        return basis, matured, share * np.maximum(rest - self.conv_total, 0.0)
 
     def accessible(self, access: "Access") -> dict[str, np.ndarray]:
         """Penalty-free accessible dollars by source."""

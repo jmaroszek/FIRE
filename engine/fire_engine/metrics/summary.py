@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..engine import SimResult
+from ..family import family
 from .common import _flow_deflator, percentile_fan
 from .bridge import bridge_analysis, ladder_schedule, rmd_schedule
 from .distributions import (
@@ -59,6 +60,18 @@ def _nwih_fan(result: SimResult) -> dict:
         return {}
     real = (result.net_worth + result.home_value[None, :]) / result.cum_inflation
     return {f"p{p}": np.percentile(real, p, axis=0).tolist() for p in (5, 25, 50, 75, 95)}
+
+
+def _college(result: SimResult) -> dict | None:
+    """The college fund over time and the typical share of college costs it pays. None
+    without a fund."""
+    if result.college_fund is None:
+        return None
+    cost = (family(result.scenario).college * result.cum_inflation[:, :-1]).sum(axis=1)
+    unpaid = result.college_unfunded.sum(axis=1)
+    covered = np.divide(cost - unpaid, cost, out=np.ones_like(cost), where=cost > 0)
+    return {"fund_real": np.median(result.college_fund / result.cum_inflation, axis=0).tolist(),
+            "covered": float(np.median(covered))}
 
 
 def summarize(result: SimResult) -> dict:
@@ -124,6 +137,7 @@ def summarize(result: SimResult) -> dict:
         "max_drawdown": max_drawdown_distribution(result),
         "sequence_scatter": sequence_scatter(result),
         "success_ci": success_ci(result),
+        "college": _college(result),
         "healthcare": healthcare_medians_real(result),
         "ss_estimated_monthly_at_fra": result.ss_estimated_monthly_at_fra,
         "partner_ss_estimated_monthly_at_fra": result.partner_ss_estimated_monthly_at_fra,

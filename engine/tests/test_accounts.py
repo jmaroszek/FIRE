@@ -261,3 +261,15 @@ def test_match_is_dollar_for_dollar_up_to_the_cap():
         match_cap=0.04 * np.array([100000.0, 100000.0]), infl=infl)
     assert contrib[AccountType.trad_401k][0] == pytest.approx(1000.0)
     assert match.tolist() == pytest.approx([1000.0, 4000.0])
+
+
+def test_roth_that_lost_money_is_not_counted_twice():
+    state = PortfolioState(Scenario(accounts=[
+        Account(type=AccountType.roth_ira, balance=80_000, roth_contribution_basis=60_000,
+                roth_conversions={2018: 40_000})]), n_paths=1)
+    access = Access.at_age(45)
+    assert sum(state.accessible(access).values())[0] == pytest.approx(80_000)
+    plan = plan_withdrawals(state, np.array([100_000.0]), 45,
+                            [WithdrawalSource.roth_basis,
+                             WithdrawalSource.roth_matured_conversions], np.zeros(1), True)
+    assert plan.shortfall[0] == pytest.approx(20_000)
