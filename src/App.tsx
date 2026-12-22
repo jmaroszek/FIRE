@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { rollForward, yearsBehind } from "./rollForward";
 import { useStore, type Tab } from "./store";
 import { tabForField, validateScenario } from "./validate";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -286,6 +287,36 @@ function TaxMaintenanceBanner() {
   );
 }
 
+/** A plan started in an earlier year is still priced and aged as of that year. */
+function StalePlanBanner() {
+  const { scenario, setScenario, setTab } = useStore(useShallow((s) => ({
+    scenario: s.scenario, setScenario: s.setScenario, setTab: s.setTab,
+  })));
+  const thisYear = new Date().getFullYear();
+  if (!scenario || yearsBehind(scenario, thisYear) === 0) return null;
+  const start = scenario.sim.start_year;
+  const home = scenario.housing;
+  const boughtHome = home?.enabled && home.purchase_age <= thisYear - scenario.profile.birth_year;
+  return (
+    <div className="maintenance-banner" role="status">
+      <div className="maintenance-copy">
+        <div className="maintenance-title">This plan starts in {start}</div>
+        <div className="maintenance-body">
+          Move it to {thisYear} to use your current age, {thisYear} dollars and the newest tax
+          tables. Pay, spending and loans are carried forward at the plan's own growth rates. Then
+          enter today's account balances yourself.
+          {boughtHome && " If you have already bought the home on the Housing tab, turn it off there and add the mortgage as a loan."}
+        </div>
+      </div>
+      <div className="maintenance-actions">
+        <button onClick={() => { setScenario(rollForward(scenario, thisYear)); setTab("accounts"); }}>
+          Move To {thisYear}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const { tab, setTab, init, engineUp, sidebarCollapsed, setSidebarCollapsed } = useStore(useShallow((s) => ({
     tab: s.tab, setTab: s.setTab, init: s.init, engineUp: s.engineUp,
@@ -379,6 +410,7 @@ export default function App() {
         </div>
         <main>
           <TaxMaintenanceBanner />
+          <StalePlanBanner />
           <ValidationBanner />
           <ErrorBoundary key={tab}>
             {tab === "assumptions" && <Assumptions />}

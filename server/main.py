@@ -102,7 +102,12 @@ def health() -> dict:
 
 @app.get("/defaults")
 def defaults() -> Scenario:
-    return example_scenario()
+    """The demo plan, starting this year with the demo person at the same age."""
+    demo = example_scenario()
+    years = max(date.today().year - demo.sim.start_year, 0)
+    demo.sim.start_year += years
+    demo.profile.birth_year += years
+    return demo
 
 
 @app.post("/simulate")

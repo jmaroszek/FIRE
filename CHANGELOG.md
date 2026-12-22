@@ -49,3 +49,6 @@ Each entry below is its own commit, so any one of them can be reverted alone
   of being alive to see it, using Social Security death rates.
 - **New: Tested Against Actual History.** The plan is run from every start year with
   enough data, back to 1871, and shows which retirement years would have run short.
+- **Old plans can be brought up to date.** A plan saved in an earlier year now offers to
+  move to the current one: prices, pay, spending and loans are carried forward, and you
+  enter today's balances. New demo plans start in the current year.
