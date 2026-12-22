@@ -9,8 +9,38 @@ Each entry below is its own commit, so any one of them can be reverted alone
   paychecks and retirement dates, two Social Security benefits with the spousal top-up, and
   Medicare at each age. It can also plan for the years after the first death, when the
   survivor files as single and keeps the larger benefit. The guided setup asks whether the
-  plan is for one or two, and the details are under Partner on Assumptions. Plans for
+  plan is for one or two and whose the retirement accounts are, and the details are under Partner on Assumptions. Plans for
   one person give exactly the results they gave before.
+- **Children.** A child, born or planned, brings their own yearly cost, childcare until
+  kindergarten and college, and all of it ends by itself. The child tax credit, head of
+  household tax rates for one parent and the larger health subsidy are included. A college
+  fund pays college first and stays out of the money retirement can use. After a parent's
+  death, children are paid Social Security until 18.
+- **Accounts have an owner.** In a couple, 59½, the Rule of 55 and required withdrawals now
+  go by the age of the person who owns the account. They went by the main person's age. New
+  401(k) and IRA savings belong to whoever earned them, so couples with different ages see
+  different results.
+- **Moving.** From any age, or from retirement, a plan can use another state tax rate and
+  another cost of living. The living costs shown for each phase follow the move.
+- **A survivor pays for health insurance at once.** When the only earner in a couple died before
+  retiring, marketplace premiums used to wait for the retirement age that was planned.
+- **Protect My Health Subsidy also watches withdrawals.** It only held back Roth conversions, so
+  living on traditional money could still push income just past the limit and lose the whole
+  subsidy. Now Roth money covers the last part when there is enough. Plans with the switch on
+  can improve.
+- **Compare a big decision every way at once.** When to claim Social Security (both of you,
+  in a couple), Roth or traditional 401(k), and how much to convert to Roth. Each is tried on
+  the same markets, and the engine says when the difference is too small to matter.
+- **What your people would need.** The life insurance that would keep the plan as safe as it
+  is after a death, and the yearly income that would do it if someone could never work again.
+- **A Roth account that has lost money is counted once.** When losses took it below what was
+  put in, contributions and conversions could both be withdrawn from the same dollars.
+
+- **Estimated Social Security keeps the years a plan has moved past.** Once a plan was brought
+  up to date, the pay of the years in between was left out of the estimate, so it came out low.
+- **Older versions say so when a plan is too new for them.** They would have opened it and
+  dropped the children, moves and account owners. This version first copies plans saved by an
+  older one to a `backup-schema` folder beside them.
 
 ### A reworked interface
 
@@ -37,6 +67,9 @@ Each entry below is its own commit, so any one of them can be reverted alone
 - **Compare is two views.** Saved runs, a switch to take each one in or out, and the table of
   what is different are on one page. The charts are on the other.
 - **Light colors.** Settings has Dark, Light and Same As My Computer. Dark is still the default.
+- **Long lists stay short.** Overview shows the next eight milestones and offers the rest.
+- **Charts keep an honest scale.** What Matters Most always spans at least 10 points of success, so
+  a tiny effect no longer looks like a large one.
 - **Half a screen is enough.** The window can shrink to 720 wide. The navigation then opens over
   the page.
 - **Warnings say where to fix the problem** and take you there.

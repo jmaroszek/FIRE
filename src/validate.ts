@@ -145,6 +145,21 @@ export function validateScenario(s: Scenario): ValidationIssue[] {
       message: "The share of your benefit that is paid should be above 0% and at most 100%." });
   }
 
+  // --- Children -------------------------------------------------------------
+  const children = s.children ?? [];
+  const counted = children.length > 0 && s.expense_streams.find((e) =>
+    e.annual > 0 && /\b(child(care|ren)?|kids?|daycare|tuition|college)\b/i.test(e.name));
+  if (counted) {
+    out.push({ level: "warning", field: "expense_streams",
+      message: `"${counted.name}" may already be part of what your children cost. Remove one so it is not counted twice.` });
+  }
+  const fund = s.college_savings;
+  if (fund && (fund.balance > 0 || fund.annual_contribution > 0)
+    && !children.some((c) => c.college_annual > 0 && c.college_years > 0)) {
+    out.push({ level: "warning", field: "college_savings",
+      message: "The college fund has no college to pay for, so its money is never used." });
+  }
+
   // --- Partner --------------------------------------------------------------
   const p = s.partner;
   if (p?.enabled) {
@@ -274,6 +289,9 @@ const PLACES: [prefix: string, tab: string, view: string, label: string][] = [
   ["income", "cashflow", "timeline", "Pay"],
   ["income_streams", "cashflow", "timeline", "Income"],
   ["expense_streams", "cashflow", "timeline", "Spending"],
+  ["children", "cashflow", "timeline", "Children"],
+  ["college_savings", "cashflow", "timeline", "College Fund"],
+  ["relocations", "cashflow", "timeline", "Life Events"],
   ["events", "cashflow", "timeline", "Events"],
   ["retirement_age", "cashflow", "timeline", "Retirement Age"],
   ["social_security", "cashflow", "social", "Social Security"],

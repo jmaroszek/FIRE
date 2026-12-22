@@ -15,11 +15,11 @@ export const SeriesChart = React.memo(function SeriesChart(props: {
   series: { name: string; values: number[]; color: string; fill?: boolean }[];
   markers?: { shapes: Partial<Shape>[]; annotations: any[] };
   refLines?: { value: number; label: string; color?: string }[];
-  height?: number; legend?: boolean;
+  height?: number; /** Hold each value for its whole year. */ steps?: boolean; legend?: boolean;
 }) {
   const data: Data[] = props.series.map((s) => ({
     x: props.x, y: s.values, type: "scatter", mode: "lines", name: s.name,
-    line: { color: s.color, width: 2 },
+    line: { color: s.color, width: 2, shape: props.steps ? "hvh" : "linear" },
     fill: s.fill ? "tozeroy" : undefined,
     fillcolor: s.fill ? s.color + "22" : undefined,
     hovertemplate: `${s.name}: ${yHover(props.yFormat)}<extra></extra>`,

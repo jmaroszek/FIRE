@@ -11,6 +11,11 @@ import type { SimulateResult } from "../types";
 // loads on its own, so the page appears without waiting for it.
 const plotly = import("plotly.js-cartesian-dist-min").then((module) => module.default);
 
+/** Plotly writes the range it settles on into the axes it is given. Without a copy, that
+ *  lands in the shared `baseLayout`, and later charts lose the range they ask for. */
+const ownAxes = (layout: Partial<Layout>): Partial<Layout> => Object.fromEntries(
+  Object.entries(layout).map(([key, part]) => [key, /^[xy]axis/.test(key) ? { ...(part as object) } : part]));
+
 /** Draws a Plotly chart, redraws it when its props change, and makes sure that it chart reliably resizes to its CONTAINER, whatever
  * triggers the change. Plotly's own `responsive: true` only fires synchronously on
  * the window `resize` event — but our auto-fit grids (`repeat(auto-fit, minmax(...))`)
@@ -35,7 +40,7 @@ export function Plot({ data: darkData, layout: darkLayout, config: options, styl
 }) {
   const light = useTheme((t) => t.theme === "light");
   const data = useMemo(() => (light ? onLight(darkData) : darkData), [light, darkData]);
-  const layout = useMemo(() => (light ? onLight(darkLayout) : darkLayout), [light, darkLayout]);
+  const layout = useMemo(() => (light ? onLight(darkLayout) : ownAxes(darkLayout)), [light, darkLayout]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const drawnRef = useRef(false);

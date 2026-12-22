@@ -70,6 +70,11 @@ export function StreamRow<T extends Stream>(props: {
                 <AgePoint edge="end" range={item} life={life} onChange={(to) => setEdge(k, "end", to)} />
                 {many && <button type="button" className="ghost icon" aria-label="Remove this amount" title="Remove this amount"
                   onClick={() => edit.save(put(items.filter((_, i) => i !== index)))}>✕</button>}
+                {splitAt != null && k === parts.length - 1 && (
+                  <button type="button" className="link-action" onClick={() => edit.save(put(splitItem(items, longest.index, splitAt, life, props.copy)))}>
+                    Change The Amount {splitAt === life.retire ? "At Retirement" : "Partway"}
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -85,13 +90,6 @@ export function StreamRow<T extends Stream>(props: {
               }} />
             </Field>
             {props.extra}
-          </div>
-          <div className="detail-actions">
-            {splitAt != null && (
-              <button type="button" onClick={() => edit.save(put(splitItem(items, longest.index, splitAt, life, props.copy)))}>
-                Change The Amount {splitAt === life.retire ? "At Retirement" : "Partway"}
-              </button>
-            )}
             <button type="button" className="ghost danger" onClick={() => { edit.setOpen(null); props.remove(); }}>Delete</button>
           </div>
         </>

@@ -1,6 +1,7 @@
 // The turning points of a plan, in the order they happen. Pure and testable.
 
 import { MEDICARE_AGE, PENALTY_FREE_AGE } from "./constants";
+import { childAges } from "./family";
 import { fmtMoney } from "./format";
 import { yearsToRepay } from "./housing";
 import { partnerDates } from "./partner";
@@ -66,6 +67,15 @@ export function milestones(s: Scenario, result: SimulateResult): Milestone[] {
       add(home.purchase_age, "Buy A Home", `${fmtMoney(home.home_price)} in today's dollars`);
     }
     if (home.sale_age != null) add(home.sale_age, "Sell The Home");
+  }
+  for (const c of s.children ?? []) {
+    const { home: atHome, college } = childAges(s, c);
+    add(atHome[0], `${c.name} Is Born`);
+    if (college) add(college[0], `${c.name} Starts College`, `${fmtMoney(c.college_annual)} a year in today's dollars`);
+  }
+  for (const m of s.relocations ?? []) {
+    const change = Math.round(m.spending_change * 100);
+    add(m.start_age, m.name, change ? `Living costs ${Math.abs(change)}% ${change < 0 ? "lower" : "higher"}` : undefined);
   }
   if (s.retirement_age < PENALTY_FREE_AGE) {
     add(Math.ceil(PENALTY_FREE_AGE), "Retirement Accounts Open", "No early-withdrawal penalty after 59½");

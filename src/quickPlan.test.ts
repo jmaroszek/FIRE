@@ -19,6 +19,15 @@ describe("buildPlan", () => {
     expect(s.social_security.benefit_mode).toBe("estimated");
   });
 
+  it("gives a partner their part of the retirement accounts", () => {
+    const { partner } = defaultAnswers();
+    const s = build({ hasPartner: true, balances: { cash: 0, taxable: 0, trad_401k: 90_000, roth_ira: 20_000, hsa: 0 },
+      partner: { ...partner, trad: 30_000, roth: 50_000 } });
+    expect(s.accounts.map((a) => [a.type, a.balance, a.owner])).toEqual([
+      ["trad_401k", 60_000, undefined], ["trad_401k", 30_000, "partner"], ["roth_ira", 20_000, "partner"]]);
+    expect(s.accounts[2].roth_contribution_basis).toBe(14_000);
+  });
+
   it("makes someone retired today, with no pay and no estimate", () => {
     const s = build({ age: 70, retired: true, claimed: true, benefit: 2400 });
     expect([s.retirement_age, s.income.gross_salary, s.income.employer_match_pct]).toEqual([70, 0, 0]);

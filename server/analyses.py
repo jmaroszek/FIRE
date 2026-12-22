@@ -203,3 +203,22 @@ class LadderSavingsRequest(BaseModel):
 
 def ladder_savings(req: LadderSavingsRequest) -> dict:
     return m.ladder_tax_savings(req.scenario, n_paths=req.n_paths)
+
+
+class ChoiceRequest(BaseModel):
+    scenario: Scenario
+    question: m.Question
+    n_paths: int = 1000
+
+
+def choice(req: ChoiceRequest) -> dict:
+    return m.choice(req.scenario, req.question, n_paths=req.n_paths)
+
+
+class ProtectionRequest(BaseModel):
+    scenario: Scenario
+    n_paths: int = 500
+
+
+def protection(req: ProtectionRequest) -> dict:
+    return m.protection(req.scenario, n_paths=req.n_paths)

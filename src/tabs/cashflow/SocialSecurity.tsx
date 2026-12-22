@@ -1,4 +1,5 @@
 import { A } from "../../assumptions";
+import { BestChoice } from "../../components/BestChoice";
 import { Choice, Field, Figures, NumberInput, Section, fmtMoney } from "../../components/ui";
 import { partnerDates } from "../../partner";
 import { benefitsOf } from "../../planShape";
@@ -83,6 +84,7 @@ export default function SocialSecurity({ scenario: s }: { scenario: Scenario }) 
           ]} />
         </Section>
       )}
+      <BestChoice scenario={s} question="claiming" />
       {dates && (
         <Section title="Your Partner's Benefit" actions={<button type="button" onClick={() => setTab("assumptions", "partner")}>Change</button>}>
           <Figures items={[

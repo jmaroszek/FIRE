@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { A } from "../../assumptions";
 import { AccountFlowsChart } from "../../components/charts";
+import { BestChoice } from "../../components/BestChoice";
 import { SettingPhases, addSegment } from "../../components/SettingPhases";
 import { NumberInput, Section, Working } from "../../components/ui";
 import { ACCOUNT_LABELS } from "../../labels";
@@ -20,12 +21,12 @@ function Steps({ steps, onChange }: { steps: WaterfallStep[]; onChange: (steps: 
           <span className="step-number">{i + 1}</span>
           <select aria-label="Account" value={w.account} onChange={(e) => {
             const account = e.target.value as AccountType;
-            change(i, { account, kind: w.kind === "to_match" && account !== "trad_401k" ? "max" : w.kind });
+            change(i, { account, kind: w.kind === "to_match" && !account.endsWith("401k") ? "max" : w.kind });
           }}>
             {Object.entries(ACCOUNT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <select aria-label="How much" value={w.kind} onChange={(e) => change(i, { kind: e.target.value as WaterfallStep["kind"] })}>
-            {w.account === "trad_401k" && <option value="to_match">Up To The Match</option>}
+            {w.account.endsWith("401k") && <option value="to_match">Up To The Match</option>}
             <option value="max">{overflow(w.account) ? "Everything Left" : "Up To The Limit"}</option>
             <option value="fixed">A Set Amount</option>
           </select>
@@ -64,6 +65,7 @@ export default function Saving({ scenario: s }: { scenario: Scenario }) {
         <Steps steps={steps} onChange={setSteps} />
         <button type="button" onClick={() => setSteps([...steps, { account: "taxable", kind: "max" }])}>+ Step</button>
       </Section>
+      <BestChoice scenario={s} question="saving" />
       <Section title="Money In And Out Of Each Account" info={A.accountFlows}>
         {result ? <AccountFlowsChart result={result} axisMode={axisMode} retirementAge={s.retirement_age} birthYear={s.profile.birth_year} /> : <Working />}
       </Section>

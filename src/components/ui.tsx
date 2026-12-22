@@ -60,10 +60,7 @@ export function PageHead<V extends string>(props: {
   const views = props.views ?? [];
   return (
     <header className="page-head">
-      <div className="page-title">
-        <h1>{props.title}</h1>
-        {props.children}
-      </div>
+      <h1>{props.title}</h1>
       {views.length > 1 && (
         <nav className="views" aria-label={`${props.title} views`}>
           {views.map((v) => (
@@ -72,6 +69,7 @@ export function PageHead<V extends string>(props: {
           ))}
         </nav>
       )}
+      {props.children && <div className="page-extra">{props.children}</div>}
     </header>
   );
 }

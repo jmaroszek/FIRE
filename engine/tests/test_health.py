@@ -200,3 +200,35 @@ def test_saved_2025_irmaa_defaults_fall_back_to_the_published_table():
     assert IRMAAConfig(brackets=legacy).brackets == []
     custom = [{"magi_threshold": 90000, "annual_surcharge": 500}]
     assert len(IRMAAConfig(brackets=custom).brackets) == 1
+
+
+def _living_on_traditional(roth: float) -> Scenario:
+    """At 60 the premium of 12,000 is what pushes the draw past the limit of 62,600."""
+    s = _aca_retiree()
+    s.profile.birth_year = s.sim.start_year - 60
+    s.retirement_age = 60
+    s.accounts = [Account(type=AccountType.trad_401k, balance=2_000_000),
+                  Account(type=AccountType.roth_ira, balance=roth, roth_contribution_basis=roth)]
+    s.expense_streams = [ExpenseStream(name="Living", annual=60_000)]
+    s.conversion_rule.kind, s.conversion_rule.bracket_top = "fill_bracket", "12"
+    return s
+
+
+def test_protecting_the_subsidy_spends_roth_money_above_the_limit():
+    s = _living_on_traditional(roth=200_000)
+    assert run(s).aca_subsidy[0, 0] == 0.0
+    s.conversion_rule.protect_aca_subsidy = True
+    r = run(s)
+    limit = 0.99 * 4 * 15_650
+    assert r.magi[0, 0] == pytest.approx(limit, abs=2)
+    assert r.aca_subsidy[0, 0] > 5_000
+    roth = sum(v[0, 0] for k, v in r.withdrawals.items() if k.startswith("roth"))
+    assert roth > 0 and r.shortfall[0, 0] == 0.0
+
+
+def test_too_little_roth_is_not_spent_on_a_lost_subsidy():
+    s = _living_on_traditional(roth=500)
+    s.conversion_rule.protect_aca_subsidy = True
+    r = run(s)
+    assert r.aca_subsidy[0, 0] == 0.0
+    assert sum(v[0, 0] for k, v in r.withdrawals.items() if k.startswith("roth")) == 0.0

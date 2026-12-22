@@ -15,7 +15,7 @@ import {
 import { normalizeExpenseOrganization, scenarioForEngine } from "./expenseSections";
 import { followRetirement } from "./timeline";
 import type {
-  CompareRunPatch, SavedCompareRun, Scenario, SimulateResult, Snapshot, SweepResult,
+  CompareRunPatch, Question, SavedCompareRun, Scenario, SimulateResult, Snapshot, SweepResult,
 } from "./types";
 import { DEFAULT_HOUSING } from "./types";
 
@@ -50,11 +50,12 @@ export function normalizeScenario(s: Scenario): Scenario {
  * the stored scenario stays clean and the map can't go stale against snapshots.
  * Past nominal earnings are grown to today's dollars by the assumed mean inflation,
  * mirroring the Lifestyle Creep chart's deflation. */
-function withRecordedEarnings(s: Scenario, snapshots: Snapshot[]): Scenario {
+export function withRecordedEarnings(s: Scenario, snapshots: Snapshot[]): Scenario {
   if (s.social_security?.benefit_mode !== "estimated") return s;
   const nowYear = new Date().getFullYear();
   const infl = s.inflation.mean;
-  const recorded: Record<number, number> = {};
+  // the plan holds the pay of the years it was rolled past; a record of what was paid wins
+  const recorded: Record<number, number> = { ...s.social_security.recorded_earnings };
   for (const snap of snapshots) {
     if (!snap.earnings || snap.earnings <= 0) continue;
     const snapYear = new Date(snap.date).getFullYear();
@@ -159,6 +160,8 @@ interface AppState extends AnalysisState {
   runStress: (shockAge: number, duration: number) => Promise<void>;
   runTaxRegime: (sunsetAge: number) => Promise<void>;
   runLadderSavings: () => Promise<void>;
+  runChoice: (question: Question) => Promise<void>;
+  runProtection: () => Promise<void>;
   runBridgeCrash: (drop: number, years: number) => Promise<void>;
   saveAs: (name: string) => Promise<void>;
   load: (name: string) => Promise<void>;
@@ -328,10 +331,13 @@ const compareSlotFromRun = (run: SavedCompareRun): CompareSlot => ({
   scenario: run.scenario,
   result: run.result,
   sweep: run.sweep,
-  sweepPending: false,
+  sweepPending: !run.sweep && filling.has(run.id),
   mcNumber: run.mcNumber,
-  mcPending: false,
+  mcPending: run.mcNumber == null && filling.has(run.id),
 });
+
+/** Runs whose retirement-age curve or FIRE number is being worked out. */
+const filling = new Set<string>();
 
 const activeCompareSlots = (runs: SavedCompareRun[]): CompareSlot[] =>
   runs.filter((r) => r.active).map(compareSlotFromRun);
@@ -363,10 +369,10 @@ export const useStore = create<AppState>((set, get) => {
 
   // The retirement-age curve and FIRE number are worked out after a run is saved. If the
   // app closed before they finished, opening the run in Compare picks them up again.
-  const filling = new Set<string>();
   const fillCompareRun = async ({ id, scenario, sweep, mcNumber }: SavedCompareRun) => {
     if (filling.has(id) || (sweep && mcNumber != null)) return;
     filling.add(id);
+    setCompareRuns(get().compareRuns);
     const save = async (patch: Promise<Parameters<typeof api.patchCompareRun>[1]>) =>
       replaceCompareRun(await api.patchCompareRun(id, await patch));
     await Promise.allSettled([
@@ -374,6 +380,7 @@ export const useStore = create<AppState>((set, get) => {
       !sweep && save(api.sweepForRun(scenario).then((computed) => ({ sweep: computed }))),
     ]);
     filling.delete(id);
+    setCompareRuns(get().compareRuns);
   };
 
   const activationColor = (id: string): string => {
@@ -683,6 +690,8 @@ export const useStore = create<AppState>((set, get) => {
     runStress: (shockAge, duration) => runAnalysis("stress", { shockAge, duration }),
     runTaxRegime: (sunsetAge) => runAnalysis("taxregime", { sunsetAge }),
     runLadderSavings: () => runAnalysis("laddersavings", null),
+    runChoice: (question) => runAnalysis("choice", { question }),
+    runProtection: () => runAnalysis("protection", null),
     runBridgeCrash: (drop, years) => runAnalysis("bridgecrash", { drop, years }),
 
     saveAs: async (name) => {

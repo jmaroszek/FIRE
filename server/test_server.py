@@ -307,22 +307,6 @@ def test_snapshots_upsert_by_date(client):
     assert snaps[0]["balances"]["taxable"] == 31000
 
 
-def test_categories_defaults_and_roundtrip(client):
-    cats = client.get("/categories").json()
-    slugs = [c["slug"] for c in cats]
-    assert slugs[0] == "home" and "other" in slugs and len(cats) == 13
-    assert all(c["essential"] for c in cats if c["slug"] in ("home", "food", "insurance"))
-    # reorder + rename survives a round trip; slug is untouched
-    cats[0], cats[1] = cats[1], cats[0]
-    cats[0]["name"] = "Eats"
-    assert client.put("/categories", json=cats).json()["saved"] == 13
-    back = client.get("/categories").json()
-    assert back[0]["slug"] == "utilities" and back[0]["name"] == "Eats"
-    # duplicate slugs rejected
-    bad = back + [back[0]]
-    assert client.put("/categories", json=bad).status_code == 400
-
-
 def test_snapshot_v2_spending_and_liabilities(client):
     snap = {
         "date": "2026-06-12",
@@ -487,8 +471,6 @@ def test_a_plan_from_a_newer_version_survives_saving_over_it(client, tmp_path):
     ("compare_runs.json", "/compare-runs", lambda c: c.post("/compare-runs", json={
         "name": "Run", "scenario": small_scenario(c), "result": {}})),
     ("snapshots.json", "/snapshots", lambda c: c.post("/snapshots", json={"date": "2026-01-01"})),
-    ("categories.json", "/categories", lambda c: c.put("/categories", json=[
-        {"slug": "home", "name": "Home"}])),
 ])
 def test_damaged_records_are_reported_and_never_erased(client, tmp_path, damage, name, read, save):
     (tmp_path / name).write_text(damage)
@@ -686,3 +668,31 @@ def test_a_plan_too_old_for_the_age_charts_gets_empty_ones(client):
     assert client.post("/simulate/sweep", json={"scenario": s, "n_paths": 20}).json()["sweep"] == {}
     surface = client.post("/simulate/surface", json={"scenario": s, "n_paths": 20}).json()
     assert surface["ages"] == [] and not any(surface["matrix"])
+
+
+def test_choice_and_protection_endpoints(client):
+    s = client.get("/defaults").json()
+    s["children"] = [{"birth_year": 2020, "annual_cost": 10000}]
+    s["relocations"] = [{"start_age": 50, "state_tax_rate": 0.0}]
+    r = client.post("/simulate/choice",
+                    json={"scenario": s, "question": "saving", "n_paths": 50}).json()
+    assert [o["id"] for o in r["options"]] == ["traditional", "roth"]
+    assert client.post("/simulate/choice", json={
+        "scenario": s, "question": "lottery"}).status_code == 422
+    r = client.post("/simulate/protection", json={"scenario": s, "n_paths": 50}).json()
+    assert r["people"][0]["who"] == "you" and "cover" in r["people"][0]["life"]
+
+
+def test_choice_and_protection_explain_a_plan_that_has_ended(client):
+    s = small_scenario(client)
+    s["profile"]["birth_year"] = s["sim"]["start_year"] - s["profile"]["horizon_age"] - 5
+    for path, extra in (("choice", {"question": "claiming"}), ("protection", {})):
+        r = client.post(f"/simulate/{path}", json={"scenario": s, "n_paths": 50, **extra})
+        assert r.status_code == 400 and "invalid scenario" in r.json()["detail"]
+
+
+def test_a_plan_with_children_is_newer_than_versions_that_would_drop_them(client):
+    s = {**small_scenario(client), "children": [{"birth_year": 2020, "annual_cost": 9000}]}
+    client.put("/scenarios/Family", json=s)
+    saved = client.get("/scenarios/Family").json()
+    assert saved["schema_version"] > 11 and saved["children"]

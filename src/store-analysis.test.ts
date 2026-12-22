@@ -10,9 +10,11 @@ import {
   sweepKey,
   taxRegimeKey,
   bridgeCrashKey,
+  leversKey,
   clearUndoHistory,
   useStore,
 } from "./store";
+import { choiceKey } from "./analyses";
 import type { Scenario, SimulateResult, SweepResult } from "./types";
 
 const scenario = (overrides: Partial<Scenario> = {}): Scenario => ({
@@ -442,5 +444,32 @@ describe("unsaved edits to a named plan", () => {
   it("the first setup fills the workspace and cannot be undone into the example", async () => {
     await store().finishSetup(scenario({ retirement_age: 58 }), null);
     expect([store().savedAs, store().scenario?.name, store().canUndo]).toEqual(["", "My Plan", false]);
+  });
+});
+
+describe("suggested plans", () => {
+  // Trying one replaces the whole plan, so an answer from before an edit must not count as fresh.
+  const claiming = "claiming";
+  const stream = (id: string) => ({ id, section_id: "a", name: "Needs", annual: 1, inflates: true,
+    extra_inflation: 0, is_medical: false, essential: true });
+  const before = scenario({
+    expense_sections: [{ id: "a", name: "Basics", collapsed: false }], expense_streams: [stream("one")],
+  });
+  const edits: Record<string, Partial<Scenario>> = {
+    "a phase of life": { life_phases: [{ name: "Travel", start_age: 50 }] },
+    "a section's name": { expense_sections: [{ id: "a", name: "Home", collapsed: false }] },
+    "which cost is which": { expense_streams: [stream("two")] },
+  };
+
+  it.each(Object.keys(edits))("are worked out again after an edit to %s", (what) => {
+    const after = { ...before, ...edits[what] };
+    expect(leversKey(after)).not.toBe(leversKey(before));
+    expect(choiceKey(after, claiming)).not.toBe(choiceKey(before, claiming));
+  });
+
+  it("are kept when a section is folded or the plan is renamed", () => {
+    const after = { ...before, name: "Other", expense_sections: [{ id: "a", name: "Basics", collapsed: true }] };
+    expect(leversKey(after)).toBe(leversKey(before));
+    expect(choiceKey(after, claiming)).toBe(choiceKey(before, claiming));
   });
 });

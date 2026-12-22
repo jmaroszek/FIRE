@@ -12,6 +12,9 @@ from .enums import AccountType
 class Account(BaseModel):
     type: AccountType
     balance: float = 0.0
+    # Whose traditional or Roth account it is. In a couple, 59.5, required withdrawals
+    # and the Rule of 55 go by the owner's age.
+    owner: Literal["you", "partner"] = "you"
     # Taxable only: aggregate cost basis (defaults to balance = no unrealized gains).
     cost_basis: Optional[float] = None
     # Roth only: portion of balance that is direct contribution basis

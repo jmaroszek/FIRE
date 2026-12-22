@@ -16,6 +16,8 @@ Two plans with identical net worth can retire years apart, purely based on where
 
 Add up everything of the same kind. Two old 401(k)s and an IRA are all traditional. For a brokerage account, also enter what you paid for it, and for a Roth, what you put in. The first sets the tax when you sell, and the second is money you can always take back.
 
+If you plan with a spouse, say whose each retirement account is. When you can reach it, and when you must, depends on the owner's age.
+
 Loans have a balance, a rate, and a yearly payment, and the app works out when each one ends. A mortgage comes from [Housing](06-housing.md) and is only shown here, so it is never counted twice.
 
 **Yearly Records** are at the bottom. Record your balances and what you spent about once a year, and charts there show how you are doing against the plan.
@@ -27,6 +29,8 @@ Loans have a balance, a rate, and a yearly payment, and the app works out when e
 The steps are filled in order, from top to bottom, every year you work. The usual advice is to take the full 401(k) match first, then the HSA if you have a high-deductible health plan, then the Roth IRA, and then whatever is left into the brokerage account. That is good for taxes, but it can leave too much money locked away if you follow it right up to an early retirement. So the order can change at an age. You could, for example, stop filling the traditional account a few years before you retire and build up money you can reach.
 
 The chart shows the result: money going into each account while you work, and coming out of each one afterwards. The Demo saves until 50 and then lives almost entirely off the brokerage account for the first years. The locked accounts join in around 59½, and Social Security eases the load later.
+
+**Roth Or Traditional** tries your 401(k) both ways on the same futures and says which is better, or that the difference is too small to matter. Roth Conversions and Social Security have the same comparison for how much to convert and when to claim.
 
 ## Investments
 

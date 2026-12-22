@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { fmtPct } from "../format";
+import { fmtRate } from "../format";
 import { isRetired } from "../stage";
 import { useStore } from "../store";
 import { retireAt } from "../timeline";
@@ -48,7 +48,7 @@ export default function PlanStatus() {
       <button className={`ghost plan-status-rate ${tone} ${simulating || !result ? "is-updating" : ""}`}
         title="The share of simulated futures in which this plan works. Open it for the details."
         onClick={() => setTab("freedom")}>
-        <strong>{rate == null ? "…" : fmtPct(rate)}</strong> Success
+        <strong>{rate == null ? "…" : fmtRate(rate)}</strong> Success
         {moved && !simulating && (
           <span className={`plan-status-delta ${points > 0 ? "up" : "down"}`}
             title="Change since you opened or last saved this plan">

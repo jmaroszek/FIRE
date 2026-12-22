@@ -1,5 +1,5 @@
 import type {
-  BridgeCrashResult, CompareRunCreate, CompareRunPatch, FreedomResult,
+  BridgeCrashResult, ChoiceResult, ProtectionResult, Question, CompareRunCreate, CompareRunPatch, FreedomResult,
   HorizonsResult, LadderSavingsResult, LeversResult, MaxSpendResult, SavedCompareRun, Scenario,
   SensitivityResult, SimulateResult, Snapshot, StressEarliestResult, StressResult,
   SurfaceResult, SweepResult, TaxRegimeResult,
@@ -57,7 +57,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 // body — wrap them so a repeat call (e.g. reopening an unchanged profile) is
 // served from localStorage instead of recomputing the Monte Carlo. `body` is the
 // exact JSON sent to the server, so it doubles as the cache key. Storage-backed
-// endpoints (workspace/scenarios/snapshots/categories) are intentionally NOT
+// endpoints (workspace/scenarios/snapshots) are intentionally NOT
 // cached — they mutate.
 async function cachedPost<T>(tag: string, path: string, body: unknown,
                              signal?: AbortSignal): Promise<T> {
@@ -144,6 +144,12 @@ export const api = {
       scenario: scenarioForEngine(scenario), sunset_age: sunsetAge, bracket_rate_mult: bracketRateMult,
       std_deduction_mult: stdDeductionMult, n_paths: nPaths,
     }),
+  /** Sent as is, so that each option comes back as a plan with its sections and ids kept. */
+  choice: (scenario: Scenario, question: Question, nPaths = 1000) =>
+    newestPost<ChoiceResult>("choice", "/simulate/choice", { scenario, question, n_paths: nPaths }),
+  protection: (scenario: Scenario, nPaths = 500) =>
+    newestPost<ProtectionResult>("protection", "/simulate/protection",
+      { scenario: scenarioForEngine(scenario), n_paths: nPaths }),
   /** Data files the engine could not open, each described in a sentence. */
   fileProblems: () => req<string[]>("/file-problems"),
   getWorkspace: () => req<Scenario>("/workspace"),

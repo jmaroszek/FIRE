@@ -23,11 +23,13 @@ from collections.abc import Callable
 from dataclasses import dataclass, fields, replace
 from functools import lru_cache
 from pathlib import Path
+from typing import get_args
 
 import numpy as np
 
 from . import taxes as taxmod
 from .accounts import (
+    Access,
     PortfolioState,
     apply_plan,
 )
@@ -37,6 +39,7 @@ from .constants import (
     SENIOR_DEDUCTION_AGE,
     rmd_start_age,
 )
+from .family import family
 from .contributions import contribution_limits, couple_limits, hsa_base_limit
 from .health_costs import irmaa_surcharge
 from .household import Household, household, social_security
@@ -51,7 +54,7 @@ from .scenario import (
     TaxRegimeShock,
     WaterfallStep,
     WithdrawalSource,
-    validate_invariants,
+    require_runnable,
 )
 from .year_solver import YearInputs, YearRules, solve_year
 
@@ -351,6 +354,9 @@ class SimResult:
     # earnings — what the UI shows for the "estimate from my income" mode.
     ss_estimated_monthly_at_fra: float = 0.0
     partner_ss_estimated_monthly_at_fra: float = 0.0
+    # The 529 plan, kept out of net worth because only college can use it. None without one.
+    college_fund: np.ndarray | None = None  # (P, T+1) nominal
+    college_unfunded: np.ndarray | None = None  # (P, T) nominal college costs it did not cover
 
     @property
     def failed(self) -> np.ndarray:
@@ -462,6 +468,7 @@ def _expenses_for_year(scenario: Scenario, t: int, age: int, cum_infl: np.ndarra
     the medical one. The last `home_streams` streams are the costs of running the home,
     which do not change."""
     living = scenario.partner.survivor_spending if widowed else 1.0
+    living *= scenario.price_level_at(age)
     medical = 0.5 if widowed else 1.0
     shared = len(scenario.expense_streams) - home_streams
     ess = np.zeros_like(cum_infl)
@@ -474,7 +481,7 @@ def _expenses_for_year(scenario: Scenario, t: int, age: int, cum_infl: np.ndarra
         if s.end_age is not None and age > s.end_age:
             continue
         amount = s.annual * (1 + s.extra_inflation) ** t
-        if widowed and i < shared:
+        if i < shared:
             amount *= medical if s.is_medical else living
         nominal = amount * cum_infl if s.inflates else np.full_like(cum_infl, amount)
         if s.essential:
@@ -560,6 +567,28 @@ def _vpw_rate(years_left: int, real_return: float) -> float:
     return real_return / ((1.0 - (1.0 + real_return) ** -n) * (1.0 + real_return))
 
 
+def _partner_share(partners: np.ndarray, total: np.ndarray) -> np.ndarray:
+    return np.divide(partners, total, out=np.zeros_like(total), where=total > 0)
+
+
+def _access(scenario: Scenario, home: Household, t: int, age: int,
+            retirement_age: int) -> Access:
+    """Whose retirement money is free of the penalty in year `t`, by each person's age."""
+    policy = scenario.withdrawal_policy
+    yours = Access.at_age(age, policy.traditional_open(age, retirement_age, PENALTY_FREE_AGE))
+    if not home.couple:
+        return yours
+    theirs = int(home.partner_ages[t])
+    stops = scenario.partner.retirement_age
+    if stops is None:  # the same year as the main person
+        stops = theirs + retirement_age - age
+    partners = Access.at_age(theirs, policy.traditional_open(theirs, stops, PENALTY_FREE_AGE))
+    if home.widowed(t):  # everything belongs to the survivor
+        yours = partners = partners if home.partner_alive[t] else yours
+    return Access(yours.your_trad, partners.your_trad, yours.your_roth, partners.your_roth,
+                  yours.hsa)
+
+
 # Called at the start of every run. The app server sets this in its worker processes so
 # a long analysis can stop, by raising, once nobody is waiting for it.
 before_run: Callable[[], None] | None = None
@@ -608,24 +637,25 @@ def run(
     deterministic: bool = False,
     shared: SharedWorkingYears | None = None,
     pay_shares: dict[int, float] | None = None,  # age -> share of normal pay earned
+    pay_ends_at: int | None = None,  # your job, and cover through it, ends before retirement
 ) -> SimResult:
     if before_run is not None:
         before_run()
-    errors = validate_invariants(scenario)
-    if errors:
-        raise ValueError("invalid scenario: " + "; ".join(errors))
+    require_runnable(scenario)
     # A couple files jointly through the year of the first death, then the survivor alone.
-    tables_for = {joint: taxmod.load_tax_tables(scenario.tables_year, joint)
-                  for joint in (False, True)}
+    # A parent who files alone is a head of household while a child depends on them.
+    tables_for = {status: taxmod.load_tax_tables(scenario.tables_year, status)
+                  for status in get_args(taxmod.FilingStatus)}
     # TCJA-sunset / regime-shock tables: same structure, higher ordinary rates
     # and a smaller standard deduction, applied only from the sunset age forward.
     sunset_for = {
-        joint: replace(
+        status: replace(
             tables, ordinary_rates=tables.ordinary_rates * tax_regime.bracket_rate_mult,
             standard_deduction=tables.standard_deduction * tax_regime.std_deduction_mult)
-        for joint, tables in tables_for.items()} if tax_regime is not None else tables_for
+        for status, tables in tables_for.items()} if tax_regime is not None else tables_for
     rmd_divisors = load_rmd_divisors()
     rmd_age = rmd_start_age(scenario.profile.birth_year)
+    partner_rmd_age = rmd_start_age(scenario.partner.birth_year)
     retirement_age = retirement_age if retirement_age is not None else scenario.retirement_age
     scenario = scenario.retiring_at(retirement_age)
 
@@ -635,11 +665,16 @@ def run(
     start_age = scenario.start_age
     state = PortfolioState(scenario, P, balance_scale=balance_scale)
     regimes = _precompute_regimes(scenario, retirement_age)
+    planned_pay = [r.salary_real + r.bonus_real for r in regimes]  # before any job loss
     for lost_age, share in (pay_shares or {}).items():
         if 0 <= lost_age - start_age < T:
             regimes[lost_age - start_age].salary_real *= share
             regimes[lost_age - start_age].bonus_real *= share
+    job_ends = retirement_age if pay_ends_at is None else min(pay_ends_at, retirement_age)
+    for t in range(max(job_ends - start_age, 0), T):
+        regimes[t].salary_real = regimes[t].bonus_real = 0.0
     home: Household = household(scenario, retirement_age)
+    kids = family(scenario)
     for t in np.flatnonzero(~home.you_alive):
         regimes[t].salary_real = regimes[t].bonus_real = 0.0
     # secondary income streams (side hustles, rental, barista) layered on the
@@ -690,7 +725,7 @@ def run(
         """Surcharge tiers for the household: each person on Medicare pays one."""
         custom = irmaa.brackets if not home.couple else None
         tiers = [(b.magi_threshold, b.annual_surcharge) for b in custom] if custom else (
-            tables_for[joint].irmaa_tiers)
+            tables_for["joint" if joint else "single"].irmaa_tiers)
         return [IRMAABracket(magi_threshold=m, annual_surcharge=c * people) for m, c in tiers]
 
     liab_payments, liab_balance = _liability_schedule(scenario, T)
@@ -750,6 +785,14 @@ def run(
     withdrawals_out: dict[str, np.ndarray] = {}  # source -> (P, T) nominal amount drawn
     accessible_out: dict[str, np.ndarray] = {}
 
+    college = state.college
+    college_out = college_unfunded_out = None
+    if college is not None:
+        contrib_pools_out["college"] = np.zeros((P, T), order="F")
+        college_out = np.zeros((P, T + 1), order="F")
+        college_out[:, 0] = college.balance
+        college_unfunded_out = np.zeros((P, T), order="F")
+
     zeros = np.zeros(P)
     # AGI-style MAGI (ordinary incl. taxable SS + LTCG) per year, recorded after
     # each year's fixed point converges — the base IRMAA reads two years later.
@@ -792,6 +835,8 @@ def run(
         magi=magi_hist,
         ss_estimated_monthly_at_fra=benefits.your_estimate,
         partner_ss_estimated_monthly_at_fra=benefits.partner_estimate,
+        college_fund=college_out,
+        college_unfunded=college_unfunded_out,
     )
 
     # guardrails: per-path discretionary spending multiplier and the initial
@@ -820,6 +865,7 @@ def run(
             last_shared = min(last_shared, max(claims, 0))
         if last_shared in shared.states:
             state = shared.resume(last_shared, result)
+            college = state.college
             first_year = last_shared
 
     for t in range(first_year, T):
@@ -832,8 +878,11 @@ def run(
         # today's law. Only ordinary rates + the standard deduction differ, so
         # using tables_eff for every tax call below is safe.
         joint, widowed = home.joint(t), home.widowed(t)
-        tables = tables_for[joint]
-        tables_eff = sunset_for[joint] if (tax_regime is not None and age >= tax_regime.sunset_age) else tables
+        dependents = kids.on_tax_return(t)
+        status = home.filing_status(t, int(kids.dependents[t]))
+        state_rate, state_taxes_ss = scenario.state_tax_at(age)
+        tables = tables_for[status]
+        tables_eff = sunset_for[status] if (tax_regime is not None and age >= tax_regime.sunset_age) else tables
         seniors = home.on_medicare(t, age, SENIOR_DEDUCTION_AGE)
         if seniors:
             tables_eff = replace(tables_eff, standard_deduction=(
@@ -844,6 +893,8 @@ def run(
             # Half the brokerage was theirs, and its gains are wiped out at death.
             state.taxable_basis = state.taxable_basis + 0.5 * np.maximum(
                 state.taxable - state.taxable_basis, 0.0)
+        if widowed:
+            state.leave_everything_to(partner=bool(home.partner_alive[t]))
 
         primary_wages = regime.salary_real * infl
         # annual bonus on the primary salary line: nominal value with optional
@@ -882,21 +933,25 @@ def run(
         ss_nom = ss_annual_real[t] * infl
 
         # RMD comes out of traditional accounts before anything else
+        # Each owner's age decides when theirs start and how large they are.
+        rmd = zeros
         if age >= rmd_age:
-            divisor = rmd_divisors.get(min(age, max(rmd_divisors)), None)
-            rmd = state.trad / divisor if divisor else zeros
-            state.trad = state.trad - rmd
-        else:
-            rmd = zeros
+            rmd = (state.trad - state.trad_partner) / rmd_divisors[min(age, max(rmd_divisors))]
+        if home.couple and home.partner_ages[t] >= partner_rmd_age:
+            partner_rmd = state.trad_partner / rmd_divisors[
+                min(int(home.partner_ages[t]), max(rmd_divisors))]
+            state.trad_partner = state.trad_partner - partner_rmd
+            rmd = rmd + partner_rmd
+        state.trad = state.trad - rmd
 
         # 72(t) payments are forced out like an RMD, without the penalty. They are
         # sized once, at retirement, and stay level in nominal dollars. Until they end,
         # nothing else may leave that account or the penalty applies back to the start.
-        trad_open = policy.traditional_open(age, retirement_age, PENALTY_FREE_AGE)
+        access = _access(scenario, home, t, age, retirement_age)
         sepp = zeros
         if policy.early_access == "sepp" and t_retire <= t < sepp_end:
             if sepp_level is None:
-                state.sepp = state.trad * policy.sepp_share
+                state.sepp = (state.trad - state.trad_partner) * policy.sepp_share
                 state.trad = state.trad - state.sepp
                 sepp_level = state.sepp * sepp_payment_rate(age, policy.sepp_rate)
             sepp = np.minimum(sepp_level, state.sepp)
@@ -924,6 +979,19 @@ def run(
             ess_nom = ess_med + (ess_nom - ess_med) * spending_scale
             disc_nom = disc_med + (disc_nom - disc_med) * spending_scale
         ess_nom = ess_nom + liab_payments[t]  # loan payments: essential, non-inflating
+        # Children are a commitment, not a lever: neither spending scale nor guardrail.
+        # The college fund pays first, so the spending rules see only what it leaves.
+        college_nom = kids.college[t] * infl
+        from_fund = college_saved = college_gain = zeros
+        if college is not None:
+            if t < min(kids.save_until, t_retire):
+                college_saved = scenario.college_savings.annual_contribution * infl
+            from_fund, left_over, college_gain = college.year(
+                college_saved, college_nom, close=t == kids.close_at)
+            college_unfunded_out[:, t] = college_nom - from_fund
+            contrib_pools_out["college"][:, t] = college_saved
+        childrens_benefits = benefits.childrens[t] * infl
+        ess_nom = ess_nom + kids.upbringing[t] * infl + college_nom - from_fund
 
         if t >= t_retire and strat.kind == "percent_portfolio":
             # Portfolio-percentage family: discretionary spending is set from the
@@ -942,14 +1010,15 @@ def run(
             #
             # The year's RMD has already left the traditional pool but is money in
             # hand, so it stays in the base.
-            pct_base = sum(state.accessible(age, trad_open).values()) + rmd
+            pct_base = sum(state.accessible(access).values()) + rmd
             if strat.rate_mode == "vpw":
                 rate = _vpw_rate(scenario.profile.horizon_age - age + 1, strat.vpw_real_return)
             else:
                 rate = strat.rate
             # The share is what the portfolio supplies. Benefits, pensions and part-time
             # pay are spent on top of it, not saved.
-            disc_target = np.maximum(rate * pct_base + ss_nom + wages - ess_nom, 0.0)
+            disc_target = np.maximum(
+                rate * pct_base + ss_nom + childrens_benefits + wages - ess_nom, 0.0)
             # endowment (Yale) smoothing: blend the portfolio-driven target with
             # last year's realized discretionary, carried in real terms and reflated.
             if strat.smoothing > 0.0 and prev_disc_real is not None:
@@ -977,12 +1046,14 @@ def run(
         medical_nom = ess_med + disc_med * spend_mult
         hsa_med = np.minimum(scenario.hsa.utilization * medical_nom, state.hsa)
         state.hsa = state.hsa - hsa_med
-        oop_expenses = expenses_nom - hsa_med
+        oop_expenses = expenses_nom - hsa_med + college_saved
 
         # one-time events this year
         general_out = zeros
         forced: dict[WithdrawalSource, np.ndarray] = {}
         windfalls: list[tuple[AccountType, np.ndarray]] = []
+        if college is not None and t == kids.close_at:
+            windfalls.append((AccountType.taxable, left_over))
         for ev in onetime.get(t, []):
             amount_nom = abs(ev.amount) * infl
             if ev.amount < 0:
@@ -1049,7 +1120,7 @@ def run(
         # Bracket-filled decumulation (59.5+ only) holds the traditional spending
         # draw under a taxable-income ceiling; the ladder then fills any room left.
         # Inert before 59.5, where traditional is locked behind the penalty anyway.
-        wd_active = policy.mode == "bracket_filled" and trad_open
+        wd_active = policy.mode == "bracket_filled" and access.trad
         itemizes = housing is not None and scenario.housing.itemize_deductions
         # IRMAA keys off MAGI from two years prior (the statutory lag), so it is a
         # known cost within the year: a conversion spike shows its surcharge two
@@ -1063,13 +1134,25 @@ def run(
         # Marketplace cover lasts from the last job in the household to Medicare. A
         # couple's premium is for two, so one person pays half.
         insured = sum(a < aca.coverage_end_age for a in home.ages_alive(t, age))
-        aca_active = (aca.enabled and max(retirement_age, aca.coverage_start_age or 0) <= age
+        # In a couple the main person may have no job of their own: then cover came with
+        # the partner's.
+        no_job = home.couple and planned_pay[t] <= 0 and not any(
+            is_earned and pay > 0 for pay, _, is_earned in secondary_income[t])
+        job_over = age >= job_ends or not home.you_alive[t] or no_job
+        aca_active = (aca.enabled and job_over and age >= aca.coverage_start_age
                       and partner_wages[0] <= 0 and insured > 0)
         aca_year = aca
         if home.couple and aca_active:
             aca_year = aca.model_copy(update={
                 "benchmark_annual": aca.benchmark_annual * insured / 2,
                 "actual_annual": aca.actual_annual * insured / 2, "fpl_base_single": 0.0})
+        if aca_active and dependents is not None:
+            # Children raise the poverty line, and with it the subsidy. The premium is
+            # the household's own figure.
+            two = home.couple and joint
+            line = aca_year.fpl_base_single or tables_for["joint" if two else "single"].aca_fpl
+            aca_year = aca_year.model_copy(update={
+                "fpl_base_single": line + kids.dependents[t] * tables.aca_fpl_extra})
 
         def _ceiling(name: str, custom: float) -> float:
             return custom if name == "custom" else float(
@@ -1079,30 +1162,32 @@ def run(
             YearRules(
                 age=age, calendar_year=scenario.sim.start_year + t,
                 tables=tables, tables_eff=tables_eff,
-                state_rate=scenario.profile.state_tax_rate,
-                state_taxes_ss=scenario.profile.state_taxes_ss,
+                state_rate=state_rate, state_taxes_ss=state_taxes_ss,
                 waterfall=waterfall_by_year[t],
-                withdrawal_order=policy.late_order if trad_open else policy.order,
+                withdrawal_order=policy.late_order if access.trad else policy.order,
                 cash_buffer=policy.cash_buffer,
                 allow_early_trad=policy.allow_early_trad_with_penalty,
-                trad_open=trad_open,
+                access=access,
                 withdrawal_top=(_ceiling(policy.bracket_top, policy.custom_top)
                                 if wd_active else None),
                 conversion_amount=(conv_rule.annual_amount
                                    if conv_active and conv_rule.kind == "fixed" else None),
                 conversion_top=(_ceiling(conv_rule.bracket_top, conv_rule.custom_top)
                                 if conv_active and conv_rule.kind == "fill_bracket" else None),
-                protect_aca_subsidy=conv_rule.protect_aca_subsidy,
+                protect_aca_subsidy=conv_rule.kind != "none" and conv_rule.protect_aca_subsidy,
                 aca=aca_year if aca_active else None,
                 irmaa_brackets=irmaa_brackets if not irmaa_lagged else None,
                 mortgage_interest=housing.interest[t] if itemizes else None,
                 property_tax=housing.property_tax[t] if itemizes else 0.0,
+                kids=dependents,
             ),
             YearInputs(
                 state=state, infl=infl, wages=wages, earned=earned,
                 partner_earned=partner_wages, match_cap=match_cap,
-                ss_benefits=ss_nom, rmd=rmd, interest=interest, dividends=dividends,
-                rebalance_gain=rebal_gain, expenses=oop_expenses + general_out,
+                ss_benefits=ss_nom, rmd=rmd, other_ordinary=college_gain, interest=interest, dividends=dividends,
+                rebalance_gain=rebal_gain, 
+                expenses=(oop_expenses + general_out + tables.early_penalty * college_gain
+                          - childrens_benefits),
                 irmaa_cost=(irmaa_surcharge(magi_hist[:, t - 2], irmaa_brackets, infl)
                             if irmaa_lagged else zeros),
                 limits=limits, forced=forced,
@@ -1127,7 +1212,7 @@ def run(
 
         # ---- apply the converged plan
         magi_hist[:, t] = year.ordinary + year.ltcg
-        apply_plan(state, wplan, age)
+        apply_plan(state, wplan, access)
         # A path fails if spending went unfunded (hard shortfall) or, once retired,
         # could only be funded by tapping traditional accounts before 59.5 and paying
         # the 10% penalty: that means the retirement date was too early, and agrees
@@ -1161,11 +1246,13 @@ def run(
         # provisional-income "torpedo", and any long-term gains pushed out of the
         # 0% band. A finite difference around the converged plan — it tells you
         # what filling the bracket one notch higher would actually cost.
+        deferred = year.contributions.get(AccountType.trad_401k, 0.0)
+
         def _tax_at(ordinary_income: np.ndarray) -> np.ndarray:
             return taxmod.tax_on_income(
                 ordinary_income, year.ltcg, interest, ss_nom, tables, tables_eff, infl,
-                scenario.profile.state_tax_rate, scenario.profile.state_taxes_ss,
-                year.itemized).total
+                state_rate, state_taxes_ss, year.itemized, dependents,
+                earned - deferred).total
 
         bump = 1000.0 * infl
         # NIIT rides the readout too: the bumped ordinary income is not investment
@@ -1191,6 +1278,7 @@ def run(
         effective_rate_out[:, t] = np.divide(
             year.income_taxes, income_base, out=np.zeros(P), where=income_base > 1.0)
 
+        partner_share = _partner_share(partner_wages, earned)
         leftover = year.available
         for acc_type, amount in year.contributions.items():
             leftover = leftover - amount
@@ -1200,9 +1288,11 @@ def run(
                 contrib_pools_out["taxable"][:, t] += amount
             elif acc_type in (AccountType.trad_401k, AccountType.trad_ira):
                 state.trad = state.trad + amount
+                state.trad_partner = state.trad_partner + amount * partner_share
                 contrib_pools_out["trad"][:, t] += amount
             elif acc_type in ROTH_TYPES:
                 state.roth = state.roth + amount
+                state.roth_partner = state.roth_partner + amount * partner_share
                 state.roth_contrib_basis = state.roth_contrib_basis + amount
                 contrib_pools_out["roth"][:, t] += amount
             elif acc_type is AccountType.hsa:
@@ -1214,6 +1304,8 @@ def run(
         state.cash = state.cash + np.maximum(leftover, 0.0)
         contrib_pools_out["cash"][:, t] += np.maximum(leftover, 0.0)
         state.trad = state.trad + year.match
+        state.trad_partner = state.trad_partner + year.match * _partner_share(
+            home.partner_match_pct * home.partner_salary[t] * infl, match_cap)
         contrib_pools_out["match"][:, t] = year.match
 
         if conv_active:
@@ -1260,6 +1352,10 @@ def run(
             out=_blend(regime.weights), where=invested_total > 0)
         state.grow(pool_returns, paths.cash[:, t],
                    hsa_cash_buffer=scenario.hsa.cash_buffer * infl)
+        if college is not None:
+            stocks = kids.college_stocks(t) if t < kids.close_at else 0.0
+            college.grow(_blend((stocks, 1.0 - stocks, 0.0)))
+            college_out[:, t + 1] = college.balance
 
         nw[:, t + 1] = state.total_net_worth() - liab_balance[t + 1]
         for n in pool_names:
@@ -1269,10 +1365,10 @@ def run(
         spending_mult_out[:, t] = spend_mult
         aca_subsidy_out[:, t] = year.aca_subsidy
         net_health_cost_out[:, t] = year.net_premium + year.irmaa_cost
-        ss_out[:, t] = ss_nom
-        expenses_out[:, t] = expenses_nom
+        ss_out[:, t] = ss_nom + childrens_benefits
+        expenses_out[:, t] = expenses_nom + from_fund
         contributions_out[:, t] = sum(year.contributions.values(), start=zeros) + year.match
-        for src, amount in state.accessible(age, trad_open).items():
+        for src, amount in state.accessible(access).items():
             accessible_out.setdefault(src, np.zeros((P, T), order="F"))[:, t] = amount
 
     # die-with-zero floor: did each path end with at least the legacy target (real)?

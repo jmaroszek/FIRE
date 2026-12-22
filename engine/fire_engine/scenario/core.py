@@ -20,6 +20,8 @@ from .spending import (
 from .health import ACAConfig, HSARule, IRMAAConfig, LTCConfig, SocialSecurity
 from .housing import HousingConfig
 from .partner import Partner
+from .family import Child, CollegeSavings
+from .relocation import Relocation
 from .events import Event
 
 
@@ -103,6 +105,11 @@ class Scenario(BaseModel):
     housing: HousingConfig = HousingConfig()
     # A spouse filing jointly (off by default: one person filing as single).
     partner: Partner = Field(default_factory=Partner)
+    # Children, born or planned, and the college fund they share.
+    children: list[Child] = Field(default_factory=list)
+    college_savings: CollegeSavings = Field(default_factory=CollegeSavings)
+    # Moves to a place with another state tax rate or cost of living.
+    relocations: list[Relocation] = Field(default_factory=list)
     events: list[Event] = Field(default_factory=list)
     sim: SimSettings = SimSettings()
 
@@ -138,12 +145,27 @@ class Scenario(BaseModel):
 
         changed = {}
         for name in ("expense_streams", "medical_streams", "income_streams",
-                     "allocation_schedule", "pool_allocation_schedule"):
+                     "allocation_schedule", "pool_allocation_schedule", "relocations"):
             before = getattr(self, name)
             after = [moved(item) for item in before]
             if any(a is not b for a, b in zip(after, before)):
                 changed[name] = after
         return self.model_copy(update=changed) if changed else self
+
+    def _move_values(self, age: int, name: str) -> list:
+        moves = sorted((m for m in self.relocations if m.start_age <= age),
+                       key=lambda m: m.start_age)
+        return [v for m in moves if (v := getattr(m, name)) is not None]
+
+    def state_tax_at(self, age: int) -> tuple[float, bool]:
+        """State income tax rate, and whether the state taxes Social Security."""
+        rate = [self.profile.state_tax_rate, *self._move_values(age, "state_tax_rate")][-1]
+        taxes_ss = [self.profile.state_taxes_ss, *self._move_values(age, "state_taxes_ss")][-1]
+        return rate, taxes_ss
+
+    def price_level_at(self, age: int) -> float:
+        """Everyday prices where you live at `age`, compared with where you live today."""
+        return 1.0 + [0.0, *self._move_values(age, "spending_change")][-1]
 
     def event_year_index(self, event: Event) -> int:
         """Map an event to a 0-based simulation year index."""
@@ -154,6 +176,12 @@ class Scenario(BaseModel):
         else:
             raise ValueError(f"event {event.name!r} needs a year or an age")
         return year - self.sim.start_year
+
+
+def require_runnable(scenario: Scenario) -> None:
+    errors = validate_invariants(scenario)
+    if errors:
+        raise ValueError("invalid scenario: " + "; ".join(errors))
 
 
 def validate_invariants(scenario: Scenario) -> list[str]:

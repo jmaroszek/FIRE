@@ -55,10 +55,13 @@ from .events import (
     Event,
 )
 from .partner import Partner
+from .family import ADULT_AGE, CHILDCARE_END_AGE, Child, CollegeSavings
+from .relocation import Relocation
 from .core import (
     Profile,
     SimSettings,
     Scenario,
     example_scenario,
+    require_runnable,
     validate_invariants,
 )

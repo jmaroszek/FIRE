@@ -11,6 +11,7 @@ from __future__ import annotations
 from .engine import (
     _expand_housing_streams, _housing_schedule, _liability_schedule, _precompute_regimes,
 )
+from .family import college_fund_at
 from .household import household, partner_earnings
 from .scenario import Event, EventKind, ExpenseStream, Liability, RegimeOverrides, Scenario
 from .social_security import covered_earnings_by_age
@@ -37,6 +38,7 @@ def aged_to(scenario: Scenario, age: int) -> Scenario:
         if not stream.inflates:
             stream.annual /= prices
     s.ltc.annual_cost *= (1.0 + s.ltc.extra_inflation) ** years
+    s.college_savings.balance, s.college_savings.contributed = college_fund_at(scenario, years)
     s.housing.home_price *= (1.0 + s.housing.appreciation_real) ** years
     for income in s.income_streams:
         first = max(income.start_age if income.start_age is not None else scenario.start_age,

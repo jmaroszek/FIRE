@@ -17,7 +17,7 @@ from dataclasses import dataclass, fields
 import numpy as np
 
 from . import taxes as taxmod
-from .accounts import PortfolioState, WithdrawalPlan, plan_withdrawals
+from .accounts import Access, PortfolioState, WithdrawalPlan, plan_withdrawals
 from .contributions import allocate_waterfall
 from .health_costs import (
     ACA_CLIFF_FPL,
@@ -47,7 +47,7 @@ class YearRules:
     withdrawal_order: list[WithdrawalSource]
     cash_buffer: float  # today's $
     allow_early_trad: bool
-    trad_open: bool  # traditional money is penalty-free
+    access: Access  # whose retirement money is penalty-free
     # Taxable income (today's $) that traditional spending draws may fill; None = no cap.
     withdrawal_top: float | None = None
     # Roth conversions: a fixed amount or a taxable-income ceiling, both today's $.
@@ -59,6 +59,7 @@ class YearRules:
     # Homeowner deductions (nominal); None = take the standard deduction.
     mortgage_interest: float | None = None
     property_tax: float = 0.0
+    kids: taxmod.Dependents | None = None
 
 
 @dataclass
@@ -73,6 +74,7 @@ class YearInputs:
     match_cap: np.ndarray  # most the employers will match
     ss_benefits: np.ndarray
     rmd: np.ndarray
+    other_ordinary: np.ndarray  # taxed as ordinary income, but no cash of its own
     interest: np.ndarray
     dividends: np.ndarray
     rebalance_gain: np.ndarray
@@ -134,8 +136,9 @@ def _put(target, idx, part) -> None:
 def solve_year(rules: YearRules, inputs: YearInputs) -> YearSolution:
     x = inputs
     zeros = np.zeros_like(x.infl)
-    # (pretax, conversion, withdrawal ordinary, withdrawal gains, penalty base, itemized)
-    guess = (zeros,) * 6
+    # (pretax, 401(k) part of it, conversion, withdrawal ordinary, withdrawal gains,
+    # penalty base, itemized)
+    guess = (zeros,) * 7
     solution: YearSolution | None = None
     active: np.ndarray | None = None  # indices still iterating; None = every path
 
@@ -167,7 +170,7 @@ def solve_year(rules: YearRules, inputs: YearInputs) -> YearSolution:
 
 def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolution, tuple]:
     """One pass: tax the guessed plan, then re-plan with that tax bill."""
-    pretax, conv, w_ordinary, w_ltcg, w_penalty, itemized = guess
+    pretax, deferred, conv, w_ordinary, w_ltcg, w_penalty, itemized = guess
     infl, tables = x.infl, rules.tables
     zeros = np.zeros_like(infl)
 
@@ -175,13 +178,14 @@ def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolutio
     # stacking of gains itself; see taxes.income_tax.
     tax = taxmod.income_tax(
         wages=x.wages, payroll_wages=x.earned,
-        partner_wages=x.partner_earned, pretax=pretax, rmd=x.rmd, conversions=conv,
+        partner_wages=x.partner_earned, pretax=pretax, deferred=deferred, rmd=x.rmd + x.other_ordinary,
+        conversions=conv,
         withdrawal_ordinary=w_ordinary, cash_interest=x.interest,
         dividends=x.dividends, withdrawal_ltcg=w_ltcg + x.rebalance_gain,
         withdrawal_penalty_base=w_penalty, ss_benefits=x.ss_benefits,
         tables=tables, tables_eff=rules.tables_eff, infl=infl,
         state_rate=rules.state_rate, itemized=itemized,
-        state_taxes_ss=rules.state_taxes_ss,
+        state_taxes_ss=rules.state_taxes_ss, kids=rules.kids,
     )
     agi = tax.ordinary + tax.ltcg
 
@@ -226,14 +230,30 @@ def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolutio
         involuntary = tax.ordinary - w_ordinary - conv
         trad_cap = np.maximum(rules.withdrawal_top * infl + deduction - involuntary, 0.0)
 
-    plan = plan_withdrawals(
-        x.state, need, rules.age, rules.withdrawal_order,
-        cash_buffer_nominal=rules.cash_buffer * infl,
-        allow_early_trad=rules.allow_early_trad,
-        forced=x.forced or None,
-        trad_ordinary_cap=trad_cap,
-        trad_open=rules.trad_open,
-    )
+    def withdraw(cap: np.ndarray | None) -> WithdrawalPlan:
+        return plan_withdrawals(
+            x.state, need, rules.age, rules.withdrawal_order,
+            cash_buffer_nominal=rules.cash_buffer * infl,
+            allow_early_trad=rules.allow_early_trad,
+            forced=x.forced or None,
+            trad_ordinary_cap=cap,
+            access=rules.access,
+        )
+
+    if (rules.protect_aca_subsidy and aca is not None and aca.subsidy_rules == "current_law"
+            and WithdrawalSource.trad in rules.withdrawal_order):
+        # Traditional money may fill the room left under the income limit, and Roth money
+        # covers the rest. Where Roth cannot cover it the subsidy is lost either way, so
+        # the Roth is kept.
+        room = np.maximum(ACA_CLIFF_MARGIN * ACA_CLIFF_FPL * fpl
+                          - (aca_magi - conv - w_ordinary), 0.0)
+        usual = np.full_like(infl, np.inf) if trad_cap is None else trad_cap
+        plan = withdraw(np.minimum(usual, room))
+        lost = plan.ordinary_income > room + 1.0
+        if lost.any():
+            plan = withdraw(np.where(lost, usual, np.minimum(usual, room)))
+    else:
+        plan = withdraw(trad_cap)
 
     new_conv = zeros
     if rules.conversion_amount is not None or rules.conversion_top is not None:
@@ -256,6 +276,6 @@ def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolutio
         irmaa_cost=irmaa_cost, available=available, need=need, contributions=contrib,
         pretax=new_pretax, match=match, conversion=new_conv, withdrawals=plan,
     )
-    outcome = (new_pretax, new_conv, plan.ordinary_income, plan.ltcg_income,
+    outcome = (new_pretax, contrib.get(AccountType.trad_401k, zeros), new_conv, plan.ordinary_income, plan.ltcg_income,
                plan.penalty_base, itemized)
     return solution, outcome

@@ -2,7 +2,7 @@
 // for dragging, splitting and tying a range to retirement are testable.
 
 import { makeUiId } from "./expenseSections";
-import type { ExpenseStream, LifePhase, Scenario } from "./types";
+import type { ExpenseStream, LifePhase, Relocation, Scenario } from "./types";
 
 /** Anything that runs from one age to another, both included. */
 export interface Ranged {
@@ -80,6 +80,7 @@ export function followRetirement(s: Scenario): Scenario {
     income_streams: followAll(s.income_streams, age),
     allocation_schedule: inOrder(followAll(s.allocation_schedule, age)),
     pool_allocation_schedule: inOrder(followAll(s.pool_allocation_schedule, age)),
+    relocations: followAll(s.relocations, age),
   };
   const same = (Object.keys(next) as (keyof typeof next)[]).every((k) => next[k] === s[k]);
   return same ? s : { ...s, ...next } as Scenario;
@@ -240,10 +241,17 @@ export function addPhase(s: Scenario): Scenario {
 const totalAt = (streams: ExpenseStream[], age: number) =>
   streams.reduce((sum, e) => sum + (activeIn(e, age) ? e.annual : 0), 0);
 
-/** Living costs a year, averaged over a stretch of ages. */
+/** Everyday prices where you live at `age`, against where you live today. */
+export function priceLevelAt(relocations: Relocation[] | undefined, age: number): number {
+  const latest = (relocations ?? []).filter((m) => activeIn({ start_age: m.start_age }, age))
+    .sort((a, b) => a.start_age - b.start_age).pop();
+  return 1 + (latest?.spending_change ?? 0);
+}
+
+/** Living costs a year, averaged over a stretch of ages, at the prices where you live then. */
 export function averageSpending(s: Scenario, from: number, to: number): number {
   let sum = 0;
-  for (let age = from; age <= to; age++) sum += totalAt(s.expense_streams, age);
+  for (let age = from; age <= to; age++) sum += totalAt(s.expense_streams, age) * priceLevelAt(s.relocations, age);
   return sum / Math.max(to - from + 1, 1);
 }
 
@@ -261,7 +269,8 @@ export function setSpending(s: Scenario, from: number, to: number, target: numbe
   }
   const scaled = scaleSpending(s, target / now, (e) => [Math.max(startOf(e, life), from), Math.min(endOf(e, life), to)]);
   // whole dollars rarely add up to the target, so the largest cost takes the difference
-  const off = Math.round(target - averageSpending(scaled, from, to));
+  const prices = averageSpending(s, from, to) / averageSpending({ ...s, relocations: [] }, from, to);
+  const off = Math.round((target - averageSpending(scaled, from, to)) / prices);
   const largest = scaled.expense_streams.filter((e) => startOf(e, life) === from && endOf(e, life) === to)
     .sort((a, b) => b.annual - a.annual)[0];
   return off === 0 || !largest ? scaled : { ...scaled, expense_streams: scaled.expense_streams.map((e) =>

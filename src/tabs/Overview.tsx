@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { FanChart } from "../components/charts";
 import { Figures, Section, Working, fmtMoney, fmtPct } from "../components/ui";
@@ -123,11 +123,19 @@ function figuresFor(stage: Stage, s: Scenario, result: SimulateResult): Figure[]
   ];
 }
 
+/** A family's plan can have 16 of these. The next few are what a reader acts on. */
+const MILESTONES_SHOWN = 8;
+
 function Milestones({ items, birthYear }: { items: Milestone[]; birthYear: number }) {
+  const [all, setAll] = useState(false);
+  // hiding one or two is not worth a button
+  const long = items.length > MILESTONES_SHOWN + 2;
+  const shown = long && !all ? items.filter((m, i) => i < MILESTONES_SHOWN || m.major) : items;
   return (
+    <>
     <ol className="milestones">
-      {items.map((m) => (
-        <li key={`${m.age}-${m.label}`} className={m.major ? "is-major" : ""}>
+      {shown.map((m, i) => (
+        <li key={`${i}-${m.age}-${m.label}`} className={m.major ? "is-major" : ""}>
           <span className="milestone-age">{m.age}</span>
           <span>
             <span className="milestone-label">{m.label}</span>
@@ -136,6 +144,12 @@ function Milestones({ items, birthYear }: { items: Milestone[]; birthYear: numbe
         </li>
       ))}
     </ol>
+    {long && (
+      <button type="button" className="link-action" aria-expanded={all} onClick={() => setAll(!all)}>
+        {all ? "Show Fewer" : `Show All ${items.length}`}
+      </button>
+    )}
+    </>
   );
 }
 

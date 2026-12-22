@@ -46,6 +46,13 @@ export function planChanges(from: Scenario, to: Scenario): string[] {
       out.push(after.first_death === "none" ? "no survivor years" : "new survivor years");
     }
   }
+  const kids = [from.children?.length ?? 0, to.children?.length ?? 0];
+  if (kids[0] !== kids[1]) out.push(kids[1] === 0 ? "no children" : kids[1] === 1 ? "one child" : `${kids[1]} children`);
+  // a move tied to retirement changes its age with it, which is not a second difference
+  const moves = (s: Scenario) => JSON.stringify((s.relocations ?? []).map((m) => (m.starts_at_retirement ? { ...m, start_age: null } : m)));
+  if (moves(from) !== moves(to)) {
+    out.push(to.relocations?.length ? "a move" : "no move");
+  }
   const access = to.withdrawal_policy.early_access ?? "none";
   if ((from.withdrawal_policy.early_access ?? "none") !== access) out.push(EARLY_ACCESS[access]);
   if (from.housing?.enabled !== to.housing?.enabled) out.push(to.housing?.enabled ? "with a home" : "no home");

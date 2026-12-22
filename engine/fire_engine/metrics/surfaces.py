@@ -15,7 +15,7 @@ from .success import BLOCK_PATHS, run_by_retirement_age
 def _living_expenses_at(scenario: Scenario, at_age: int) -> float:
     """Non-medical expense streams active at an age — the slice spending_scale
     flexes (medical and loan payments are held fixed)."""
-    return sum(
+    return scenario.price_level_at(at_age) * sum(
         s.annual for s in scenario.expense_streams
         if not s.is_medical
         and (s.start_age is None or s.start_age <= at_age)

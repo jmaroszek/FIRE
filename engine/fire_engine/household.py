@@ -11,9 +11,10 @@ from dataclasses import dataclass
 import numpy as np
 
 from .constants import MEDICARE_AGE
+from .family import CHILD_SURVIVOR_SHARE, family, family_maximum
 from .scenario import SS_CLAIMING_FACTORS, Scenario
 from .social_security import covered_earnings_by_age, earnings_record, estimate_monthly_at_fra, estimate_pia
-from .taxes import load_tax_tables
+from .taxes import FilingStatus, load_tax_tables
 
 FULL_RETIREMENT_AGE = 67
 LATEST_CLAIM = 70
@@ -24,6 +25,8 @@ SURVIVOR_CUT_AT_60 = 0.285
 # paid, or this share of their full benefit if that is larger (POMS RS 00615.320).
 SURVIVOR_CAP = 0.825
 SPOUSE_SHARE = 0.5
+# A widowed parent keeps the joint tax rates for two more years (IRC 2(a)).
+JOINT_RATES_AFTER_DEATH = 2
 
 
 @dataclass(frozen=True)
@@ -47,6 +50,14 @@ class Household:
 
     def widowed(self, t: int) -> bool:
         return self.couple and t > self.last_year_together
+
+    def filing_status(self, t: int, dependents: int) -> FilingStatus:
+        if self.joint(t):
+            return "joint"
+        if dependents == 0:
+            return "single"
+        recent = self.couple and t <= self.last_year_together + JOINT_RATES_AFTER_DEATH
+        return "surviving_spouse" if recent and self.last_year_together >= 0 else "head_of_household"
 
     def ages_alive(self, t: int, age: int) -> list[int]:
         """Age of each person alive in year `t`; `age` is the main person's."""
@@ -101,6 +112,7 @@ class Benefits:
     partners: np.ndarray
     your_estimate: float  # monthly at full retirement age, from the plan's earnings
     partner_estimate: float
+    childrens: np.ndarray  # after a parent's death; not taxed on the parent's return
 
     @property
     def total(self) -> np.ndarray:
@@ -152,7 +164,7 @@ def social_security(scenario: Scenario, home: Household, salary_real: list[float
     yours = np.where(ages >= ss.claiming_age,
                      your_full * 12 * _own_factor(ss.claiming_age) * ss.haircut, 0.0)
     if not home.couple:
-        return Benefits(yours, np.zeros(T), your_estimate, 0.0)
+        return Benefits(yours, np.zeros(T), your_estimate, 0.0, np.zeros(T))
 
     ps = scenario.partner.social_security
     partner_estimate = estimate_monthly_at_fra(
@@ -171,6 +183,7 @@ def social_security(scenario: Scenario, home: Household, salary_real: list[float
         partners = partners + both * yearly * _spouse_factor(int(p_ages[t])) * _top_up(
             partner_full, ps.claiming_age, your_full)
 
+    childrens = np.zeros(T)
     last = home.last_year_together
     if last < T:
         you_die = not home.you_alive[-1]
@@ -194,4 +207,13 @@ def social_security(scenario: Scenario, home: Household, salary_real: list[float
         kept = np.maximum(own_only, survivor)
         yours = np.where(after, 0.0 if you_die else kept, yours)
         partners = np.where(after, kept if you_die else 0.0, partners)
-    return Benefits(yours, partners, your_estimate, partner_estimate)
+        # What the survivor and the children are paid on this record shares one family
+        # limit. The survivor's own benefit is outside it (20 CFR 404.403).
+        limit = 12 * family_maximum(dead_full, load_tax_tables(scenario.tables_year))
+        # A child born after the year that follows a death is not the dead parent's.
+        theirs = scenario.model_copy(update={"children": [
+            c for c in scenario.children if c.birth_year <= scenario.sim.start_year + last + 1]})
+        wanted = CHILD_SURVIVOR_SHARE * 12 * dead_full * family(theirs).minors
+        room = np.maximum(limit * ss.haircut - np.maximum(survivor - own_only, 0.0), 0.0)
+        childrens = np.where(after, np.minimum(wanted * ss.haircut, room), 0.0)
+    return Benefits(yours, partners, your_estimate, partner_estimate, childrens)
