@@ -127,5 +127,6 @@ Each entry below is its own commit, so any one of them can be reverted alone
   the background and could lose one when both finished together, or both if the app closed first.
 - Savings rates on Overview, Cash Flow and Compare now all measure against take-home pay, and
   the home's share of your ending net worth is the home's own value.
+- Healthcare and Cash Flow fit smaller windows, and Healthcare no longer has a large empty card.
 - **The guide matches 1.1**, with new pictures. The three demo plans are in `docs/demo-plans`,
   and `scripts/capture_screenshots.mjs` retakes every picture from them.

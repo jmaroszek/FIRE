@@ -356,51 +356,31 @@ main { padding: 18px; max-width: 1500px; width: 100%; margin: 0 auto; }
   min-width: 340px;
 }
 
-/* Healthcare: the medical-stream editor has a dense row of inputs, while ACA and
-   IRMAA are compact MAGI-dependent premium controls. Give the table the wide
-   lane and stack the premium toggles together. */
-.healthcare-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: stretch;
-}
-.healthcare-grid .card { min-width: 0; }
+/* Healthcare: spending and long-term care side by side, then the income-linked
+   premiums across the full width with ACA and IRMAA next to each other. */
+.healthcare-grid { display: flex; flex-direction: column; align-items: stretch; }
+.healthcare-grid .card { flex: none; min-width: 0; }
 .healthcare-left-stack {
-  grid-column: span 2;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr));
   gap: 16px;
-  min-width: 0;
-  min-height: 0;
 }
-.healthcare-grid .healthcare-medical {
-  flex: 1 1 auto;
-  min-height: 220px;
-  display: flex;
-  flex-direction: column;
+.healthcare-premiums {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-content: start;
+  gap: 0 40px;
 }
-.healthcare-grid .healthcare-ltc { flex: 0 0 auto; }
-.healthcare-ltc .hint { max-width: 760px; }
-.healthcare-grid .healthcare-premiums { grid-column: span 1; }
-.healthcare-grid .card.full { grid-column: 1 / -1; }
-.medical-table-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-.healthcare-medical .table.fit { width: 100%; table-layout: fixed; }
+.healthcare-premiums > .card-head, .healthcare-premiums > .card-head + :last-child { grid-column: 1 / -1; }
+.medical-table-scroll { overflow-x: auto; }
+.healthcare-medical .table.fit { width: 100%; min-width: 520px; table-layout: fixed; }
 .healthcare-medical .namecell input { width: 100%; }
-.healthcare-medical .table th:nth-child(1) { width: 42%; }
+.healthcare-medical .table th:nth-child(1) { width: 34%; }
 .healthcare-medical .table th:nth-child(2) { width: 18%; }
-.healthcare-medical .table th:nth-child(3) { width: 18%; }
-.healthcare-medical .table th:nth-child(4) { width: 14%; }
+.healthcare-medical .table th:nth-child(3) { width: 25%; }
+.healthcare-medical .table th:nth-child(4) { width: 15%; }
 .healthcare-medical .table th:nth-child(5) { width: 8%; }
 .healthcare-medical .table .agecell .numwrap input { max-width: 52px; }
-.premium-modeling-block + .premium-modeling-block {
-  border-top: 1px solid var(--border);
-  margin-top: 16px;
-  padding-top: 14px;
-}
 .premium-modeling-block h4 {
   margin: 0 0 10px;
   font-size: 13px;
@@ -408,9 +388,9 @@ main { padding: 18px; max-width: 1500px; width: 100%; margin: 0 auto; }
 }
 .premium-fields {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: flex-end;
 }
 .premium-row {
   display: flex;
@@ -423,11 +403,7 @@ main { padding: 18px; max-width: 1500px; width: 100%; margin: 0 auto; }
 .healthcare-premiums .hint { max-width: 100%; }
 
 @media (max-width: 900px) {
-  .healthcare-grid { grid-template-columns: 1fr; }
-  .healthcare-left-stack,
-  .healthcare-grid .healthcare-medical,
-  .healthcare-grid .healthcare-premiums,
-  .healthcare-grid .card.full { grid-column: auto; }
+  .healthcare-premiums { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }
 
 /* Housing: when enabled, keep the core inputs and the loan what-if table in the
@@ -674,7 +650,7 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
    leftover space (capped so its bars don't stretch absurdly wide), and the row
    wraps the panel below the table on narrow viewports. */
 .card-split { display: flex; flex-wrap: wrap; gap: 16px 36px; align-items: flex-start; }
-.card-split-main { flex: 0 0 auto; }
+.card-split-main { flex: 0 0 auto; min-width: 0; max-width: 100%; overflow-x: auto; }
 /* Grow the left column to fill the row so the side panel stays anchored in the
    right-hand gutter even when the main column is short (e.g. no income streams,
    just the header) instead of drifting in beside it. */
@@ -726,7 +702,7 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #0f141b;
-  overflow: hidden;
+  overflow-x: auto; /* the row buttons stay reachable in a small window */
 }
 .expense-section-head {
   display: flex;
@@ -848,8 +824,7 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
 .stat-sub { color: var(--muted); font-size: 12px; }
 
 /* Income shock: before/after numbers lead, inputs sit in a column to the right. */
-.shock-body { display: flex; align-items: flex-start; gap: 40px; flex-wrap: wrap; }
-.shock-inputs { flex-direction: column; align-items: flex-start; gap: 12px; }
+.shock-body { display: flex; align-items: flex-start; gap: 18px 40px; flex-wrap: wrap; }
 .shock-compare { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
 /* New-retirement-age cell sits to the right of the success comparison, set off
    by a divider. Top-aligned so its heading lines up with the others even before

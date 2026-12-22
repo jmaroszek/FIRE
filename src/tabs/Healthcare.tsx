@@ -140,7 +140,7 @@ export default function Healthcare() {
           </Section>
         </div>
 
-        <Section title="Premium & MAGI Modeling" info={A.healthcareTrajectory} className="span1 healthcare-premiums">
+        <Section title="Premium & MAGI Modeling" info={A.healthcareTrajectory} className="healthcare-premiums">
           {preMedicare && <div className="premium-modeling-block">
             <h4>ACA Premium Subsidy (Pre-65)<InfoTip text={A.aca} /></h4>
             <div className="premium-fields">
