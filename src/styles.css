@@ -570,9 +570,11 @@ button {
   padding: 5px 12px;
   cursor: pointer;
   font-size: 13px;
+  font-family: inherit;
 }
 button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: 0.5; cursor: default; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 button.ghost { background: none; border-color: transparent; color: var(--muted); }
 button.ghost:hover:not(:disabled) { color: var(--fg); border-color: var(--border); }
 
@@ -590,6 +592,8 @@ textarea { resize: vertical; min-height: 70px; line-height: 1.45; }
 /* selects size to their longest option — never truncate a choice */
 select { max-width: none; width: auto; }
 input[type="checkbox"] { max-width: none; }
+/* under its label, a checkbox lines up with the text fields beside it */
+.field > input[type="checkbox"] { align-self: flex-start; width: 16px; height: 16px; margin: 6px 0; }
 input[type="range"] { max-width: 220px; accent-color: var(--accent); padding: 0; }
 input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
 

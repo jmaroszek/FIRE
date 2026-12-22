@@ -74,3 +74,5 @@ Each entry below is its own commit, so any one of them can be reverted alone
   another plan's name asks first, and deleting the open plan returns to the Workspace.
 - **New Plan** in the ⋯ menu starts another plan from the example, and Compare has a button
   that adds the open plan to the comparison in one click.
+- Buttons and menus use the same typeface as the rest of the app, checkboxes line up with the
+  fields beside them, and keyboard focus is visible.

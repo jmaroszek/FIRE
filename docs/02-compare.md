@@ -19,6 +19,8 @@ through 55" or "larger retirement budget, later career exit." Those notes travel
 run, so the Compare tab can explain the decision instead of showing anonymous lines on a
 chart.
 
+For a quick look, skip the dialog. The button on the Compare tab adds the open plan to the comparison in one click. Change something, come back, and add it again.
+
 ## Comparing Scenarios
 
 To show what this looks like, we start from the Demo saver and build two alternatives that

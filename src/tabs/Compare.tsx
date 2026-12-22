@@ -315,7 +315,7 @@ function SummaryTable({ slots, focusId }: { slots: CompareSlot[]; focusId: strin
 function SavedRunLibrary() {
   const {
     runs, activate, deactivate, update, deleteRun, restore, schemaVersion, resultCacheVersion,
-    planName, canSave, saveRun,
+    planName, retirementAge, canSave, saveRun,
   } = useStore(useShallow((s) => ({
     runs: s.compareRuns,
     activate: s.activateCompareRun,
@@ -326,6 +326,7 @@ function SavedRunLibrary() {
     schemaVersion: s.schemaVersion,
     resultCacheVersion: s.resultCacheVersion,
     planName: s.savedAs || s.scenario?.name || "Workspace",
+    retirementAge: s.scenario?.retirement_age,
     canSave: s.canSaveCurrentRun(),
     saveRun: s.saveCurrentRun,
   })));
@@ -333,7 +334,7 @@ function SavedRunLibrary() {
   const addCurrent = async () => {
     setSaving(true);
     try {
-      const run = await saveRun(planName, "");
+      const run = await saveRun(`${planName}, retire at ${retirementAge}`, "");
       if (run) await activate(run.id);
     } finally {
       setSaving(false);

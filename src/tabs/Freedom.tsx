@@ -143,7 +143,7 @@ export default function Freedom() {
         <div className={`verdict tone-${verdictTone(result.success_ci.rate, threshold)}`} role="status">
           <p className="verdict-line">
             Retiring at {s.retirement_age}, your plan works in{" "}
-            <strong>{fmtPct(result.success_ci.rate, 0)}</strong> of simulated futures.{" "}
+            <strong>{fmtPct(result.success_ci.rate)}</strong> of simulated futures.{" "}
             {result.success_ci.rate >= threshold
               ? `That meets your ${fmtPct(threshold, 0)} target.`
               : `Your target is ${fmtPct(threshold, 0)}.`}

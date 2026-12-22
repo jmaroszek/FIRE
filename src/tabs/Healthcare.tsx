@@ -88,7 +88,7 @@ export default function Healthcare() {
                     <td className="cpicell"><PercentInput value={e.extra_inflation} step={0.25}
                       onChange={(v) => upMedical(i, { extra_inflation: v })} /></td>
                     <td><button className="ghost" onClick={() =>
-                      up({ medical_streams: (s.medical_streams ?? []).filter((_, j) => j !== i) })}>x</button></td>
+                      up({ medical_streams: (s.medical_streams ?? []).filter((_, j) => j !== i) })}>✕</button></td>
                   </tr>
                 ))}
               </tbody>

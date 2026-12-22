@@ -2,6 +2,10 @@
 
 The Freedom tab answers the question the whole app is built around: when can I retire? Once you see the payoff, the careful income, expense, and account bookkeeping on the planning tabs seems worthwhile.
 
+## The Verdict
+
+The page opens with the answer in a sentence: how often the plan works at your chosen retirement age, whether that meets your target, and what would change it. If the plan falls short, it names the retirement age or the spending cut that would get there. If there is room to spare, it says how much. The success rate also stays in the top bar on every tab, next to your retirement age, so you can see what each edit does as you make it.
+
 ## The Hero Tiles
 
 The top of the Freedom tab is a scoreboard. Three cards turn a thousand simulated
