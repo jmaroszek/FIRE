@@ -133,6 +133,11 @@ def _tile_paths(paths: MarketPaths, k: int) -> MarketPaths:
     )
 
 
+def surface_ages(scenario: Scenario) -> list[int]:
+    """The retirement ages the success surface covers."""
+    return list(range(max(scenario.start_age, 40), 68, 2))
+
+
 def success_surface(scenario: Scenario, ages: list[int] | None = None,
                     spending_scales: list[float] | None = None,
                     n_paths: int = 800) -> dict:
@@ -145,9 +150,8 @@ def success_surface(scenario: Scenario, ages: list[int] | None = None,
     handed its own per-path spending scale. This collapses the grid from
     len(ages)·k engine runs to len(ages) — same shared-paths result as the
     per-cell loop, far fewer (GIL-bound) per-year passes."""
-    start_age = scenario.start_age
     if ages is None:
-        ages = list(range(max(start_age, 40), 68, 2))
+        ages = surface_ages(scenario)
     if spending_scales is None:
         spending_scales = [round(0.8 + 0.1 * i, 2) for i in range(5)]  # 0.8 .. 1.2
     base_paths = sample_paths(scenario, n_paths=n_paths)

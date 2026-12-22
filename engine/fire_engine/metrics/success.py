@@ -24,6 +24,11 @@ def run_by_retirement_age(scenario: Scenario, paths: MarketPaths, ages: list[int
         yield age, run(scenario, paths=paths, retirement_age=age, shared=shared, **kwargs)
 
 
+def sweep_ages(scenario: Scenario) -> list[int]:
+    """The retirement ages the success curve covers."""
+    return list(range(scenario.start_age, 71))
+
+
 def retirement_sweep_full(scenario: Scenario, ages: list[int] | None = None,
                           n_paths: int | None = None, **kwargs) -> dict:
     """For each candidate retirement age: success probability AND the median (with
@@ -35,7 +40,7 @@ def retirement_sweep_full(scenario: Scenario, ages: list[int] | None = None,
     of market paths across every candidate age, so both curves are noise-free."""
     start_age = scenario.start_age
     if ages is None:
-        ages = list(range(start_age, 71))
+        ages = sweep_ages(scenario)
     paths = sample_paths(scenario, n_paths=n_paths)
     success: dict[int, float] = {}
     estate_p25: dict[int, float] = {}

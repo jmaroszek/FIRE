@@ -7,7 +7,6 @@ FIRE_EXIT_WITH_PARENT so the engine never outlives the window (see src-tauri/src
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import logging.handlers
@@ -266,7 +265,10 @@ async def horizons(req: analyses.HorizonsRequest, request: Request) -> dict:
 
 @app.post("/simulate/sweep")
 async def sweep(req: analyses.SweepRequest, request: Request) -> dict:
-    return await pool.run(request, analyses.sweep, req)
+    ages = m.sweep_ages(req.scenario) if req.ages is None else req.ages
+    found = await pool.run_all(request, analyses.sweep_part, [
+        req.model_copy(update={"ages": share}) for share in analyses.share_ages(ages, pool.size)])
+    return analyses.merge_sweep(req, found)
 
 
 @app.post("/simulate/freedom")
@@ -281,7 +283,10 @@ async def max_spend(req: analyses.MaxSpendRequest, request: Request) -> dict:
 
 @app.post("/simulate/surface")
 async def surface(req: analyses.SurfaceRequest, request: Request) -> dict:
-    return await pool.run(request, analyses.surface, req)
+    ages = m.surface_ages(req.scenario) if req.ages is None else req.ages
+    found = await pool.run_all(request, analyses.surface_part, [
+        req.model_copy(update={"ages": share}) for share in analyses.share_ages(ages, pool.size)])
+    return analyses.merge_surface(ages, found)
 
 
 @app.post("/simulate/sensitivity")
@@ -296,10 +301,8 @@ async def standing(req: analyses.StandingRequest, request: Request) -> dict:
 
 @app.post("/simulate/levers")
 async def levers(req: analyses.LeversRequest, request: Request) -> dict:
-    parts = max(pool.size, 1)
-    found = await asyncio.gather(*(
-        pool.run(request, analyses.try_moves, req.model_copy(update={"part": i, "parts": parts}))
-        for i in range(parts)))
+    found = await pool.run_all(request, analyses.try_moves, [
+        req.model_copy(update={"part": i, "parts": pool.size}) for i in range(pool.size)])
     return m.ranked(req.base.model_dump(), [move for moves in found for move in moves])
 
 

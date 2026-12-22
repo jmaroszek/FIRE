@@ -21,7 +21,7 @@ from typing import Any, Callable
 from fastapi import HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
-MAX_WORKERS = 4
+MAX_WORKERS = 6
 POLL_SECONDS = 0.02
 DISCONNECT_CHECK_SECONDS = 0.2
 CLIENT_CLOSED_REQUEST = 499
@@ -87,12 +87,13 @@ class AnalysisPool:
             configured = os.environ.get("FIRE_WORKERS")
             # leave one core for the server and the window
             size = int(configured) if configured else min(MAX_WORKERS, (os.cpu_count() or 2) - 1)
-        self.size = max(size, 0)
+        self.in_process = size <= 0
+        self.size = max(size, 1)
         self._idle: list[_Worker] = []
         self._slots: asyncio.Semaphore | None = None
 
     async def run(self, http: Request, analysis: Callable[[Any], dict], request: Any) -> dict:
-        if self.size == 0:
+        if self.in_process:
             return await run_in_threadpool(analysis, request)
         if self._slots is None:
             self._slots = asyncio.Semaphore(self.size)
@@ -114,6 +115,11 @@ class AnalysisPool:
         if status == "cancelled":
             raise HTTPException(CLIENT_CLOSED_REQUEST, "request cancelled")
         raise RuntimeError(value)
+
+    async def run_all(self, http: Request, analysis: Callable[[Any], Any],
+                      requests: list[Any]) -> list[Any]:
+        """One analysis shared between workers: the answers, in the order of `requests`."""
+        return await asyncio.gather(*(self.run(http, analysis, r) for r in requests))
 
     def _take_idle(self) -> _Worker | None:
         """A worker that is waiting for a job, passing over any that died meanwhile."""

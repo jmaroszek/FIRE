@@ -399,7 +399,7 @@ def test_a_cancelled_analysis_stops_and_frees_its_worker():
             worker = pool._idle[0]
             started = time.perf_counter()
             with pytest.raises(HTTPException):
-                await pool.run(_FakeRequest(gone_after_checks=1), analyses.sweep, slow)
+                await pool.run(_FakeRequest(gone_after_checks=1), analyses.sweep_part, slow)
             stopped_after = time.perf_counter() - started
             await pool.run(_FakeRequest(), analyses.horizons, quick)
             assert pool._idle == [worker]  # same process, still working
@@ -421,7 +421,7 @@ def test_plans_from_an_older_version_are_backed_up_once(client, tmp_path):
     (tmp_path / "snapshots.json").write_text("[]")
     before = (tmp_path / "scenarios" / "Mine.json").read_bytes()
 
-    with TestClient(server_main.app) as started:
+    with TestClient(server_main.app, base_url="http://127.0.0.1") as started:
         assert started.get("/scenarios/Mine").json()["name"] == "Café"
         assert started.put("/scenarios/Mine", json=old).status_code == 200
     backup = tmp_path / "backup-schema-10"
@@ -608,3 +608,34 @@ def test_the_engine_stops_when_the_app_does(tmp_path):
         assert engine.wait(timeout=10) == 0
     finally:
         engine.kill()
+
+
+@pytest.mark.parametrize("workers", [1, 3, 50])
+def test_sharing_the_ages_between_workers_changes_nothing(workers):
+    import analyses
+    from fire_engine import example_scenario, metrics
+
+    scenario = example_scenario()
+    ages = metrics.sweep_ages(scenario)
+    request = analyses.SweepRequest(scenario=scenario, ages=ages, n_paths=20)
+    shares = analyses.share_ages(ages, workers)
+    assert sorted(sum(shares, [])) == ages
+    parts = [analyses.sweep_part(request.model_copy(update={"ages": s})) for s in shares]
+    whole = metrics.retirement_sweep_full(scenario, n_paths=20)
+    merged = analyses.merge_sweep(request, parts)
+    assert merged["sweep"] == whole["success"] and list(merged["sweep"]) == ages
+    assert merged["estate_p50"] == whole["estate_p50"]
+
+    ages = metrics.surface_ages(scenario)
+    request = analyses.SurfaceRequest(scenario=scenario, n_paths=20)
+    parts = [analyses.surface_part(request.model_copy(update={"ages": s}))
+             for s in analyses.share_ages(ages, workers)]
+    assert analyses.merge_surface(ages, parts) == metrics.success_surface(scenario, n_paths=20)
+
+
+def test_a_plan_too_old_for_the_age_charts_gets_empty_ones(client):
+    s = small_scenario(client)
+    s["profile"]["birth_year"] = s["sim"]["start_year"] - 75
+    assert client.post("/simulate/sweep", json={"scenario": s, "n_paths": 20}).json()["sweep"] == {}
+    surface = client.post("/simulate/surface", json={"scenario": s, "n_paths": 20}).json()
+    assert surface["ages"] == [] and not any(surface["matrix"])
