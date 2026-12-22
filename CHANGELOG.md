@@ -61,3 +61,5 @@ Each entry below is its own commit, so any one of them can be reverted alone
 - Smaller interface fixes: ages in the Cash Flow tables are no longer cut off, info tips
   open on touch, results show a dash instead of $0 while computing, and the Assumptions
   summary shows the estimated Social Security benefit when that mode is on.
+- Every 2027 figure was checked against its IRS, SSA or CMS source, and
+  `engine/tests/test_worked_cases.py` keeps whole cases worked out by hand.
