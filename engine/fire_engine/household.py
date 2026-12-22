@@ -57,7 +57,7 @@ class Household:
         if dependents == 0:
             return "single"
         recent = self.couple and t <= self.last_year_together + JOINT_RATES_AFTER_DEATH
-        return "joint" if recent and self.last_year_together >= 0 else "head_of_household"
+        return "surviving_spouse" if recent and self.last_year_together >= 0 else "head_of_household"
 
     def ages_alive(self, t: int, age: int) -> list[int]:
         """Age of each person alive in year `t`; `age` is the main person's."""
@@ -207,9 +207,10 @@ def social_security(scenario: Scenario, home: Household, salary_real: list[float
         kept = np.maximum(own_only, survivor)
         yours = np.where(after, 0.0 if you_die else kept, yours)
         partners = np.where(after, kept if you_die else 0.0, partners)
-        # The survivor's own benefit and the children's share one family limit.
+        # What the survivor and the children are paid on this record shares one family
+        # limit. The survivor's own benefit is outside it (20 CFR 404.403).
         limit = 12 * family_maximum(dead_full, load_tax_tables(scenario.tables_year))
         wanted = CHILD_SURVIVOR_SHARE * 12 * dead_full * family(scenario).minors
-        room = np.maximum(limit * ss.haircut - survivor, 0.0)
+        room = np.maximum(limit * ss.haircut - np.maximum(survivor - own_only, 0.0), 0.0)
         childrens = np.where(after, np.minimum(wanted * ss.haircut, room), 0.0)
     return Benefits(yours, partners, your_estimate, partner_estimate, childrens)

@@ -23,6 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, fields, replace
 from functools import lru_cache
 from pathlib import Path
+from typing import get_args
 
 import numpy as np
 
@@ -636,6 +637,7 @@ def run(
     deterministic: bool = False,
     shared: SharedWorkingYears | None = None,
     pay_shares: dict[int, float] | None = None,  # age -> share of normal pay earned
+    pay_ends_at: int | None = None,  # your job, and cover through it, ends before retirement
 ) -> SimResult:
     if before_run is not None:
         before_run()
@@ -645,7 +647,7 @@ def run(
     # A couple files jointly through the year of the first death, then the survivor alone.
     # A parent who files alone is a head of household while a child depends on them.
     tables_for = {status: taxmod.load_tax_tables(scenario.tables_year, status)
-                  for status in ("single", "joint", "head_of_household")}
+                  for status in get_args(taxmod.FilingStatus)}
     # TCJA-sunset / regime-shock tables: same structure, higher ordinary rates
     # and a smaller standard deduction, applied only from the sunset age forward.
     sunset_for = {
@@ -669,6 +671,9 @@ def run(
         if 0 <= lost_age - start_age < T:
             regimes[lost_age - start_age].salary_real *= share
             regimes[lost_age - start_age].bonus_real *= share
+    job_ends = retirement_age if pay_ends_at is None else min(pay_ends_at, retirement_age)
+    for t in range(max(job_ends - start_age, 0), T):
+        regimes[t].salary_real = regimes[t].bonus_real = 0.0
     home: Household = household(scenario, retirement_age)
     kids = family(scenario)
     for t in np.flatnonzero(~home.you_alive):
@@ -976,8 +981,18 @@ def run(
             disc_nom = disc_med + (disc_nom - disc_med) * spending_scale
         ess_nom = ess_nom + liab_payments[t]  # loan payments: essential, non-inflating
         # Children are a commitment, not a lever: neither spending scale nor guardrail.
+        # The college fund pays first, so the spending rules see only what it leaves.
         college_nom = kids.college[t] * infl
-        ess_nom = ess_nom + kids.upbringing[t] * infl + college_nom
+        from_fund = college_saved = college_gain = zeros
+        if college is not None:
+            if t < min(kids.save_until, t_retire):
+                college_saved = scenario.college_savings.annual_contribution * infl
+            from_fund, left_over, college_gain = college.year(
+                college_saved, college_nom, close=t == kids.close_at)
+            college_unfunded_out[:, t] = college_nom - from_fund
+            contrib_pools_out["college"][:, t] = college_saved
+        childrens_benefits = benefits.childrens[t] * infl
+        ess_nom = ess_nom + kids.upbringing[t] * infl + college_nom - from_fund
 
         if t >= t_retire and strat.kind == "percent_portfolio":
             # Portfolio-percentage family: discretionary spending is set from the
@@ -1003,7 +1018,8 @@ def run(
                 rate = strat.rate
             # The share is what the portfolio supplies. Benefits, pensions and part-time
             # pay are spent on top of it, not saved.
-            disc_target = np.maximum(rate * pct_base + ss_nom + wages - ess_nom, 0.0)
+            disc_target = np.maximum(
+                rate * pct_base + ss_nom + childrens_benefits + wages - ess_nom, 0.0)
             # endowment (Yale) smoothing: blend the portfolio-driven target with
             # last year's realized discretionary, carried in real terms and reflated.
             if strat.smoothing > 0.0 and prev_disc_real is not None:
@@ -1031,18 +1047,7 @@ def run(
         medical_nom = ess_med + disc_med * spend_mult
         hsa_med = np.minimum(scenario.hsa.utilization * medical_nom, state.hsa)
         state.hsa = state.hsa - hsa_med
-        oop_expenses = expenses_nom - hsa_med
-
-        college_gain = zeros
-        if college is not None:
-            saved = zeros
-            if t < min(kids.save_until, t_retire):
-                saved = scenario.college_savings.annual_contribution * infl
-            from_fund, left_over, college_gain = college.year(
-                saved, college_nom, close=t == kids.close_at)
-            college_unfunded_out[:, t] = college_nom - from_fund
-            contrib_pools_out["college"][:, t] = saved
-            oop_expenses = oop_expenses + saved - from_fund
+        oop_expenses = expenses_nom - hsa_med + college_saved
 
         # one-time events this year
         general_out = zeros
@@ -1130,7 +1135,8 @@ def run(
         # Marketplace cover lasts from the last job in the household to Medicare. A
         # couple's premium is for two, so one person pays half.
         insured = sum(a < aca.coverage_end_age for a in home.ages_alive(t, age))
-        aca_active = (aca.enabled and max(retirement_age, aca.coverage_start_age or 0) <= age
+        job_over = age >= job_ends or not home.you_alive[t]
+        aca_active = (aca.enabled and job_over and age >= aca.coverage_start_age
                       and partner_wages[0] <= 0 and insured > 0)
         aca_year = aca
         if home.couple and aca_active:
@@ -1178,7 +1184,7 @@ def run(
                 ss_benefits=ss_nom, rmd=rmd, other_ordinary=college_gain, interest=interest, dividends=dividends,
                 rebalance_gain=rebal_gain, 
                 expenses=(oop_expenses + general_out + tables.early_penalty * college_gain
-                          - benefits.childrens[t] * infl),
+                          - childrens_benefits),
                 irmaa_cost=(irmaa_surcharge(magi_hist[:, t - 2], irmaa_brackets, infl)
                             if irmaa_lagged else zeros),
                 limits=limits, forced=forced,
@@ -1237,10 +1243,13 @@ def run(
         # provisional-income "torpedo", and any long-term gains pushed out of the
         # 0% band. A finite difference around the converged plan — it tells you
         # what filling the bracket one notch higher would actually cost.
+        deferred = year.contributions.get(AccountType.trad_401k, 0.0)
+
         def _tax_at(ordinary_income: np.ndarray) -> np.ndarray:
             return taxmod.tax_on_income(
                 ordinary_income, year.ltcg, interest, ss_nom, tables, tables_eff, infl,
-                state_rate, state_taxes_ss, year.itemized, dependents, earned).total
+                state_rate, state_taxes_ss, year.itemized, dependents,
+                earned - deferred).total
 
         bump = 1000.0 * infl
         # NIIT rides the readout too: the bumped ordinary income is not investment
@@ -1353,8 +1362,8 @@ def run(
         spending_mult_out[:, t] = spend_mult
         aca_subsidy_out[:, t] = year.aca_subsidy
         net_health_cost_out[:, t] = year.net_premium + year.irmaa_cost
-        ss_out[:, t] = ss_nom + benefits.childrens[t] * infl
-        expenses_out[:, t] = expenses_nom
+        ss_out[:, t] = ss_nom + childrens_benefits
+        expenses_out[:, t] = expenses_nom + from_fund
         contributions_out[:, t] = sum(year.contributions.values(), start=zeros) + year.match
         for src, amount in state.accessible(access).items():
             accessible_out.setdefault(src, np.zeros((P, T), order="F"))[:, t] = amount

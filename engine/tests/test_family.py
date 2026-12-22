@@ -11,7 +11,8 @@ from fire_engine.metrics import summarize
 from fire_engine.household import household, social_security
 from fire_engine.scenario import (
     ACAConfig, Account, AccountType, Child, CollegeSavings, ExpenseStream, Income,
-    IRMAAConfig, Partner, Profile, Scenario, SimSettings, SocialSecurity, default_waterfall,
+    GuardrailRule, IRMAAConfig, Partner, Profile, Scenario, SimSettings, SocialSecurity,
+    SpendingStrategy, WaterfallStep, default_waterfall,
 )
 from fire_engine.taxes import Dependents
 
@@ -177,8 +178,86 @@ def test_children_are_paid_after_a_parent_dies():
     assert capped[1] == pytest.approx(12 * 3_351.36)
 
 
-def test_a_widowed_parent_keeps_joint_rates_two_years():
+def test_a_widowed_parent_keeps_a_couples_brackets_two_years():
     home = household(widowed_with([Child(birth_year=2017)]), 60)
     assert [home.filing_status(t, 1) for t in range(4)] == [
-        "joint", "joint", "joint", "head_of_household"]
+        "joint", "surviving_spouse", "surviving_spouse", "head_of_household"]
     assert home.filing_status(1, 0) == "single"
+
+
+@pytest.mark.parametrize("pay, tax", [(260_000, 53_783), (300_000, 65_923)])
+def test_a_widowed_parent_loses_the_limits_only_couples_have(pay, tax):
+    # brackets for a couple, but the child credit shrinks and the extra Medicare tax
+    # starts at 200,000
+    s = widowed_with([Child(birth_year=2017)] * 2)
+    s.partner.first_death, s.partner.first_death_age = "partner", 40
+    s.income.gross_salary = pay
+    s.waterfall = [w for w in default_waterfall() if w.account is AccountType.taxable]
+    assert one(s).taxes_paid[0, 1] == pytest.approx(tax, abs=2)
+    couple, widow = (taxes.load_tax_tables(2027, k) for k in ("joint", "surviving_spouse"))
+    assert widow.niit_threshold == couple.niit_threshold == 250_000
+    assert (widow.ss_base_lower, widow.ss_base_upper) == (25_000, 34_000)
+
+
+def test_money_deferred_into_a_401k_earns_no_refund():
+    s = parent(salary=45_000, children=[Child(birth_year=2017)] * 3)
+    s.expense_streams[0].annual = 10_000
+    s.waterfall = [WaterfallStep(account=AccountType.trad_401k, kind="fixed", amount=25_500)]
+    # 19,500 of taxed pay: 15% of what is above 2,500 comes back, against payroll tax
+    assert one(s).taxes_paid[0, 0] == pytest.approx(0.0765 * 45_000 - 2_550, abs=2)
+
+
+def test_a_survivors_own_benefit_leaves_the_childrens_alone():
+    s = parent(age=64, retire=64, horizon=90, children=[Child(birth_year=2020)] * 3,
+               social_security=SocialSecurity(monthly_at_fra=2_400, claiming_age=67),
+               partner=Partner(enabled=True, birth_year=1964, first_death="you",
+                               first_death_age=69, social_security=SocialSecurity(
+                                   monthly_at_fra=2_000, claiming_age=67)))
+    paid = social_security(s, household(s, 64), [0.0] * s.n_years)
+    limit = family_maximum(2_400, taxes.load_tax_tables(2027))
+    # the survivor's top-up of 400 counts against the family, their own 2,000 does not
+    assert paid.partners[6] == pytest.approx(12 * 2_400)
+    assert paid.childrens[6] == pytest.approx(12 * (limit - 400))
+
+
+def retired_with_college(**fields) -> Scenario:
+    s = parent(age=50, retire=50, children=[Child(birth_year=2011, college_annual=40_000)],
+               college_savings=CollegeSavings(balance=160_000), **fields)
+    s.expense_streams = [ExpenseStream(name="Needs", annual=30_000),
+                         ExpenseStream(name="Fun", annual=50_000, essential=False)]
+    return s
+
+
+@pytest.mark.parametrize("rule", [
+    {"guardrails": GuardrailRule(enabled=True)},
+    {"spending_strategy": SpendingStrategy(kind="percent_portfolio", rate=0.05)}])
+def test_college_paid_by_the_fund_does_not_cut_other_spending(rule):
+    s = retired_with_college(**rule)
+    with_child = one(s)
+    s.children, s.college_savings = [], CollegeSavings()
+    alone = one(s)
+    assert with_child.spending_mult[0, :6] == pytest.approx(alone.spending_mult[0, :6])
+    # college still shows as spending in the years it is paid
+    extra = with_child.expenses[0, :6] - alone.expenses[0, :6]
+    assert extra == pytest.approx([0, 0, 40_000, 40_000, 40_000, 40_000])
+
+
+def test_childrens_benefits_are_spent_under_a_percentage_rule():
+    s = widowed_with([Child(birth_year=2017)])
+    s.retirement_age = 41
+    s.expense_streams.append(ExpenseStream(name="Fun", annual=50_000, essential=False))
+    s.spending_strategy = SpendingStrategy(kind="percent_portfolio", rate=0.05, bounded=False)
+    s.partner.survivor_spending = 1.0
+    r = one(s)
+    benefit = 0.75 * 24_000
+    assert r.expenses[0, 1] == pytest.approx(0.05 * r.net_worth[0, 1] + benefit, abs=1)
+
+
+def test_a_survivor_without_a_job_pays_for_health_cover_at_once():
+    s = parent(age=40, salary=100_000, retire=60, horizon=80,
+               aca=ACAConfig(enabled=True, benchmark_annual=20_000, actual_annual=20_000),
+               partner=Partner(enabled=True, birth_year=1987, first_death="you",
+                               first_death_age=45))
+    paid = one(s).net_health_cost[0] + one(s).aca_subsidy[0]
+    assert paid[5] == 0.0
+    assert paid[6] == pytest.approx(10_000)  # half of a premium for two

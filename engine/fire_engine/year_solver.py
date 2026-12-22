@@ -136,8 +136,9 @@ def _put(target, idx, part) -> None:
 def solve_year(rules: YearRules, inputs: YearInputs) -> YearSolution:
     x = inputs
     zeros = np.zeros_like(x.infl)
-    # (pretax, conversion, withdrawal ordinary, withdrawal gains, penalty base, itemized)
-    guess = (zeros,) * 6
+    # (pretax, 401(k) part of it, conversion, withdrawal ordinary, withdrawal gains,
+    # penalty base, itemized)
+    guess = (zeros,) * 7
     solution: YearSolution | None = None
     active: np.ndarray | None = None  # indices still iterating; None = every path
 
@@ -169,7 +170,7 @@ def solve_year(rules: YearRules, inputs: YearInputs) -> YearSolution:
 
 def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolution, tuple]:
     """One pass: tax the guessed plan, then re-plan with that tax bill."""
-    pretax, conv, w_ordinary, w_ltcg, w_penalty, itemized = guess
+    pretax, deferred, conv, w_ordinary, w_ltcg, w_penalty, itemized = guess
     infl, tables = x.infl, rules.tables
     zeros = np.zeros_like(infl)
 
@@ -177,7 +178,7 @@ def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolutio
     # stacking of gains itself; see taxes.income_tax.
     tax = taxmod.income_tax(
         wages=x.wages, payroll_wages=x.earned,
-        partner_wages=x.partner_earned, pretax=pretax, rmd=x.rmd + x.other_ordinary,
+        partner_wages=x.partner_earned, pretax=pretax, deferred=deferred, rmd=x.rmd + x.other_ordinary,
         conversions=conv,
         withdrawal_ordinary=w_ordinary, cash_interest=x.interest,
         dividends=x.dividends, withdrawal_ltcg=w_ltcg + x.rebalance_gain,
@@ -259,6 +260,6 @@ def _iterate(rules: YearRules, x: YearInputs, guess: tuple) -> tuple[YearSolutio
         irmaa_cost=irmaa_cost, available=available, need=need, contributions=contrib,
         pretax=new_pretax, match=match, conversion=new_conv, withdrawals=plan,
     )
-    outcome = (new_pretax, new_conv, plan.ordinary_income, plan.ltcg_income,
+    outcome = (new_pretax, contrib.get(AccountType.trad_401k, zeros), new_conv, plan.ordinary_income, plan.ltcg_income,
                plan.penalty_base, itemized)
     return solution, outcome

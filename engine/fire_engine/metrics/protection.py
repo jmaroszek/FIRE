@@ -81,14 +81,14 @@ def _life_for_children(scenario: Scenario) -> dict | None:
     return {"cover": float(np.ceil(gap / LIFE_STEP) * LIFE_STEP), "success_without": None}
 
 
-def _stops_working(scenario: Scenario, who: str) -> tuple[Scenario, dict[int, float]]:
-    """The plan, and the share of your pay still earned, if `who` stops after this year."""
+def _stops_working(scenario: Scenario, who: str) -> tuple[Scenario, int | None]:
+    """The plan, and the age your own pay ends early, if `who` stops after this year."""
     s = scenario.model_copy(deep=True)
     if who == "partner":
         s.partner.retirement_age = _partner_age(s) + 1
-        return s, {}
+        return s, None
     _without_your_side_work(s)
-    return s, {age: 0.0 for age in range(s.start_age + 1, s.retirement_age)}
+    return s, s.start_age + 1
 
 
 def _with_benefit(s: Scenario, amount: float, until_age: int) -> Scenario:
@@ -134,12 +134,12 @@ def _work(scenario: Scenario, who: str, paths: MarketPaths, target: float,
           pay: float) -> dict | None:
     if target < WORTH_KEEPING:
         return None
-    s, shares = _stops_working(scenario, who)
+    s, ends = _stops_working(scenario, who)
     last = scenario.retirement_age - 1
     if who == "partner" and scenario.partner.retirement_age is not None:
         last = scenario.partner.retirement_age - 1 + scenario.start_age - _partner_age(scenario)
-    without = run(s, paths=paths, pay_shares=shares).success_rate
+    without = run(s, paths=paths, pay_ends_at=ends).success_rate
     income = _smallest(lambda amount: run(
-        _with_benefit(s, amount, last), paths=paths, pay_shares=shares).success_rate >= target,
+        _with_benefit(s, amount, last), paths=paths, pay_ends_at=ends).success_rate >= target,
         INCOME_STEP, 2 * pay)
     return {"income": income, "success_without": without}

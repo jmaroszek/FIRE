@@ -8,7 +8,7 @@ from fire_engine.engine import run
 from fire_engine.metrics import choice, left_behind, longevity_odds, protection
 from fire_engine.metrics.choices import _best
 from fire_engine.scenario import (
-    Account, AccountType, Child, ExpenseStream, Income, IncomeStream, IRMAAConfig, Partner,
+    ACAConfig, Account, AccountType, Child, ExpenseStream, Income, IncomeStream, IRMAAConfig, Partner,
     Profile, Scenario, SimSettings, SocialSecurity,
 )
 
@@ -169,3 +169,13 @@ def test_each_paycheck_is_judged_and_retirees_have_none():
 def test_a_plan_that_fails_anyway_gets_no_cover():
     r = protection(steady(pay=20_000, savings=0), 2)
     assert r["plan_too_weak"] and r["people"][0]["work"] is None
+
+
+def test_cover_includes_health_insurance_that_came_with_the_job():
+    s = with_partner()
+    without = protection(s, 2)["people"][0]
+    s.aca = ACAConfig(enabled=True, benchmark_annual=0.0, actual_annual=10_000)
+    [you] = protection(s, 2)["people"]
+    # nine or ten more years of premiums, at half price for a survivor
+    assert 25_000 <= you["life"]["cover"] - without["life"]["cover"] <= 75_000
+    assert you["work"]["income"] - without["work"]["income"] == pytest.approx(10_000, abs=2_000)

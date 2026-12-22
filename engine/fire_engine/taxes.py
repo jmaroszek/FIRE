@@ -22,7 +22,8 @@ import numpy as np
 DATA_DIR = Path(__file__).parent / "data"
 
 
-FilingStatus = Literal["single", "joint", "head_of_household"]
+# A surviving spouse is a widowed parent in the two years after the death.
+FilingStatus = Literal["single", "joint", "surviving_spouse", "head_of_household"]
 
 
 @dataclass(frozen=True)
@@ -84,7 +85,10 @@ def _tax_tables(table_year: int, filing: FilingStatus) -> TaxTables:
     raw = _raw_tax_data()
     year = raw["years"][str(table_year)]
     joint = filing == "joint"
-    status, ss, aca = year[filing], year["social_security"], year["aca"]
+    # A surviving spouse shares a couple's brackets, deduction and investment tax line. The
+    # other limits fixed in the law are for joint returns only.
+    couples_rates = joint or filing == "surviving_spouse"
+    status, ss, aca = year["joint" if couples_rates else filing], year["social_security"], year["aca"]
     child, child_law = year["child_tax_credit"], raw["child_tax_credit_statutory"]
     # thresholds fixed in the law, never indexed
     fixed = raw["joint_statutory"] if joint else {**raw, **raw["fica"]}
@@ -118,7 +122,7 @@ def _tax_tables(table_year: int, filing: FilingStatus) -> TaxTables:
         ss_base_lower=fixed["ss_provisional_base_lower"],
         ss_base_upper=fixed["ss_provisional_base_upper"],
         niit_rate=raw["niit_rate"],
-        niit_threshold=fixed["niit_magi_threshold"],
+        niit_threshold=(raw["joint_statutory"] if couples_rates else raw)["niit_magi_threshold"],
         additional_deduction_65=status["additional_deduction_65"],
         ss_bend_points=tuple(ss["bend_points"]),
         ss_quarter_of_coverage=ss["quarter_of_coverage"],
@@ -305,7 +309,8 @@ class Dependents:
 def child_credit(tax: np.ndarray, magi: np.ndarray, earned: np.ndarray, kids: Dependents,
                  tables: TaxTables, infl: np.ndarray | float) -> np.ndarray:
     """Child tax credit and credit for other dependents (IRC 24), nominal. It can go past
-    the `tax` owed only by the refundable part, which grows with earnings."""
+    the `tax` owed only by the refundable part, which grows with
+    `earned`, the pay that is taxed: 401(k) deferrals are not in it."""
     law = _raw_tax_data()["child_tax_credit_statutory"]
     full = kids.under_17 * tables.child_credit * infl + kids.older * law["other_dependent"]
     lost = law["phaseout_rate"] * np.maximum(magi - tables.child_credit_phaseout_magi, 0.0)
@@ -402,6 +407,7 @@ def income_tax(
     payroll_wages: np.ndarray | None = None,
     partner_wages: np.ndarray | float = 0.0,
     kids: Dependents | None = None,
+    deferred: np.ndarray | float = 0.0,
 ) -> IncomeTax:
     """Total income tax for one year, co-resolving the Social Security
     provisional-income test (the "tax torpedo") and LTCG stacking.
@@ -414,18 +420,19 @@ def income_tax(
     SS/FICA/penalty params; `tables_eff` carries the (possibly sunset-adjusted)
     brackets used for the income tax itself. `payroll_wages` is the part of `wages`
     that owes FICA (all of it when omitted), and `partner_wages` the partner's
-    share of that. `kids` brings the child tax credit. Pure — array inputs are (P,) nominal.
+    share of that. `kids` brings the child tax credit, and `deferred` is the part of
+    `pretax` that went into a 401(k). Pure — array inputs are (P,) nominal.
     """
     ordinary_excl_ss = (
         np.maximum(wages - pretax, 0.0)
         + rmd + conversions + withdrawal_ordinary + cash_interest
     )
     ltcg = dividends + withdrawal_ltcg
+    owes_payroll = wages if payroll_wages is None else payroll_wages
     on = tax_on_income(ordinary_excl_ss, ltcg, cash_interest, ss_benefits, tables,
                        tables_eff, infl, state_rate, state_taxes_ss, itemized,
-                       kids, wages if payroll_wages is None else payroll_wages)
-    fica = fica_tax(wages if payroll_wages is None else payroll_wages, tables, infl,
-                    partner_wages)
+                       kids, owes_payroll - deferred)
+    fica = fica_tax(owes_payroll, tables, infl, partner_wages)
     penalty = tables.early_penalty * withdrawal_penalty_base
     return IncomeTax(
         ordinary_excl_ss=ordinary_excl_ss, ltcg=ltcg, taxable_ss=on.taxable_ss,
