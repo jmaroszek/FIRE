@@ -273,3 +273,19 @@ def test_roth_that_lost_money_is_not_counted_twice():
                             [WithdrawalSource.roth_basis,
                              WithdrawalSource.roth_matured_conversions], np.zeros(1), True)
     assert plan.shortfall[0] == pytest.approx(20_000)
+
+
+def test_a_conversion_spent_early_does_not_open_again_after_five_years():
+    # one owner is past 59.5 and spends the conversion before its five years are up
+    state = PortfolioState(Scenario(accounts=[
+        Account(type=AccountType.trad_ira, balance=50_000)]), n_paths=1)
+    state.convert(np.array([50_000.0]), t=0)
+    access = Access(your_trad=True, partner_trad=False, your_roth=True, partner_roth=False,
+                    hsa=False)
+    plan = plan_withdrawals(state, np.array([40_000.0]), 60,
+                            [WithdrawalSource.roth_matured_conversions], np.zeros(1), False,
+                            access=access)
+    apply_plan(state, plan, access)
+    state.season_conversions(5)
+    parts = state.open_roth_parts(access)
+    assert sum(parts)[0] == pytest.approx(10_000) == state.roth[0]
