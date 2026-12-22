@@ -29,3 +29,5 @@ Each entry below is its own commit, so any one of them can be reverted alone
   accounts. Dividend and bond yields are now editable on Assumptions.
 - **Employer match is earned dollar for dollar.** Contributing $1 used to collect the full
   match.
+- **Cash no longer loses money in a deflation**, and **Mean Shift** now lands on the
+  return you enter; it was adding a flat amount, which missed the target slightly.

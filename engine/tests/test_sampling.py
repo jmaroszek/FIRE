@@ -5,7 +5,14 @@ import numpy as np
 import pytest
 
 from fire_engine.sampling import load_historical, sample_paths
-from fire_engine.scenario import Event, EventKind, InflationModel, MarketModel, Scenario
+from fire_engine.scenario import (
+    Event,
+    EventKind,
+    InflationModel,
+    MarketModel,
+    Scenario,
+    example_scenario,
+)
 
 
 def base_scenario(**kwargs) -> Scenario:
@@ -83,3 +90,19 @@ def test_historical_dataset_sane():
     bond_cagr = np.expm1(np.mean(np.log1p(hist["bond_real"])))
     assert 0.05 < stock_cagr < 0.08  # ~6.9% real, published value
     assert 0.01 < bond_cagr < 0.04  # ~2.5% real
+
+
+def test_cash_never_loses_nominal_value_in_deflation():
+    s = example_scenario()
+    paths = sample_paths(s, n_paths=500)
+    assert paths.inflation.min() < -0.05  # the history includes real deflations
+    assert paths.cash.min() >= 0.0
+
+
+def test_mean_shift_hits_the_entered_geometric_return():
+    s = example_scenario()
+    s.market.bootstrap_mean_shift = True
+    s.market.stocks.real_cagr = 0.03
+    paths = sample_paths(s, n_paths=20_000)
+    real = (1 + paths.stock) / (1 + paths.inflation)
+    assert np.expm1(np.log(real).mean()) == pytest.approx(0.03, abs=0.001)

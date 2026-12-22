@@ -10,7 +10,7 @@ Two modes:
   within-block serial structure.
 
 Cash has no historical series in the dataset; its nominal return is modeled as
-inflation + cash real CAGR in both modes (see ASSUMPTIONS.md).
+inflation + cash real CAGR in both modes, never below zero (see ASSUMPTIONS.md).
 
 Scheduled crash events REPLACE the sampled return in their year (deterministic
 stress overlay; random crashes are deliberately not modeled to avoid double-
@@ -179,13 +179,15 @@ def sample_paths(scenario: Scenario, n_paths: int | None = None,
                                        (bond_real, market.bonds.real_cagr)):
                     hist_cagr = np.expm1(np.mean(np.log1p(
                         hist["stock_real"] if series is stock_real else hist["bond_real"])))
-                    series += target - hist_cagr
+                    # rescale growth factors, so the geometric mean lands on target
+                    series[:] = (1 + series) * (1 + target) / (1 + hist_cagr) - 1
 
     cash_real = np.full_like(inflation, market.cash.real_cagr)
 
     stock = (1 + stock_real) * (1 + inflation) - 1
     bond = (1 + bond_real) * (1 + inflation) - 1
-    cash = (1 + cash_real) * (1 + inflation) - 1
+    # A savings balance does not shrink when prices fall: floor its return at zero.
+    cash = np.maximum((1 + cash_real) * (1 + inflation) - 1, 0.0)
 
     # Crash events replace that year's sampled returns.
     for event in scenario.events:
