@@ -1,5 +1,5 @@
 // Drive the installed desktop app through its debugging port: open every tab, wait
-// for the slow Freedom charts, and fail on any page error.
+// for the slow Freedom charts, turn the plan into one for a couple, and fail on any page error.
 //   node scripts/smoke-app.mjs <output folder> [debugging address]
 import puppeteer from "puppeteer-core";
 
@@ -31,21 +31,33 @@ try {
     .find((b) => b.textContent.includes("Example")).click());
   await page.waitForFunction(() => /\d%/.test(document.querySelector(".plan-status-rate").textContent),
     { timeout: 60_000 });
-  for (const tab of TABS) {
+  const open = async (tab) => {
     await page.evaluate((name) => {
       [...document.querySelectorAll(".navitem")].find((b) => b.textContent.includes(name)).click();
     }, tab);
     await pause(1000);
     const text = await page.$eval("main", (m) => m.innerText);
     if (/NaN|undefined|Something went wrong/.test(text)) errors.push(`${tab} shows a broken value`);
-  }
+  };
+  for (const tab of TABS) await open(tab);
   const started = Date.now();
   await page.waitForFunction(() => !document.querySelector("main").innerText.includes("Computing"),
     { timeout: 240_000 });
   console.log(`Freedom finished in ${Math.round((Date.now() - started) / 1000)} s`);
   console.log(await page.$eval(".verdict", (v) => v.innerText));
+  await page.screenshot({ path: `${out}/freedom.png` });
+
+  await open("Assumptions");
+  await page.evaluate(() => [...document.querySelectorAll("label.field")]
+    .find((f) => f.textContent.includes("Plan With A Spouse")).querySelector("input").click());
+  await open("Overview");
+  // This milestone needs the partner; the headline needs the engine to have run with one.
+  await page.waitForFunction(() => document.querySelector(".milestones")?.innerText.includes("Your Medicare Starts")
+    && document.querySelector(".answer-headline").getAttribute("aria-busy") !== "true", { timeout: 60_000 });
+  console.log(`As a couple: ${await page.$eval(".answer", (a) => a.innerText)}`);
 } finally {
-  await page.screenshot({ path: `${out}/freedom.png` }).catch(() => {});
+  // the couple's Overview, or wherever it stopped
+  await page.screenshot({ path: `${out}/last.png` }).catch(() => {});
 }
 await browser.disconnect();
 if (errors.length) {
