@@ -183,7 +183,8 @@ export function validateScenario(s: Scenario): ValidationIssue[] {
   if (s.aca?.enabled) {
     // coverage waits for retirement, whatever age is entered
     const acaStart = Math.max(s.aca.coverage_start_age, s.retirement_age);
-    if (s.aca.coverage_end_age <= acaStart) {
+    // working until it ends leaves nothing to cover
+    if (s.aca.coverage_end_age <= acaStart && s.retirement_age < s.aca.coverage_end_age) {
       out.push({ level: "warning", field: "aca.coverage_end_age",
         message: `Your own insurance ends at ${s.aca.coverage_end_age}, before it can start at ${acaStart}.` });
     }

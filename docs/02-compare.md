@@ -4,7 +4,7 @@ One plan in isolation tells you whether it works. The Compare tab tells you whic
 
 ## Saving a Run
 
-Press the Add button on the Compare tab. It freezes the plan you have open and puts it in the comparison. Change something, come back, and add it again.
+Press the Add button on the Compare tab. It freezes the plan you have open and puts it in the comparison. Change something, come back, and add it again, and the two open side by side.
 
 ![The saved runs](img/compare-01-runs.png)
 

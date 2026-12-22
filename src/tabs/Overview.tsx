@@ -6,7 +6,7 @@ import { fmtChance } from "../format";
 import { milestones, type Milestone } from "../milestones";
 import { partnerDates, partnerWorksLonger } from "../partner";
 import {
-  currentSpending, firstYearDraw, foundations, invested, owed, ownedHome, savedAt, shortBeforeRetiring, stageOf, startAge,
+  currentSpending, firstYearDraw, foundations, invested, netWorth, owed, ownedHome, savedAt, shortBeforeRetiring, stageOf, startAge,
   worthFan, type Stage,
 } from "../stage";
 import { leversKey, maxSpendKey, useStore } from "../store";
@@ -72,7 +72,7 @@ function answerFor(stage: Stage, s: Scenario, result: SimulateResult | null,
       : earliest == null ? <strong>Not by 70 on this path</strong>
       : <>As early as <strong>{earliest}</strong></>,
     detail: plan + locked + (partnerWorksLonger(s)
-      ? ` Your partner keeps working until ${s.partner!.retirement_age}.` : ""),
+      ? ` Your partner keeps working until you are ${partnerDates(s)!.retires}.` : ""),
   };
 }
 
@@ -82,11 +82,11 @@ function figuresFor(stage: Stage, s: Scenario, result: SimulateResult): Figure[]
   const now = startAge(s);
   const debts = owed(s);
   const home = ownedHome(s);
-  const equity = home ? home.value - home.mortgage : 0;
+  const { total, equity } = netWorth(s);
   const worth: Figure = {
-    label: "Net Worth", value: fmtMoney(invested(s) + equity - debts),
+    label: "Net Worth", value: fmtMoney(total),
     sub: debts > 0 || home
-      ? [`${fmtMoney(invested(s))} saved`, home && `${fmtMoney(equity)} in your home`, debts > 0 && `${fmtMoney(debts)} owed`]
+      ? [`${fmtMoney(invested(s))} saved`, home && `${fmtMoney(equity!)} in your home`, debts > 0 && `${fmtMoney(debts)} owed`]
           .filter(Boolean).join(", ")
       : "Everything in your accounts",
   };

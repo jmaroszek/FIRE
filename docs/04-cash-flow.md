@@ -8,29 +8,28 @@ Everything in your life that costs or brings in money is on one timeline, from t
 
 ![The cash flow timeline](img/cashflow-01-timeline.png)
 
-The numbers at the top are this year: what you earn, what you take home, what you spend, and what you save. The savings rate is a share of take-home pay and not of gross pay, so it answers a practical question: out of everything you do not owe the government, how much buys future freedom?
+The numbers at the top are this year: what you earn, what you take home, what you spend with your home and loans, and what you save with your employer's match. The savings rate is a share of take-home pay and not of gross pay, so it answers a practical question: out of everything you do not owe the government, how much buys future freedom?
 
-**Phases of life** run along the top. Drag the line between two of them to retire earlier or later, or to start your later years sooner. Under each phase is what living costs come to in it. Type a new number there, and every cost in that phase is scaled to match.
+**Phases of life** run along the top. Drag the line between two of them to retire earlier or later, or to start your later years sooner. You can also press the age on a line and type one, or move the line with the arrow keys. Under each phase is what living costs come to in it. Type a new number there, and every cost in that phase is scaled to match.
 
-**Bars** show when each thing happens. There are three ways to change one:
+**Bars** show when each thing happens. There are two ways to change one:
 
 - Drag an end to make it start or stop at another age, or drag the middle to move all of it.
-- Tab to an end and use the arrow keys.
 - Click the name to open the row and type exact ages.
 
 A bar that ends on the retirement line is tied to it. Move your retirement age and the bar follows, everywhere in the app. That matters more than it sounds: the chart of success at each retirement age has to stop your commute costs at each age it tries. To keep a fixed age instead, open the row and choose one.
 
-**A cost that changes** does not need two entries. Open it and split it at an age, and give each part its own amount.
+**A cost that changes** does not need two entries. Open it and split it at an age, and give each part its own amount. Press an amount on a bar to type a new one.
 
-The strip under the phases shows money in and money out for every year, and follows along while you drag.
+The strip under the phases shows money in and money out for every year. It stays in view while you scroll, and follows along while you drag.
 
 ### Income
 
-The salary row holds your raise, your employer's match, a bonus, and new salaries from a later age. Add any other income as its own row: rent, a pension, or part-time work early in retirement. Switch on You Work For It for a job or your own business. It owes payroll tax, counts toward Social Security, and lets you fund retirement accounts. Rent and pensions do not. A spouse's pay belongs under [Partner](03-assumptions.md#partner).
+The salary row holds your raise, your employer's match, a bonus, and new salaries from a later age. Add any other income as its own row: rent, a pension, or part-time work early in retirement. Switch on You Work For It for a job or your own business. It owes payroll tax, counts toward Social Security, and lets you fund retirement accounts. Rent and pensions do not. A spouse's salary has its own row, once you turn on [Partner](03-assumptions.md#partner).
 
 ### Living Costs
 
-One line called "Living Costs" is enough for a rough answer. Real categories make the plan easier to trust. Sections group them however you like, and typing a section's total scales what is in it.
+One line called "Living Costs" is enough for a rough answer. Real categories make the plan easier to trust. Sections group them however you like and fold away, and typing a section's total scales what is in it.
 
 Each cost is either essential or flexible, and that does real work. Flexible spending can be trimmed after a bad market. Essentials never are, and a year in which they cannot be paid counts as a failure.
 

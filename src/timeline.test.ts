@@ -4,7 +4,7 @@ import { setShare } from "./components/MixEditor";
 import { benefitsOf, moneyByYear, occurrences, payByYear } from "./planShape";
 import {
   activeIn, addPhase, averageSpending, dragPart, endAt, followRetirement, lanesOf, moveTo, movePhase, moveSegment, newSegmentAge,
-  phasesOf, setPartEdge, setSpending, splitAge, splitItem, startAt, type Life, type Ranged,
+  phasesOf, retireAt, setPartEdge, setSpending, splitAge, splitItem, startAt, type Life, type Ranged,
 } from "./timeline";
 import type { ExpenseStream, FireEvent, Scenario } from "./types";
 
@@ -181,5 +181,27 @@ describe("the shape of a plan", () => {
     expect(benefitsOf(partner(1500, 67), null).partner).toBe(18_000);
     // claiming early still waits for the other to claim before the top-up begins, here at 67
     expect(benefitsOf(partner(0, 62), null).partner).toBe(12_000);
+  });
+});
+
+describe("retiring at another age", () => {
+  const lines = (s: Scenario) => phasesOf(s).map((p) => [p.name, p.start]);
+
+  it("pushes the phases it reaches along, in their order, with the costs that change there", () => {
+    const s = plan({ retirement_age: 50, life_phases: [{ name: "Slow", start_age: 60 }, { name: "Later", start_age: 62 }],
+      expense_streams: [cost("Trips", 5_000, { end_age: 59 })] });
+    const later = retireAt(s, 64);
+    expect(lines(later)).toEqual([["Working", 32], ["Retired", 64], ["Slow", 65], ["Later", 66]]);
+    expect(later.expense_streams[0].end_age).toBe(64);
+  });
+
+  it("works on the default phases, and leaves alone the ones it does not reach", () => {
+    expect(lines(retireAt(plan({ retirement_age: 50, life_phases: null }), 77))).toEqual([["Working", 32], ["Retired", 77], ["Later Years", 78]]);
+    expect(lines(retireAt(plan({ retirement_age: 50, life_phases: null }), 60))).toEqual([["Working", 32], ["Retired", 60], ["Later Years", 75]]);
+  });
+
+  it("keeps a phase of working life where it is", () => {
+    const s = plan({ retirement_age: 50, life_phases: [{ name: "Part-Time", start_age: 45 }] });
+    expect(lines(retireAt(s, 55))).toEqual([["Working", 32], ["Part-Time", 45], ["Retired", 55]]);
   });
 });

@@ -344,6 +344,8 @@ function SavedRunLibrary() {
     saveRun: s.saveCurrentRun,
   })));
   const [saving, setSaving] = useState(false);
+  const comparing = useStore((st) => st.compare.length);
+  const setTab = useStore((st) => st.setTab);
   const addCurrent = async () => {
     if (!scenario) return;
     setSaving(true);
@@ -352,6 +354,7 @@ function SavedRunLibrary() {
         .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
       const run = await saveRun(runName(planName, scenario, last?.scenario ?? null), "");
       if (run) await activate(run.id);
+      if (run && comparing > 0) setTab("compare", "details");
     } finally {
       setSaving(false);
     }
@@ -404,7 +407,7 @@ function SavedRunLibrary() {
                     {run.description.trim() && <span className="saved-run-preview">{preview(run.description)}</span>}
                   </span>
                   <span className="saved-run-meta">
-                    {run.sim_n_paths.toLocaleString()} futures · seed {run.seed}
+                    <strong>{fmtPct(run.result.success_rate)}</strong> success, retiring at {run.scenario.retirement_age}
                   </span>
                 </summary>
                 <div className="saved-run-body">
@@ -430,7 +433,7 @@ function SavedRunLibrary() {
                       <div className="run-meta">
                         <span>Saved {fmtDate(run.created_at)}</span>
                         <span>Source {run.source_scenario_name || "Workspace"}</span>
-                        <span>{fmtPct(run.result.success_rate)} success</span>
+                        <span>{run.sim_n_paths.toLocaleString()} futures, seed {run.seed}</span>
                       </div>
                       <div className="saved-run-actions">
                         <button onClick={() => void (run.active ? deactivate(run.id) : activate(run.id))}>

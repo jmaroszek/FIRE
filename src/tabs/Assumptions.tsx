@@ -4,6 +4,7 @@ import PartnerCard from "../components/PartnerCard";
 import { Choice, Field, Figures, InfoTip, NumberInput, PageHead, PercentInput, Section, Switch, fmtMoney, fmtPct, useView } from "../components/ui";
 import { useFresh } from "../components/useFresh";
 import { horizonsKey, useStore } from "../store";
+import { retireAt } from "../timeline";
 import type { AssetParams, Scenario } from "../types";
 
 const VIEWS = [
@@ -46,7 +47,7 @@ function You({ scenario: s }: { scenario: Scenario }) {
             <NumberInput className="is-year" lazy ungrouped value={s.profile.birth_year} step={1} min={1920} max={s.sim.start_year - 14} onChange={(v) => profile({ birth_year: Math.round(v) })} />
           </Field>
           <Field label="Retirement Age" info="The year your salary stops. If you have already retired, the age you stopped.">
-            <NumberInput className="is-age" lazy value={s.retirement_age} step={1} min={18} max={s.profile.horizon_age} onChange={(v) => up({ retirement_age: Math.round(v) })} />
+            <NumberInput className="is-age" lazy value={s.retirement_age} step={1} min={18} max={s.profile.horizon_age} onChange={(v) => setScenario(retireAt(s, Math.round(v)))} />
           </Field>
           <Field label="Plan Until Age">
             <NumberInput className="is-age" lazy value={s.profile.horizon_age} step={1} min={50} max={105} onChange={(v) => profile({ horizon_age: Math.round(v) })} />

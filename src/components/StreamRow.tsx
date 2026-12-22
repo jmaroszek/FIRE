@@ -22,12 +22,6 @@ export interface Edit {
   setOpen: (key: string | null) => void;
 }
 
-const amountRange = (items: { annual: number }[]) => {
-  const amounts = items.map((i) => i.annual);
-  const [lo, hi] = [Math.min(...amounts), Math.max(...amounts)];
-  return lo === hi ? fmtShort(lo) : `${fmtShort(lo)} – ${fmtShort(hi)}`;
-};
-
 /** A row's name. Pressing it opens the details below. */
 export function RowName({ id, edit, children }: { id: string; edit: Edit; children: React.ReactNode }) {
   const open = edit.open === id;
@@ -49,6 +43,8 @@ export function StreamRow<T extends Stream>(props: {
   const change = (index: number, patch: Partial<T>) =>
     edit.save(put(items.map((item, i) => (i === index ? { ...item, ...patch } : item))));
   const many = parts.length > 1;
+  // The column shows what is paid now, or first. The other amounts are typed on their bars.
+  const current = parts.find((p) => endOf(p.item, life) >= life.now) ?? parts[0];
   const cut = many ? null : splitAge(parts[0].item, life);
   const longest = parts.reduce((a, b) =>
     (endOf(b.item, life) - startOf(b.item, life) > endOf(a.item, life) - startOf(a.item, life) ? b : a));
@@ -58,21 +54,11 @@ export function StreamRow<T extends Stream>(props: {
   return (
     <Row open={edit.open === props.id}
       name={<RowName id={props.id} edit={edit}>{lane.name}</RowName>}
-      amount={many
-        ? <button type="button" className="tl-range" onClick={() => edit.setOpen(props.id)}>{amountRange(parts.map((p) => p.item))}</button>
-        : <NumberInput money value={parts[0].item.annual} step={props.step ?? 500} min={0} label={`${lane.name}, a year`}
-            onChange={(v) => change(parts[0].index, { annual: v } as Partial<T>)} />}
+      amount={<NumberInput money value={current.item.annual} step={props.step ?? 500} min={0}
+        label={many ? `${lane.name}, a year from ${startOf(current.item, life)}` : `${lane.name}, a year`}
+        onChange={(v) => change(current.index, { annual: v } as Partial<T>)} />}
       detail={
         <>
-          <div className="detail-name">
-            <Field label="Name">
-              <NameInput value={lane.name} autoFocus={props.isNew} onChange={(name) => {
-                const mine = new Set(parts.map((p) => p.index));
-                edit.save(put(items.map((item, i) => (mine.has(i) ? { ...item, name } : item))));
-              }} />
-            </Field>
-            {props.extra}
-          </div>
           <div className="detail-parts">
             {parts.map(({ item, index }, k) => (
               <div className="detail-part" key={index}>
@@ -87,6 +73,19 @@ export function StreamRow<T extends Stream>(props: {
               </div>
             ))}
           </div>
+          <div className="detail-name" onKeyDown={(e) => {
+            // a new row is named first, and Enter goes on to its amount
+            if (e.key !== "Enter" || !props.isNew || !(e.target as HTMLElement).matches(".name-input")) return;
+            e.currentTarget.closest(".tl-item")?.querySelector<HTMLInputElement>(".tl-amount input")?.focus();
+          }}>
+            <Field label="Name">
+              <NameInput value={lane.name} autoFocus={props.isNew} onChange={(name) => {
+                const mine = new Set(parts.map((p) => p.index));
+                edit.save(put(items.map((item, i) => (mine.has(i) ? { ...item, name } : item))));
+              }} />
+            </Field>
+            {props.extra}
+          </div>
           <div className="detail-actions">
             {splitAt != null && (
               <button type="button" onClick={() => edit.save(put(splitItem(items, longest.index, splitAt, life, props.copy)))}>
@@ -100,6 +99,8 @@ export function StreamRow<T extends Stream>(props: {
       {parts.map(({ item, index }, k) => (
         <Bar key={index} start={startOf(item, life)} end={endOf(item, life)} color={props.color} soft={props.soft}
           title={`${lane.name}: ${fmtMoney(item.annual)} a year`} label={many ? fmtShort(item.annual) : undefined}
+          amount={many ? { value: item.annual, step: props.step ?? 500, label: `${lane.name}, a year from ${startOf(item, life)}`,
+            onChange: (v) => change(index, { annual: v } as Partial<T>) } : undefined}
           selected={edit.open === props.id}
           onDrag={(edge, age) => edit.preview(put(dragPart(items, lane, k, edge, age, life)))}
           onMove={!many && endOf(item, life) - startOf(item, life) < life.horizon - life.now

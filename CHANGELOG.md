@@ -20,6 +20,10 @@ Each entry below is its own commit, so any one of them can be reverted alone
   phases.
 - **Phases of life can be edited in place.** Drag the line between two phases, or type what
   living costs come to in one and every cost in it is scaled to match.
+- **Any age or amount can be typed where it is shown:** on a phase line, on a bar, and beside
+  Retire At. A partner's salary and both Social Security benefits are edited on the timeline too.
+- **This year's figures add up.** Spending includes home and loan payments, Saved names the
+  employer match, and net worth is the same number on Overview and Accounts.
 - **Ages can follow retirement.** A bar that ends when you retire stays tied to that age when
   you change it, also in the charts that try other retirement ages. Plans whose ages already
   matched retirement keep the same results until you move it.
