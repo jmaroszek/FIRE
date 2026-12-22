@@ -1,3 +1,4 @@
+import { retireAt } from "../../timeline";
 import { useShallow } from "zustand/react/shallow";
 import { A } from "../../assumptions";
 import { SweepGainChart } from "../../components/charts";
@@ -27,7 +28,7 @@ export default function Verdict({ scenario: s }: { scenario: Scenario }) {
   const freedom = useFresh(freedomKey(s), st.freedomKey, st.freedom, st.runFreedom);
   const target = s.sim.success_threshold;
   const earliest = sweep?.years_to_fi != null ? now + sweep.years_to_fi : null;
-  const setAge = (retirement_age: number) => st.setScenario({ ...s, retirement_age });
+  const setAge = (retirement_age: number) => st.setScenario(retireAt(s, retirement_age));
   const advice = result && verdictAdvice({
     rate: result.success_ci.rate, threshold: target, retirementAge: s.retirement_age, earliestAge: sweep ? earliest : undefined,
     spending: retired ? maxspend && { scale: maxspend.retirement_max_scale, capped: maxspend.retirement_capped }

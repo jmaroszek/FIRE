@@ -219,6 +219,17 @@ export function movePhase(s: Scenario, index: number, age: number): Scenario {
   };
 }
 
+/** Retire at another age. Phases that came after retirement stay after it, so a later
+ *  retirement pushes them along. */
+export function retireAt(s: Scenario, age: number): Scenario {
+  const phases = ownPhases(s);
+  const passed = phases.map((p, i) => ({ p, i })).filter(({ p }) => p.start_age > s.retirement_age && p.start_age <= age)
+    .sort((a, b) => a.p.start_age - b.p.start_age);
+  if (!passed.length) return { ...s, retirement_age: age };
+  // the last one moves first, so that no two lines meet on the way
+  return passed.reduceRight<Scenario>((next, { i }, k) => movePhase(next, i, age + 1 + k), { ...s, life_phases: phases, retirement_age: age });
+}
+
 /** Add a phase in the longest stretch that has none. */
 export function addPhase(s: Scenario): Scenario {
   const longest = phasesOf(s).reduce((a, b) => (b.end - b.start > a.end - a.start ? b : a));

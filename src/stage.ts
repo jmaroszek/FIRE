@@ -32,6 +32,13 @@ export function ownedHome(s: Scenario): { value: number; mortgage: number } | nu
   return h?.enabled && h.owned ? { value: h.home_price, mortgage: h.owned_balance ?? 0 } : null;
 }
 
+/** What you own less what you owe, with the value of a home already owned. */
+export function netWorth(s: Scenario): { total: number; equity: number | null } {
+  const home = ownedHome(s);
+  const equity = home ? home.value - home.mortgage : null;
+  return { total: invested(s) + (equity ?? 0) - owed(s), equity };
+}
+
 /** Net worth over time in today's dollars. A mortgage counts against it, so the home does too. */
 export const worthFan = (result: SimulateResult): FanSeries =>
   result.net_worth_incl_home?.p50?.length ? result.net_worth_incl_home : result.fan.real;

@@ -321,7 +321,7 @@ function StalePlanBanner() {
         <div className="maintenance-body">
           Move it to {thisYear} to use your current age, {thisYear} dollars and the newest tax
           tables. Pay, spending and loans are carried forward at the plan's own growth rates. Then
-          enter today's account balances yourself.
+          enter today's account balances yourself{scenario.college_savings ? ", and the college fund's on Cash Flow" : ""}.
         </div>
       </div>
       <div className="maintenance-actions">

@@ -21,7 +21,7 @@ export default function PartnerCard({ scenario: s }: { scenario: Scenario }) {
   return (
     <>
       <Section title="Your Partner"
-        info="A spouse who files taxes with you. Balances are shared. Retirement account rules, such as 59½ and required withdrawals, follow your own age.">
+        info="A spouse who files taxes with you. You spend from all accounts together. Rules such as 59½ and required withdrawals follow the age of each account's owner, set on Accounts.">
         <div className="fields">
           <Switch label="Plan With A Spouse" checked={p.enabled} onChange={(enabled) => up({ enabled,
             // start from someone your own age, not from a stranger's birth year

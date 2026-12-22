@@ -20,13 +20,17 @@ import { partnerDates } from "../../partner";
 import { benefitsOf, eventAge, moneyByYear, occurrences } from "../../planShape";
 import { useStore, type Tab } from "../../store";
 import {
-  addPhase, averageSpending, copyStream, endOf, lanesOf, lifeOf, movePhase, ownPhases, phasesOf, setSectionTotal,
+  addPhase, averageSpending, copyStream, endOf, lanesOf, lifeOf, movePhase, ownPhases, phasesOf, retireAt, setSectionTotal,
   setSpending, startOf, type Lane, type Phase,
 } from "../../timeline";
 import { ChildRow, CollegeFundRow, MoveRow, newMove } from "./FamilyRows";
-import type { AccountType, ExpenseStream, FireEvent, IncomeStream, Scenario, SimulateResult } from "../../types";
+import type { AccountType, ExpenseStream, FireEvent, IncomeStream, Partner, Scenario, SimulateResult } from "../../types";
 
 const COLORS = { pay: "#39c5cf", income: "#3fb950", benefit: "#f778ba", cost: "#58a6ff", elsewhere: "#6e7a8a" };
+
+/** A drag of the retirement line stops before the phase that comes after it. */
+const latestRetirement = (s: Scenario) =>
+  Math.min(s.profile.horizon_age, ...ownPhases(s).filter((p) => p.start_age > s.retirement_age).map((p) => p.start_age - 1));
 
 function PhaseRows({ edit, scale }: { edit: Edit; scale: Scale }) {
   const { s, open, setOpen } = edit;
@@ -35,7 +39,7 @@ function PhaseRows({ edit, scale }: { edit: Edit; scale: Scale }) {
   const move = (k: string, age: number) => {
     const phase = phases.find((p) => key(p) === k)!;
     if (phase.index != null) edit.preview(movePhase(s, phase.index, age));
-    else edit.preview({ ...s, retirement_age: Math.min(Math.max(age, scale.now + 1), scale.horizon) });
+    else edit.preview(retireAt(s, Math.min(Math.max(age, scale.now + 1), latestRetirement(s))));
   };
   const chosen = phases.find((p) => key(p) === open);
   const own = ownPhases(s);
@@ -108,6 +112,12 @@ function PayRow({ edit, scale }: { edit: Edit; scale: Scale }) {
   const raises = s.events.map((ev, index) => ({ ev, index })).filter(({ ev }) => displayKindOf(ev) === "salary");
   const patchEvent = (index: number, patch: Partial<FireEvent>) =>
     ({ ...s, events: s.events.map((e, i) => (i === index ? { ...e, ...patch } : e)) });
+  // a label is left out where the next change, or the end of the bar, would cover it
+  const roomAfter = (index: number) => {
+    const age = eventAge(s, s.events[index]);
+    const next = Math.min(scale.horizon + 1, ...raises.map(({ ev }) => eventAge(s, ev)).filter((a) => a > age));
+    return (next - age) / (scale.horizon + 1 - scale.now) > 0.09;
+  };
   return (
     <Row open={edit.open === "pay"} name={<RowName id="pay" edit={edit}>Salary</RowName>}
       amount={<NumberInput money value={inc.gross_salary} step={1000} min={0} label="Salary, a year" onChange={(v) => up({ gross_salary: v })} />}
@@ -151,9 +161,11 @@ function PayRow({ edit, scale }: { edit: Edit; scale: Scale }) {
         </div>
       </>}>
       <Bar start={scale.now} end={scale.retire - 1} color={COLORS.pay} title={`Salary: ${fmtMoney(inc.gross_salary)} a year`}
+        only="end" onDone={edit.commit}
+        onDrag={(_, age) => edit.preview(retireAt(s, Math.min(Math.max(age + 1, scale.now + 1), latestRetirement(s))))}
         selected={edit.open === "pay"} onClick={() => edit.setOpen(edit.open === "pay" ? null : "pay")} />
       {raises.map(({ ev, index }) => (
-        <Point key={index} age={eventAge(s, ev)} color={COLORS.pay} label={fmtShort(ev.overrides?.gross_salary ?? 0)}
+        <Point key={index} age={eventAge(s, ev)} color={COLORS.pay} label={roomAfter(index) ? fmtShort(ev.overrides?.gross_salary ?? 0) : undefined}
           title={`${ev.name}: ${fmtMoney(ev.overrides?.gross_salary ?? 0)} a year`}
           onMove={(age) => edit.preview(patchEvent(index, { age, year: null }))} onDone={edit.commit}
           onClick={() => edit.setOpen("pay")} />
@@ -162,35 +174,104 @@ function PayRow({ edit, scale }: { edit: Edit; scale: Scale }) {
   );
 }
 
+/** Your partner's job. The rest about them is under Partner on Assumptions. */
+function PartnerPayRow({ edit, scale }: { edit: Edit; scale: Scale }) {
+  const { s } = edit;
+  const setTab = useStore((st) => st.setTab);
+  const partner = s.partner!;
+  const inc = partner.income;
+  const { offset, retires } = partnerDates(s)!;
+  const up = (patch: Partial<Partner>) => edit.save({ ...s, partner: { ...partner, ...patch } });
+  const pay = (patch: Partial<Partner["income"]>) => up({ income: { ...inc, ...patch } });
+  const toggle = () => edit.setOpen(edit.open === "partner-pay" ? null : "partner-pay");
+  return (
+    <Row open={edit.open === "partner-pay"} name={<RowName id="partner-pay" edit={edit}>Partner's Salary</RowName>}
+      amount={<NumberInput money value={inc.gross_salary} step={1000} min={0} label="Partner's salary, a year" onChange={(v) => pay({ gross_salary: v })} />}
+      detail={<>
+        <div className="fields">
+          <Field label="Yearly Raise" info="Before inflation is taken out.">
+            <PercentInput value={inc.real_growth} step={0.25} onChange={(v) => pay({ real_growth: v, growth_mode: "nominal" })} />
+          </Field>
+          <Field label="Employer Match"><PercentInput value={inc.employer_match_pct} step={0.5} min={0} onChange={(v) => pay({ employer_match_pct: v })} /></Field>
+          <Field label="Bonus"><NumberInput money value={inc.bonus ?? 0} step={1000} min={0} onChange={(v) => pay({ bonus: v })} /></Field>
+          <Field label="Stops Work At Their Age">
+            <NumberInput className="is-age" lazy value={retires - offset} step={1} min={scale.now + 1 - offset} max={scale.horizon - offset}
+              onChange={(v) => up({ retirement_age: Math.round(v) })} />
+          </Field>
+        </div>
+        <div className="detail-actions">
+          {partner.retirement_age != null && <button type="button" onClick={() => up({ retirement_age: null })}>Stop When I Do</button>}
+          <button type="button" className="ghost" onClick={() => setTab("assumptions", "partner")}>More About Your Partner</button>
+        </div>
+      </>}>
+      <Bar start={scale.now} end={retires - 1} color={COLORS.pay} title={`Partner's salary: ${fmtMoney(inc.gross_salary)} a year`}
+        selected={edit.open === "partner-pay"} onClick={toggle} only="end" onDone={edit.commit}
+        onDrag={(_, age) => {
+          const stops = Math.min(Math.max(age + 1, scale.now + 1), scale.horizon);
+          edit.preview({ ...s, partner: { ...partner, retirement_age: stops === scale.retire ? null : stops - offset } });
+        }} />
+    </Row>
+  );
+}
+
+/** Social Security for one of you: drag it to claim at another age. */
+function BenefitRow({ edit, scale, who, amount }: { edit: Edit; scale: Scale; who: "you" | "partner"; amount: number }) {
+  const { s } = edit;
+  const setTab = useStore((st) => st.setTab);
+  const mine = who === "you";
+  const id = `benefit-${who}`;
+  const ss = mine ? s.social_security : s.partner!.social_security;
+  const offset = mine ? 0 : partnerDates(s)!.offset;
+  const withSS = (patch: Partial<Scenario["social_security"]>): Scenario => (mine
+    ? { ...s, social_security: { ...ss, ...patch } } : { ...s, partner: { ...s.partner!, social_security: { ...ss, ...patch } } });
+  const theirAge = scale.now - offset;
+  const claimed = theirAge >= ss.claiming_age;
+  const estimated = ss.benefit_mode === "estimated";
+  return (
+    <Row open={edit.open === id} name={<RowName id={id} edit={edit}>{mine ? "Social Security" : "Partner's Social Security"}</RowName>}
+      amount={<span className="tl-fixed" title="Follows from the benefit at 67 and the claiming age">{fmtMoney(amount)}</span>}
+      detail={<div className="fields">
+        {!estimated && <Field label="Monthly At 67" info="On the ssa.gov statement, at full retirement age.">
+          <NumberInput money value={ss.monthly_at_fra} step={100} min={0} onChange={(v) => edit.save(withSS({ monthly_at_fra: v }))} />
+        </Field>}
+        <Field label={claimed ? "Claimed At Age" : "Claim At Age"} info="From 62 to 70. Waiting raises it for life.">
+          <NumberInput className="is-age" lazy value={ss.claiming_age} step={1} min={62} max={70} onChange={(v) => edit.save(withSS({ claiming_age: Math.round(v) }))} />
+        </Field>
+        <button type="button" className="ghost" onClick={() => (mine ? setTab("cashflow", "social") : setTab("assumptions", "partner"))}>
+          {estimated ? "See How It Is Estimated" : "See All Options"}</button>
+      </div>}>
+      <Bar start={ss.claiming_age + offset} end={scale.horizon} color={COLORS.benefit} title={`Social Security: ${fmtMoney(amount)} a year`}
+        selected={edit.open === id} onClick={() => edit.setOpen(edit.open === id ? null : id)} onDone={edit.commit}
+        onMove={claimed ? undefined : (age) => edit.preview(withSS({ claiming_age: Math.min(Math.max(age - offset, 62, theirAge), 70) }))} />
+    </Row>
+  );
+}
+
 /** A row set on another tab: shown for the whole picture, with the way there. */
-function LinkRow(props: { name: string; amount: number; start: number; end: number; to: () => void; where: string; color?: string;
-  onDrag?: (age: number) => void; onDone?: () => void }) {
+function LinkRow(props: { name: string; amount: number; start: number; end: number; to: () => void; where: string }) {
   return (
     <Row className="is-elsewhere"
       name={<button type="button" className="tl-open" onClick={props.to} title={`Change on ${props.where}`}>
         <span className="tl-text">{props.name}</span><span className="tl-where">{props.where}</span></button>}
       amount={<span className="tl-fixed">{fmtMoney(props.amount)}</span>}>
-      <Bar start={props.start} end={props.end} color={props.color ?? COLORS.elsewhere} title={`${props.name}: ${fmtMoney(props.amount)} a year`}
-        onClick={props.to} onMove={props.onDrag} onDone={props.onDone} />
+      <Bar start={props.start} end={props.end} color={COLORS.elsewhere} title={`${props.name}: ${fmtMoney(props.amount)} a year`}
+        onClick={props.to} />
     </Row>
   );
 }
 
 function IncomeRows({ edit, scale, result, added }: { edit: Edit; scale: Scale; result: SimulateResult | null; added: string | null }) {
   const { s } = edit;
-  const setTab = useStore((st) => st.setTab);
   const streams = s.income_streams ?? [];
   const put = (income_streams: IncomeStream[]) => ({ ...s, income_streams });
   const dates = partnerDates(s);
   const spouse = s.partner?.enabled ? s.partner : null;
   const benefits = benefitsOf(s, result);
-  const claim = s.social_security.claiming_age;
   return (
     <>
       {scale.retire > scale.now && <PayRow edit={edit} scale={scale} />}
       {spouse && spouse.income.gross_salary > 0 && dates!.retires > scale.now && (
-        <LinkRow name="Partner's Pay" where="Partner" amount={spouse.income.gross_salary + (spouse.income.bonus ?? 0)} color={COLORS.pay}
-          start={scale.now} end={dates!.retires - 1} to={() => setTab("assumptions", "partner")} />
+        <PartnerPayRow edit={edit} scale={scale} />
       )}
       {lanesOf(streams, scale).map((lane) => {
         const first = lane.parts[0];
@@ -213,14 +294,8 @@ function IncomeRows({ edit, scale, result, added }: { edit: Edit; scale: Scale; 
             </>} />
         );
       })}
-      <LinkRow name="Social Security" where="Social Security" color={COLORS.benefit} amount={benefits.own}
-        start={claim} end={scale.horizon} to={() => setTab("cashflow", "social")}
-        onDrag={scale.now >= claim ? undefined : (age) => edit.preview({ ...s, social_security: { ...s.social_security,
-          claiming_age: Math.min(Math.max(age, 62, scale.now), 70) } })} onDone={edit.commit} />
-      {spouse && benefits.partner > 0 && (
-        <LinkRow name="Partner's Benefit" where="Partner" color={COLORS.benefit} amount={benefits.partner}
-          start={dates!.claims} end={scale.horizon} to={() => setTab("assumptions", "partner")} />
-      )}
+      <BenefitRow edit={edit} scale={scale} who="you" amount={benefits.own} />
+      {spouse && benefits.partner > 0 && <BenefitRow edit={edit} scale={scale} who="partner" amount={benefits.partner} />}
     </>
   );
 }
@@ -244,21 +319,28 @@ function CostGroup({ edit, scale, group, sections, added, onAdd }: {
     const sorted = order.flatMap((lane) => lane.parts.map((p) => s.expense_streams[p.index]));
     edit.save(put(s.expense_streams.map((e) => (mine.has(e.id) ? sorted.shift()! : e))));
   };
+  const head = (
+    <button type="button" className="tl-open" aria-expanded={!collapsed} disabled={!group.manual}
+      title={collapsed ? "Show" : "Hide"} onClick={() => patchSection({ collapsed: !collapsed })}>
+      <span className="chev" aria-hidden="true">▸</span><span className="tl-text">{group.name}</span>
+    </button>
+  );
+  const amount = total > 0
+    ? <NumberInput money lazy value={Math.round(total)} step={1000} min={0} label={`${group.name}, total a year now`}
+        onChange={(v) => edit.save(setSectionTotal(s, group.id, total, v))} />
+    : <span className="tl-fixed">{fmtMoney(0)}</span>;
   return (
     <div className="tl-section">
-      <GroupHead title={
-        <button type="button" className="tl-open" aria-expanded={!collapsed} disabled={!group.manual}
-          title={collapsed ? "Show" : "Hide"} onClick={() => patchSection({ collapsed: !collapsed })}>
-          <span className="chev" aria-hidden="true">▸</span><span className="tl-text">{group.name}</span>
-        </button>}
-        total={total > 0
-          ? <NumberInput money lazy value={Math.round(total)} step={1000} min={0} label={`${group.name}, total a year now`}
-              onChange={(v) => edit.save(setSectionTotal(s, group.id, total, v))} />
-          : <span className="tl-fixed">{fmtMoney(0)}</span>}>
+      {collapsed ? (
+        <Row className="tl-folded" name={head} amount={amount}>
+          {lanes.length > 0 && <Bar start={Math.min(...group.streams.map((e) => startOf(e, scale)))} end={Math.max(...group.streams.map((e) => endOf(e, scale)))}
+            color={COLORS.cost} title={`${group.name}: ${lanes.length} costs`} onClick={() => patchSection({ collapsed: false })} />}
+        </Row>
+      ) : <GroupHead title={head} total={amount}>
         <button type="button" className="ghost add" onClick={onAdd}>+ Cost</button>
         {group.manual && <button type="button" className="ghost icon" aria-label={`Edit ${group.name}`} title="Rename, move or remove" aria-expanded={editing}
           onClick={() => edit.setOpen(editing ? null : `section-${group.id}`)}>⋯</button>}
-      </GroupHead>
+      </GroupHead>}
       {editing && (
         <div className="tl-detail">
           <div className="detail-part">
@@ -456,18 +538,18 @@ export default function TimelineView({ scenario }: { scenario: Scenario }) {
   const events = s.events.map((ev, index) => ({ ev, index })).filter(({ ev }) => displayKindOf(ev) !== "salary");
 
   return (
-    <Timeline scale={scale}>
+    <Timeline scale={scale} onEscape={() => edit.setOpen(null)}>
       <div className="tl-sticky">
         <PhaseRows edit={edit} scale={scale} />
         <Row className="tl-axis" name={null}><Axis /></Row>
+        <Row className="tl-shape-row" name={
+          <span className="tl-key">
+            <span className="is-in">Money In</span><span className="is-out">Money Out
+            <InfoTip text="Each year of the plan in today's dollars, before tax. It moves as you drag. Where money out is higher, savings make up the difference." /></span>
+          </span>}>
+          <MoneyShape income={shape.income} spending={shape.spending} money={fmtShort} />
+        </Row>
       </div>
-      <Row className="tl-shape-row" name={
-        <span className="tl-key">
-          <span className="is-in">Money In</span><span className="is-out">Money Out</span>
-          <InfoTip text="Each year of the plan in today's dollars, before tax. It moves as you drag. Where money out is higher, savings make up the difference." />
-        </span>}>
-        <MoneyShape income={shape.income} spending={shape.spending} money={fmtShort} />
-      </Row>
 
       <GroupHead title={<span className="tl-heading">Income</span>}>
         <button type="button" className="ghost add" onClick={addIncome}>+ Income</button>

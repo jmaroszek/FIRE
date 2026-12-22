@@ -3,7 +3,9 @@ import { useShallow } from "zustand/react/shallow";
 import { fmtPct } from "../format";
 import { isRetired } from "../stage";
 import { useStore } from "../store";
+import { retireAt } from "../timeline";
 import { verdictTone } from "../verdict";
+import { NumberInput } from "./ui";
 
 const MAX_RETIREMENT_AGE = 70;
 
@@ -27,7 +29,7 @@ export default function PlanStatus() {
   const retired = isRetired(scenario);
   const age = scenario.retirement_age;
   const startAge = scenario.sim.start_year - scenario.profile.birth_year;
-  const setAge = (v: number) => setScenario({ ...scenario, retirement_age: v });
+  const setAge = (v: number) => setScenario(retireAt(scenario, v));
   const points = dirty && rate != null && baseline != null ? (rate - baseline) * 100 : 0;
   const moved = Math.abs(points) >= 0.05;
   const tone = rate == null ? "" : `tone-${verdictTone(rate, scenario.sim.success_threshold)}`;
@@ -38,7 +40,8 @@ export default function PlanStatus() {
         Retire At
         <button className="ghost" aria-label="Retire a year earlier" title="Retire a year earlier"
           disabled={age <= startAge + 1} onClick={() => setAge(age - 1)}>−</button>
-        <strong>{age}</strong>
+        <NumberInput className="is-age" lazy value={age} step={1} min={startAge + 1} max={scenario.profile.horizon_age}
+          label="Retirement age" onChange={(v) => setAge(Math.round(v))} />
         <button className="ghost" aria-label="Retire a year later" title="Retire a year later"
           disabled={age >= MAX_RETIREMENT_AGE} onClick={() => setAge(age + 1)}>+</button>
       </span>}
