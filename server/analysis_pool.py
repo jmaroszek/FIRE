@@ -103,8 +103,10 @@ class AnalysisPool:
             worker = self._take_idle() or await run_in_threadpool(_Worker)
             try:
                 status, value = await self._ask(worker, http, (analysis, request))
-            except BaseException:
-                # The worker crashed or was abandoned midway: do not reuse it.
+            except (EOFError, OSError) as error:
+                worker.stop()
+                raise RuntimeError("a worker process stopped during an analysis") from error
+            except BaseException:  # abandoned midway: do not reuse it
                 worker.stop()
                 raise
             self._idle.append(worker)

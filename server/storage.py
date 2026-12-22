@@ -29,10 +29,14 @@ def write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(path.name + ".tmp")
     with _lock:
-        with temp.open("w", encoding="utf-8") as f:
-            f.write(text)
-            f.flush()
-            os.fsync(f.fileno())  # else a power cut can leave a new name on empty contents
+        try:
+            with temp.open("w", encoding="utf-8") as f:
+                f.write(text)
+                f.flush()
+                os.fsync(f.fileno())  # else a power cut can leave a new name on empty contents
+        except OSError:
+            temp.unlink(missing_ok=True)  # half a file is no use, and the disk may be full
+            raise
         try:
             _replace(temp, path)
         except PermissionError:  # a virus scanner or sync client holds the old file
@@ -61,7 +65,7 @@ def read_json(path: Path, check: Callable[[Any], Any]) -> Any:
     are not what the app expects."""
     try:
         return check(json.loads(read_text(path)))
-    except (ValueError, TypeError) as error:  # includes JSON and pydantic errors
+    except (ValueError, TypeError, RecursionError) as error:  # includes JSON and pydantic errors
         raise UnreadableFile(f"{path.name}: {error}") from error
 
 

@@ -19,7 +19,7 @@ None of these change a financial result.
 - **A plan file the app cannot open is never erased.** A damaged file, or one saved by a
   newer version, used to be replaced by an empty one on the next save. It is now set aside
   with a new name, and the app says which file and where. Plans with impossible sizes are
-  refused with a message.
+  refused with a message, and a full disk is named as the reason a save failed.
 - **Only the app window can use the local engine.** Another website open in a browser could
   have reached it. The engine also stops when the app does, even after a crash, and writes
   its errors to `engine.log` in the data folder.
@@ -30,7 +30,8 @@ None of these change a financial result.
 - **The window appears sooner.** The app loads a third of the chart code it used to, after
   the page is on screen.
 - **The slow Freedom charts are faster.** The retirement-age curve and the spending surface
-  are split between up to six processor cores.
+  are split between up to six processor cores. With 20,000 trials the surface also needed
+  over 7 GB of memory; it now needs less than half a gigabyte for each core.
 - **Dependencies are updated** to clear every known vulnerability in what the app ships.
 - **The eleven slow analyses are described in one table** (`src/analyses.ts`) in place of
   eleven copies of the same code.

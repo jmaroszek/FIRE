@@ -7,6 +7,7 @@ FIRE_EXIT_WITH_PARENT so the engine never outlives the window (see src-tauri/src
 
 from __future__ import annotations
 
+import errno
 import json
 import logging
 import logging.handlers
@@ -19,7 +20,7 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
 from functools import wraps
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
@@ -105,6 +106,32 @@ class RefuseOtherSites:
         await self.app(scope, receive, send)
 
 
+class AnswerCrashes:
+    """Turn an unexpected error into an answer. Starlette's own handler sits outside the
+    CORS headers, without which the page cannot tell an error from an engine that is gone."""
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        started = False
+
+        async def watched_send(message) -> None:
+            nonlocal started
+            started = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, watched_send)
+        except Exception:
+            if scope["type"] != "http" or started:
+                raise
+            logging.exception("%s %s failed", scope["method"], scope["path"])
+            await JSONResponse({"detail": f"The engine had an internal error. The details are in "
+                                          f"{APP_DATA / 'engine.log'}."}, 500)(scope, receive, send)
+
+
+app.add_middleware(AnswerCrashes)  # the first one added is the innermost
 app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(RefuseOtherSites)
@@ -124,6 +151,18 @@ def _value_error_handler(_request: Request, exc: ValueError) -> JSONResponse:
 def _arithmetic_error_handler(_request: Request, exc: ArithmeticError) -> JSONResponse:
     """An input so extreme that the math overflows or divides by zero."""
     return JSONResponse(status_code=400, content={"detail": f"{OUT_OF_RANGE} ({exc})"})
+
+
+@app.exception_handler(OSError)
+def _os_error_handler(_request: Request, exc: OSError) -> JSONResponse:
+    """The computer refused to read or write a file, which the user may be able to fix."""
+    logging.error("file error: %s", exc)
+    why = {errno.ENOSPC: "The disk is full.",
+           errno.EDQUOT: "The disk is full.",
+           errno.EACCES: "This computer does not allow it.",
+           errno.EPERM: "This computer does not allow it."}.get(exc.errno, f"{exc.strerror or exc}.")
+    return JSONResponse(status_code=507, content={
+        "detail": f"FIRE could not use its data folder, {APP_DATA}. {why}"})
 
 
 # Windows keeps these for devices, with any extension.
@@ -184,25 +223,30 @@ def _write_plan(path: Path, plan: Scenario) -> None:
     storage.write_text(path, plan.model_dump_json(indent=2))
 
 
-def _check_records(raw: Any) -> list[dict]:
-    if not (isinstance(raw, list) and all(isinstance(item, dict) for item in raw)):
-        raise ValueError("not a list of records")
-    return raw
+def _records_of(kind: type[BaseModel]) -> Callable[[Any], list[dict]]:
+    """A check for a file of records. It keeps fields this version does not know."""
+    def check(raw: Any) -> list[dict]:
+        if not (isinstance(raw, list) and all(isinstance(item, dict) for item in raw)):
+            raise ValueError("not a list of records")
+        for item in raw:
+            kind.model_validate(item)
+        return raw
+    return check
 
 
-def _read_records(path: Path, what: str) -> list[dict] | None:
+def _read_records(path: Path, what: str, kind: type[BaseModel]) -> list[dict] | None:
     """The records in a data file, or None when there is none to use."""
     if not path.exists():
         return None
     try:
-        return storage.read_json(path, _check_records)
+        return storage.read_json(path, _records_of(kind))
     except storage.UnreadableFile:
         _report_unreadable(path, what)
         return None
 
 
-def _write_records(path: Path, records: list[dict]) -> None:
-    storage.keep_unreadable(path, _check_records)
+def _write_records(path: Path, records: list[dict], kind: type[BaseModel]) -> None:
+    storage.keep_unreadable(path, _records_of(kind))
     storage.write_text(path, json.dumps(records))
 
 
@@ -360,6 +404,14 @@ class CompareRunPatch(BaseModel):
     source_scenario_name: Optional[str] = None
 
 
+class SavedRun(BaseModel):
+    """The parts of a saved run that Compare cannot do without."""
+    id: str
+    name: str
+    scenario: dict[str, Any]
+    result: dict[str, Any]
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -378,11 +430,11 @@ def _one_at_a_time(change):
 
 
 def _load_compare_runs() -> list[dict]:
-    return _read_records(COMPARE_RUNS_FILE, "Your saved runs") or []
+    return _read_records(COMPARE_RUNS_FILE, "Your saved runs", SavedRun) or []
 
 
 def _save_compare_runs(runs: list[dict]) -> None:
-    _write_records(COMPARE_RUNS_FILE, runs)
+    _write_records(COMPARE_RUNS_FILE, runs, SavedRun)
 
 
 @app.get("/compare-runs")
@@ -480,7 +532,7 @@ def list_scenarios() -> list[dict]:
             raw = json.loads(storage.read_text(f))
             out.append({"name": raw.get("name") or f.stem,
                         "schema_version": raw.get("schema_version")})
-        except (ValueError, OSError, AttributeError):
+        except (ValueError, OSError, AttributeError, RecursionError):
             _report_unreadable(f, f'The plan "{f.stem}"')
     return out
 
@@ -520,7 +572,7 @@ class Category(BaseModel):
 
 @app.get("/categories")
 def get_categories() -> list[Category]:
-    saved = _read_records(CATEGORY_FILE, "Your spending categories")
+    saved = _read_records(CATEGORY_FILE, "Your spending categories", Category)
     return [Category.model_validate(c) for c in (DEFAULT_CATEGORIES if saved is None else saved)]
 
 
@@ -529,7 +581,7 @@ def save_categories(categories: list[Category]) -> dict:
     slugs = [c.slug for c in categories]
     if len(set(slugs)) != len(slugs):
         raise HTTPException(400, "duplicate category slugs")
-    _write_records(CATEGORY_FILE, [c.model_dump() for c in categories])
+    _write_records(CATEGORY_FILE, [c.model_dump() for c in categories], Category)
     return {"saved": len(categories)}
 
 
@@ -548,7 +600,7 @@ class Snapshot(BaseModel):
 
 
 def _load_snapshots() -> list[dict]:
-    return _read_records(SNAPSHOT_FILE, "Your balance snapshots") or []
+    return _read_records(SNAPSHOT_FILE, "Your balance snapshots", Snapshot) or []
 
 
 @app.get("/snapshots")
@@ -562,7 +614,7 @@ def add_snapshot(snap: Snapshot) -> dict:
     snaps = [s for s in _load_snapshots() if s["date"] != snap.date.isoformat()]
     snaps.append(json.loads(snap.model_dump_json()))
     snaps.sort(key=lambda s: s["date"])
-    _write_records(SNAPSHOT_FILE, snaps)
+    _write_records(SNAPSHOT_FILE, snaps, Snapshot)
     return {"count": len(snaps)}
 
 
@@ -570,7 +622,7 @@ def add_snapshot(snap: Snapshot) -> dict:
 @_one_at_a_time
 def delete_snapshot(snap_date: str) -> dict:
     snaps = [s for s in _load_snapshots() if s["date"] != snap_date]
-    _write_records(SNAPSHOT_FILE, snaps)
+    _write_records(SNAPSHOT_FILE, snaps, Snapshot)
     return {"count": len(snaps)}
 
 
@@ -586,11 +638,14 @@ def exit_with_parent() -> None:
 
 def log_to_file() -> None:
     """Keep warnings and errors in engine.log, next to the plans."""
-    APP_DATA.mkdir(parents=True, exist_ok=True)
-    logging.basicConfig(
-        level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        handlers=[logging.handlers.RotatingFileHandler(
-            APP_DATA / "engine.log", maxBytes=500_000, backupCount=1, encoding="utf-8")])
+    try:
+        APP_DATA.mkdir(parents=True, exist_ok=True)
+        log = logging.handlers.RotatingFileHandler(
+            APP_DATA / "engine.log", maxBytes=500_000, backupCount=1, encoding="utf-8")
+    except OSError:  # start anyway: saving will tell the user what is wrong with the folder
+        return
+    logging.basicConfig(level=logging.WARNING, handlers=[log],
+                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 
 if __name__ == "__main__":

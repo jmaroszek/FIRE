@@ -13,6 +13,11 @@ from ..sampling import MarketPaths, sample_paths
 from ..scenario import Scenario
 
 
+# How many paths a sweep over many ages holds in memory at once. Several workers may each
+# be running one, and a run keeps about 80 KB for every path.
+BLOCK_PATHS = 5000
+
+
 def run_by_retirement_age(scenario: Scenario, paths: MarketPaths, ages: list[int],
                           **kwargs) -> Iterator[tuple[int, SimResult]]:
     """One run per candidate retirement age on the same market paths, oldest age
@@ -40,14 +45,20 @@ def retirement_sweep_full(scenario: Scenario, ages: list[int] | None = None,
     if ages is None:
         ages = sweep_ages(scenario)
     paths = sample_paths(scenario, n_paths=n_paths)
+    failed: dict[int, list[np.ndarray]] = {}
+    estates: dict[int, list[np.ndarray]] = {}
+    for block in paths.blocks(BLOCK_PATHS):
+        for age, r in run_by_retirement_age(scenario, block, [a for a in ages if a >= start_age],
+                                            **kwargs):
+            failed.setdefault(age, []).append(r.failed)
+            estates.setdefault(age, []).append(r.net_worth[:, -1] / r.cum_inflation[:, -1])
     success: dict[int, float] = {}
     estate_p25: dict[int, float] = {}
     estate_p50: dict[int, float] = {}
     estate_p75: dict[int, float] = {}
-    for age, r in run_by_retirement_age(scenario, paths, [a for a in ages if a >= start_age],
-                                        **kwargs):
-        success[age] = r.success_rate
-        real_end = r.net_worth[:, -1] / r.cum_inflation[:, -1]
+    for age in failed:
+        success[age] = float(1.0 - np.concatenate(failed[age]).mean())
+        real_end = np.concatenate(estates[age])
         estate_p25[age] = float(np.percentile(real_end, 25))
         estate_p50[age] = float(np.median(real_end))
         estate_p75[age] = float(np.percentile(real_end, 75))
@@ -221,10 +232,7 @@ def success_ci(result: SimResult, z: float = 1.959963984540054) -> dict:
     user's real-life outcome. Wilson (not normal-approx) because near 95%+ success
     the normal interval spills past 1.0."""
     n = int(result.fail.shape[0])
-    failed = result.fail.any(axis=1)
-    if result.legacy_met is not None:
-        failed = failed | ~result.legacy_met  # legacy floor counts in the headline rate
-    k = int((~failed).sum())
+    k = int((~result.failed).sum())
     p = k / n if n else 0.0
     denom = 1 + z * z / n
     center = (p + z * z / (2 * n)) / denom

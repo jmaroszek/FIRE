@@ -285,6 +285,9 @@ async function openFirstPlan(names: string[], last: string, onNewInstall: () => 
 }
 
 const RETRY_MS = 3000;
+/** A calculation that loses the engine this often, this quickly, is not tried again. */
+const MAX_LOSSES = 3;
+const LOSS_WINDOW_MS = 120_000;
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -393,12 +396,25 @@ export const useStore = create<AppState>((set, get) => {
     afterReturn.clear();
     again.forEach((run) => run());
   };
+  // When each kind of calculation last lost the engine, to notice one that brings it down.
+  const losses = new Map<string, number[]>();
+  const repeatedlyLost = (kind: string): boolean => {
+    const recent = (losses.get(kind) ?? []).filter((t) => Date.now() - t < LOSS_WINDOW_MS);
+    losses.set(kind, [...recent, Date.now()]);
+    return recent.length + 1 >= MAX_LOSSES;
+  };
   /** A calculation failed: show why, or run it again when a lost engine returns. */
   const calculationFailed = (kind: string, error: unknown, retry: () => void) => {
-    if (error instanceof ApiError && error.unreachable) {
-      afterReturn.set(kind, retry);
-      void waitForEngine();
-    } else set({ simError: messageOf(error) });
+    if (!(error instanceof ApiError && error.unreachable)) {
+      set({ simError: messageOf(error) });
+      return;
+    }
+    if (repeatedlyLost(kind)) {
+      losses.delete(kind);
+      set({ simError: "The calculation engine stopped every time it tried. Fewer trials, on "
+        + "Assumptions, may help." });
+    } else afterReturn.set(kind, retry);
+    void waitForEngine();
   };
 
   // ---- saving the workspace
@@ -440,6 +456,7 @@ export const useStore = create<AppState>((set, get) => {
       set({ simulating: true });
       try {
         const result = await api.simulate(requestScenario);
+        losses.delete("simulate");
         const current = get().scenario;
         if (seq === simSeq && current && resultInputKey(current, get().snapshots) === key) {
           set({ result, resultKey: key, simError: null });

@@ -21,7 +21,8 @@ from __future__ import annotations
 
 import csv
 import json
-from dataclasses import dataclass
+from collections.abc import Iterator
+from dataclasses import dataclass, fields
 from pathlib import Path
 
 import numpy as np
@@ -56,6 +57,16 @@ class MarketPaths:
     @property
     def n_years(self) -> int:
         return self.stock.shape[1]
+
+    def blocks(self, size: int) -> Iterator[MarketPaths]:
+        """The same paths, at most `size` at a time. No path affects another, so running
+        the blocks in turn gives the same answers (to within the year solver's tolerance)
+        in far less memory."""
+        for start in range(0, self.n_paths, size):
+            yield MarketPaths(**{
+                f.name: None if (a := getattr(self, f.name)) is None
+                else np.asfortranarray(a[start:start + size])
+                for f in fields(self)})
 
 
 _historical_cache: dict[str, np.ndarray] | None = None

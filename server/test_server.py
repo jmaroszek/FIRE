@@ -1,5 +1,6 @@
 """API tests against the FastAPI TestClient (uses a temp data dir)."""
 
+import errno
 import importlib
 import json
 import os
@@ -481,7 +482,7 @@ def test_a_plan_from_a_newer_version_survives_saving_over_it(client, tmp_path):
     assert [s["name"] for s in client.get("/scenarios").json()] == ["Plan"]
 
 
-@pytest.mark.parametrize("damage", ["", "{}", "[1]", "[{"])
+@pytest.mark.parametrize("damage", ["", "{}", "[1]", "[{", "[{}]", "[" * 100_000])
 @pytest.mark.parametrize("name, read, save", [
     ("compare_runs.json", "/compare-runs", lambda c: c.post("/compare-runs", json={
         "name": "Run", "scenario": small_scenario(c), "result": {}})),
@@ -506,17 +507,58 @@ def test_one_damaged_plan_does_not_hide_the_others(client, tmp_path):
     assert len(client.get("/file-problems").json()) == 4
 
 
-def test_a_failed_write_keeps_the_old_file(client, tmp_path, monkeypatch):
-    import storage
-    client.put("/workspace", json=small_scenario(client))
-    before = (tmp_path / "workspace.json").read_text()
+def test_a_full_disk_is_explained_and_leaves_no_half_file(client, tmp_path, monkeypatch):
+    s = small_scenario(client)
+    client.put("/workspace", json=s)
 
-    def disk_full(_fd):
-        raise OSError("no space left on device")
-    monkeypatch.setattr(storage.os, "fsync", disk_full)
-    with pytest.raises(OSError):
-        client.put("/workspace", json={**small_scenario(client), "retirement_age": 61})
-    assert (tmp_path / "workspace.json").read_text() == before
+    def full(_fd):
+        raise OSError(errno.ENOSPC, "No space left on device")
+    monkeypatch.setattr(os, "fsync", full)
+    answer = client.put("/workspace", json={**s, "name": "Changed"})
+    assert answer.status_code == 507 and "disk is full" in answer.json()["detail"]
+    assert [f.name for f in tmp_path.iterdir()] == ["workspace.json"]
+    assert client.get("/workspace").json()["name"] == s["name"]
+
+
+@pytest.mark.parametrize("refusals", [2, 100])
+def test_saving_gets_past_a_program_that_holds_the_file(client, tmp_path, monkeypatch, refusals):
+    """On Windows a virus scanner or sync client can block replacing a file, briefly or not."""
+    s = small_scenario(client)
+    client.put("/workspace", json=s)
+    replace, tries = os.replace, []
+
+    def held(source, target):
+        tries.append(target)
+        if len(tries) <= refusals:
+            raise PermissionError(errno.EACCES, "in use by another program")
+        replace(source, target)
+    monkeypatch.setattr(os, "replace", held)
+    assert client.put("/workspace", json={**s, "name": "Changed"}).status_code == 200
+    assert client.get("/workspace").json()["name"] == "Changed"
+    assert [f.name for f in tmp_path.iterdir()] == ["workspace.json"]
+
+
+def test_the_page_can_read_an_unexpected_error(client, monkeypatch):
+    """Without the CORS headers it would look as if the engine had gone away."""
+    def crash(*_args):
+        raise KeyError("a bug")
+    monkeypatch.setattr(sys.modules["main"], "run", crash)
+    answer = client.post("/simulate", json=small_scenario(client),
+                         headers={"origin": "tauri://localhost"})
+    assert answer.status_code == 500 and "internal error" in answer.json()["detail"]
+    assert answer.headers["access-control-allow-origin"] == "tauri://localhost"
+
+
+def test_the_engine_starts_without_a_usable_data_folder(tmp_path):
+    """So that the window can say what is wrong."""
+    in_the_way = tmp_path / "data"
+    in_the_way.write_text("a file, not a folder")
+    code = ("import main; main.log_to_file(); from fastapi.testclient import TestClient; "
+            "c = TestClient(main.app, base_url='http://127.0.0.1'); "
+            "print(c.put('/workspace', json=c.get('/defaults').json()).json()['detail'])")
+    ran = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).parent, text=True,
+                         capture_output=True, env={**os.environ, "FIRE_DATA_DIR": str(in_the_way)})
+    assert "could not use its data folder" in ran.stdout, ran.stderr
 
 
 @pytest.mark.parametrize("name", ["nul", "COM1", "x" * 101, "!!"])

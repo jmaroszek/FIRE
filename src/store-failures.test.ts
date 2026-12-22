@@ -137,6 +137,19 @@ describe("calculating", () => {
     expect(saved[saved.length - 1].retirement_age).toBe(59);
   });
 
+  it("stops retrying a calculation that keeps bringing the engine down", async () => {
+    let tries = 0;
+    answers["POST /simulate"] = () => { tries++; throw new TypeError("Failed to fetch"); };
+    edit(60);
+    await settle(20_000);
+    expect(tries).toBe(3);
+    expect(useStore.getState().simError).toContain("stopped every time");
+    answers["POST /simulate"] = () => json({ success_rate: 0.7 });
+    edit(61);
+    await settle(600);
+    expect(useStore.getState()).toMatchObject({ simError: null, result: { success_rate: 0.7 } });
+  });
+
   it("reports a failed action once, and ignores superseded requests", () => {
     const { reportFailure } = useStore.getState();
     reportFailure(new Error("That name is taken."));

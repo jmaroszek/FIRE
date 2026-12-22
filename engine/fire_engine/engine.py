@@ -353,14 +353,19 @@ class SimResult:
     partner_ss_estimated_monthly_at_fra: float = 0.0
 
     @property
-    def success_rate(self) -> float:
+    def failed(self) -> np.ndarray:
+        """Which paths failed, shape (P,)."""
         # A path succeeds if it never ran short mid-stream AND left at least the
         # legacy floor (legacy_met is all-True when legacy_target is 0, so this
         # reduces to the original definition).
         failed = self.fail.any(axis=1)
         if self.legacy_met is not None:
             failed = failed | ~self.legacy_met
-        return float(1.0 - failed.mean())
+        return failed
+
+    @property
+    def success_rate(self) -> float:
+        return float(1.0 - self.failed.mean())
 
 
 def _precompute_regimes(scenario: Scenario, retirement_age: int) -> list[YearRegime]:

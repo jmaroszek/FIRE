@@ -616,9 +616,9 @@ def test_performance_budget():
     s = example_scenario()
     s.sim.n_paths = 2000
     run(s)  # warm caches
-    start = time.perf_counter()
+    start = time.process_time()  # not the clock, which other programs would slow down
     run(s)
-    elapsed = time.perf_counter() - start
+    elapsed = time.process_time() - start
     print(f"\n2000 paths x {s.n_years} years: {elapsed*1000:.0f} ms")
     assert elapsed < 0.6, f"engine too slow for interactive use: {elapsed:.2f}s"
 
