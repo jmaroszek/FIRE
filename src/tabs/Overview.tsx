@@ -126,8 +126,8 @@ function figuresFor(stage: Stage, s: Scenario, result: SimulateResult): Figure[]
 function Milestones({ items, birthYear }: { items: Milestone[]; birthYear: number }) {
   return (
     <ol className="milestones">
-      {items.map((m) => (
-        <li key={`${m.age}-${m.label}`} className={m.major ? "is-major" : ""}>
+      {items.map((m, i) => (
+        <li key={`${i}-${m.age}-${m.label}`} className={m.major ? "is-major" : ""}>
           <span className="milestone-age">{m.age}</span>
           <span>
             <span className="milestone-label">{m.label}</span>
