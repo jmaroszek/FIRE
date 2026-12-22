@@ -57,10 +57,13 @@ function useDrag(onMove: (age: number, grabbedAt: number) => void, onDone: (move
   };
 }
 
-export function Timeline({ scale, children, className }: { scale: Scale; children: React.ReactNode; className?: string }) {
+export function Timeline({ scale, children, className, onEscape }: {
+  scale: Scale; children: React.ReactNode; className?: string; onEscape?: () => void;
+}) {
   return (
     <ScaleContext.Provider value={scale}>
-      <div className={["timeline", className ?? ""].join(" ").trim()}>{children}</div>
+      <div className={["timeline", className ?? ""].join(" ").trim()}
+        onKeyDown={(e) => { if (e.key === "Escape") onEscape?.(); }}>{children}</div>
     </ScaleContext.Provider>
   );
 }
@@ -90,9 +93,14 @@ export function Row(props: {
 
 /** A bar over a range of ages. Drag an end to change it, or the middle to move it all. */
 export function Bar(props: {
-  start: number; end: number; color: string; label?: string; title: string; soft?: boolean; selected?: boolean;
+  start: number; end: number; color: string; label?: string; title: string;
+  /** Makes the label an amount that can be typed over. */
+  amount?: { value: number; step: number; label: string; onChange: (v: number) => void };
+  soft?: boolean; selected?: boolean;
   /** `age` is the first year of the bar, or its last, for the end that moved. */
   onDrag?: (edge: "start" | "end", age: number) => void;
+  /** Only this end can be dragged. */
+  only?: "start" | "end";
   /** Move the whole bar so that it starts at `age`. */
   onMove?: (age: number) => void;
   onDone?: () => void;
@@ -100,6 +108,7 @@ export function Bar(props: {
 }) {
   const scale = useScale();
   const [dragging, setDragging] = useState<"start" | "end" | "all" | null>(null);
+  const [typing, setTyping] = useState(false);
   const from = useRef(props.start);
   const finish = (moved: boolean) => {
     setDragging(null);
@@ -122,9 +131,15 @@ export function Bar(props: {
       props.onDrag ? "is-live" : "", props.onMove ? "is-movable" : "", dragging ? "is-dragging" : ""].join(" ").trim()}
       style={{ left: `${left}%`, width: `${at(scale, last + 1) - left}%`, "--bar": props.color } as React.CSSProperties}
       title={dragging ? undefined : `${props.title}, ${years}`} {...all}>
-      {props.onDrag && <span className="tl-grip is-start" {...start} />}
-      {props.label && <span className="tl-bar-label">{props.label}</span>}
-      {props.onDrag && <span className="tl-grip is-end" {...end} />}
+      {props.onDrag && props.only !== "end" && <span className="tl-grip is-start" {...start} />}
+      {typing && props.amount
+        ? <span className="tl-bar-type" onPointerDown={(e) => e.stopPropagation()} onBlur={() => setTyping(false)}>
+            <NumberInput money lazy autoFocus value={props.amount.value} step={props.amount.step} min={0} label={props.amount.label} onChange={props.amount.onChange} /></span>
+        : props.amount && props.label
+          ? <button type="button" className="tl-bar-label is-amount" aria-label={`Change ${props.amount.label}`} title="Press to type an amount"
+              onPointerDown={(e) => e.stopPropagation()} onClick={() => setTyping(true)}>{props.label}</button>
+          : props.label && <span className="tl-bar-label">{props.label}</span>}
+      {props.onDrag && props.only !== "start" && <span className="tl-grip is-end" {...end} />}
       {dragging && <span className={`tl-tip is-${dragging}`}>{
         dragging === "start" ? `From ${scale.label(first)}${first === scale.retire ? ", at retirement" : ""}`
         : dragging === "end" ? `To ${scale.label(last)}${last === scale.retire - 1 ? ", until retirement" : last === scale.horizon ? ", for life" : ""}`
@@ -162,22 +177,30 @@ export function Point(props: {
 function Divider(props: { age: number; name: string; kind: string; onMove: (age: number) => void; onDone: () => void }) {
   const scale = useScale();
   const [dragging, setDragging] = useState(false);
+  const [typing, setTyping] = useState(false);
   const drag = useDrag((age) => { setDragging(true); props.onMove(age); }, (moved) => {
     setDragging(false);
-    if (moved) props.onDone();
+    if (moved) props.onDone(); else setTyping(true);
   });
   return (
     <span className={`tl-divider is-${props.kind}${dragging ? " is-dragging" : ""}`} style={{ left: `${at(scale, props.age)}%` }}
       role="slider" tabIndex={0} aria-label={`${props.name} starts at`} aria-orientation="horizontal"
       aria-valuemin={scale.now + 1} aria-valuemax={scale.horizon} aria-valuenow={props.age}
+      title={typing ? undefined : `Drag, or press to type an age`}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter") { e.preventDefault(); setTyping(true); return; }
         const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -5, PageUp: 5 }[e.key];
         if (!by) return;
         e.preventDefault();
         props.onMove(props.age + by);
         props.onDone();
       }} {...drag}>
-      <span className="tl-divider-age">{scale.label(props.age)}</span>
+      {typing
+        ? <span className="tl-divider-type" onPointerDown={(e) => e.stopPropagation()} onBlur={() => setTyping(false)}>
+            <NumberInput className="is-age" lazy autoFocus value={props.age} step={1} min={scale.now + 1} max={scale.horizon}
+              label={`${props.name} starts at age`} onChange={(v) => { props.onMove(Math.round(v)); props.onDone(); }} /></span>
+        : <span className="tl-divider-age">{scale.label(props.age)}</span>}
     </span>
   );
 }

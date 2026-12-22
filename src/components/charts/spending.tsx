@@ -161,8 +161,8 @@ export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(pro
     <Plot
       data={data}
       layout={{
-        ...baseLayout, height: props.height ?? 200, hovermode: "x unified",
-        showlegend: false, margin: { l: 58, r: 16, t: 18, b: 36 },
+        ...baseLayout, height: props.height ?? 220, hovermode: "x unified",
+        showlegend: true, legend: { ...baseLayout.legend, orientation: "h", x: 0, y: 1.02, yanchor: "bottom" }, margin: { l: 58, r: 16, t: 34, b: 36 },
         shapes: markers.shapes, annotations: markers.annotations as Layout["annotations"],
         yaxis: { ...baseLayout.yaxis, tickformat: "$.2~s", rangemode: "tozero" },
         xaxis: baseLayout.xaxis,

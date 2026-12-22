@@ -19,6 +19,7 @@ export function ChildRow({ edit, scale, index, isNew }: { edit: Edit; scale: Sca
     ({ ...s, children: s.children!.map((c, i) => (i === index ? { ...c, ...patch } : c)) });
   const up = (patch: Partial<Child>) => edit.save(patched(patch));
   const toggle = () => edit.setOpen(edit.open === id ? null : id);
+  const roomy = college != null && (college[1] + 1 - college[0]) / (scale.horizon + 1 - scale.now) > 0.1;
   // A birthday in the past is a fact, so only a planned child moves.
   const planned = child.birth_year > s.sim.start_year;
   const move = planned ? (start: number) => edit.preview(patched({
@@ -52,7 +53,7 @@ export function ChildRow({ edit, scale, index, isNew }: { edit: Edit; scale: Sca
       </>}>
       <Bar start={home[0]} end={home[1]} color={HOME} title={`${child.name} at home, until ${ADULT_AGE}`}
         selected={edit.open === id} onClick={toggle} onMove={move} onDone={edit.commit} />
-      {college && <Bar start={college[0]} end={college[1]} color={COLLEGE} label="College"
+      {college && <Bar start={college[0]} end={college[1]} color={COLLEGE} label={roomy ? "College" : undefined}
         title={`College: ${fmtMoney(child.college_annual)} a year`} onClick={toggle}
         onMove={move && ((start) => move(start - ADULT_AGE))} onDone={edit.commit} />}
     </Row>

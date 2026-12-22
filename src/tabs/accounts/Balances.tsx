@@ -2,7 +2,7 @@ import { A } from "../../assumptions";
 import { Figures, NameInput, InfoTip, NumberInput, PercentInput, Section, fmtAbout, fmtMoney, fmtPct } from "../../components/ui";
 import { housingDerived, yearsToRepay } from "../../housing";
 import { ACCOUNT_LABELS, POOL_LABELS } from "../../labels";
-import { owed } from "../../stage";
+import { netWorth, owed } from "../../stage";
 import { useStore } from "../../store";
 import type { Account, AccountType, Liability, Scenario } from "../../types";
 import { POOLS, POOL_COLORS, poolBalances } from "./pools";
@@ -17,6 +17,7 @@ export default function Balances({ scenario: s }: { scenario: Scenario }) {
   const couple = s.partner?.enabled ?? false;
   const loans = s.liabilities ?? [];
   const debt = owed(s);
+  const worth = netWorth(s);
   const mortgage = s.housing ? housingDerived(s.housing, now, s.profile.horizon_age)?.mortgage : null;
   const upAccount = (i: number, patch: Partial<Account>) =>
     setScenario({ ...s, accounts: s.accounts.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
@@ -31,8 +32,10 @@ export default function Balances({ scenario: s }: { scenario: Scenario }) {
   return (
     <>
       <Figures items={[
-        { label: "Net Worth", value: fmtMoney(assets - debt), info: "Your accounts minus your loans. A home and its mortgage are left out." },
-        ...(debt > 0 ? [{ label: "Accounts", value: fmtMoney(assets) }, { label: "Loans", value: fmtMoney(debt) }] : []),
+        { label: "Net Worth", value: fmtMoney(worth.total) },
+        ...(debt > 0 || worth.equity != null ? [{ label: "Accounts", value: fmtMoney(assets) }] : []),
+        ...(worth.equity != null ? [{ label: "Home Equity", value: fmtMoney(worth.equity) }] : []),
+        ...(debt > 0 ? [{ label: "Loans", value: fmtMoney(debt) }] : []),
         ...(withHome?.length ? [{ label: `At ${s.profile.horizon_age}, With Your Home`, value: fmtAbout(withHome[withHome.length - 1]),
           info: "The middle outcome in today's dollars, home equity included. A home adds to your wealth but never pays for your spending here." }] : []),
       ]} />

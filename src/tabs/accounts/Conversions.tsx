@@ -1,7 +1,6 @@
 import { A } from "../../assumptions";
 import { BestChoice } from "../../components/BestChoice";
 import { Field, Figures, InfoTip, NumberInput, Section, Switch, Working, fmtAbout, fmtMoney, fmtPct } from "../../components/ui";
-import { PENALTY_FREE_AGE } from "../../constants";
 import { useStore } from "../../store";
 import type { Scenario } from "../../types";
 import { BRACKETS } from "./Withdrawals";
@@ -71,19 +70,16 @@ export default function Conversions({ scenario: s }: { scenario: Scenario }) {
             <thead><tr>
               <th>Age</th><th>Converted</th>
               <th>Tax<InfoTip text="The extra income tax this conversion causes. It is paid from cash and brokerage money, not out of the conversion." /></th>
-              <th>Free To Spend From</th>
               <th>Reachable After<InfoTip text="Everything you could still spend without a penalty at the end of that year." /></th>
               <th>Traditional Left</th>
-              <th>Average Tax Rate</th>
               <th>Next Dollar Taxed At</th>
             </tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.year}>
                   <td>{r.age}</td><td>{fmtMoney(r.amount_real)}</td><td>{fmtMoney(r.conversion_tax_real)}</td>
-                  <td>{r.age >= PENALTY_FREE_AGE ? "At once" : `Age ${Math.min(r.matures - s.profile.birth_year, PENALTY_FREE_AGE)}`}</td>
                   <td className={r.accessible_left_real < 0 ? "error" : undefined}>{fmtMoney(r.accessible_left_real)}</td>
-                  <td>{fmtMoney(r.trad_remaining_real)}</td><td>{fmtPct(r.effective_rate, 0)}</td><td>{fmtPct(r.marginal_rate, 0)}</td>
+                  <td>{fmtMoney(r.trad_remaining_real)}</td><td>{fmtPct(r.marginal_rate, 0)}</td>
                 </tr>
               ))}
             </tbody>
