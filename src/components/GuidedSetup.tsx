@@ -224,6 +224,16 @@ function SetupPages({ first }: { first: boolean }) {
                     onChange={(v) => up({ balances: { ...a.balances, [key]: v } })} />
                 </Field>
               ))}
+              {a.hasPartner && a.balances.trad_401k > 0 && (
+                <Field label="Your Partner's Part Of The 401(k)s And IRAs" info="Penalty-free access and required withdrawals follow the owner's age.">
+                  <NumberInput money value={a.partner.trad} step={1000} min={0} max={a.balances.trad_401k} onChange={(trad) => setPartner({ trad })} />
+                </Field>
+              )}
+              {a.hasPartner && a.balances.roth_ira > 0 && (
+                <Field label="Your Partner's Part Of The Roth">
+                  <NumberInput money value={a.partner.roth} step={1000} min={0} max={a.balances.roth_ira} onChange={(roth) => setPartner({ roth })} />
+                </Field>
+              )}
               <Field label="Share In Stocks" info="Across your investments. The rest is treated as bonds.">
                 <PercentInput value={a.stocks} step={5} min={0} max={100}
                   onChange={(v) => up({ stocks: Math.min(Math.max(v, 0), 1) })} />

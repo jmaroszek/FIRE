@@ -45,6 +45,9 @@ export interface PartnerAnswers {
   claimed: boolean;
   /** As for `benefit`. */
   benefit: number;
+  /** Their part of the traditional and Roth balances, whose age rules follow the owner. */
+  trad: number;
+  roth: number;
 }
 
 export const FULL_BENEFIT_AGE = 67;
@@ -93,7 +96,7 @@ export const defaultAnswers = (): Answers => ({
   ownsHome: false, home: { value: 0, mortgage: 0, rate: 0.05, payment: 0 },
   claimed: false, benefit: 0, stateTax: 0.05,
   hasPartner: false,
-  partner: { age: 35, works: true, retireAge: 60, salary: 50_000, match: 0.03, claimed: false, benefit: 0 },
+  partner: { age: 35, works: true, retireAge: 60, salary: 50_000, match: 0.03, claimed: false, benefit: 0, trad: 0, roth: 0 },
 });
 
 /** Share of the full benefit paid when claiming at this age (SSA early reduction, and
@@ -161,8 +164,13 @@ function buildPartner(a: Answers, startYear: number): Partner {
 export function buildPlan(blank: Scenario, a: Answers): Scenario {
   const birthYear = blank.sim.start_year - a.age;
   const b = a.balances;
+  const theirs: Partial<Record<AccountType, number>> = a.hasPartner ? { trad_401k: a.partner.trad, roth_ira: a.partner.roth } : {};
   const accounts: Account[] = (Object.keys(b) as AccountType[])
-    .map((type) => ({ type, balance: b[type as keyof typeof b] }))
+    .flatMap((type) => {
+      const all = b[type as keyof typeof b];
+      const part = Math.min(theirs[type] ?? 0, all);
+      return [{ type, balance: all - part }, ...(part > 0 ? [{ type, balance: part, owner: "partner" as const }] : [])];
+    })
     .filter((account) => account.balance > 0)
     .map((account) => ({
       ...account,

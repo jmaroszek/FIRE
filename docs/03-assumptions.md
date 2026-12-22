@@ -29,7 +29,7 @@ Turn on Plan With A Spouse if you are married and file taxes together. The plan 
 
 It is worth leaving the survivor years on. The same income is taxed at higher rates for one person, and one benefit stops, so a plan that ignores them looks safer than it is. The guided setup assumes the older of you dies at 85 or later.
 
-Balances are shared, and rules that depend on age, such as 59½ and required withdrawals, follow your age and not your partner's. If the two of you are far apart in age, read the years around those dates with care.
+Each 401(k), IRA and Roth account belongs to one of you, and rules that depend on age, such as 59½ and required withdrawals, follow the owner's age. The guided setup asks how much is your partner's, and you can change it on [Accounts](05-accounts.md). Everything else is shared.
 
 ## Markets
 
