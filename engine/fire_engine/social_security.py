@@ -25,8 +25,11 @@ from .scenario import Scenario
 from .taxes import TaxTables, load_tax_tables
 
 # The taxable maximum and bend points come from the plan year's tax table
-# (data/tax_data.json), so they refresh together with the brackets.
+# (data/tax_data.json), so they refresh together with the brackets, as does the
+# amount of earnings that buys one work credit.
 SS_AIME_YEARS = 35                    # number of highest-earning years averaged
+SS_CREDITS_REQUIRED = 40              # credits needed for a retirement benefit
+SS_MAX_CREDITS_PER_YEAR = 4
 
 
 def pia_from_aime(aime: float, tables: TaxTables | None = None) -> float:
@@ -56,9 +59,21 @@ def aime_from_earnings(earnings_by_age: dict[int, float],
     return sum(top) / (SS_AIME_YEARS * 12)
 
 
+def work_credits(earnings_by_age: dict[int, float],
+                 tables: TaxTables | None = None) -> int:
+    """Lifetime Social Security credits: one per quarter-of-coverage amount
+    earned, at most four a year."""
+    per_credit = (tables or load_tax_tables()).ss_quarter_of_coverage
+    return sum(min(int(e // per_credit), SS_MAX_CREDITS_PER_YEAR)
+               for e in earnings_by_age.values() if e > 0)
+
+
 def estimate_monthly_at_fra(earnings_by_age: dict[int, float],
                             tables: TaxTables | None = None) -> float:
-    """Convenience: PIA (today's $/month at FRA) straight from an earnings record."""
+    """PIA (today's $/month at FRA) straight from an earnings record. Zero for a
+    record short of 40 credits (about ten working years), which earns no benefit."""
+    if work_credits(earnings_by_age, tables) < SS_CREDITS_REQUIRED:
+        return 0.0
     return pia_from_aime(aime_from_earnings(earnings_by_age, tables), tables)
 
 

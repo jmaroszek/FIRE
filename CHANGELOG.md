@@ -31,3 +31,5 @@ Each entry below is its own commit, so any one of them can be reverted alone
   match.
 - **Cash no longer loses money in a deflation**, and **Mean Shift** now lands on the
   return you enter; it was adding a flat amount, which missed the target slightly.
+- **Social Security needs 40 work credits.** The estimated benefit is now zero for a
+  record of less than about ten working years, instead of a small amount nobody would pay.

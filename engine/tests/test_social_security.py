@@ -23,6 +23,7 @@ from fire_engine.social_security import (
     estimate_monthly_at_fra,
     estimate_pia,
     pia_from_aime,
+    work_credits,
 )
 from fire_engine.taxes import load_tax_tables
 
@@ -123,3 +124,17 @@ def test_estimate_pia_matches_manual_record():
 
 def test_empty_record_yields_zero():
     assert estimate_monthly_at_fra({}) == 0.0
+
+
+def test_fewer_than_forty_credits_earns_no_benefit():
+    nine_years = {age: 100_000 for age in range(25, 34)}
+    ten_years = {age: 100_000 for age in range(25, 35)}
+    assert work_credits(nine_years) == 36
+    assert estimate_monthly_at_fra(nine_years) == 0.0
+    assert work_credits(ten_years) == 40
+    assert estimate_monthly_at_fra(ten_years) > 0.0
+
+
+def test_a_low_earning_year_buys_fewer_credits():
+    per_credit = load_tax_tables().ss_quarter_of_coverage
+    assert work_credits({30: 2.5 * per_credit, 31: 0.5 * per_credit}) == 2
