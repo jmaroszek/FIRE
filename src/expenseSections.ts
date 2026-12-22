@@ -99,6 +99,7 @@ export function scenarioForEngine(s: Scenario): Scenario {
   return {
     ...s,
     expense_sections: [],
+    life_phases: null,
     expense_streams: engineStreams.sort((a, b) => streamKey(a).localeCompare(streamKey(b))),
   };
 }

@@ -23,6 +23,7 @@ def aged_to(scenario: Scenario, age: int) -> Scenario:
         return scenario
     prices = (1.0 + scenario.inflation.mean) ** years
     s = scenario.model_copy(deep=True)
+    scenario = scenario.retiring_at(age)  # still working until then
     # Loans owed on a home bought by then are fixed contracts, like any other loan.
     owns_home = (scenario.housing.enabled
                  and (scenario.housing.owned

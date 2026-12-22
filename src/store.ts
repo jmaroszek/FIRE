@@ -13,6 +13,7 @@ import {
   writeTaxReminderEnabled,
 } from "./taxMaintenance";
 import { normalizeExpenseOrganization, scenarioForEngine } from "./expenseSections";
+import { followRetirement } from "./timeline";
 import type {
   Category, CompareRunPatch, SavedCompareRun, Scenario, SimulateResult, Snapshot, SweepResult,
 } from "./types";
@@ -30,7 +31,7 @@ export type Tab =
  * old saved scenarios and engine requests consistent without surfacing the fields.
  * (Medical streams keep their own CPI+ control, so they're left untouched.) */
 export function normalizeScenario(s: Scenario): Scenario {
-  const organized = normalizeExpenseOrganization(s);
+  const organized = followRetirement(normalizeExpenseOrganization(s));
   const expensesOk = !organized.expense_streams?.some((e) => !e.inflates || e.extra_inflation);
   const housingOk = organized.housing != null;  // backfill so older saves load with a config
   const acaOk = organized.aca?.coverage_start_age != null;
@@ -91,6 +92,8 @@ export interface CompareSlot {
 
 interface AppState extends AnalysisState {
   tab: Tab;
+  /** The view last open on each tab. */
+  views: Partial<Record<Tab, string>>;
   scenario: Scenario | null;
   /** name the scenario was last saved under, "" = never saved */
   savedAs: string;
@@ -124,7 +127,8 @@ interface AppState extends AnalysisState {
   taxReminderEnabled: boolean;
   taxReminderDismissedYear: number | null;
 
-  setTab: (t: Tab) => void;
+  /** Open a tab, and one of its views if named. */
+  setTab: (t: Tab, view?: string) => void;
   setSidebarCollapsed: (v: boolean) => void;
   setTaxReminderEnabled: (v: boolean) => void;
   dismissTaxReminder: (year: number) => void;
@@ -481,6 +485,7 @@ export const useStore = create<AppState>((set, get) => {
 
   return {
     tab: "overview",
+    views: {},
     setup: null,
     scenario: null,
     savedAs: "",
@@ -519,9 +524,9 @@ export const useStore = create<AppState>((set, get) => {
     },
     dismissNotice: (notice) => set({ notices: get().notices.filter((n) => n !== notice) }),
 
-    setTab: (tab) => {
-      if (tab !== get().tab) globalThis.scrollTo?.(0, 0);
-      set({ tab });
+    setTab: (tab, view) => {
+      globalThis.scrollTo?.(0, 0);
+      set(view ? { tab, views: { ...get().views, [tab]: view } } : { tab });
     },
     setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
     setTaxReminderEnabled: (taxReminderEnabled) => {

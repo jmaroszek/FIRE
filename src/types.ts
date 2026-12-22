@@ -18,6 +18,7 @@ export interface AssetParams { real_cagr: number; vol: number }
  *  from start_age until the next segment (mirrors WaterfallSegment). */
 export interface AllocationSegment {
   start_age: number;
+  starts_at_retirement?: boolean;
   allocation: Allocation;
 }
 
@@ -37,6 +38,7 @@ export interface PoolAllocations {
  *  segment follows the global allocation even if an earlier segment overrode it. */
 export interface PoolAllocationSegment {
   start_age: number;
+  starts_at_retirement?: boolean;
   pools: PoolAllocations;
 }
 
@@ -77,6 +79,9 @@ export interface IncomeStream {
   annual: number;
   start_age?: number | null;
   end_age?: number | null;
+  /** Tied to retirement: that bound moves with the retirement age. */
+  starts_at_retirement?: boolean;
+  ends_at_retirement?: boolean;
   real_growth: number;
   growth_mode: "nominal" | "real";
   vol: number;
@@ -93,6 +98,9 @@ export interface ExpenseStream {
   annual: number;
   start_age?: number | null;
   end_age?: number | null;
+  /** Tied to retirement: that bound moves with the retirement age. */
+  starts_at_retirement?: boolean;
+  ends_at_retirement?: boolean;
   inflates: boolean;
   extra_inflation: number;
   is_medical: boolean;
@@ -103,6 +111,12 @@ export interface ExpenseSection {
   id: string;
   name: string;
   collapsed: boolean;
+}
+
+/** A named stretch of life on the timeline. It changes no math. */
+export interface LifePhase {
+  name: string;
+  start_age: number;
 }
 
 export interface Liability {
@@ -382,6 +396,8 @@ export interface Scenario {
   expense_streams: ExpenseStream[];
   /** Manual visual groups for expense_streams. Sections do not imply ages. */
   expense_sections: ExpenseSection[];
+  /** Phases besides work and retirement; null/absent = the app's default. */
+  life_phases?: LifePhase[] | null;
   /** HSA-eligible out-of-pocket medical spending, kept out of the expense table.
    *  Always essential medical; drives HSA utilization. */
   medical_streams: ExpenseStream[];
