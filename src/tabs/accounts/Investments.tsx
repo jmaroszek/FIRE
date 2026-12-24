@@ -38,7 +38,7 @@ export default function Investments({ scenario: s }: { scenario: Scenario }) {
             const drop = percentile(result.max_drawdown, p);
             return { label, value: `−${fmtPct(drop, 0)}`, sub: `−${fmtAbout(drop * assets)} today` };
           })} />
-          <HistogramChart values={result.max_drawdown} unit="percent" color="rgba(210,153,34,0.55)" title="" xTitle="Deepest fall, after inflation" />
+          <HistogramChart values={result.max_drawdown} unit="percent" title="" xTitle="Deepest fall, after inflation" />
         </> : <Working />}
       </Collapsible>
     </>

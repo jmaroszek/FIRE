@@ -41,8 +41,8 @@ export default function RentOrBuy({ scenario: s, h }: { scenario: Scenario; h: H
       <SeriesChart axisMode={axisMode} yFormat="money" title=""
         x={r.buyWealthReal.map((_, i) => (axisMode === "age" ? 0 : s.profile.birth_year) + h.purchase_age + i)}
         series={[
-          { name: "Buy", values: r.buyWealthReal, color: "#3fb950" },
-          { name: "Rent And Invest", values: r.rentWealthReal, color: "#58a6ff" },
+          { name: "Buy", values: r.buyWealthReal, color: "var(--series-1)" },
+          { name: "Rent And Invest", values: r.rentWealthReal, color: "var(--series-2)" },
         ]} />
     </Section>
   );

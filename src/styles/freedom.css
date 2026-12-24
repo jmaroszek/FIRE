@@ -1,0 +1,10 @@
+/* ── Freedom ────────────────────────────────────────────────────────── */
+.verdict { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 22px; }
+.verdict p { margin: 0; }
+.verdict-line { font-size: 20px; }
+.verdict-line strong { color: var(--tone); }
+.verdict .verdict-advice { color: var(--muted); min-height: 1.5em; margin-top: 4px; font-size: 15px; }
+.age-slider { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.age-slider input { flex: 1; max-width: 520px; }
+.age-slider strong { font-variant-numeric: tabular-nums; }
+.figures + .progress { margin-top: 16px; }

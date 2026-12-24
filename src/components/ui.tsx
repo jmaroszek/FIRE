@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import React, { useState } from "react";
 import { useStore, type Tab } from "../store";
 import { fmtAbout, fmtInput, fmtMoney, fmtPct, parseInput, stepInput } from "../format";
@@ -43,7 +44,7 @@ export function Collapsible(props: {
             {props.actions}
           </span>
         )}
-        <span className="chev" aria-hidden="true">▸</span>
+        <span className="chev"><Icon name="chevron-right" size={12} /></span>
       </summary>
       <div className="collapsible-body">{props.children}</div>
     </details>
@@ -115,7 +116,7 @@ export function InfoTip({ text }: { text: string }) {
         show();
       }}
     >
-      <span aria-hidden="true">ⓘ</span>
+      <Icon name="info-circle" size={13} />
       {pos && (
         <span
           className="infotip-body"
@@ -205,9 +206,9 @@ export function NumberInput(props: {
       <span className="nudge" aria-hidden="true">
         {/* pointer only: the arrow keys do the same, and a press must not blur the field */}
         <button type="button" tabIndex={-1} onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => { e.preventDefault(); nudge(1); }}>▴</button>
+          onClick={(e) => { e.preventDefault(); nudge(1); }}><Icon name="caret-up-fill" size={8} /></button>
         <button type="button" tabIndex={-1} onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => { e.preventDefault(); nudge(-1); }}>▾</button>
+          onClick={(e) => { e.preventDefault(); nudge(-1); }}><Icon name="caret-down-fill" size={8} /></button>
       </span>
     </span>
   );
@@ -283,9 +284,42 @@ export function ProgressBar({ fraction }: { fraction: number }) {
   const pct = Math.max(0, Math.min(1, fraction)) * 100;
   return (
     <div className="progress">
-      <div className="progress-fill" style={{ width: `${pct}%` }} />
+      <div className="progress-rail"><div className="progress-fill" style={{ width: `${pct}%` }} /></div>
       <span className="progress-text">{fmtPct(fraction)}</span>
     </div>
+  );
+}
+
+/** A list of settings: a quiet name, then a card with a line for each. */
+export function Group(props: {
+  title?: string; info?: string; actions?: React.ReactNode; /** One quiet line under the card. */ note?: React.ReactNode;
+  children: React.ReactNode; className?: string;
+}) {
+  return (
+    <section className={["group", props.className ?? ""].join(" ").trim()}>
+      {(props.title || props.actions) && (
+        <div className="group-head">
+          <h3>{props.title}{props.info && <InfoTip text={props.info} />}</h3>
+          {props.actions}
+        </div>
+      )}
+      <div className="rows">{props.children}</div>
+      {props.note && <p className="group-note">{props.note}</p>}
+    </section>
+  );
+}
+
+/** One line of a Group: what it is at the left, its control or value at the right. */
+export function Row(props: { label: React.ReactNode; info?: string; sub?: React.ReactNode; children?: React.ReactNode; /** Pressing anywhere on the line works its one switch or field. */ press?: boolean }) {
+  const Line = props.press ? "label" : "div";
+  return (
+    <Line className="row">
+      <span className="row-words">
+        {props.label}{props.info && <InfoTip text={props.info} />}
+        {props.sub && <span className="row-sub">{props.sub}</span>}
+      </span>
+      <span className="row-end">{props.children}</span>
+    </Line>
   );
 }
 
