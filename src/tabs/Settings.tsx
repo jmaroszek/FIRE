@@ -6,7 +6,7 @@ import { useTheme, type ThemeChoice } from "../theme";
 import {
   nextTaxMaintenanceLabel, shouldShowTaxMaintenanceReminder, taxMaintenanceCycleYear,
 } from "../taxMaintenance";
-import "./settings.css";
+import "../styles/settings.css";
 
 const COLORS: { value: ThemeChoice; label: string }[] = [
   { value: "dark", label: "Dark" },

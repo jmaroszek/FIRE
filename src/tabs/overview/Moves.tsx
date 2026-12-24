@@ -3,7 +3,7 @@ import { Section, Working } from "../../components/ui";
 import { currentSpending, isRetired } from "../../stage";
 import type { LeverMove, LeversResult, MaxSpendResult, Scenario } from "../../types";
 import { about } from "./answer";
-import { movesToShow } from "./moves";
+import { movesToShow } from "./tryMoves";
 
 /** What to say when no single move is enough. */
 function noMoves(s: Scenario, spend: MaxSpendResult | null): string {

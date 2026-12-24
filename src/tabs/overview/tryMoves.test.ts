@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LeverMove, LeversResult, Scenario } from "../../types";
-import { effectOf, movesToShow } from "./moves";
+import { effectOf, movesToShow } from "./tryMoves";
 
 const base = (success: number, age: number | null): LeversResult =>
   ({ base_success: success, base_earliest_age: age, locked_savings: false, moves: null });
