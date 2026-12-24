@@ -93,7 +93,7 @@ describe("housingDerived", () => {
 
   it("derives carrying-cost streams (no PMI at 20% down)", () => {
     const names = housingDerived(cfg, 26, 90)!.expenses.map((e) => e.name);
-    expect(names).toEqual(["Property Tax", "Home Insurance", "Home Maintenance"]);
+    expect(names).toEqual(["Property tax", "Home insurance", "Home maintenance"]);
   });
 
   it("adds PMI below 20% down", () => {
@@ -102,9 +102,9 @@ describe("housingDerived", () => {
   });
 
   it("derives a Buy event, plus Sell when a sale is set", () => {
-    expect(housingDerived(cfg, 26, 90)!.events.map((e) => e.name)).toEqual(["Buy Home"]);
+    expect(housingDerived(cfg, 26, 90)!.events.map((e) => e.name)).toEqual(["Buy home"]);
     const withSale = housingDerived({ ...cfg, sale_age: 55 }, 26, 90)!;
-    expect(withSale.events.map((e) => e.name)).toEqual(["Buy Home", "Sell Home"]);
+    expect(withSale.events.map((e) => e.name)).toEqual(["Buy home", "Sell home"]);
   });
 });
 

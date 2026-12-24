@@ -443,7 +443,7 @@ describe("unsaved edits to a named plan", () => {
 
   it("the first setup fills the workspace and cannot be undone into the example", async () => {
     await store().finishSetup(scenario({ retirement_age: 58 }), null);
-    expect([store().savedAs, store().scenario?.name, store().canUndo]).toEqual(["", "My Plan", false]);
+    expect([store().savedAs, store().scenario?.name, store().canUndo]).toEqual(["", "My plan", false]);
   });
 });
 

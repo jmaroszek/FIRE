@@ -231,7 +231,7 @@ export const POOL_ORDER = ["taxable", "trad", "roth", "hsa", "cash"];
 // Contribution-flow labels/colors (employer match + the destination pools);
 // shared by the account-flows and annual-tax charts.
 export const CONTRIB_LABELS: Record<string, string> = {
-  match: "Employer Match", trad: "Traditional", roth: "Roth", hsa: "HSA",
+  match: "Employer match", trad: "Traditional", roth: "Roth", hsa: "HSA",
   taxable: "Brokerage", cash: "Cash",
 };
 export const CONTRIB_COLORS: Record<string, string> = {

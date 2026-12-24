@@ -785,7 +785,7 @@ export const useStore = create<AppState>((set, get) => {
       else {
         writeLastProfile("");
         set({ savedAs: "" });
-        get().setScenario({ ...plan, name: "My Plan" });
+        get().setScenario({ ...plan, name: "My plan" });
         clearUndoHistory();
         refreshHistoryFlags();
       }
@@ -818,7 +818,7 @@ export const useStore = create<AppState>((set, get) => {
       const freshSweep = sweep && sweepComputedKey === sweepKey(scenario) ? sweep : null;
       const snapshot = structuredClone(scenario);
       const created = await createRun({
-        name: name.trim() || snapshot.name || "Saved Run",
+        name: name.trim() || snapshot.name || "Saved run",
         description,
         scenario: snapshot,
         result: structuredClone(result),

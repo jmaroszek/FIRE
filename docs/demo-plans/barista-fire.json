@@ -95,7 +95,7 @@
  },
  "income_streams": [
   {
-   "name": "Rental Income",
+   "name": "Rental income",
    "annual": 10000.0,
    "start_age": 45,
    "end_age": 90,
@@ -105,7 +105,7 @@
    "ss_covered": false
   },
   {
-   "name": "Part-Time Work",
+   "name": "Part-time work",
    "annual": 44000.0,
    "start_age": 45,
    "end_age": 59,
@@ -144,7 +144,7 @@
   {
    "id": null,
    "section_id": "essentials",
-   "name": "Health & Insurance",
+   "name": "Health and insurance",
    "annual": 7200.0,
    "start_age": 32,
    "end_age": 90,
@@ -156,7 +156,7 @@
   {
    "id": null,
    "section_id": "essentials",
-   "name": "Utilities & Bills",
+   "name": "Utilities and bills",
    "annual": 5400.0,
    "start_age": 32,
    "end_age": 90,
@@ -168,7 +168,7 @@
   {
    "id": null,
    "section_id": "essentials",
-   "name": "Household & Personal",
+   "name": "Household and personal",
    "annual": 7400.0,
    "start_age": 32,
    "end_age": 90,
@@ -180,7 +180,7 @@
   {
    "id": null,
    "section_id": "discretionary",
-   "name": "Travel & Vacations",
+   "name": "Travel and vacations",
    "annual": 2160.0,
    "start_age": 32,
    "end_age": 90,
@@ -192,7 +192,7 @@
   {
    "id": null,
    "section_id": "discretionary",
-   "name": "Dining Out",
+   "name": "Dining out",
    "annual": 1800.0,
    "start_age": 32,
    "end_age": 90,
@@ -204,7 +204,7 @@
   {
    "id": null,
    "section_id": "discretionary",
-   "name": "Entertainment & Subscriptions",
+   "name": "Entertainment and subscriptions",
    "annual": 1080.0,
    "start_age": 32,
    "end_age": 90,
@@ -216,7 +216,7 @@
   {
    "id": null,
    "section_id": "discretionary",
-   "name": "Hobbies & Shopping",
+   "name": "Hobbies and shopping",
    "annual": 960.0,
    "start_age": 32,
    "end_age": 90,
@@ -242,7 +242,7 @@
   {
    "id": null,
    "section_id": null,
-   "name": "Medical Out-of-Pocket",
+   "name": "Out-of-pocket medical",
    "annual": 3000.0,
    "start_age": 32,
    "end_age": 90,
@@ -254,7 +254,7 @@
  ],
  "liabilities": [
   {
-   "name": "Student Loan",
+   "name": "Student loan",
    "balance": 25000.0,
    "interest_rate": 0.045,
    "annual_payment": 4000.0,
@@ -430,7 +430,7 @@
  "events": [
   {
    "kind": "recurring_flow",
-   "name": "New Car",
+   "name": "New car",
    "year": null,
    "age": 40,
    "amount": 20000.0,

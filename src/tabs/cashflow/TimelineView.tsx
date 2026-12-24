@@ -63,7 +63,7 @@ function PhaseRows({ edit, scale }: { edit: Edit; scale: Scale }) {
       detail={chosen && (
         <div className="detail-part">
           {chosen.index != null
-            ? <NameInput value={chosen.name} label="Phase name" autoFocus={chosen.name === "New Phase"} onChange={(name) =>
+            ? <NameInput value={chosen.name} label="Phase name" autoFocus={chosen.name === "New phase"} onChange={(name) =>
                 edit.save({ ...s, life_phases: own.map((p, i) => (i === chosen.index ? { ...p, name } : p)) })} />
             : <strong>{chosen.name}</strong>}
           {chosen.start > scale.now && <>
@@ -486,7 +486,7 @@ function EventRow({ edit, scale, ev, index, isNew }: { edit: Edit; scale: Scale;
           {flows && <Field label={income ? "Paid into" : "Paid from"} info={income ? undefined
             : "Your Withdrawal Order uses whichever account comes next. Retirement accounts are offered once the event is late enough to avoid a penalty."}>
             <select value={ev.account ?? ""} onChange={(e) => up({ account: (e.target.value || null) as AccountType | null })}>
-              <option value="">{income ? "Brokerage (Default)" : "Withdrawal Order"}</option>
+              <option value="">{income ? "Brokerage (default)" : "Withdrawal order"}</option>
               <option value="cash">Cash</option>
               <option value="taxable">Brokerage</option>
               <option value="roth_ira">{income ? "Roth IRA" : "Roth"}</option>

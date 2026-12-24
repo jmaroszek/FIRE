@@ -59,7 +59,7 @@ export const MEDICARE_PREMIUMS = Math.round((209.4 + 36) * 12);
 export const COVERS_MEDICARE = /medicare|medigap|part b/i;
 /** One person's premiums. `offset` turns a partner's age into yours. */
 export const medicarePremiums = (offset: number | null = null) => ({
-  name: offset == null ? "Medicare Premiums" : "Medicare Premiums, Partner",
+  name: offset == null ? "Medicare premiums" : "Medicare premiums, partner",
   annual: MEDICARE_PREMIUMS, start_age: MEDICARE_AGE + (offset ?? 0), end_age: null,
   inflates: true, extra_inflation: 0, is_medical: false, essential: true,
 });

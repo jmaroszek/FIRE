@@ -75,9 +75,9 @@ describe("rollForward", () => {
     s.income = { ...s.income, real_growth: 0, growth_mode: "real", bonus: 0, employer_match_pct: 0 };
     const mix = { stocks: 0.6, bonds: 0.4, cash: 0 };
     s.events = [
-      { kind: "regime_change", name: "New Salary", age: 31, amount: 0,
+      { kind: "regime_change", name: "New salary", age: 31, amount: 0,
         overrides: { gross_salary: 150_000, employer_match_pct: 0.05, allocation: mix } },
-      { kind: "regime_change", name: "Next Raise", age: 33, amount: 0, overrides: { gross_salary: 170_000 } },
+      { kind: "regime_change", name: "Next raise", age: 33, amount: 0, overrides: { gross_salary: 170_000 } },
     ];
     s.allocation_schedule = [{ start_age: 25, allocation: { stocks: 1, bonds: 0, cash: 0 } },
       { start_age: 50, allocation: { stocks: 0.5, bonds: 0.5, cash: 0 } }];

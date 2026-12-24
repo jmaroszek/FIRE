@@ -192,16 +192,16 @@ export function housingDerived(
     payoffAge: buyAge + (owned ? yearsToRepay(loan, h.mortgage_rate, payment) : amort.payoffYear),
   };
   const expenses: DerivedExpense[] = [
-    { name: "Property Tax", annualToday: h.property_tax_rate * h.home_price, startAge: ownAge, endAge: lastAge },
-    { name: "Home Insurance", annualToday: h.insurance_annual, startAge: ownAge, endAge: lastAge },
-    { name: "Home Maintenance", annualToday: h.maintenance_pct * h.home_price, startAge: ownAge, endAge: lastAge },
+    { name: "Property tax", annualToday: h.property_tax_rate * h.home_price, startAge: ownAge, endAge: lastAge },
+    { name: "Home insurance", annualToday: h.insurance_annual, startAge: ownAge, endAge: lastAge },
+    { name: "Home maintenance", annualToday: h.maintenance_pct * h.home_price, startAge: ownAge, endAge: lastAge },
   ];
   if (!owned && h.down_payment_pct < 0.2 && h.pmi_rate > 0) {
     expenses.push({ name: "PMI", annualToday: h.pmi_rate * loan, startAge: ownAge, endAge: lastAge });
   }
-  const events: DerivedEvent[] = owned ? [] : [{ name: "Buy Home", age: buyAge, outflow: true }];
+  const events: DerivedEvent[] = owned ? [] : [{ name: "Buy home", age: buyAge, outflow: true }];
   if (h.sale_age != null && h.sale_age > buyAge) {
-    events.push({ name: "Sell Home", age: h.sale_age, outflow: false });
+    events.push({ name: "Sell home", age: h.sale_age, outflow: false });
   }
   return { mortgage, expenses: expenses.filter((e) => e.annualToday > 0), events };
 }

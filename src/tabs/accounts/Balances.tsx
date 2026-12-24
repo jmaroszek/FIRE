@@ -140,7 +140,7 @@ function Loans({ scenario: s }: { scenario: Scenario }) {
       ) : <p className="hint">No loans. A mortgage goes on Housing.</p>}
       <div className="row-actions">
         <button type="button" className="ghost add" onClick={() =>
-          setLoans([...loans, { name: "New Loan", balance: 0, interest_rate: 0.05, annual_payment: 0 }])}><Icon name="plus" />Loan</button>
+          setLoans([...loans, { name: "New loan", balance: 0, interest_rate: 0.05, annual_payment: 0 }])}><Icon name="plus" />Loan</button>
       </div>
     </Section>
   );
