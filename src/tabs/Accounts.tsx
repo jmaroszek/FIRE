@@ -7,6 +7,7 @@ import Conversions from "./accounts/Conversions";
 import Investments from "./accounts/Investments";
 import Saving from "./accounts/Saving";
 import Withdrawals from "./accounts/Withdrawals";
+import "../styles/accounts.css";
 
 type View = "balances" | "saving" | "investments" | "withdrawals" | "conversions";
 

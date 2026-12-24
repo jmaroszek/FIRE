@@ -32,7 +32,7 @@ export default function PayStops({ scenario: s }: { scenario: Scenario }) {
   const target = s.sim.success_threshold;
   const after = earliest && earliest.stressed_earliest_age;
   return (
-    <Section title="If Your Pay Stopped For A While" info={A.stressTest}>
+    <Section title="If your pay stopped for a while" info={A.stressTest}>
       <div className="detail-part cf-sentence">
         <span className="detail-word">From age</span>
         <NumberInput className="is-age" lazy value={age} step={1} min={now} max={s.retirement_age} label="Pay stops at age" onChange={(v) => setAge(Math.round(v))} />
@@ -41,14 +41,14 @@ export default function PayStops({ scenario: s }: { scenario: Scenario }) {
       </div>
       {stress ? <>
         <div className="cf-meters">
-          <Meter label="As Planned" value={stress.base_success} tone={verdictTone(stress.base_success, target)} figure={fmtRate(stress.base_success)}
-            mark={{ at: target, label: `Your target ${fmtPct(target, 0)}` }} />
-          <Meter label="Without That Pay" value={stress.stressed_success} tone={verdictTone(stress.stressed_success, target)}
+          <Meter label="As planned" value={stress.base_success} tone={verdictTone(stress.base_success, target)} figure={fmtRate(stress.base_success)}
+            mark={{ at: target, label: `Target ${fmtPct(target, 0)}` }} />
+          <Meter label="Without that pay" value={stress.stressed_success} tone={verdictTone(stress.stressed_success, target)}
             figure={fmtRate(stress.stressed_success)} mark={{ at: target, label: "" }} sub={fmtMove(stress.delta)} />
         </div>
         <p className="cf-follow">{earliest
           ? <>You could then retire {after == null ? "after" : "at"} <strong>{after ?? 70}</strong> and still meet your target.</>
-          : <button type="button" onClick={search} disabled={searching}>{searching ? "Searching…" : "When Could I Then Retire?"}</button>}</p>
+          : <button type="button" onClick={search} disabled={searching}>{searching ? "Searching…" : "When could I then retire?"}</button>}</p>
       </> : <Working />}
     </Section>
   );

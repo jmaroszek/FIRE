@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Icon from "../../components/Icon";
 
 /** One Add button for everything that can go in a group. A single choice is made at once. */
 export default function AddMenu({ to, items }: { to: string; items: { label: string; add: () => void }[] }) {
@@ -19,7 +20,7 @@ export default function AddMenu({ to, items }: { to: string; items: { label: str
       box.current?.querySelector("button")?.focus();
     }}>
       <button type="button" className="ghost add" aria-label={`Add to ${to}`} aria-expanded={many ? open : undefined}
-        onClick={() => (many ? setOpen(!open) : items[0].add())}>+ Add</button>
+        onClick={() => (many ? setOpen(!open) : items[0].add())}><Icon name="plus" size={14} />Add</button>
       {open && (
         <span className="overflow-menu">
           {items.map((item) => (

@@ -4,7 +4,7 @@
 import React, { createContext, useContext, useRef, useState } from "react";
 import type { Life, Phase, Ranged } from "../timeline";
 import { NumberInput } from "./ui";
-import "./timeline.css";
+import "../styles/timeline.css";
 
 export interface Scale extends Life {
   phases: Phase[];
@@ -336,9 +336,9 @@ export function AgePoint(props: {
         else set(age ?? (edge === "start" ? Math.min(life.now + 5, props.range.end_age ?? life.horizon)
           : Math.max(middle, props.range.start_age ?? life.now)));
       }}>
-        <option value="open">{edge === "start" ? "Now" : "For Life"}</option>
-        {(canTie || kind === "retirement") && <option value="retirement">{edge === "start" ? "At Retirement" : "Until Retirement"}</option>}
-        <option value="age">{edge === "start" ? "At Age" : "Through Age"}</option>
+        <option value="open">{edge === "start" ? "Now" : "For life"}</option>
+        {(canTie || kind === "retirement") && <option value="retirement">{edge === "start" ? "At retirement" : "Until retirement"}</option>}
+        <option value="age">{edge === "start" ? "At age" : "Through age"}</option>
       </select>
       {kind === "age" && (
         <NumberInput className="is-age" lazy value={age!} step={1} label={edge === "start" ? "Start age" : "Last age"}

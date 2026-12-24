@@ -59,43 +59,43 @@ export default function RetirementSpending({ scenario: s }: { scenario: Scenario
   return (
     <>
       <Figures items={[
-        { label: "Typical Year", value: result ? fmtAbout(median(later)) : "…", sub: `a year, age ${from} to ${s.profile.horizon_age}` },
-        { label: `Spent By ${HEALTHY_UNTIL}`, value: result && total > 0 ? fmtPct(early / total, 0) : "…", sub: "of all your spending from today",
+        { label: "Typical year", value: result ? fmtAbout(median(later)) : "…", sub: `a year, age ${from} to ${s.profile.horizon_age}` },
+        { label: `Spent by ${HEALTHY_UNTIL}`, value: result && total > 0 ? fmtPct(early / total, 0) : "…", sub: "of all your spending from today",
           info: "Bill Perkins' idea: money buys more while you are healthy enough to use it." },
-        { label: "Whole Retirement", value: result ? fmtAbout(later.reduce((a, b) => a + b, 0)) : "…", sub: "in today's dollars" },
+        { label: "Whole retirement", value: result ? fmtAbout(later.reduce((a, b) => a + b, 0)) : "…", sub: "in today's dollars" },
       ]} />
-      <Section title="The Most You Could Spend" info={A.maxSpendRetire}>
+      <Section title="The most you could spend" info={A.maxSpendRetire}>
         {max ? <div className="cf-meters is-wide">
-          {!retired && limit("Every Year From Now", A.maxSpend, max.working_max_total_annual ?? max.working_max_living_annual ?? max.max_living_annual,
+          {!retired && limit("Every year from now", A.maxSpend, max.working_max_total_annual ?? max.working_max_living_annual ?? max.max_living_annual,
             max.working_base_total_annual ?? max.working_base_living_annual ?? max.base_living_annual, max.capped)}
-          {limit(retired ? "Every Year" : "In Retirement Only", loans ? "Loan payments are included." : undefined,
+          {limit(retired ? "Every year" : "In retirement only", loans ? "Loan payments are included." : undefined,
             max.retirement_max_total_annual ?? max.retirement_max_living_annual,
             max.base_total_annual ?? max.base_living_annual, max.retirement_capped)}
         </div> : <Working />}
       </Section>
-      <Section title="How Spending Reacts To Markets" info={A.spendingStrategy}
+      <Section title="How spending reacts to markets" info={A.spendingStrategy}
         actions={<Choice label="Spending rule" value={ss.kind as "constant_dollar" | "percent_portfolio"}
-          options={[{ value: "constant_dollar", label: "Follow My Plan" }, { value: "percent_portfolio", label: "Percent Of Savings" }]}
+          options={[{ value: "constant_dollar", label: "Follow my plan" }, { value: "percent_portfolio", label: "Percent of savings" }]}
           onChange={(kind) => set({ kind })} />}>
         {steady ? (
           <div className="fields">
-            <Switch label="Trim After Bad Markets" info={A.guardrails} checked={guard.enabled} onChange={(enabled) => setGuard({ enabled })} />
+            <Switch label="Trim after bad markets" info={A.guardrails} checked={guard.enabled} onChange={(enabled) => setGuard({ enabled })} />
             {guard.enabled && <>
-              <Field label="Cut By" info="Taken off flexible spending each time.">
+              <Field label="Cut by" info="Taken off flexible spending each time.">
                 <PercentInput value={guard.cut} step={2.5} min={0} onChange={(v) => setGuard({ cut: v })} />
               </Field>
-              <Field label="Never Below" info="A share of your planned flexible spending.">
+              <Field label="Never below" info="A share of your planned flexible spending.">
                 <PercentInput value={guard.floor_mult} step={5} min={0} onChange={(v) => setGuard({ floor_mult: v })} />
               </Field>
-              <button type="button" className="ghost" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Fewer Options" : "More Options"}</button>
+              <button type="button" className="ghost" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Fewer options" : "More options"}</button>
               {more && <div className="fields cf-more">
-                <Field label="React When Off By" info="How far the withdrawal rate may drift from where it started before spending changes.">
+                <Field label="React when off by" info="How far the withdrawal rate may drift from where it started before spending changes.">
                   <PercentInput value={guard.band} step={5} min={0} onChange={(v) => setGuard({ band: v })} />
                 </Field>
-                <Field label="Restore By" info="Added back each time markets give room.">
+                <Field label="Restore by" info="Added back each time markets give room.">
                   <PercentInput value={guard.boost} step={2.5} min={0} onChange={(v) => setGuard({ boost: v })} />
                 </Field>
-                <Field label="Never Above" info="A share of your planned flexible spending. Over 100% lets a good market raise it past the plan.">
+                <Field label="Never above" info="A share of your planned flexible spending. Over 100% lets a good market raise it past the plan.">
                   <PercentInput value={guard.cap_mult} step={5} min={0} onChange={(v) => setGuard({ cap_mult: v })} />
                 </Field>
               </div>}
@@ -106,24 +106,24 @@ export default function RetirementSpending({ scenario: s }: { scenario: Scenario
             <Field label="Rate" info="Fixed takes the same share each year. Rising takes more with age, so that the money is used by the end of the plan.">
               <select value={ss.rate_mode} onChange={(e) => set({ rate_mode: e.target.value as typeof ss.rate_mode })}>
                 <option value="fixed">Fixed</option>
-                <option value="vpw">Rising With Age</option>
+                <option value="vpw">Rising with age</option>
               </select>
             </Field>
             {ss.rate_mode === "fixed"
-              ? <Field label="Share Spent Each Year" info="Of the savings you can reach without a penalty. Before 59½ that leaves out most retirement accounts.">
+              ? <Field label="Share spent each year" info="Of the savings you can reach without a penalty. Before 59½ that leaves out most retirement accounts.">
                   <PercentInput value={ss.rate} step={0.25} min={0} onChange={(v) => set({ rate: v })} />
                 </Field>
-              : <Field label="Return Assumed" info="After inflation. A higher figure spends more in the early years.">
+              : <Field label="Return assumed" info="After inflation. A higher figure spends more in the early years.">
                   <PercentInput value={ss.vpw_real_return} step={0.25} onChange={(v) => set({ vpw_real_return: v })} />
                 </Field>}
             <Field label="Smoothing" info="How much of last year's spending carries into this year's. 0% follows the market fully.">
               <PercentInput value={ss.smoothing} step={5} min={0} max={100} onChange={(v) => set({ smoothing: v })} />
             </Field>
-            <Switch label="Keep Within Limits" info="Holds flexible spending between a low and a high share of your plan."
+            <Switch label="Keep within limits" info="Holds flexible spending between a low and a high share of your plan."
               checked={ss.bounded} onChange={(bounded) => set({ bounded })} />
             {ss.bounded && <>
-              <Field label="Never Below"><PercentInput value={ss.floor_mult} step={5} min={0} onChange={(v) => set({ floor_mult: v })} /></Field>
-              <Field label="Never Above"><PercentInput value={ss.ceiling_mult} step={5} min={0} onChange={(v) => set({ ceiling_mult: v })} /></Field>
+              <Field label="Never below"><PercentInput value={ss.floor_mult} step={5} min={0} onChange={(v) => set({ floor_mult: v })} /></Field>
+              <Field label="Never above"><PercentInput value={ss.ceiling_mult} step={5} min={0} onChange={(v) => set({ ceiling_mult: v })} /></Field>
             </>}
           </div>
         )}

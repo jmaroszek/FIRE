@@ -44,6 +44,11 @@ Each entry below is its own commit, so any one of them can be reverted alone
 
 ### A reworked interface
 
+- **One money chart leads Cash flow.** It shows income, spending with tax, and what comes from
+  savings for every year, with the figures for the year you point at. Ages stand beside their
+  bars and can be typed over, each new salary is a part of the salary bar, and one Add button
+  per group replaces the row of links. What you could spend and what a gap in pay does are
+  shown against your plan and your target.
 - **Cash Flow is one timeline.** Pay, costs, one-time events and the phases of life are bars
   from today to the end of the plan. Drag an end to change an age, drag the middle to move
   it, or open a row to type. It replaces the separate tiles for income, spending, events and

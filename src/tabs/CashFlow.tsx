@@ -7,7 +7,7 @@ import Protection from "./cashflow/Protection";
 import RetirementSpending from "./cashflow/RetirementSpending";
 import SocialSecurity from "./cashflow/SocialSecurity";
 import TimelineView from "./cashflow/TimelineView";
-import "./cashflow/cashflow.css";
+import "../styles/cashflow.css";
 
 type View = "timeline" | "social" | "spending" | "stress";
 
@@ -20,13 +20,13 @@ function CashFlowOf({ scenario }: { scenario: Scenario }) {
   const views: { id: View; label: string }[] = [
     { id: "timeline", label: "Timeline" },
     { id: "social", label: "Social Security" },
-    { id: "spending", label: "Retirement Spending" },
-    ...(isRetired(scenario) ? [] : [{ id: "stress" as const, label: "If Pay Stops" }]),
+    { id: "spending", label: "Retirement spending" },
+    ...(isRetired(scenario) ? [] : [{ id: "stress" as const, label: "If pay stops" }]),
   ];
   const view = useView("cashflow", views);
   return (
     <div className="stack cashflow">
-      <PageHead title="Cash Flow" views={views} view={view} />
+      <PageHead title="Cash flow" views={views} view={view} />
       {view === "timeline" && <TimelineView scenario={scenario} />}
       {view === "social" && <SocialSecurity scenario={scenario} />}
       {view === "spending" && <RetirementSpending scenario={scenario} />}

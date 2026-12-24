@@ -31,13 +31,13 @@ export default function MoneyChart({ income, spending, result, updating, startYe
   return (
     <div className="cf-money">
       <div className="cf-year" aria-live="polite">
-        <h2>{at === 0 ? "This Year" : `Age ${age}`}<span>{at === 0 ? `Age ${age}` : startYear + at}</span></h2>
+        <h2>{at === 0 ? "This year" : `Age ${age}`}<span>{at === 0 ? `Age ${age}` : startYear + at}</span></h2>
         <dl className={updating ? "is-updating" : ""}>
           <div className="is-income"><dt>Income</dt><dd>{fmtAbout(now.income)}</dd></div>
           <div className="is-out"><dt>Spending<InfoTip text="Living, medical and home costs, loans, children and one-time costs, in today's dollars." /></dt><dd>{fmtAbout(now.spending)}</dd></div>
           <div className="is-out"><dt>Tax</dt><dd>{now.tax == null ? "…" : fmtAbout(now.tax)}</dd></div>
           {now.drawn != null
-            ? <div className="is-drawn"><dt>From Savings<InfoTip text="What income does not cover. Around 4% of savings a year is a common starting point for a 30-year retirement. A shorter one can support more." /></dt>
+            ? <div className="is-drawn"><dt>From savings<InfoTip text="What income does not cover. Around 4% of savings a year is a common starting point for a 30-year retirement. A shorter one can support more." /></dt>
                 <dd>{fmtAbout(now.drawn)}</dd></div>
             : <div className="is-saved"><dt>Saved<InfoTip text={`Everything you put away${now.match >= 1 ? `, with ${fmtAbout(now.match)} from your employer` : ""}. Money put in a health account counts, even if it pays for care the same year.`} /></dt>
                 <dd>{now.saved == null ? "…" : fmtAbout(now.saved)}</dd></div>}

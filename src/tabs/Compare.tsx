@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import React, { useMemo, useState } from "react";
 import { A } from "../assumptions";
 import {
@@ -11,6 +12,7 @@ import { runName } from "../planDiff";
 import { firstYearDraw, isRetired } from "../stage";
 import { useStore, type CompareSlot } from "../store";
 import type { SavedCompareRun } from "../types";
+import "../styles/compare.css";
 
 /** The age a scenario first clears the success threshold (start age + years-to-FI),
  *  as a display string. "…" while the sweep is pending, "—" with no sweep, "> 70"
@@ -53,7 +55,7 @@ function ScenarioChip({ slot, focused, onFocus, onNotes }: {
           onDoubleClick={(e) => { e.stopPropagation(); setDraft(slot.name); setEditing(true); }}>{slot.name}</span>
       )}
       <button className="scenario-chip-x ghost" title="Remove from comparison"
-        onClick={(e) => { e.stopPropagation(); void removeFromCompare(slot.id); }}>✕</button>
+        onClick={(e) => { e.stopPropagation(); void removeFromCompare(slot.id); }}><Icon name="x-lg" size={14} /></button>
       <button className="scenario-chip-note ghost" title="Show description"
         onClick={(e) => { e.stopPropagation(); onNotes(); }}>Notes</button>
     </span>
@@ -76,7 +78,7 @@ function RunNotesModal({ run, onClose }: { run: CompareSlot | SavedCompareRun; o
       <div className="modal-card run-notes-modal">
         <div className="modal-head">
           <h3>{run.name}</h3>
-          <button className="ghost" onClick={onClose}>✕</button>
+          <button className="ghost" onClick={onClose}><Icon name="x-lg" size={14} /></button>
         </div>
         <div className="run-meta">
           <span>{fmtDate(run.created_at)}</span>
