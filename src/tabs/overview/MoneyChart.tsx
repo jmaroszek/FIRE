@@ -193,7 +193,7 @@ export function MoneyChart(props: MoneyChartProps) {
           </span>
         )}
         {i != null && !retire.dragging && (
-          <div className={`money-readout${x(shownAge!) > width * 0.6 ? " is-left" : ""}`} style={{ left: x(shownAge!), top: TOP + 8 }} role="status">
+          <div className={`chart-tip money-readout${x(shownAge!) > width * 0.6 ? " is-left" : ""}`} style={{ left: x(shownAge!), top: TOP + 8 }} role="status">
             <span>{i === 0 ? "Today" : props.fullLabel(shownAge!)}</span>
             <strong>{i === 0 ? fmtMoney(fan.p50[0]) : fmtAbout(fan.p50[i])}</strong>
             {i > 0 && <span>Half of futures: {fmtShort(fan.p25[i])} to {fmtShort(fan.p75[i])}</span>}

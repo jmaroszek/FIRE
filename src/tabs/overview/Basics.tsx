@@ -1,3 +1,4 @@
+import Icon from "../../components/Icon";
 import { Section } from "../../components/ui";
 import type { Foundation } from "../../stage";
 import type { Tab } from "../../store";
@@ -15,7 +16,7 @@ export function Basics({ items, onOpen }: { items: Foundation[]; onOpen: (tab: T
   const todo = items.filter((b) => !b.ok);
   const done = items.filter((b) => b.ok);
   return (
-    <Section title={todo.length ? "Get The Basics Right First" : "The Basics Are In Place"}>
+    <Section title={todo.length ? "Get the basics right first" : "The basics are in place"}>
       <ul className="basic-list">
         {todo.map((b) => (
           <li key={b.id}>
@@ -29,7 +30,7 @@ export function Basics({ items, onOpen }: { items: Foundation[]; onOpen: (tab: T
           </li>
         ))}
         {done.map((b) => (
-          <li key={b.id} className="is-done" title={b.detail}><span className="basic-mark" aria-label="Done">✓</span> {b.title}</li>
+          <li key={b.id} className="is-done" title={b.detail}><Icon name="check2" /> {b.title}</li>
         ))}
       </ul>
     </Section>

@@ -63,7 +63,7 @@ try {
     .find((f) => f.textContent.includes("Plan With A Spouse")).querySelector("input").click());
   await open("Overview");
   // This milestone needs the partner; the headline needs the engine to have run with one.
-  await page.waitForFunction(() => document.querySelector(".life-marks")?.innerText.includes("Your Medicare Starts")
+  await page.waitForFunction(() => document.querySelector(".life-marks")?.innerText.includes("Your Medicare starts")
     && document.querySelector(".answer-headline").getAttribute("aria-busy") !== "true", { timeout: 60_000 });
   console.log(`As a couple: ${await page.$eval(".answer", (a) => a.innerText)}`);
 

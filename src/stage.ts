@@ -106,7 +106,7 @@ export function foundations(s: Scenario, result: SimulateResult | null = null): 
     const months = cash / monthly;
     const ok = months >= EMERGENCY_MONTHS;
     out.push({
-      id: "emergency", title: "Emergency Fund", ok,
+      id: "emergency", title: "Emergency fund", ok,
       detail: `Your cash covers ${oneDecimal(months)} months of spending. ${
         ok ? "Three to six is a common goal." : "Aim for three to six before you invest more."}`,
     });
@@ -116,7 +116,7 @@ export function foundations(s: Scenario, result: SimulateResult | null = null): 
     const when = tight.first_age === tight.last_age ? `at ${tight.first_age}`
       : `between ${tight.first_age} and ${tight.last_age}`;
     out.push({
-      id: "tight", title: "Tight Years Ahead", ok: false,
+      id: "tight", title: "Tight years ahead", ok: false,
       detail: `In ${fmtChance(tight.share)} of futures you take money out of a retirement account early ${when}, `
         + `with about ${fmtMoney(tight.median_penalty_real)} in penalties. More cash now would prevent it.`,
     });
@@ -128,7 +128,7 @@ export function foundations(s: Scenario, result: SimulateResult | null = null): 
   if (full > 0 && matched !== undefined) {
     const ok = matched >= full * 0.95;
     out.push({
-      id: "match", title: "Employer Match", ok,
+      id: "match", title: "Employer match", ok,
       detail: ok ? `You get the full match, about ${fmtMoney(full)} this year.`
         : `You get about ${fmtMoney(matched)} of a possible ${fmtMoney(full)} this year. The match is part of your pay, so put free money there first.`,
     });
@@ -138,7 +138,7 @@ export function foundations(s: Scenario, result: SimulateResult | null = null): 
     const worst = loans.reduce((a, b) => (b.interest_rate > a.interest_rate ? b : a));
     const ok = worst.interest_rate < EXPENSIVE_DEBT_RATE;
     out.push({
-      id: "debt", title: "Expensive Debt", ok,
+      id: "debt", title: "Expensive debt", ok,
       detail: ok
         ? `None of your loans charge ${EXPENSIVE_DEBT_RATE * 100}% or more, so you can invest while you pay them.`
         : `${worst.name} costs ${oneDecimal(worst.interest_rate * 100)}% a year, more than investments are likely to earn. Pay it off first, after the match.`,

@@ -54,9 +54,10 @@ export interface Placed { lane: number; left: number; side: "left" | "right" }
 
 const GAP = 14;
 
-/** Put every label on the first row, on either side of its line, where no two labels meet
- *  and no line from the axis down to a label runs through another one. Marks `from` up to
- *  `to` try their left side first and go in order, and the rest go in from the far end. */
+/** Put every label on the first row where no two labels meet and no line from the axis
+ *  down to a label runs through another one. Marks `from` up to `to` have theirs on the
+ *  left of the line and go in order. The rest have it on the right, from the far end in,
+ *  so that both kinds step down toward the middle of a crowd. */
 function placeFrom(marks: readonly Mark[], total: number, from: number, to: number) {
   const placed: (Placed & { x: number; right: number })[] = [];
   let crossings = 0;
@@ -67,19 +68,18 @@ function placeFrom(marks: readonly Mark[], total: number, from: number, to: numb
     const { x, width } = marks[i];
     const toRight = { side: "right" as const, left: x };
     const toLeft = { side: "left" as const, left: x - width };
-    const inside = (i >= from && i < to ? [toLeft, toRight] : [toRight, toLeft]).filter((o) => o.left >= 0 && o.left + width <= total);
+    const inside = (i >= from && i < to ? [toLeft, toRight] : [toRight, toLeft]).find((o) => o.left >= 0 && o.left + width <= total);
     // too wide for either side: keep it in the chart, across its own line
-    const sides = (inside.length ? inside : [{ ...toRight, left: Math.max(0, Math.min(x, total - width)) }])
-      .map((o) => ({ ...o, x, right: o.left + width }));
+    const side = inside ?? { ...toRight, left: Math.max(0, Math.min(x, total - width)) };
+    const me = { ...side, x, right: side.left + width };
     const others = placed.filter(Boolean);
-    const fits = (lane: number, me: { left: number; right: number }) => others.every((o) => (o.lane === lane
+    const fits = (lane: number) => others.every((o) => (o.lane === lane
       ? me.right + GAP <= o.left || o.right + GAP <= me.left
       : o.lane > lane ? !crosses(o.x, me) : !crosses(x, o)));
     const free = lanesOf(others);
-    const spot = [...Array(free + 1).keys()].flatMap((lane) => sides.map((side) => ({ lane, ...side })))
-      .find((o) => fits(o.lane, o));
-    if (!spot) crossings++;
-    placed[i] = spot ?? { lane: free, ...sides[0] };
+    const lane = [...Array(free + 1).keys()].find(fits);
+    if (lane === undefined) crossings++;
+    placed[i] = { ...me, lane: lane ?? free };
   }
   return { crossings, lanes: lanesOf(placed), labels: placed.map(({ lane, left, side }): Placed => ({ lane, left, side })) };
 }

@@ -2,6 +2,7 @@
 import React from "react";
 import type { Data, Layout, Shape } from "plotly.js";
 import type { SweepResult } from "../../types";
+import { tint } from "../../theme";
 import { Plot, baseLayout, config } from "../chartShared";
 
 export const SweepChart = React.memo(function SweepChart(props: {
@@ -15,7 +16,7 @@ export const SweepChart = React.memo(function SweepChart(props: {
     <Plot
       data={[
         { x, y, type: "scatter", mode: "lines+markers", name: "Success probability",
-          line: { color: "#3fb950", width: 2.5 },
+          line: { color: "var(--series-1)", width: 2.5 },
           hovertemplate: "%{x}: %{y:.1%}<extra></extra>" },
       ]}
       layout={{
@@ -27,7 +28,7 @@ export const SweepChart = React.memo(function SweepChart(props: {
         shapes: [{
           type: "line", x0: x[0], x1: x[x.length - 1],
           y0: props.sweep.threshold, y1: props.sweep.threshold,
-          line: { color: "#d29922", width: 1, dash: "dot" },
+          line: { color: "var(--mark-words)", width: 1, dash: "dot" },
         }],
         showlegend: false,
       }}
@@ -56,32 +57,32 @@ export const FrontierChart = React.memo(function FrontierChart(props: {
   const ae = props.annualExpenses && props.annualExpenses > 0 ? props.annualExpenses : null;
   const estateTrace: Data = ae
     ? { x, y: estate, yaxis: "y2", type: "scatter", mode: "lines+markers",
-        name: "Typical Amount Left", line: { color: "#f0883e", width: 2.5 },
+        name: "Typical Amount Left", line: { color: "var(--series-2)", width: 2.5 },
         customdata: estate.map((e) => e / ae),
         hovertemplate: "%{x}: %{y:$,.3s} (≈%{customdata:.0f} yr unspent)<extra></extra>" }
     : { x, y: estate, yaxis: "y2", type: "scatter", mode: "lines+markers",
-        name: "Typical Amount Left", line: { color: "#f0883e", width: 2.5 },
+        name: "Typical Amount Left", line: { color: "var(--series-2)", width: 2.5 },
         hovertemplate: "%{x}: %{y:$,.3s}<extra></extra>" };
   const data: Data[] = [
     { x, y: lo, yaxis: "y2", type: "scatter", mode: "lines", line: { width: 0 },
       hoverinfo: "skip", showlegend: false },
     { x, y: hi, yaxis: "y2", type: "scatter", mode: "lines", fill: "tonexty",
-      fillcolor: "rgba(240,136,62,0.15)", line: { width: 0 }, name: "Left Over, Half Of Futures",
+      fillcolor: tint("var(--series-2)", 15), line: { width: 0 }, name: "Left Over, Half Of Futures",
       hoverinfo: "skip" },
     estateTrace,
     { x, y: success, yaxis: "y1", type: "scatter", mode: "lines+markers",
-      name: "Success", line: { color: "#3fb950", width: 2.5 },
+      name: "Success", line: { color: "var(--series-1)", width: 2.5 },
       hovertemplate: "%{x}: %{y:.1%}<extra></extra>" },
   ];
   const shapes: Partial<Shape>[] = [{
     type: "line", xref: "x", x0: x[0], x1: x[x.length - 1],
     y0: props.sweep.threshold, y1: props.sweep.threshold, yref: "y",
-    line: { color: "#3fb950", width: 1, dash: "dot" },
+    line: { color: "var(--series-1)", width: 1, dash: "dot" },
   }];
   const annotations: any[] = [{
     x: x[0], y: props.sweep.threshold, yref: "y", xanchor: "left", yanchor: "bottom",
     showarrow: false, text: `${Math.round(props.sweep.threshold * 100)}% target`,
-    font: { color: "#3fb950", size: 10 },
+    font: { color: "var(--series-1)", size: 10 },
   }];
   return (
     <Plot
@@ -91,10 +92,10 @@ export const FrontierChart = React.memo(function FrontierChart(props: {
         margin: { ...baseLayout.margin, r: 64 },  // room for the right-axis title + ticks
         shapes, annotations: annotations as Layout["annotations"],
         yaxis: { ...baseLayout.yaxis, tickformat: ".0%", range: [-0.02, 1.05], automargin: true,
-          title: { text: "Success", font: { color: "#3fb950" } } },
+          title: { text: "Success", font: { color: "var(--series-1)" } } },
         yaxis2: { tickformat: "$.3~s", overlaying: "y", side: "right", rangemode: "tozero",
           gridcolor: "transparent", automargin: true,
-          title: { text: "Left Over", font: { color: "#f0883e" }, standoff: 8 } },
+          title: { text: "Left Over", font: { color: "var(--series-2)" }, standoff: 8 } },
         xaxis: { ...baseLayout.xaxis,
           title: { text: props.axisMode === "age" ? "Retirement Age" : "Retirement Year" } },
       }}
@@ -113,24 +114,24 @@ export const SweepGainChart = React.memo(function SweepGainChart(props: {
   const gain = success.map((s, i) => (i === 0 ? 0 : s - success[i - 1]));
   const data: Data[] = [
     { x, y: gain, type: "bar", name: "Gain From One More Year",
-      marker: { color: "rgba(88,166,255,0.5)" },
+      marker: { color: tint("var(--series-1)", 50) },
       hovertemplate: "+%{y:.1%} vs prior age<extra></extra>" },
     { x, y: success, type: "scatter", mode: "lines+markers", name: "Success",
-      line: { color: "#3fb950", width: 2.5 }, hovertemplate: "%{x}: %{y:.1%}<extra></extra>" },
+      line: { color: "var(--series-1)", width: 2.5 }, hovertemplate: "%{x}: %{y:.1%}<extra></extra>" },
   ];
   const shapes: Partial<Shape>[] = [{
     type: "line", xref: "x", x0: x[0], x1: x[x.length - 1],
     y0: props.sweep.threshold, y1: props.sweep.threshold, yref: "y",
-    line: { color: "#3fb950", width: 1, dash: "dot" },
+    line: { color: "var(--series-1)", width: 1, dash: "dot" },
   }];
   // Earliest retirement age that clears (and stays above) the success threshold.
   const annotations: any[] = [];
   const crossIdx = success.findIndex((sv) => sv >= props.sweep.threshold);
   if (crossIdx >= 0) {
     shapes.push({ type: "line", x0: x[crossIdx], x1: x[crossIdx], y0: 0, y1: 1, yref: "paper",
-      line: { color: "#3fb950", width: 1.5, dash: "dash" } });
+      line: { color: "var(--mark)", width: 1 } });
     annotations.push({ x: x[crossIdx], y: 1, yref: "paper", yanchor: "bottom", xanchor: "left",
-      showarrow: false, text: "Earliest safe", font: { color: "#3fb950", size: 10 } });
+      showarrow: false, text: "Earliest safe", font: { color: "var(--series-1)", size: 10 } });
   }
   return (
     <Plot

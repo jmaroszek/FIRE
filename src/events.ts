@@ -8,12 +8,12 @@ export type DisplayKind =
   | "expense" | "recurring" | "income" | "salary" | "allocation" | "crash";
 
 export const KIND_META: Record<DisplayKind, { label: string; color: string }> = {
-  expense: { label: "One-Time Expense", color: "#f0883e" },
-  recurring: { label: "Recurring Expense", color: "#db6d28" },
-  income: { label: "One-Time Income", color: "#3fb950" },
-  salary: { label: "New Salary", color: "#58a6ff" },
-  allocation: { label: "Change Allocation", color: "#bc8cff" },
-  crash: { label: "Market Crash", color: "#ff7b72" },
+  expense: { label: "One-Time Expense", color: "var(--series-2)" },
+  recurring: { label: "Recurring Expense", color: "var(--series-2)" },
+  income: { label: "One-Time Income", color: "var(--series-1)" },
+  salary: { label: "New Salary", color: "var(--series-1)" },
+  allocation: { label: "Change Allocation", color: "var(--series-4)" },
+  crash: { label: "Market Crash", color: "var(--bad)" },
 };
 
 export function displayKindOf(ev: FireEvent): DisplayKind {

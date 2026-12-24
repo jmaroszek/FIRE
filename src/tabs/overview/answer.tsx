@@ -86,7 +86,7 @@ export function figuresFor(stage: Stage, s: Scenario, result: SimulateResult): F
   const home = ownedHome(s);
   const { total, equity } = netWorth(s);
   const worth: Figure = {
-    label: "Net Worth", value: fmtMoney(total),
+    label: "Net worth", value: fmtMoney(total),
     sub: debts > 0 || home
       ? [`${fmtShort(invested(s))} saved`, home && `${fmtShort(equity!)} in your home`, debts > 0 && `${fmtShort(debts)} owed`]
           .filter(Boolean).join(", ")
@@ -97,7 +97,7 @@ export function figuresFor(stage: Stage, s: Scenario, result: SimulateResult): F
   const benefit = result.ss_income_median_real[claim - now] ?? 0;
   const benefitFigure: Figure = {
     label: "Social Security", value: benefit > 0 ? `${about(benefit)}/yr` : "None",
-    sub: benefit > 0 ? (claim > now ? `${s.partner?.enabled ? "For both of you, from your" : "From"} age ${claim}` : "Already claimed") : "Add it under Cash Flow",
+    sub: benefit > 0 ? (claim > now ? `${s.partner?.enabled ? "For both of you, from your" : "From"} age ${claim}` : "Already claimed") : "Add it under Cash flow",
   };
 
   if (stage === "starting" || stage === "building") {
@@ -106,9 +106,9 @@ export function figuresFor(stage: Stage, s: Scenario, result: SimulateResult): F
     const atRetirement = savedAt(result, s.retirement_age - now);
     return [
       worth,
-      { label: "Saved This Year", value: fmtMoney(Math.round(saved / 100) * 100),
+      { label: "Saved this year", value: fmtMoney(Math.round(saved / 100) * 100),
         sub: pay > 0 ? `${fmtPct(saved / pay, 0)} of take-home pay` : undefined, info: "With any employer match." },
-      { label: `Saved By Age ${s.retirement_age}`, value: about(atRetirement, 10_000),
+      { label: `Saved by age ${s.retirement_age}`, value: about(atRetirement, 10_000),
         sub: "In a typical future", info: "What your accounts hold when you retire, in today's dollars. Your home is left out." },
     ];
   }
@@ -116,11 +116,11 @@ export function figuresFor(stage: Stage, s: Scenario, result: SimulateResult): F
   const outlasts = result.longevity?.money_outlasts_you;
   return [
     worth,
-    { label: stage === "retired" ? "You Draw This Year" : "First-Year Draw",
+    { label: stage === "retired" ? "You draw this year" : "First-year draw",
       value: fmtPct(draw.rate),
       sub: draw.saved > 0 ? `${about(draw.amount)} of ${about(draw.saved, 10_000)}` : undefined },
     benefitFigure,
-    ...(outlasts != null ? [{ label: "Money Outlasts You", value: leading(fmtChance(outlasts)),
+    ...(outlasts != null ? [{ label: "Money outlasts you", value: leading(fmtChance(outlasts)),
       sub: "However long you live", info: "The chance that your money lasts longer than you do, weighing how long people live." }] : []),
   ];
 }

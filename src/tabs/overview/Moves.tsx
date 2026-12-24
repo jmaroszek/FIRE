@@ -29,7 +29,7 @@ export function Moves({ s, levers, spend, tried, onTry }: {
     : null;
   if (shown && !shown.length && works && !tried) return null;
   return (
-    <Section title="What Would Help Most"
+    <Section title="What would help most"
       info="Each change is tried on its own against the same simulated futures. You see how much sooner you could retire and still meet your target, or how the share of futures that work would change.">
       {tried}
       {!shown ? <Working>Trying a few changes to your plan…</Working>
@@ -40,7 +40,7 @@ export function Moves({ s, levers, spend, tried, onTry }: {
                 <button type="button" onClick={() => onTry(move, effect)}>
                   <span className="move-label">{move.label}</span>
                   <span className="move-effect">{effect}</span>
-                  <span className="move-try">Try It</span>
+                  <span className="move-try">Try it</span>
                 </button>
               </li>
             ))}

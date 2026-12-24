@@ -1,5 +1,5 @@
-// Dark or light. The choice is kept on this device, and colors live in styles.css.
-// Charts are written in the dark palette and translated here when the page is light.
+// Dark or light. The choice is kept on this device, and colors live in styles/tokens.css.
+// Charts name the same colors as the page ("var(--series-1)"), and are given their values here.
 import { create } from "zustand";
 
 export type ThemeChoice = "dark" | "light" | "system";
@@ -36,25 +36,43 @@ export function startTheme(): void {
   });
 }
 
-/** Each chart color, and the shade of it that reads as well on white. */
-const ON_LIGHT: Record<string, string> = {
-  "#c9d1d9": "#3a4452", "#2d333b": "#e1e5eb", "#6e7681": "#98a2b0", "#1c2128": "#ffffff", "#0d1117": "#ffffff",
-  "#8b949e": "#667181", "#58a6ff": "#2a78dc", "#3fb950": "#1f8f3f", "#56d364": "#1f8f3f", "#7ee787": "#5cb86c",
-  "#1a7f37": "#11602a", "#d29922": "#ad7606", "#e3b341": "#cd9720", "#ff7b72": "#d6413a", "#f0883e": "#cf6516",
-  "#bc8cff": "#8250df", "#f778ba": "#c93f8b", "#39c5cf": "#148a96",
-};
+/** A see-through version of a color, for the page and for charts alike. */
+export const tint = (color: string, percent: number): string => `color-mix(in srgb, ${color} ${percent}%, transparent)`;
 
-/** A copy of a chart's data or layout in the light palette. Numbers are shared, not copied. */
-export function onLight<T>(value: T): T {
-  if (typeof value === "string") {
-    const found = value.startsWith("#") ? ON_LIGHT[value.slice(0, 7).toLowerCase()] : undefined;
-    return (found ? found + value.slice(7) : value) as T;
-  }
+type Lookup = (name: string) => string;
+
+function channels(color: string): [number, number, number, number] | null {
+  const hex = /^#([0-9a-f]{6})$/i.exec(color)?.[1];
+  if (hex) return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).concat(1) as [number, number, number, number];
+  const parts = /^rgba?\(([^)]+)\)$/.exec(color)?.[1].split(",").map(Number);
+  return parts && parts.length >= 3 ? [parts[0], parts[1], parts[2], parts[3] ?? 1] : null;
+}
+
+/** The value behind a color's name. Plotly draws with values and cannot read the page's. */
+export function resolveColor(color: string, lookup: Lookup): string {
+  const named = /^var\((--[\w-]+)\)$/.exec(color);
+  if (named) return resolveColor(lookup(named[1]).trim(), lookup);
+  const mixed = /^color-mix\(in srgb, (.+) ([\d.]+)%, transparent\)$/.exec(color);
+  if (!mixed) return color;
+  const rgba = channels(resolveColor(mixed[1], lookup));
+  return rgba ? `rgba(${rgba[0]},${rgba[1]},${rgba[2]},${+(rgba[3] * Number(mixed[2]) / 100).toFixed(3)})` : color;
+}
+
+/** A copy of a chart's data or layout with every color as a value. Numbers are shared, not copied. */
+export function resolveColors<T>(value: T, lookup: Lookup): T {
+  if (typeof value === "string") return (/^(var|color-mix)\(/.test(value) ? resolveColor(value, lookup) : value) as T;
   if (Array.isArray(value)) {
-    return value.some((v) => typeof v === "string" || (v !== null && typeof v === "object")) ? value.map(onLight) as T : value;
+    return value.some((v) => typeof v === "string" || (v !== null && typeof v === "object"))
+      ? value.map((v) => resolveColors(v, lookup)) as T : value;
   }
   if (value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, onLight(v)])) as T;
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, resolveColors(v, lookup)])) as T;
   }
   return value;
+}
+
+/** Reads a color's name from the page, which is already painted in this theme. */
+export function pageColors(_theme: Theme): Lookup {
+  const page = getComputedStyle(document.documentElement);
+  return (name) => page.getPropertyValue(name);
 }

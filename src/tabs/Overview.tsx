@@ -11,7 +11,7 @@ import { WORKING, answerFor, figuresFor } from "./overview/answer";
 import { Basics } from "./overview/Basics";
 import { MoneyChart } from "./overview/MoneyChart";
 import { Moves } from "./overview/Moves";
-import "./overview/overview.css";
+import "../styles/overview.css";
 
 const MAX_RETIREMENT_AGE = 70;
 /** With retirement nearer than this, the whole plan shows the working years well enough. */
@@ -107,7 +107,7 @@ export default function Overview() {
           {answer.better != null && (
             <button type="button" className="answer-act"
               onClick={() => retire(answer.better!)}>
-              Plan For {answer.better}
+              Plan for {answer.better}
             </button>
           )}
           {undoable?.by === "age" && triedNote}
@@ -117,7 +117,7 @@ export default function Overview() {
 
       <section className="overview-money" aria-label="Your money over time">
         <div className="money-head">
-          <h2>Your Money Over Time
+          <h2>Your money over time
             <InfoTip text={`Net worth in today's dollars${s.housing?.enabled ? ", with your home less its mortgage" : ""}. The line is the middle of all simulated futures. Half of them land in the darker band and nine in ten in the lighter one.${
               planned != null ? " Drag the retirement line to try another age." : ""}`} />
           </h2>
@@ -130,7 +130,7 @@ export default function Overview() {
           </ul>
           {longCareer && (
             <Choice<Span> label="Years shown" value={span} onChange={setSpan}
-              options={[{ value: "career", label: "Until You Retire" }, { value: "whole", label: "Whole Plan" }]} />
+              options={[{ value: "career", label: "Until you retire" }, { value: "whole", label: "Whole plan" }]} />
           )}
         </div>
         {run ? (

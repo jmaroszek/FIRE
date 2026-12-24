@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { MEDICARE_AGE } from "../constants";
@@ -7,6 +8,7 @@ import {
 } from "../quickPlan";
 import { useStore } from "../store";
 import { Field, NumberInput, PercentInput } from "./ui";
+import "../styles/setup.css";
 
 const BALANCES: { key: keyof Answers["balances"]; label: string; info?: string }[] = [
   { key: "cash", label: "Cash And Savings" },
@@ -270,7 +272,7 @@ function SetupPages({ first }: { first: boolean }) {
                 <Field label="Interest"><PercentInput value={l.rate} step={0.25} min={0} onChange={(rate) => setLoan(i, { rate })} /></Field>
                 <Field label="Paid Per Year"><NumberInput money value={l.payment} step={100} min={0} onChange={(payment) => setLoan(i, { payment })} /></Field>
                 <button type="button" className="ghost" aria-label={`Remove ${l.name || "loan"}`}
-                  onClick={() => up({ loans: a.loans.filter((_, j) => j !== i) })}>✕</button>
+                  onClick={() => up({ loans: a.loans.filter((_, j) => j !== i) })}><Icon name="x-lg" size={14} /></button>
               </div>
             ))}
             <button type="button" className="ghost setup-add"
