@@ -1,0 +1,9 @@
+/* One setting a row: its name and where it stands, then the control. */
+.card.settings { max-width: 720px; padding-block: 4px; }
+.setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 18px 0; }
+.setting + .setting { border-top: 1px solid var(--border); }
+.setting > div { flex: 1 1 240px; min-width: 0; }
+.setting-name { font-weight: 600; }
+.setting-name label { cursor: pointer; }
+.setting .hint { margin-top: 2px; font-size: 13px; }
+@media (hover: hover) { .setting:hover .infotip:not(:hover, :focus-visible) { opacity: 0.85; } }
