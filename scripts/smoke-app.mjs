@@ -66,7 +66,7 @@ try {
   await open("Assumptions", "Partner");
   await open("Overview");
   // This milestone needs the partner; the headline needs the engine to have run with one.
-  await page.waitForFunction(() => /your medicare starts/i.test(document.querySelector(".milestones")?.innerText)
+  await page.waitForFunction(() => /your medicare starts/i.test(document.querySelector(".life-marks")?.innerText)
     && document.querySelector(".answer-headline").getAttribute("aria-busy") !== "true", { timeout: 60_000 });
   console.log(`As a couple: ${await page.$eval(".answer", (a) => a.innerText)}`);
 
