@@ -91,6 +91,11 @@ def test_max_drawdown_single_crash():
     assert np.allclose(m.max_drawdown_distribution(run(s)), 0.5)
 
 
+def test_spending_down_is_not_a_drawdown():
+    """Net worth falls to nothing here, but no investment ever loses value."""
+    assert np.allclose(m.max_drawdown_distribution(run(_spenddown_scenario(10))), 0.0)
+
+
 def test_age_at_ruin_all_fail():
     r = run(_spenddown_scenario(10))
     ar = m.age_at_ruin(r)

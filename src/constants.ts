@@ -19,5 +19,14 @@ export const PENALTY_FREE_AGE_LABEL = "59½";
  *  every Compare chart and the legend chips agree and removing a middle scenario
  *  never recolors the rest. */
 export const COMPARE_PALETTE = [
-  "var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)", "var(--series-6)",
+  "var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)", "var(--series-6)", "var(--series-7)",
 ];
+
+/** The values the palette had before its colors were named. Saved runs still carry them. */
+const FORMER_PALETTE = ["#58a6ff", "#3fb950", "#d29922", "#bc8cff", "#f0883e", "#ff7b72"];
+
+/** A run's color in today's palette, or none for one that never had a color. */
+export function compareColor(saved: string | undefined): string {
+  if (!saved || COMPARE_PALETTE.includes(saved)) return saved ?? "";
+  return COMPARE_PALETTE[Math.max(0, FORMER_PALETTE.indexOf(saved))];
+}

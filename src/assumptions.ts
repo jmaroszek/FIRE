@@ -12,11 +12,12 @@ export const A = {
   policy: "Each year's spending is taken from the top of the list first. The plan fails in the first year it cannot be covered.",
   hsa: "How much of your medical spending the HSA pays, free of tax. From 65 it can pay for anything, and is then taxed like a traditional IRA.",
   hsaBuffer: "Kept as cash for medical bills soon to come. The rest of the HSA is invested in your mix.",
-  accountFlows: "What goes into each account while you work, and what comes out later, in today's dollars. Required withdrawals are under Taxes.",
+  contributions: "The middle outcome, in today's dollars, your employer's match included. Money taken out while you still work is below the line.",
+  withdrawals: "What a typical year takes from each account, in today's dollars, for spending and tax. Required is what the IRS makes you take out of traditional accounts. Any part you do not need goes to brokerage.",
   accessibility: "What you could spend each year without a penalty. Before 59½ this has to cover everything.",
   earlyAccess: "Two legal ways to reach traditional money before 59½ without the 10% penalty. With the Rule of 55, leaving a job at 55 or later opens that employer's 401(k). With 72(t), you commit to a fixed yearly payment until 59½, and for at least five years.",
   ladder: "Money you move is taxed as income that year, and can be spent without a penalty five years later, or from 59½. Moving it in years when your income is low costs the least tax.",
-  drawdown: "The deepest fall in what you own along the way, after inflation. This is what you would have to sit through without selling.",
+  drawdown: "The deepest fall of your investments along the way, after inflation. This is what you would have to sit through without selling.",
 
   // Cash flow
   ss: "Your ssa.gov statement assumes that you work until you claim, so it is too high if you retire early. The estimate uses your 35 best years in this plan, and counts the years without pay as zero.",
@@ -28,9 +29,9 @@ export const A = {
   stressTest: "The plan is run again without your pay for these years, against the same markets. A year in which you cannot cover the essentials counts as a failure.",
 
   // Assumptions
-  bootstrap: "Real History replays stretches of about five years from 1871 on, with stocks, bonds and inflation together, so crashes and high inflation come as they really did. My Own Averages draws each year at random around the numbers you enter.",
+  bootstrap: "Real history replays stretches of about five years from 1871 on, with stocks, bonds and inflation together, so crashes and high inflation come as they really did. History, my averages keeps those years and moves them so that they average what you enter. My averages only draws each year at random around your numbers.",
   cagr: "The average yearly growth over many years. US stocks have returned about 7% above inflation since 1871, and bonds about 2.4%. The defaults are lower on purpose.",
-  vol: "How far a typical year lands from the average: about 17% for stocks and 7% for bonds. Not used with Real History, which brings its own.",
+  vol: "How far a typical year lands from the average. In history it was about 18% for stocks and 9% for bonds.",
   cash: "Your savings account rate. It also applies to cash inside your accounts, and the interest is taxed.",
   inflation: "The long-run average. High years tend to follow high years, as in the 1970s, and the simulation does the same.",
   expenseRatio: "What your funds charge each year, taken from the return on stocks and bonds. Broad index funds charge about 0.05%.",
@@ -44,12 +45,13 @@ export const A = {
   ltc: "Help at home, assisted living or a nursing home late in life. Two to three years is typical, at $70,000 to $120,000 a year.",
 
   // Taxes
-  lifetimeTax: "Every dollar of federal, state and payroll tax, and penalties, over the whole plan in today's dollars.",
-  effLifetimeTax: "All of that tax as a share of all of your income. It is lower than your tax bracket, which only applies to the last dollars.",
+  lifetimeTax: "Every dollar of federal, state and payroll tax, and penalties, over the whole plan in today's dollars. The share of your income is lower than your tax bracket, which only applies to the last dollars.",
   ladderSavings: "The tax you save over your life by moving traditional money to Roth, compared with never doing so.",
-  marginalCurve: "The green line is tax as a share of all your income. The orange line is what one more dollar would be taxed at, so years where it is low are good ones to convert in.",
-  tradOverfunding: "Where the bars rise above your spending, you have to take out and pay tax on more than you need. Converting to Roth earlier makes them smaller.",
-  taxRegime: "The plan is run again with tax rates about 15% higher and half the standard deduction from this age, close to the law before 2018.",
+  taxByYear: "The middle outcome of each year, in today's dollars. The amounts above the chart are the totals for that part of your life.",
+  taxWithout: "The bars are your plan, and the line is the same plan without any Roth conversions. Above the chart is how much more or less tax you would pay without them.",
+  marginalCurve: "Years when the next dollar is taxed at a low rate are good ones for moving traditional money to Roth.",
+  tradOverfunding: "The IRS makes you withdraw part of your traditional accounts every year from this age, and taxes it as income. Above your spending line, you withdraw and pay tax on money you don't need. Converting to Roth earlier makes that part smaller.",
+  taxRegime: "A 22% rate becomes 25.3% when rates rise by 15%. That and half the standard deduction is close to the law before 2018.",
 
   // Housing
   housing: "Enter everything in today's dollars. Your home counts toward net worth, but never toward whether the plan succeeds, because you cannot spend it on groceries.",

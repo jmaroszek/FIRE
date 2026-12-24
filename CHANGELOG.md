@@ -5,6 +5,17 @@ Each entry below is its own commit, so any one of them can be reverted alone
 
 ## Unreleased
 
+- **A clearer Taxes tab.** Tax each year is one chart, split into the parts of your life with
+  the total for each, and it can show the same plan without Roth conversions. Tax rates have
+  their own chart in place of a second axis. If taxes rise lets you choose how much higher
+  taxes go, and shows the years in which the extra tax falls.
+- **The worst fall is about markets again.** It was measured on net worth, so buying a home, a
+  mortgage or spending in retirement counted as a fall, and many plans were told to expect a
+  loss of 100%. It now follows the investments alone. Accounts and Compare show smaller falls.
+- **A mortgage point costs one percent of the loan.** It was charged as the whole loan, so one
+  point could sink a plan. Plans with points improve; all others are unchanged.
+- **Renting or buying counts the whole loan.** The comparison now includes points, mortgage
+  insurance and an adjustable rate, and stops the payment once the loan is paid off.
 - **Plans for couples.** A plan can include a spouse: joint tax brackets and limits, two
   paychecks and retirement dates, two Social Security benefits with the spousal top-up, and
   Medicare at each age. It can also plan for the years after the first death, when the
@@ -44,6 +55,11 @@ Each entry below is its own commit, so any one of them can be reverted alone
 
 ### A reworked interface
 
+- **One money chart leads Cash flow.** It shows income, spending with tax, and what comes from
+  savings for every year, with the figures for the year you point at. Ages stand beside their
+  bars and can be typed over, each new salary is a part of the salary bar, and one Add button
+  per group replaces the row of links. What you could spend and what a gap in pay does are
+  shown against your plan and your target.
 - **Cash Flow is one timeline.** Pay, costs, one-time events and the phases of life are bars
   from today to the end of the plan. Drag an end to change an age, drag the middle to move
   it, or open a row to type. It replaces the separate tiles for income, spending, events and

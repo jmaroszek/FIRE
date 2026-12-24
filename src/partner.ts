@@ -12,6 +12,14 @@ export const DEFAULT_PARTNER: Partner = {
   first_death: "none", first_death_age: 85, survivor_spending: 0.8, life_table: "average",
 };
 
+/** Plan with a spouse, or without. Their details are kept for the next time. A new one starts
+ *  at your own age, not from a stranger's birth year. */
+export function withPartner(s: Scenario, enabled: boolean): Scenario {
+  const p = s.partner ?? DEFAULT_PARTNER;
+  const isNew = enabled && p.birth_year === DEFAULT_PARTNER.birth_year;
+  return { ...s, partner: { ...p, enabled, ...(isNew ? { birth_year: s.profile.birth_year } : {}) } };
+}
+
 export interface PartnerDates {
   /** Add this to a partner's age to get yours in the same year. */
   offset: number;

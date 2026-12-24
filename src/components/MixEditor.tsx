@@ -26,7 +26,8 @@ export function setShare(mix: Mix, key: keyof Mix, value: number): Mix {
 export const mixLabel = (mix: Mix): string =>
   [mix.stocks, mix.bonds, ...(mix.cash > 0 ? [mix.cash] : [])].map((v) => Math.round(v * 100)).join("/");
 
-/** A mix as one bar whose dividers are dragged, with the exact shares below. */
+/** A mix as one bar whose dividers are dragged, with the exact shares below. A divider also
+ *  moves with the arrow keys. */
 export function MixEditor({ mix, onChange }: { mix: Mix; onChange: (mix: Mix) => void }) {
   const [draft, setDraft] = useState<Mix | null>(null);
   const latest = useRef<Mix | null>(null);
@@ -40,6 +41,14 @@ export function MixEditor({ mix, onChange }: { mix: Mix; onChange: (mix: Mix) =>
       latest.current = setShare(mix, edge, edge === "stocks" ? at : 1 - at);
       setDraft(latest.current);
     },
+    role: "slider", tabIndex: 0, "aria-label": `${edge === "stocks" ? "Stocks" : "Cash"} share`,
+    "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(shown[edge] * 100),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      const step = e.key === "ArrowRight" ? 0.05 : e.key === "ArrowLeft" ? -0.05 : 0;
+      if (!step) return;
+      e.preventDefault();
+      onChange(setShare(mix, edge, mix[edge] + (edge === "stocks" ? step : -step)));
+    },
     onPointerUp: () => {
       if (latest.current) onChange(latest.current);
       latest.current = null;
@@ -49,10 +58,8 @@ export function MixEditor({ mix, onChange }: { mix: Mix; onChange: (mix: Mix) =>
   return (
     <div className="mix">
       <div className="mix-bar">
-        {CLASSES.map(({ key, label }) => shown[key] > 0 && (
-          <span key={key} className={`is-${key}`} style={{ width: `${shown[key] * 100}%` }}>
-            {shown[key] >= 0.12 ? `${label} ${Math.round(shown[key] * 100)}%` : ""}
-          </span>
+        {CLASSES.map(({ key }) => shown[key] > 0 && (
+          <span key={key} className={`is-${key}`} style={{ width: `${shown[key] * 100}%` }} />
         ))}
         <span className="mix-grip" style={{ left: `${shown.stocks * 100}%` }} {...drag("stocks")} />
         {shown.cash > 0 && <span className="mix-grip" style={{ left: `${(1 - shown.cash) * 100}%` }} {...drag("cash")} />}

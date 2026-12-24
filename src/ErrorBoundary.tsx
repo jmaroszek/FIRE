@@ -29,7 +29,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
             Your other tabs still work. Switch tabs, or try again once the inputs
             change.
           </p>
-          <button onClick={() => this.setState({ error: null })}>Try Again</button>
+          <button onClick={() => this.setState({ error: null })}>Try again</button>
         </div>
       );
     }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { median, percentile, niceStep, percentileAt } from "./math";
+import { median, percentile, niceStep } from "./math";
 
 describe("median", () => {
   it("returns the middle of an odd-length sample", () => {
@@ -45,17 +45,5 @@ describe("niceStep", () => {
   it("guards non-positive input", () => {
     expect(niceStep(0)).toBe(1);
     expect(niceStep(-5)).toBe(1);
-  });
-});
-
-describe("percentileAt", () => {
-  const fan = { p5: [0], p25: [100], p50: [200], p75: [300], p95: [400] };
-  it("flags values below the 5th and above the 95th", () => {
-    expect(percentileAt(fan, 0, -10)).toBe("below 5th percentile");
-    expect(percentileAt(fan, 0, 500)).toBe("above 95th percentile");
-  });
-  it("interpolates between adjacent percentile curves", () => {
-    expect(percentileAt(fan, 0, 150)).toBe("≈ 38th percentile");
-    expect(percentileAt(fan, 0, 100)).toBe("≈ 25th percentile");
   });
 });

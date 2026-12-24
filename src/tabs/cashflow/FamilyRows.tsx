@@ -7,10 +7,8 @@ import { fmtShort } from "../../format";
 import { ADULT_AGE, CHILDCARE_END_AGE, NO_COLLEGE_SAVINGS, childAges, collegeSavingUntil } from "../../family";
 import type { Child, CollegeSavings, Relocation, Scenario, SimulateResult } from "../../types";
 
-const HOME = "var(--series-7)";
-const CARE = "var(--series-2)";
-const COLLEGE = "var(--series-2)";
-const MOVE = "var(--series-6)";
+
+const COST = "var(--series-1)";
 
 export function ChildRow({ edit, scale, index, isNew }: { edit: Edit; scale: Scale; index: number; isNew: boolean }) {
   const { s } = edit;
@@ -33,34 +31,32 @@ export function ChildRow({ edit, scale, index, isNew }: { edit: Edit; scale: Sca
       detail={<>
         <div className="fields">
           <Field label="Name"><NameInput value={child.name} autoFocus={isNew} onChange={(name) => up({ name })} /></Field>
-          <Field label="Birth Year">
+          <Field label="Birth year">
             <NumberInput className="is-year" lazy ungrouped value={child.birth_year} step={1} min={s.sim.start_year - 40}
               max={s.profile.birth_year + scale.horizon} onChange={(v) => up({ birth_year: Math.round(v) })} />
           </Field>
           <Field label="Childcare" info="Each year until kindergarten at 5, on top of the yearly cost.">
             <NumberInput money value={child.childcare_annual} step={1000} min={0} onChange={(v) => up({ childcare_annual: v })} />
           </Field>
-          <Field label="College, A Year" info="The part you pay, after grants and what they earn. 0 leaves college out.">
+          <Field label="College, a year" info="The part you pay, after grants and what they earn. 0 leaves college out.">
             <NumberInput money value={child.college_annual} step={1000} min={0} onChange={(v) => up({ college_annual: v })} />
           </Field>
-          {child.college_annual > 0 && <Field label="Years Of College">
+          {child.college_annual > 0 && <Field label="Years of college">
             <NumberInput className="is-age" value={child.college_years} step={1} min={0} max={6} onChange={(v) => up({ college_years: Math.round(v) })} />
           </Field>}
-        </div>
-        <div className="detail-actions">
-          <button type="button" className="ghost danger" onClick={() => {
+          <button type="button" className="ghost danger is-last" onClick={() => {
             edit.setOpen(null);
             edit.save({ ...s, children: s.children!.filter((_, i) => i !== index) });
           }}>Delete</button>
         </div>
       </>}>
-      <Bar start={home[0]} end={home[1]} color={HOME} title={`${child.name} at home, until ${ADULT_AGE}`}
-        selected={edit.open === id} onClick={toggle} onMove={move} onDone={edit.commit} />
-      {child.childcare_annual > 0 && care >= home[0] && <Bar start={home[0]} end={care} color={CARE}
+      <Bar start={home[0]} end={home[1]} color={COST} soft title={`${child.name} at home, until ${ADULT_AGE}`}
+        joined={{ end: college != null }} selected={edit.open === id} onClick={toggle} onMove={move} onDone={edit.commit} />
+      {child.childcare_annual > 0 && care >= home[0] && <Bar start={home[0]} end={care} color={COST} joined={{ start: true, end: true }}
         title={`With childcare: ${fmtMoney(child.annual_cost + child.childcare_annual)} a year`}
         label={(care + 1 - home[0]) / (scale.horizon + 1 - scale.now) > 0.07 ? fmtShort(child.annual_cost + child.childcare_annual) : undefined}
         onClick={toggle} onMove={move} onDone={edit.commit} />}
-      {college && <Bar start={college[0]} end={college[1]} color={COLLEGE} label={roomy ? "College" : undefined}
+      {college && <Bar start={college[0]} end={college[1]} color={COST} joined={{ start: true }} label={roomy ? "College" : undefined}
         title={`College: ${fmtMoney(child.college_annual)} a year`} onClick={toggle}
         onMove={move && ((start) => move(start - ADULT_AGE))} onDone={edit.commit} />}
     </Row>
@@ -76,20 +72,20 @@ export function CollegeFundRow({ edit, scale, result }: { edit: Edit; scale: Sca
   const up = (patch: Partial<CollegeSavings>) => edit.save({ ...s, college_savings: { ...fund, ...patch } });
   const open = edit.open === "college";
   return (
-    <Row open={open} name={<RowName id="college" edit={edit}>College Fund</RowName>}
+    <Row open={open} name={<RowName id="college" edit={edit}>College fund</RowName>}
       amount={<NumberInput money value={fund.annual_contribution} step={500} min={0} label="Saved for college, a year"
         onChange={(v) => up({ annual_contribution: v })} />}
       detail={<div className="fields">
-        <Field label="Saved So Far" info="In a 529 plan or set aside for college. It pays for college first and is never counted as retirement money.">
+        <Field label="Saved so far" info="In a 529 plan or set aside for college. It pays for college first and is never counted as retirement money.">
           <NumberInput money value={fund.balance} step={1000} min={0} onChange={(v) => up({ balance: v })} />
         </Field>
-        {fund.balance > 0 && <Field label="What You Put In">
+        {fund.balance > 0 && <Field label="What you put in">
           <NumberInput money value={fund.contributed ?? fund.balance} step={1000} min={0} max={fund.balance} onChange={(v) => up({ contributed: v })} />
         </Field>}
-        {result?.college && <Figures items={[{ label: "Share Of College It Pays", value: fmtPct(result.college.covered, 0) }]} />}
+        {result?.college && <Figures items={[{ label: "Share of college it pays", value: fmtPct(result.college.covered, 0) }]} />}
       </div>}>
       {until != null && until >= scale.now && fund.annual_contribution > 0 && (
-        <Bar start={scale.now} end={until} color={COLLEGE} soft title={`Saving ${fmtMoney(fund.annual_contribution)} a year for college`}
+        <Bar start={scale.now} end={until} color={COST} soft title={`Saving ${fmtMoney(fund.annual_contribution)} a year for college`}
           onClick={() => edit.setOpen(open ? null : "college")} />
       )}
     </Row>
@@ -120,24 +116,22 @@ export function MoveRow({ edit, scale, index, isNew }: { edit: Edit; scale: Scal
           <Field label="When">
             <AgePoint edge="start" range={place} life={scale} onChange={(r) => up({ start_age: r.start_age ?? scale.now, starts_at_retirement: r.starts_at_retirement })} />
           </Field>
-          <Field label="Living Costs There" info="As a share of what you spend where you live today. 85% is 15% cheaper. Health, home, loan and children's costs stay as they are.">
+          <Field label="Living costs there" info="As a share of what you spend where you live today. 85% is 15% cheaper. Health, home, loan and children's costs stay as they are.">
             <PercentInput value={1 + change} step={5} min={10} max={600} onChange={(v) => up({ spending_change: Math.round((v - 1) * 1e4) / 1e4 })} />
           </Field>
-          <Field label="State Income Tax">
+          <Field label="State income tax">
             <PercentInput value={place.state_tax_rate ?? s.profile.state_tax_rate} step={0.5} min={0} max={20} onChange={(v) => up({ state_tax_rate: v })} />
           </Field>
           <Switch label="Taxes Social Security" info="Most states do not." checked={place.state_taxes_ss ?? s.profile.state_taxes_ss ?? false}
             onChange={(v) => up({ state_taxes_ss: v })} />
-        </div>
-        <p className="hint">Selling or buying a home is set on Housing.</p>
-        <div className="detail-actions">
-          <button type="button" className="ghost danger" onClick={() => {
+          <button type="button" className="ghost danger is-last" onClick={() => {
             edit.setOpen(null);
             edit.save({ ...s, relocations: s.relocations!.filter((_, i) => i !== index) });
           }}>Delete</button>
         </div>
+        <p className="hint">Selling or buying a home is set on Housing.</p>
       </>}>
-      <Point age={place.start_age} color={MOVE} title={place.name} onDone={edit.commit} onClick={() => edit.setOpen(edit.open === id ? null : id)}
+      <Point age={place.start_age} color="var(--series-other)" title={place.name} onDone={edit.commit} onClick={() => edit.setOpen(edit.open === id ? null : id)}
         onMove={(age) => { const to = Math.max(age, scale.now); edit.preview(patched({ start_age: to, starts_at_retirement: tie(to) })); }} />
     </Row>
   );

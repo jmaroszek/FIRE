@@ -203,7 +203,7 @@ def _housing_schedule(scenario: Scenario, T: int) -> "HousingSchedule | None":
     # nominal price = the home's value at the purchase age (boundary own0)
     price = h.home_price * (1.0 + g) ** max(pt, 0)
     loan0 = (1.0 - h.down_payment_pct) * price
-    down_outflow = (h.down_payment_pct + h.closing_costs_pct) * price + h.points * loan0
+    down_outflow = (h.down_payment_pct + h.closing_costs_pct) * price + h.points / 100.0 * loan0
     paid_for_it = price
     if h.owned:
         loan0, down_outflow = h.owned_balance, 0.0

@@ -5,7 +5,7 @@ import { execSync } from "node:child_process";
 import puppeteer from "puppeteer-core";
 
 const [out, browserURL = "http://127.0.0.1:9222"] = process.argv.slice(2);
-const TABS = ["Overview", "Cash Flow", "Accounts", "Housing", "Healthcare", "Taxes", "Assumptions", "Compare", "Freedom"];
+const TABS = ["Overview", "Cash flow", "Accounts", "Housing", "Healthcare", "Taxes", "Assumptions", "Compare", "Freedom"];
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 async function connect() {
@@ -30,7 +30,7 @@ try {
   await page.waitForSelector(".setup-card", { timeout: 90_000 });
   await page.screenshot({ path: `${out}/setup.png` });
   await page.evaluate(() => [...document.querySelectorAll(".setup-card button")]
-    .find((b) => b.textContent.includes("Example")).click());
+    .find((b) => /example/i.test(b.textContent)).click());
   await page.waitForFunction(() => /\d%/.test(document.querySelector(".plan-status-rate").textContent),
     { timeout: 60_000 });
   const open = async (tab, view) => {
@@ -38,7 +38,7 @@ try {
       [...document.querySelectorAll(".navitem")].find((b) => b.textContent.includes(name)).click();
     }, tab);
     if (view) await page.evaluate((name) => {
-      [...document.querySelectorAll(".view-link")].find((b) => b.textContent === name).click();
+      [...document.querySelectorAll(".view-link")].find((b) => b.textContent.toLowerCase() === name.toLowerCase()).click();
     }, view);
     await pause(1000);
     const text = await page.$eval("main", (m) => m.innerText);
@@ -58,12 +58,15 @@ try {
   console.log(await page.$eval(".fr-verdict", (v) => v.innerText));
   await page.screenshot({ path: `${out}/freedom.png` });
 
-  await open("Assumptions", "Partner");
+  await open("Assumptions", "You");
   await page.evaluate(() => [...document.querySelectorAll("label")]
-    .find((f) => f.textContent.includes("Plan With A Spouse")).querySelector("input").click());
+    .find((f) => /plan with a spouse/i.test(f.textContent)).querySelector("input").click());
+  // turning it on brings the partner's own view in
+  await page.waitForFunction(() => [...document.querySelectorAll(".view-link")].some((b) => b.textContent === "Partner"));
+  await open("Assumptions", "Partner");
   await open("Overview");
   // This milestone needs the partner; the headline needs the engine to have run with one.
-  await page.waitForFunction(() => document.querySelector(".milestones")?.innerText.includes("Your Medicare Starts")
+  await page.waitForFunction(() => /your medicare starts/i.test(document.querySelector(".life-marks")?.innerText)
     && document.querySelector(".answer-headline").getAttribute("aria-busy") !== "true", { timeout: 60_000 });
   console.log(`As a couple: ${await page.$eval(".answer", (a) => a.innerText)}`);
 

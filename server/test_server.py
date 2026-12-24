@@ -187,6 +187,15 @@ def test_horizons_endpoint(client):
     assert body["horizon_age"] == s["profile"]["horizon_age"]
 
 
+def test_market_history_matches_the_years_in_health(client):
+    body = client.get("/market-history").json()
+    health = client.get("/health").json()
+    assert body["years"][0] == health["dataset_start_year"]
+    assert body["years"][-1] == health["dataset_end_year"]
+    assert all(len(body[k]) == len(body["years"]) for k in ("stock_real", "bond_real", "inflation"))
+    assert min(body["stock_real"]) > -1
+
+
 def test_scenario_crud(client):
     s = small_scenario(client)
     assert client.get("/scenarios").json() == []

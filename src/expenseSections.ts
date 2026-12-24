@@ -53,7 +53,7 @@ export function normalizeExpenseOrganization(s: Scenario): Scenario {
       ? section.id
       : stableId("expense-section", i, usedSectionIds);
     if (id === section.id) usedSectionIds.add(id);
-    const name = hasText(section.name) ? section.name : "New Section";
+    const name = hasText(section.name) ? section.name : "New section";
     const collapsed = Boolean(section.collapsed);
     if (id !== section.id || name !== section.name || collapsed !== section.collapsed) changed = true;
     return { id, name, collapsed };
@@ -144,7 +144,7 @@ export function removeExpenseSection(s: Scenario, sectionId: string): Scenario {
 export function newExpenseSection(existing: ExpenseSection[]): ExpenseSection {
   return {
     id: makeUiId("expense-section", existing.map((section) => section.id)),
-    name: "New Section",
+    name: "New section",
     collapsed: false,
   };
 }
@@ -153,7 +153,7 @@ export function newExpenseStream(sectionId: string | null, existing: ExpenseStre
   return {
     id: makeUiId("expense", existing.map((stream) => stream.id)),
     section_id: sectionId,
-    name: "New Stream",
+    name: "New stream",
     annual: 0,
     inflates: true,
     extra_inflation: 0,

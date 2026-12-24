@@ -191,8 +191,9 @@ export const config: Partial<Config> = { displayModeBar: false, responsive: fals
 
 export function xValues(result: SimulateResult, axisMode: "age" | "year", extraPoint = true): number[] {
   const base = axisMode === "age" ? result.ages : result.years;
-  // fan series have T+1 points ([0] = today); ages/years have T
-  return extraPoint ? [base[0] - 1, ...base] : [...base];
+  // a balance series has one more point than there are years: the first is today, at your age
+  // now, and the last is the end of the final year
+  return extraPoint ? [...base, base[base.length - 1] + 1] : [...base];
 }
 
 /** The color of each account and income, the same on every chart. The values are in
@@ -230,7 +231,7 @@ export const POOL_ORDER = ["taxable", "trad", "roth", "hsa", "cash"];
 // Contribution-flow labels/colors (employer match + the destination pools);
 // shared by the account-flows and annual-tax charts.
 export const CONTRIB_LABELS: Record<string, string> = {
-  match: "Employer Match", trad: "Traditional", roth: "Roth", hsa: "HSA",
+  match: "Employer match", trad: "Traditional", roth: "Roth", hsa: "HSA",
   taxable: "Brokerage", cash: "Cash",
 };
 export const CONTRIB_COLORS: Record<string, string> = {

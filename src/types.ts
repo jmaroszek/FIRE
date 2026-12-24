@@ -598,6 +598,11 @@ export interface SweepResult {
   horizon_age?: number;
 }
 
+/** What stocks, bonds and prices did in each year on record. Returns are after inflation. */
+export interface MarketHistory {
+  years: number[]; stock_real: number[]; bond_real: number[]; inflation: number[];
+}
+
 /** Success probability at several horizon cutoffs — how much work the
  *  fixed-horizon choice is doing (assumption #19 made visible). */
 export interface HorizonsResult {
@@ -722,6 +727,9 @@ export interface TaxRegimeResult {
   delta: number;
   base_lifetime_tax_real: number;
   stressed_lifetime_tax_real: number;
+  /** The middle outcome of each year, one per simulated age. */
+  base_by_year_real: number[];
+  stressed_by_year_real: number[];
   sunset_age: number;
   bracket_rate_mult: number;
   std_deduction_mult: number;
@@ -731,6 +739,9 @@ export interface LadderSavingsResult {
   with_ladder_real: number;
   without_ladder_real: number;
   saved_real: number;
+  /** The middle outcome of each year, one per simulated age. */
+  with_by_year_real: number[];
+  without_by_year_real: number[];
 }
 
 export type Question = "claiming" | "saving" | "converting";

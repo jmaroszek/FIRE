@@ -259,35 +259,21 @@ function ValidationBanner() {
 
 function TaxMaintenanceBanner() {
   const {
-    enabled, dismissedYear, dismissTaxReminder, setTab, taxBaseYear,
+    enabled, dismissedYear, dismissTaxReminder, taxBaseYear,
   } = useStore(useShallow((s) => ({
     enabled: s.taxReminderEnabled,
     dismissedYear: s.taxReminderDismissedYear,
     dismissTaxReminder: s.dismissTaxReminder,
-    setTab: s.setTab,
     taxBaseYear: s.taxBaseYear,
   })));
   const now = useMemo(() => new Date(), []);
   if (!shouldShowTaxMaintenanceReminder(now, enabled, dismissedYear, taxBaseYear)) return null;
 
   const year = taxMaintenanceCycleYear(now);
-  const taxYear = year + 1;
   return (
     <div className="maintenance-banner" role="status">
-      <div className="maintenance-copy">
-        <div className="maintenance-title">Annual tax-data refresh</div>
-        <div className="maintenance-body">
-          Update the engine for tax year {taxYear}: add a {taxYear} entry to
-          <code>engine/fire_engine/data/tax_data.json</code> and
-          <code>engine/fire_engine/data/limits.json</code> from IRS/SSA releases,
-          adjust matching test expectations, then run
-          <code>python -m pytest engine/tests server</code> and <code>npm test</code>.
-        </div>
-      </div>
-      <div className="maintenance-actions">
-        <button className="ghost" onClick={() => setTab("settings")}>Reminder Settings</button>
-        <button onClick={() => dismissTaxReminder(year)}>Done for {year}</button>
-      </div>
+      <div className="maintenance-copy">The tax tables stop at {taxBaseYear ?? year}. A newer version of FIRE will bring the {year + 1} ones.</div>
+      <button className="ghost" onClick={() => dismissTaxReminder(year)}>Dismiss</button>
     </div>
   );
 }
@@ -307,7 +293,7 @@ function StalePlanBanner() {
         <div className="maintenance-body">
           Move it to {thisYear} to use your current age, {thisYear} dollars and the newest tax
           tables. Pay, spending and loans are carried forward at the plan's own growth rates. Then
-          enter today's account balances yourself{scenario.college_savings ? ", and the college fund's on Cash Flow" : ""}.
+          enter today's account balances yourself{scenario.college_savings ? ", and the college fund's on Cash flow" : ""}.
         </div>
       </div>
       <div className="maintenance-actions">

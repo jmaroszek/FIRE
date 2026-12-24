@@ -1,0 +1,13 @@
+/* One decision compared every way, and the cover a paycheck needs */
+.choice-answer { margin: 0 0 12px; font-size: 16px; }
+.choice-answer span { color: var(--muted); }
+.table tr.is-best td:first-child { color: var(--good); }
+.protect + .protect { margin-top: 20px; }
+.protect h4 { margin: 0 0 8px; }
+
+/* Every option of one decision, folded under the best one without a card of its own. */
+.choice-all > summary { display: inline-flex; align-items: center; gap: 6px; min-height: var(--control); color: var(--accent); cursor: pointer; list-style: none; user-select: none; }
+.choice-all > summary::-webkit-details-marker { display: none; }
+.choice-all > summary:hover { color: var(--strong); }
+.choice-all[open] > summary { margin-bottom: 6px; }
+.choice-all[open] > summary .chev { transform: rotate(90deg); }

@@ -87,7 +87,7 @@ describe("phases", () => {
 
   it("covers every year from today once", () => {
     const phases = phasesOf(s);
-    expect(phases.map((p) => p.name)).toEqual(["Working", "Retired", "Later Years"]);
+    expect(phases.map((p) => p.name)).toEqual(["Working", "Retired", "Later years"]);
     expect(phases[0].start).toBe(32);
     phases.slice(1).forEach((p, i) => expect(p.start).toBe(phases[i].end + 1));
     expect(phases[2].end).toBe(90);
@@ -95,7 +95,7 @@ describe("phases", () => {
 
   it("moves spending that began or ended on the line", () => {
     const moved = movePhase(s, 0, 80);
-    expect(moved.life_phases).toEqual([{ name: "Later Years", start_age: 80 }]);
+    expect(moved.life_phases).toEqual([{ name: "Later years", start_age: 80 }]);
     expect(moved.expense_streams[1].end_age).toBe(79);
     expect(movePhase(s, 0, s.retirement_age)).toBe(s);
   });
@@ -110,7 +110,7 @@ describe("phases", () => {
   });
 
   it("adds a phase in the longest stretch", () => {
-    expect(phasesOf(addPhase(s)).map((p) => p.name)).toEqual(["Working", "Retired", "New Phase", "Later Years"]);
+    expect(phasesOf(addPhase(s)).map((p) => p.name)).toEqual(["Working", "Retired", "New phase", "Later years"]);
   });
 });
 
@@ -157,7 +157,7 @@ describe("the shape of a plan", () => {
   });
 
   it("applies raises after inflation, and new salaries from their year", () => {
-    const events = [{ name: "New Job", kind: "regime_change", age: 40, overrides: { gross_salary: 150_000 } }] as unknown as FireEvent[];
+    const events = [{ name: "New job", kind: "regime_change", age: 40, overrides: { gross_salary: 150_000 } }] as unknown as FireEvent[];
     const pay = payByYear({ ...flat, events, income: { ...flat.income, real_growth: 0.02 } });
     expect(pay[1]).toBeCloseTo(102_000);
     expect(pay[8]).toBeCloseTo(150_000);
@@ -196,8 +196,8 @@ describe("retiring at another age", () => {
   });
 
   it("works on the default phases, and leaves alone the ones it does not reach", () => {
-    expect(lines(retireAt(plan({ retirement_age: 50, life_phases: null }), 77))).toEqual([["Working", 32], ["Retired", 77], ["Later Years", 78]]);
-    expect(lines(retireAt(plan({ retirement_age: 50, life_phases: null }), 60))).toEqual([["Working", 32], ["Retired", 60], ["Later Years", 75]]);
+    expect(lines(retireAt(plan({ retirement_age: 50, life_phases: null }), 77))).toEqual([["Working", 32], ["Retired", 77], ["Later years", 78]]);
+    expect(lines(retireAt(plan({ retirement_age: 50, life_phases: null }), 60))).toEqual([["Working", 32], ["Retired", 60], ["Later years", 75]]);
   });
 
   it("keeps a phase of working life where it is", () => {

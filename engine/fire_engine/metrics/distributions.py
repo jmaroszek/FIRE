@@ -56,12 +56,18 @@ def age_at_ruin(result: SimResult) -> dict:
 
 
 def max_drawdown_distribution(result: SimResult) -> list[float]:
-    """Per-path deepest peak-to-trough decline of REAL net worth (fraction in
-    [0,1]). Computed on real net worth so nominal inflation growth can't mask a
-    real drawdown — the question that decides whether you'd panic-sell."""
-    real = result.net_worth / result.cum_inflation
+    """Per-path deepest peak-to-trough fall of the investments, after inflation
+    (fraction in [0,1]). It follows what a dollar left invested in the plan's mix
+    would do, not net worth: buying a home, a mortgage, and spending in retirement
+    all shrink net worth without any market fall to sit through."""
+    if result.port_return is None:
+        real = result.net_worth / result.cum_inflation
+    else:
+        infl = result.cum_inflation[:, 1:] / result.cum_inflation[:, :-1]
+        grown = np.cumprod((1.0 + result.port_return) / infl, axis=1)
+        real = np.hstack([np.ones((grown.shape[0], 1)), grown])
     running_max = np.maximum.accumulate(real, axis=1)
-    drawdown = 1.0 - real / np.maximum(running_max, 1.0)
+    drawdown = 1.0 - real / np.maximum(running_max, 1e-12)
     return np.clip(drawdown.max(axis=1), 0.0, 1.0).tolist()
 
 
