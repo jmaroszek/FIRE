@@ -226,6 +226,12 @@ const writeLastProfile = (name: string): void => {
   try { localStorage.setItem(LAST_PROFILE_KEY, name); } catch { /* ignore */ }
 };
 
+// Whether charts and timelines count in ages or calendar years, kept on this device.
+const AXIS_KEY = "fire:axisMode";
+const readAxisMode = (): "age" | "year" => {
+  try { return localStorage.getItem(AXIS_KEY) === "year" ? "year" : "age"; } catch { return "age"; }
+};
+
 // Unsaved edits to named plans, by plan name. The workspace autosaves to the engine;
 // a named plan changes only on Save, so its edits wait here through a plan switch
 // or an app restart.
@@ -509,7 +515,7 @@ export const useStore = create<AppState>((set, get) => {
     snapshots: [],
     canUndo: false,
     canRedo: false,
-    axisMode: "age",
+    axisMode: readAxisMode(),
     sidebarCollapsed: false,
     engineUp: null,
     schemaVersion: 0,
@@ -903,6 +909,9 @@ export const useStore = create<AppState>((set, get) => {
       await get().refreshSnapshots();
     },
 
-    setAxisMode: (axisMode) => set({ axisMode }),
+    setAxisMode: (axisMode) => {
+      try { localStorage.setItem(AXIS_KEY, axisMode); } catch { /* kept for this visit only */ }
+      set({ axisMode });
+    },
   };
 });
