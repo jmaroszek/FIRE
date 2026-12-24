@@ -44,7 +44,7 @@ export function BestChoice({ scenario: s, question }: { scenario: Scenario; ques
           ? <p className="choice-answer"><strong>{best.label}.</strong> <span>{gain(best, now)}</span></p>
           : <p className="choice-answer"><strong>What you have is fine.</strong> <span>No other option is clearly better.</span></p>}
         {death && <p className="hint">Waiting matters most to whoever lives longer, so this assumes {death.who === "you" ? "you die" : "your partner dies"} at {death.age}.</p>}
-        <Collapsible title={result.options.length === 2 ? "Compare both" : `Compare All ${result.options.length}`}>
+        <Collapsible title={result.options.length === 2 ? "Compare both" : `Compare all ${result.options.length}`}>
           <div className="table-scroll"><table className="table fit is-figures">
             <thead><tr><th>Option</th><th>Money outlasts you</th>
               <th>Left behind<InfoTip text="The middle outcome in today's dollars, after the tax still owed on it, weighed by the ages you might die at." /></th>
