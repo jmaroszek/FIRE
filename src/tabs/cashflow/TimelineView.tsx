@@ -1,6 +1,7 @@
 // The whole of life on one scale: phases on top, then money in, money out and one-time
 // events, each a row whose ages are dragged and whose amount is typed.
 
+import Icon from "../../components/Icon";
 import React, { useMemo, useState } from "react";
 import { A } from "../../assumptions";
 import { Axis, Bar, MoneyShape, PhaseBar, Point, Row, Timeline, type Scale } from "../../components/Timeline";
@@ -27,7 +28,7 @@ import {
 import { ChildRow, CollegeFundRow, MoveRow, newMove } from "./FamilyRows";
 import type { AccountType, ExpenseStream, FireEvent, IncomeStream, Partner, Scenario, SimulateResult } from "../../types";
 
-const COLORS = { pay: "#39c5cf", income: "#3fb950", benefit: "#f778ba", cost: "#58a6ff", elsewhere: "#6e7a8a" };
+const COLORS = { pay: "var(--pay)", income: "var(--series-3)", benefit: "var(--benefit)", cost: "var(--series-1)", elsewhere: "var(--series-other)" };
 
 /** A drag of the retirement line stops before the phase that comes after it. */
 const latestRetirement = (s: Scenario) =>
@@ -148,7 +149,7 @@ function PayRow({ edit, scale }: { edit: Edit; scale: Scale }) {
                 onChange={(v) => edit.save(patchEvent(index, { overrides: { ...ev.overrides, salary_real_growth: v } }))} />
               <span className="detail-word">a year</span>
               <button type="button" className="ghost icon" aria-label={`Remove ${ev.name}`} title="Remove"
-                onClick={() => edit.save({ ...s, events: s.events.filter((_, i) => i !== index) })}>✕</button>
+                onClick={() => edit.save({ ...s, events: s.events.filter((_, i) => i !== index) })}><Icon name="x-lg" size={14} /></button>
             </div>
           ))}
         </div>}
@@ -325,7 +326,7 @@ function CostGroup({ edit, scale, group, sections, added, onAdd }: {
   const head = (
     <button type="button" className="tl-open" aria-expanded={!collapsed} disabled={!group.manual}
       title={collapsed ? "Show" : "Hide"} onClick={() => { if (!collapsed) edit.setOpen(null); setFolded(!collapsed); }}>
-      <span className="chev" aria-hidden="true">▸</span><span className="tl-text">{group.name}</span>
+      <span className="chev"><Icon name="chevron-right" size={12} /></span><span className="tl-text">{group.name}</span>
     </button>
   );
   const amount = total > 0
@@ -342,7 +343,7 @@ function CostGroup({ edit, scale, group, sections, added, onAdd }: {
       ) : <GroupHead title={head} total={amount}>
         <button type="button" className="ghost add" onClick={onAdd}>+ Cost</button>
         {group.manual && <button type="button" className="ghost icon" aria-label={`Edit ${group.name}`} title="Rename, move or remove" aria-expanded={editing}
-          onClick={() => edit.setOpen(editing ? null : `section-${group.id}`)}>⋯</button>}
+          onClick={() => edit.setOpen(editing ? null : `section-${group.id}`)}><Icon name="three-dots" /></button>}
       </GroupHead>}
       {editing && (
         <div className="tl-detail">
@@ -374,8 +375,8 @@ function CostGroup({ edit, scale, group, sections, added, onAdd }: {
               <Switch label="Essential" checked={first.essential} onChange={(essential) => all({ essential })}
                 info="Essential costs are never cut. Flexible ones can be trimmed after a bad market, as set under Retirement Spending." />
               <span className="pair">
-                <button type="button" className="ghost icon" disabled={i === 0} aria-label="Move up" title="Move up" onClick={() => moveLane(i, -1)}>↑</button>
-                <button type="button" className="ghost icon" disabled={i === lanes.length - 1} aria-label="Move down" title="Move down" onClick={() => moveLane(i, 1)}>↓</button>
+                <button type="button" className="ghost icon" disabled={i === 0} aria-label="Move up" title="Move up" onClick={() => moveLane(i, -1)}><Icon name="arrow-up" /></button>
+                <button type="button" className="ghost icon" disabled={i === lanes.length - 1} aria-label="Move down" title="Move down" onClick={() => moveLane(i, 1)}><Icon name="arrow-down" /></button>
               </span>
             </>} />
         );
@@ -415,7 +416,7 @@ function ElsewhereRows({ edit, scale }: { edit: Edit; scale: Scale }) {
     <div className="tl-section">
       <GroupHead title={
         <button type="button" className="tl-open" aria-expanded={!folded} title={folded ? "Show" : "Hide"} onClick={() => setFolded(!folded)}>
-          <span className="chev" aria-hidden="true">▸</span><span className="tl-text">Set On Other Tabs</span>
+          <span className="chev"><Icon name="chevron-right" size={12} /></span><span className="tl-text">Set On Other Tabs</span>
         </button>}>
         {folded && <span className="tl-names">{names.join(", ")}</span>}
       </GroupHead>

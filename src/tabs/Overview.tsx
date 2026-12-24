@@ -12,6 +12,7 @@ import {
 import { leversKey, maxSpendKey, useStore } from "../store";
 import type { LeverMove, LeversResult, MaxSpendResult, Scenario, SimulateResult } from "../types";
 import { verdictTone } from "../verdict";
+import "../styles/overview.css";
 
 const STAGE_LABELS: Record<Stage, string> = {
   starting: "Starting Out", building: "Building Wealth", near: "Close To Retiring", retired: "Retired",
