@@ -8,7 +8,7 @@ import { useFresh } from "./useFresh";
 import { Collapsible, InfoTip, Section, Working, fmtAbout, fmtPct } from "./ui";
 
 const TITLES: Record<Question, string> = {
-  claiming: "Which Age Is Best?", saving: "Roth Or Traditional?", converting: "How Much Is Best?",
+  claiming: "Which age is best?", saving: "Roth or traditional?", converting: "How much is best?",
 };
 
 /** What the best option gains over the plan, in one sentence. */
@@ -36,19 +36,19 @@ export function BestChoice({ scenario: s, question }: { scenario: Scenario; ques
   const use = (o: ChoiceOption) => setScenario({ ...o.scenario, name: s.name });
   const death = result?.first_death;
   return (
-    <Section title={question === "claiming" && s.partner?.enabled ? "Which Ages Are Best?" : TITLES[question]}
+    <Section title={question === "claiming" && s.partner?.enabled ? "Which ages are best?" : TITLES[question]}
       info="Each option is tried on the same futures as your plan. The best one leaves the most, after tax, among those about as safe as the safest."
-      actions={best && result!.matters && <button type="button" className="primary" onClick={() => use(best)}>Use It</button>}>
+      actions={best && result!.matters && <button type="button" className="primary" onClick={() => use(best)}>Use it</button>}>
       {!result || !now || !best ? <Working /> : <>
         {result.matters
           ? <p className="choice-answer"><strong>{best.label}.</strong> <span>{gain(best, now)}</span></p>
           : <p className="choice-answer"><strong>What you have is fine.</strong> <span>No other option is clearly better.</span></p>}
         {death && <p className="hint">Waiting matters most to whoever lives longer, so this assumes {death.who === "you" ? "you die" : "your partner dies"} at {death.age}.</p>}
-        <Collapsible title={result.options.length === 2 ? "Compare Both" : `Compare All ${result.options.length}`}>
+        <Collapsible title={result.options.length === 2 ? "Compare both" : `Compare All ${result.options.length}`}>
           <div className="table-scroll"><table className="table fit is-figures">
-            <thead><tr><th>Option</th><th>Money Outlasts You</th>
-              <th>Left Behind<InfoTip text="The middle outcome in today's dollars, after the tax still owed on it, weighed by the ages you might die at." /></th>
-              <th>Tax Over Your Life<InfoTip text="Less tax does not always leave more. Tax paid early also gives up its growth, and Left Behind counts that." /></th><th /></tr></thead>
+            <thead><tr><th>Option</th><th>Money outlasts you</th>
+              <th>Left behind<InfoTip text="The middle outcome in today's dollars, after the tax still owed on it, weighed by the ages you might die at." /></th>
+              <th>Tax over your life<InfoTip text="Less tax does not always leave more. Tax paid early also gives up its growth, and Left Behind counts that." /></th><th /></tr></thead>
             <tbody>
               {result.options.map((o) => (
                 <tr key={o.id} className={o === best && result.matters ? "is-best" : ""}>
