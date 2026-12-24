@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fmtChance, fmtInput, fmtMoney, fmtMove, fmtPct, fmtTipMoney, parseInput, planFileName, stepInput } from "./format";
+import { fmtChance, fmtInput, fmtMoney, fmtMove, fmtPct, fmtShort, parseInput, planFileName, stepInput } from "./format";
 
 describe("fmtMoney", () => {
   it("formats whole dollars with grouping", () => {
@@ -29,9 +29,9 @@ describe("fmtPct", () => {
   });
 });
 
-describe("fmtTipMoney", () => {
-  it("matches fmtMoney for finite values", () => {
-    expect(fmtTipMoney(1000)).toBe(fmtMoney(1000));
+describe("fmtShort", () => {
+  it("keeps one decimal and puts the minus sign first", () => {
+    expect([950, 38_500, 1_200_000, 14_300_000, -41_500].map(fmtShort)).toEqual(["$950", "$38.5k", "$1.2M", "$14.3M", "-$41.5k"]);
   });
 });
 

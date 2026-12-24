@@ -14,7 +14,7 @@ export const fmtMoney = (v: number | null | undefined, digits = 0): string =>
 /** An amount where room is short: 38500 → "$38.5k", 1200000 → "$1.2M". */
 export const fmtShort = (v: number): string => {
   const [n, unit] = Math.abs(v) >= 999_500 ? [v / 1e6, "M"] : Math.abs(v) >= 1000 ? [v / 1e3, "k"] : [v, ""];
-  return `$${n.toLocaleString("en-US", { maximumFractionDigits: unit && Math.abs(n) < 100 ? 1 : 0 })}${unit}`;
+  return `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: unit && Math.abs(n) < 100 ? 1 : 0 })}${unit}`;
 };
 
 /** A simulated amount, rounded to three figures: more would promise a precision it does not have. */
@@ -37,9 +37,6 @@ export const fmtMove = (delta: number, digits = 1): string => {
 /** A chance in whole percent that never rounds up to certainty: 0.996 → "over 99%". */
 export const fmtChance = (v: number): string =>
   v < 1 && v >= 0.995 ? "over 99%" : v > 0 && v < 0.005 ? "under 1%" : fmtPct(v, 0);
-
-/** Compact currency for chart tooltips, where the value is always finite. */
-export const fmtTipMoney = (v: number): string => fmtMoney(v);
 
 /** A number at rest in an input: 110000 → "110,000". */
 export const fmtInput = (v: number): string =>

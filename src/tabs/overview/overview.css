@@ -1,0 +1,109 @@
+/* The Overview's own layout and its money chart. Colors, type and controls come from
+   styles.css, so a change of theme there carries over. */
+
+.overview { gap: 34px; }
+.overview .is-updating { opacity: 0.5; transition: opacity 150ms ease; }
+
+/* The answer, with the figures behind it alongside when there is room. */
+.overview-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 56px; }
+.overview .answer { flex: 1 1 440px; max-width: 640px; padding-top: 4px; }
+.overview .answer h1 { margin: 0; font-size: 16px; font-weight: 400; color: var(--muted); }
+.overview .answer-headline { margin-top: 2px; font-size: 44px; line-height: 1.2; min-height: 53px; }
+.overview .answer-headline strong { font-weight: 600; color: var(--fg); }
+.overview .answer-headline strong.is-verdict { color: var(--tone, var(--fg)); }
+.overview .answer .answer-detail { margin-top: 8px; font-size: 15px; line-height: 1.55; text-wrap: pretty; }
+.answer-detail .is-verdict { font-weight: 600; color: var(--tone, var(--fg)); }
+.answer-act { margin-top: 14px; padding: 6px 16px; }
+.overview-top .figures { gap: 16px 40px; padding-bottom: 2px; }
+.overview-top .figures > div { max-width: 168px; }
+.overview-top .figures dd:not(.figure-sub) { font-size: 22px; }
+
+.tried { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0; }
+.answer .tried { margin-top: 14px; }
+.card > .tried { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+
+/* ── Money over time ────────────────────────────────────────────────── */
+.money-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; min-height: 34px; margin-bottom: 6px; }
+.money-head h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.money-head .seg { margin-left: auto; }
+.money-head:hover .infotip { opacity: 0.85; }
+.money-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
+.money-key li { display: flex; align-items: center; gap: 7px; }
+.money-key li::before { content: ""; width: 14px; height: 10px; border-radius: 3px; }
+.money-key .is-typical::before { height: 2px; background: var(--accent); }
+.money-key .is-half::before { background: color-mix(in srgb, var(--accent) 34%, transparent); }
+.money-key .is-wide::before { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.money-key .is-before::before { height: 0; border-radius: 0; border-top: 2px dashed var(--muted); }
+.money-key .is-recorded::before { width: 8px; height: 8px; border-radius: 50%; background: var(--fg); }
+
+.money { position: relative; }
+.money-plot { position: relative; outline: none; touch-action: pan-y; }
+.money-plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.money-plot svg { display: block; }
+.money-grid { stroke: var(--border); }
+.money-zero { stroke: var(--border-strong); }
+.money-tick { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.money-wide { fill: color-mix(in srgb, var(--accent) 9%, transparent); }
+.money-half { fill: color-mix(in srgb, var(--accent) 17%, transparent); }
+.money-typical { fill: none; stroke: var(--accent); stroke-width: 2.25; stroke-linecap: round; }
+.money-before { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.money-recorded { fill: var(--fg); stroke: var(--bg); stroke-width: 2; }
+.money-cross { stroke: var(--muted); stroke-opacity: 0.6; }
+.money-dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+
+/* The retirement line. The mark is thin, so the area that takes the pointer is wider. */
+.money-retire { position: absolute; top: 0; width: 22px; margin-left: -11px; cursor: ew-resize; touch-action: none; outline: none; }
+.money-retire::before { content: ""; position: absolute; left: 10.5px; top: 20px; bottom: 0; width: 1px; background: var(--fg); opacity: 0.55; }
+.money-retire-label {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%); padding: 0 9px; border-radius: 10px;
+  background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 600; line-height: 20px; white-space: nowrap; user-select: none;
+}
+.money-retire:is(:hover, .is-dragging, :focus-visible)::before { width: 2px; left: 10px; background: var(--accent); opacity: 1; }
+.money-retire:is(:hover, .is-dragging, :focus-visible) .money-retire-label { background: var(--accent); }
+
+.money-readout {
+  position: absolute; z-index: 4; display: flex; flex-direction: column; margin-left: 12px; padding: 8px 12px; pointer-events: none; white-space: nowrap;
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 12px; line-height: 1.5;
+}
+.money-readout strong { color: var(--fg); font-size: 17px; font-weight: 600; line-height: 1.4; }
+.money-readout.is-left { transform: translateX(-100%); margin-left: -12px; }
+
+/* Each milestone hangs from the year it falls in. */
+.life-marks { position: relative; list-style: none; margin: 4px 0 0; padding: 0; font-size: 13px; }
+.life-marks li { outline: none; }
+.life-stem { position: absolute; top: 0; width: 1px; background: var(--border-strong); pointer-events: none; }
+.life-stem::before { content: ""; position: absolute; left: -2px; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+.life-mark { position: absolute; padding-left: 8px; line-height: 24px; white-space: nowrap; color: var(--muted); cursor: default; }
+.life-mark.is-left { padding: 0 8px 0 0; }
+.life-mark strong { margin-right: 3px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+.life-marks li:is(:hover, .is-on) .life-mark { color: var(--fg); }
+.life-marks li:is(:hover, .is-on) .life-stem { background: var(--accent); }
+.life-marks li:focus-visible .life-mark { text-decoration: underline; text-underline-offset: 3px; }
+.life-detail { left: 0; bottom: calc(100% + 4px); font-size: 13px; line-height: 1.45; color: var(--fg); }
+.life-detail.is-left { left: auto; right: 0; }
+
+/* ── What to do next ────────────────────────────────────────────────── */
+.overview-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 20px; align-items: start; }
+.overview-next .card-head { margin-bottom: 8px; }
+.move-list, .basic-list { list-style: none; margin: 0; padding: 0; }
+.move-list li + li { border-top: 1px solid var(--border); }
+.move-list button {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; align-items: center; width: calc(100% + 24px);
+  margin: 0 -12px; padding: 11px 12px; background: none; border: none; font-size: 14px; text-align: left;
+}
+.move-list button:hover { background: var(--hover); }
+.move-effect { color: var(--green); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.move-try { color: var(--accent); font-size: 13px; }
+.basic-list li { padding: 10px 0; }
+.basic-list li:not(.is-done) + li { border-top: 1px solid var(--border); }
+.basic-title { display: flex; justify-content: space-between; gap: 12px; }
+.basic-title .link-action { font-size: 13px; white-space: nowrap; }
+.basic-detail { display: block; color: var(--muted); max-width: 68ch; }
+.basic-list .is-done { padding: 6px 0; color: var(--muted); }
+.basic-list .is-done + .is-done { border-top: none; }
+.basic-mark { margin-right: 6px; color: var(--green); font-weight: 700; }
+
+@media (max-width: 860px) {
+  .overview .answer-headline { font-size: 34px; min-height: 41px; }
+  .money-head .seg { margin-left: 0; }
+}
