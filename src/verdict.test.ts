@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { affordableSpending, verdictAdvice, verdictTone } from "./verdict";
+import { affordableSpending, verdictTone, waysForward } from "./verdict";
 import type { SurfaceResult } from "./types";
 
 const surface: SurfaceResult = {
@@ -23,21 +23,20 @@ describe("affordableSpending", () => {
   });
 });
 
-describe("verdictAdvice", () => {
+describe("waysForward", () => {
   const base = { threshold: 0.9, retirementAge: 48 };
   it("offers both ways to reach the target", () => {
-    expect(verdictAdvice({ ...base, rate: 0.7, earliestAge: 50, spending: { scale: 0.85, capped: false } }))
-      .toBe("To reach the 90% target, retire at 50, or spend about 15% less.");
+    expect(waysForward({ ...base, rate: 0.7, earliestAge: 50, spending: { scale: 0.857, capped: false } }))
+      .toEqual([{ kind: "age", age: 50 }, { kind: "spend", scale: 0.85, capped: false }]);
   });
-  it("describes the room in a plan that already meets it", () => {
-    expect(verdictAdvice({ ...base, rate: 0.95, earliestAge: 46, spending: { scale: 1.2, capped: true } }))
-      .toBe("You could retire as early as 46, or spend at least 20% more, and still meet it.");
-    expect(verdictAdvice({ ...base, rate: 0.95, earliestAge: 48, spending: null })).toBeNull();
+  it("offers the room in a plan that already meets it", () => {
+    expect(waysForward({ ...base, rate: 0.95, earliestAge: 46, spending: { scale: 1.2, capped: true } }))
+      .toEqual([{ kind: "age", age: 46 }, { kind: "spend", scale: 1.2, capped: true }]);
+    expect(waysForward({ ...base, rate: 0.95, earliestAge: 48, spending: { scale: 1.004, capped: false } })).toEqual([]);
   });
-  it("tells no-age-works apart from not-known-yet", () => {
-    expect(verdictAdvice({ ...base, rate: 0.2, earliestAge: null, spending: null }))
-      .toBe("No retirement age through 70 reaches the 90% target.");
-    expect(verdictAdvice({ ...base, rate: 0.2, earliestAge: undefined, spending: undefined })).toBeNull();
+  it("offers nothing when no age works or the answer is not known yet", () => {
+    expect(waysForward({ ...base, rate: 0.2, earliestAge: null, spending: null })).toEqual([]);
+    expect(waysForward({ ...base, rate: 0.2, earliestAge: undefined, spending: undefined })).toEqual([]);
   });
 });
 

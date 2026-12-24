@@ -1,5 +1,5 @@
-// The plan's answer in words: does it meet the target, and what would change that.
-// Pure, so the wording logic is testable without a page.
+// The plan's answer: does it meet the target, and what would change that.
+// Pure, so it is testable without a page.
 
 import type { SurfaceResult } from "./types";
 
@@ -44,29 +44,24 @@ export function verdictTone(rate: number, threshold: number): Tone {
   return rate >= threshold - 0.1 ? "close" : "short";
 }
 
-/** What would close the gap, or how much room there is. Null until something is known. */
-export function verdictAdvice(input: {
+/** A change to the plan that can be made with one press. */
+export type Way = { kind: "age"; age: number } | { kind: "spend"; scale: number; capped: boolean };
+
+/** What would bring the plan to its target, or what it leaves room for once there. An age
+ *  of null means that none works, and undefined that it is not known yet. */
+export function waysForward(input: {
   rate: number; threshold: number; retirementAge: number;
-  /** Earliest age that meets the target; null when none does, undefined while unknown. */
   earliestAge: number | null | undefined;
   spending: { scale: number; capped: boolean } | null | undefined;
-}): string | null {
+}): Way[] {
   const { rate, threshold, retirementAge, earliestAge, spending } = input;
-  const target = `${Math.round(threshold * 100)}% target`;
-  const change = spending ? Math.round(Math.abs(spending.scale - 1) * 100) : 0;
-
-  if (rate >= threshold) {
-    const room = [];
-    if (earliestAge != null && earliestAge < retirementAge) room.push(`retire as early as ${earliestAge}`);
-    if (spending && spending.scale > 1 && change > 0) {
-      room.push(`spend ${spending.capped ? "at least" : "about"} ${change}% more`);
-    }
-    return room.length ? `You could ${room.join(", or ")}, and still meet it.` : null;
+  const works = rate >= threshold;
+  const ways: Way[] = [];
+  if (earliestAge != null && (works ? earliestAge < retirementAge : earliestAge > retirementAge)) {
+    ways.push({ kind: "age", age: earliestAge });
   }
-  const fixes = [];
-  if (earliestAge != null && earliestAge > retirementAge) fixes.push(`retire at ${earliestAge}`);
-  if (spending && spending.scale < 1 && change > 0) fixes.push(`spend about ${change}% less`);
-  if (fixes.length) return `To reach the ${target}, ${fixes.join(", or ")}.`;
-  if (earliestAge === null) return `No retirement age through 70 reaches the ${target}.`;
-  return null;
+  // whole percents, rounded down so that the plan still meets its target
+  const scale = spending ? Math.floor(spending.scale * 100 + 1e-6) / 100 : 1;
+  if (works ? scale > 1 : scale < 1) ways.push({ kind: "spend", scale, capped: spending!.capped });
+  return ways;
 }

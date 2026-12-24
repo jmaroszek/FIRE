@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { A } from "../../assumptions";
-import { AccessibilityFanChart, HistogramChart } from "../../components/charts";
-import { Collapsible, Field, Figures, NumberInput, Section, Working, fmtAbout, fmtPct } from "../../components/ui";
+import { AccessibilityFanChart } from "../../components/charts";
+import { Choice, Figures, Section, Working, fmtAbout, fmtPct } from "../../components/ui";
+import { useFresh } from "../../components/useFresh";
 import { PENALTY_FREE_AGE } from "../../constants";
-import { median } from "../../math";
+import { fmtChance } from "../../format";
 import { bridgeCrashKey, useStore } from "../../store";
 import type { Scenario, SimulateResult } from "../../types";
 
@@ -24,55 +25,58 @@ function drawRate(s: Scenario, result: SimulateResult): number | null {
   return rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null;
 }
 
+const DROPS = [
+  { value: "0.2", label: "20%" }, { value: "0.35", label: "35%, Like 2008" }, { value: "0.5", label: "50%, Like The 1930s" },
+];
+const LENGTHS = [1, 2, 3, 5].map((n) => ({ value: String(n), label: n === 1 ? "1 Year" : `${n} Years` }));
+
 export default function Bridge({ scenario: s, result, bridge }: {
   scenario: Scenario; result: SimulateResult; bridge: NonNullable<SimulateResult["bridge"]>;
 }) {
-  const { axisMode, raw, computed, loading, run } = useStore(useShallow((st) => ({
-    axisMode: st.axisMode, raw: st.bridgecrash, computed: st.bridgecrashComputedKey, loading: st.bridgecrashLoading, run: st.runBridgeCrash,
+  const st = useStore(useShallow((x) => ({
+    axisMode: x.axisMode, crash: x.bridgecrash, crashKey: x.bridgecrashComputedKey, run: x.runBridgeCrash,
   })));
-  const [drop, setDrop] = useState(0.35);
-  const [years, setYears] = useState(2);
-  const crash = computed === bridgeCrashKey(s, drop, years) ? raw : null;
+  const [drop, setDrop] = useState("0.35");
+  const [years, setYears] = useState("2");
+  const crash = useFresh(bridgeCrashKey(s, Number(drop), Number(years)), st.crashKey, st.crash, () => st.run(Number(drop), Number(years)));
   const have = bridge.at_retirement?.accessible_real ?? 0;
   const need = bridge.bridge_funding_total_real ?? 0;
   const draw = drawRate(s, result);
-  const marker = axisMode === "age" ? s.retirement_age : s.profile.birth_year + s.retirement_age;
-  const lowest = bridge.min_accessible_real ?? [];
-  const without = (before: number) => `${fmtPct(before, 0)} without a crash`;
   return (
     <>
+      <p className="fr-headline">
+        The money you can reach lasts until 59½ in <strong>{fmtChance(1 - (bridge.bridge_break_rate ?? 0))}</strong> of futures.
+      </p>
       <Figures items={[
-        { label: "Money Lasts To 59½", value: fmtPct(1 - (bridge.bridge_break_rate ?? 0), 0), sub: "of futures, without a penalty", info: A.bridgeHolds },
+        { label: "Reachable At Retirement", value: fmtAbout(have), sub: need > 0 ? `${(have / need).toFixed(1)} times what you need` : undefined, info: A.bridgeLiquidAvailable },
         { label: `Needed For The First ${bridge.bridge_funding_years} Years`, value: fmtAbout(need), sub: `with ${fmtAbout(bridge.bridge_funding_tax_real ?? 0)} of tax`, info: A.bridgeFunding },
-        { label: "Reachable At Retirement", value: fmtAbout(have), sub: need > 0 ? `${(have / need).toFixed(1)}× what you need` : undefined, info: A.bridgeLiquidAvailable },
         ...(draw != null ? [{ label: "Used Each Year", value: fmtPct(draw, 0), sub: "of the money you can reach", info: A.bridgeDrawRate }] : []),
       ]} />
       <Section title="Money You Can Reach Without A Penalty" info={A.bridgeConfidence}>
-        <AccessibilityFanChart result={result} axisMode={axisMode} retirementMarker={marker} retirementAge={s.retirement_age} birthYear={s.profile.birth_year} />
+        <AccessibilityFanChart result={result} axisMode={st.axisMode} retirementAge={s.retirement_age} birthYear={s.profile.birth_year} />
       </Section>
-      <Section title="If Markets Crash As You Retire" info={A.bridgeCrash}
-        actions={<button type="button" onClick={() => run(drop, years)} disabled={loading}>{loading ? "Working…" : "Run The Test"}</button>}>
-        <div className="fields">
-          <Field label="Stocks Fall">
-            <select value={String(drop)} onChange={(e) => setDrop(Number(e.target.value))}>
-              <option value="0.2">20%</option>
-              <option value="0.35">35%, Like 2008</option>
-              <option value="0.5">50%, Like The 1930s</option>
-            </select>
-          </Field>
-          <Field label="Over"><NumberInput lazy value={years} step={1} min={1} max={5} suffix="years" onChange={(v) => setYears(Math.round(v))} /></Field>
+      <Section title="If Markets Crash As You Retire" info={A.bridgeCrash}>
+        <div className="fr-crash">
+          <div className="fr-crash-asks">
+            <div><span>Stocks Fall</span><Choice label="How far stocks fall" value={drop} options={DROPS} onChange={setDrop} /></div>
+            <div><span>Over</span><Choice label="How long they fall" value={years} options={LENGTHS} onChange={setYears} /></div>
+          </div>
+          {crash?.has_bridge ? (
+            <table className="table fr-crash-table">
+              <thead><tr><th /><th className="is-number">Your Plan</th><th className="is-number">With The Crash</th></tr></thead>
+              <tbody>
+                {([
+                  ["Success", crash.base_success, crash.stressed_success],
+                  ["Runs Out Before 59½", crash.base_bridge_break_rate, crash.stressed_bridge_break_rate],
+                  ["Has To Pay A Penalty", crash.base_early_penalty_rate, crash.stressed_early_penalty_rate],
+                ] as const).map(([name, before, after]) => (
+                  <tr key={name}><td>{name}</td><td className="is-number">{fmtChance(before)}</td><td className="is-number"><strong>{fmtChance(after)}</strong></td></tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <Working />}
         </div>
-        {loading ? <Working /> : crash?.has_bridge && <Figures items={[
-          { label: "Success", value: fmtPct(crash.stressed_success, 0), sub: without(crash.base_success) },
-          { label: "Runs Out Before 59½", value: fmtPct(crash.stressed_bridge_break_rate, 0), sub: without(crash.base_bridge_break_rate) },
-          { label: "Has To Pay A Penalty", value: fmtPct(crash.stressed_early_penalty_rate, 0), sub: without(crash.base_early_penalty_rate) },
-        ]} />}
       </Section>
-      {lowest.length > 0 && <Collapsible title="How Low It Gets" info={A.bridgeMinAccessible}>
-        <HistogramChart values={lowest} unit="money" color="rgba(63,185,80,0.5)" title=""
-          markers={[{ value: median(lowest), label: `Middle ${fmtAbout(median(lowest))}` }]} bins={{ start: 0, size: 50000, end: 500000 }} clampOverflow
-          xTitle="Lowest reachable balance before 59½ ($500k and more together)" />
-      </Collapsible>}
     </>
   );
 }

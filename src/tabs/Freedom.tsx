@@ -7,6 +7,7 @@ import Matters from "./freedom/Matters";
 import Risks from "./freedom/Risks";
 import Room from "./freedom/Room";
 import Verdict from "./freedom/Verdict";
+import "./freedom/freedom.css";
 
 type View = "verdict" | "matters" | "risks" | "bridge" | "room";
 
@@ -29,7 +30,7 @@ function FreedomOf({ scenario }: { scenario: Scenario }) {
   ];
   const view = useView("freedom", views);
   return (
-    <div className="stack">
+    <div className="stack freedom">
       <PageHead title="Freedom" views={views} view={view} />
       {view === "verdict" && <Verdict scenario={scenario} />}
       {view === "matters" && <Matters scenario={scenario} />}
