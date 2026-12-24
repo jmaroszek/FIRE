@@ -130,6 +130,8 @@ export function MoneyChart(props: MoneyChartProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [marks, from, until, plot, props.label]);
 
+  // the axis counts in round years as well as in round ages
+  const zero = Number(props.label(0));
   const shownAge = mark != null && marks[mark] ? marks[mark].age : at;
   const i = shownAge == null ? null : shownAge - now;
   const hoverAt = (clientX: number) => setAt(Math.round(Math.min(Math.max(ageAt(clientX), now), until)));
@@ -169,7 +171,7 @@ export function MoneyChart(props: MoneyChartProps) {
             <path className="money-typical" d={smoothPath(line(fan.p50))} />
           </g>
           {recorded.map((r) => <circle key={r.age} className="money-recorded" cx={x(r.age)} cy={y(r.worth)} r="4" />)}
-          {ageTicks(from, until).map((age) => (
+          {ageTicks(from + zero, until + zero).map((n) => n - zero).map((age) => (
             <text key={age} className="money-tick" x={x(age)} y={HEIGHT + 18}
               textAnchor={x(age) > width - 12 ? "end" : "middle"}>{props.label(age)}</text>
           ))}
