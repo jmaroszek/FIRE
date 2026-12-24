@@ -15,7 +15,7 @@ import {
 import { normalizeExpenseOrganization, scenarioForEngine } from "./expenseSections";
 import { followRetirement } from "./timeline";
 import type {
-  CompareRunPatch, Question, SavedCompareRun, Scenario, SimulateResult, Snapshot, SweepResult,
+  CompareRunCreate, CompareRunPatch, Question, SavedCompareRun, Scenario, SimulateResult, Snapshot, SweepResult,
 } from "./types";
 import { DEFAULT_HOUSING } from "./types";
 
@@ -179,6 +179,13 @@ interface AppState extends AnalysisState {
   remove: (name: string) => Promise<void>;
   canSaveCurrentRun: () => boolean;
   saveCurrentRun: (name: string, description: string) => Promise<SavedCompareRun | null>;
+  /** Work out a plan that is not open and add it to the comparison, or bring back the run
+   *  that already holds exactly this plan. Gives false when it was there all along. */
+  addToCompare: (plan: Scenario, name: string, source: string) => Promise<boolean>;
+  /** Add another saved plan to the comparison, with any unsaved edits to it. */
+  addPlanToCompare: (name: string) => Promise<boolean>;
+  /** Work out a run again, for one saved by an older version of the app. */
+  refreshCompareRun: (id: string) => Promise<void>;
   activateCompareRun: (id: string) => Promise<void>;
   deactivateCompareRun: (id: string) => Promise<void>;
   updateCompareRun: (id: string, patch: CompareRunPatch) => Promise<void>;
@@ -302,6 +309,10 @@ const resultInput = (s: Scenario, snapshots: Snapshot[]) =>
 export const resultInputKey = (s: Scenario, snapshots: Snapshot[] = []) =>
   JSON.stringify(resultInput(s, snapshots));
 
+/** Whether two plans would give the same results. Their names do not matter. */
+export const samePlan = (a: Scenario, b: Scenario): boolean =>
+  JSON.stringify(scenarioForEngine({ ...a, name: "" })) === JSON.stringify(scenarioForEngine({ ...b, name: "" }));
+
 const normalizeCompareRun = (run: SavedCompareRun): SavedCompareRun => ({
   ...run,
   scenario: normalizeScenario(run.scenario),
@@ -381,6 +392,17 @@ export const useStore = create<AppState>((set, get) => {
     ]);
     filling.delete(id);
     setCompareRuns(get().compareRuns);
+  };
+
+  const createRun = async (run: Omit<CompareRunCreate, "color" | "active" | "mcNumber">): Promise<SavedCompareRun> => {
+    let unique = run.name;
+    let n = 2;
+    while (get().compareRuns.some((r) => r.name === unique)) unique = `${run.name} (${n++})`;
+    const created = normalizeCompareRun(await api.createCompareRun({
+      ...run, name: unique, color: "", active: false, mcNumber: null,
+    }));
+    setCompareRuns([...get().compareRuns, created]);
+    return created;
   };
 
   const activationColor = (id: string): string => {
@@ -789,25 +811,44 @@ export const useStore = create<AppState>((set, get) => {
       if (!scenario || !result || !get().canSaveCurrentRun()) return null;
       const freshSweep = sweep && sweepComputedKey === sweepKey(scenario) ? sweep : null;
       const snapshot = structuredClone(scenario);
-      const base = name.trim() || snapshot.name || "Saved Run";
-      let unique = base;
-      let n = 2;
-      while (get().compareRuns.some((r) => r.name === unique)) unique = `${base} (${n++})`;
-      const created = normalizeCompareRun(await api.createCompareRun({
-        name: unique,
+      const created = await createRun({
+        name: name.trim() || snapshot.name || "Saved Run",
         description,
-        color: "",
-        active: false,
         scenario: snapshot,
         result: structuredClone(result),
         sweep: freshSweep ? structuredClone(freshSweep) : null,
-        mcNumber: null,
         source_scenario_name: savedAs || snapshot.name,
-      }));
-      setCompareRuns([...get().compareRuns, created]);
-
+      });
       void fillCompareRun(created);
       return created;
+    },
+
+    addToCompare: async (plan, name, source) => {
+      const { compareRuns, schemaVersion, resultCacheVersion, snapshots } = get();
+      const scenario = normalizeScenario(structuredClone({ ...plan, name: source }));
+      const kept = compareRuns.find((r) => r.scenario_schema_version === schemaVersion
+        && r.result_cache_version === resultCacheVersion && samePlan(r.scenario, scenario));
+      const run = kept ?? await createRun({
+        name, description: "", scenario, sweep: null, source_scenario_name: source,
+        result: await api.simulate(withRecordedEarnings(scenario, snapshots)),
+      });
+      if (run.active) return false;
+      await get().activateCompareRun(run.id);
+      return true;
+    },
+
+    addPlanToCompare: async (name) => {
+      const plan = readDrafts()[name] ?? await api.loadScenario(name);
+      return get().addToCompare(plan, name, name);
+    },
+
+    refreshCompareRun: async (id) => {
+      const run = get().compareRuns.find((r) => r.id === id);
+      if (!run) return;
+      const result = await api.simulate(withRecordedEarnings(run.scenario, get().snapshots));
+      const patched = await api.patchCompareRun(id, { scenario: run.scenario, result, sweep: null, mcNumber: null });
+      replaceCompareRun(patched);
+      void fillCompareRun(normalizeCompareRun(patched));
     },
 
     activateCompareRun: async (id) => {
