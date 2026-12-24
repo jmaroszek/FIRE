@@ -29,21 +29,21 @@ export default function Risks({ scenario: s, result }: { scenario: Scenario; res
         </>}
       </p>
       <Figures items={[
-        ...(broke > 0 ? [{ label: "Run Out Of Money", value: fmtChance(broke / total), sub: `short by ${fmtAbout(typical)} in all, or ${fmtAbout(worst)} in the worst tenth`, info: A.failureSeverity }] : []),
-        ...(penalized > 0 ? [{ label: "Pay An Early Penalty", value: fmtChance(penalized / total), sub: "enough money, but locked until 59½", info: A.penalized }] : []),
-        ...(inHistory ? [{ label: "In Real History", value: `${history.survived} of ${history.total}`, sub: "starting years would have worked", info: A.history }] : []),
+        ...(broke > 0 ? [{ label: "Run out of money", value: fmtChance(broke / total), sub: `short by ${fmtAbout(typical)} in all, or ${fmtAbout(worst)} in the worst tenth`, info: A.failureSeverity }] : []),
+        ...(penalized > 0 ? [{ label: "Pay an early penalty", value: fmtChance(penalized / total), sub: "enough money, but locked until 59½", info: A.penalized }] : []),
+        ...(inHistory ? [{ label: "In real history", value: `${history.survived} of ${history.total}`, sub: "starting years would have worked", info: A.history }] : []),
       ]} />
-      {!isRetired(s) && <Section title="Will The Money Outlast You?" info={A.lasting}>
+      {!isRetired(s) && <Section title="Will the money outlast you?" info={A.lasting}>
         <LastingChart result={result} axisMode={axisMode} retirementAge={s.retirement_age} birthYear={s.profile.birth_year} />
       </Section>}
       <div className="columns">
-        {failed > 0 && <Section title="When Plans Fall Short" info={A.ruinAge}>
+        {failed > 0 && <Section title="When plans fall short" info={A.ruinAge}>
           <RuinAgeChart data={result.age_at_ruin} from={Math.max(s.retirement_age, result.ages[0])} to={s.profile.horizon_age}
             offset={axisMode === "age" ? 0 : s.profile.birth_year} />
         </Section>}
-        {inHistory && <Section title="If You Had Retired In" info={A.history}><HistoryChart data={history} /></Section>}
+        {inHistory && <Section title="If you had retired in" info={A.history}><HistoryChart data={history} /></Section>}
       </div>
-      {flexible && <Section title="How Far Flexible Spending Moves" info={A.spendingDepth}>
+      {flexible && <Section title="How far flexible spending moves" info={A.spendingDepth}>
         <SpendingDepthChart result={result} axisMode={axisMode} retirementAge={s.retirement_age} floor={floor} cap={cap} birthYear={s.profile.birth_year} />
       </Section>}
     </>

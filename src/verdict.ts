@@ -3,16 +3,24 @@
 
 import type { SurfaceResult } from "./types";
 
-/** Success at any spending level for one retirement age, read off the success
+/** Success climbs in an S shape, so halfway between 60% and 98% is nearer 90% than 79%.
+ *  Blending these odds, and not the rates, follows that shape. */
+export const oddsOf = (rate: number): number => {
+  const r = Math.min(Math.max(rate, 0.0005), 0.9995);
+  return Math.log(r / (1 - r));
+};
+export const rateOf = (odds: number): number => 1 / (1 + Math.exp(-odds));
+
+/** Success at any spending level for one retirement age, as odds, read off the success
  *  surface. The surface samples every other age, so blend the two neighbors. */
 function successBySpending(surface: SurfaceResult, age: number): number[] | null {
   const { ages, matrix } = surface;
   const hi = ages.findIndex((a) => a >= age);
   if (hi < 0) return null;
-  if (ages[hi] === age) return matrix.map((row) => row[hi]);
+  if (ages[hi] === age) return matrix.map((row) => oddsOf(row[hi]));
   if (hi === 0) return null;
   const w = (age - ages[hi - 1]) / (ages[hi] - ages[hi - 1]);
-  return matrix.map((row) => row[hi - 1] * (1 - w) + row[hi] * w);
+  return matrix.map((row) => oddsOf(row[hi - 1]) * (1 - w) + oddsOf(row[hi]) * w);
 }
 
 /** The highest spending level (1 = the plan) that still meets the target at this
@@ -23,14 +31,15 @@ export function affordableSpending(
 ): { scale: number; capped: boolean } | null {
   const success = successBySpending(surface, age);
   if (!success) return null;
+  const goal = oddsOf(surface.threshold);
   const rows = surface.spending_scales
     .map((scale, i) => ({ scale, success: success[i] }))
     .sort((a, b) => a.scale - b.scale);
-  if (!rows.length || rows[0].success < surface.threshold) return null;
+  if (!rows.length || rows[0].success < goal) return null;
   for (let i = 1; i < rows.length; i++) {
-    if (rows[i].success >= surface.threshold) continue;
+    if (rows[i].success >= goal) continue;
     const [lo, hi] = [rows[i - 1], rows[i]];
-    const w = (lo.success - surface.threshold) / (lo.success - hi.success);
+    const w = (lo.success - goal) / (lo.success - hi.success);
     return { scale: lo.scale + w * (hi.scale - lo.scale), capped: false };
   }
   return { scale: rows[rows.length - 1].scale, capped: true };

@@ -2,7 +2,7 @@ import { fmtChance } from "../../format";
 import type { Lever } from "./explore";
 
 /** One row for each input: how far the success rate falls or rises when it alone changes. */
-export default function Levers({ levers, base, target }: { levers: Lever[]; base: number; target: number }) {
+export default function Levers({ levers, base }: { levers: Lever[]; base: number }) {
   const values = [base, ...levers.flatMap((l) => [l.worse.success, l.better.success])];
   // at least twenty points wide, so that small effects look small
   const [least, most] = [Math.min(...values), Math.max(...values)];
@@ -15,7 +15,10 @@ export default function Levers({ levers, base, target }: { levers: Lever[]; base
   );
   return (
     <div className="fr-levers">
-      {([[true, "Up To You"], [false, "Up To The Markets"]] as const).map(([yours, title]) => group(yours).length > 0 && (
+      {levers.length > 0 && <p className="fr-lever is-scale" aria-hidden="true">
+        <span className="fr-track"><b style={{ left: `${at(base)}%` }}>Your plan, {fmtChance(base)}</b></span>
+      </p>}
+      {([[true, "Up to you"], [false, "Up to the markets"]] as const).map(([yours, title]) => group(yours).length > 0 && (
         <section key={title}>
           <h4>{title}</h4>
           {group(yours).map((l) => (
@@ -25,7 +28,6 @@ export default function Levers({ levers, base, target }: { levers: Lever[]; base
               <span className="fr-track" aria-hidden="true">
                 {l.worse.success < base && bar(l.worse.success, "is-worse")}
                 {l.better.success > base && bar(l.better.success, "is-better")}
-                {target > lo && target < hi && <i className="fr-goal" style={{ left: `${at(target)}%` }} />}
                 <i className="fr-base" style={{ left: `${at(base)}%` }} />
               </span>
               <span className="fr-end"><b>{fmtChance(l.better.success)}</b> <small>{l.better.change}</small></span>

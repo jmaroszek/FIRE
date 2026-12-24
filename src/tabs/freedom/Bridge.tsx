@@ -26,9 +26,9 @@ function drawRate(s: Scenario, result: SimulateResult): number | null {
 }
 
 const DROPS = [
-  { value: "0.2", label: "20%" }, { value: "0.35", label: "35%, Like 2008" }, { value: "0.5", label: "50%, Like The 1930s" },
+  { value: "0.2", label: "20%" }, { value: "0.35", label: "35%, like 2008" }, { value: "0.5", label: "50%, like the 1930s" },
 ];
-const LENGTHS = [1, 2, 3, 5].map((n) => ({ value: String(n), label: n === 1 ? "1 Year" : `${n} Years` }));
+const LENGTHS = [1, 2, 3, 5].map((n) => ({ value: String(n), label: n === 1 ? "1 year" : `${n} years` }));
 
 export default function Bridge({ scenario: s, result, bridge }: {
   scenario: Scenario; result: SimulateResult; bridge: NonNullable<SimulateResult["bridge"]>;
@@ -48,27 +48,27 @@ export default function Bridge({ scenario: s, result, bridge }: {
         The money you can reach lasts until 59½ in <strong>{fmtChance(1 - (bridge.bridge_break_rate ?? 0))}</strong> of futures.
       </p>
       <Figures items={[
-        { label: "Reachable At Retirement", value: fmtAbout(have), sub: need > 0 ? `${(have / need).toFixed(1)} times what you need` : undefined, info: A.bridgeLiquidAvailable },
-        { label: `Needed For The First ${bridge.bridge_funding_years} Years`, value: fmtAbout(need), sub: `with ${fmtAbout(bridge.bridge_funding_tax_real ?? 0)} of tax`, info: A.bridgeFunding },
-        ...(draw != null ? [{ label: "Used Each Year", value: fmtPct(draw, 0), sub: "of the money you can reach", info: A.bridgeDrawRate }] : []),
+        { label: "Reachable at retirement", value: fmtAbout(have), sub: need > 0 ? `${(have / need).toFixed(1)} times what you need` : undefined, info: A.bridgeLiquidAvailable },
+        { label: `Needed for the first ${bridge.bridge_funding_years} years`, value: fmtAbout(need), sub: `with ${fmtAbout(bridge.bridge_funding_tax_real ?? 0)} of tax`, info: A.bridgeFunding },
+        ...(draw != null ? [{ label: "Used each year", value: fmtPct(draw, 0), sub: "of the money you can reach", info: A.bridgeDrawRate }] : []),
       ]} />
-      <Section title="Money You Can Reach Without A Penalty" info={A.bridgeConfidence}>
+      <Section title="Money you can reach without a penalty" info={A.bridgeConfidence}>
         <AccessibilityFanChart result={result} axisMode={st.axisMode} retirementAge={s.retirement_age} birthYear={s.profile.birth_year} />
       </Section>
-      <Section title="If Markets Crash As You Retire" info={A.bridgeCrash}>
+      <Section title="If markets crash as you retire" info={A.bridgeCrash}>
         <div className="fr-crash">
           <div className="fr-crash-asks">
-            <div><span>Stocks Fall</span><Choice label="How far stocks fall" value={drop} options={DROPS} onChange={setDrop} /></div>
+            <div><span>Stocks fall</span><Choice label="How far stocks fall" value={drop} options={DROPS} onChange={setDrop} /></div>
             <div><span>Over</span><Choice label="How long they fall" value={years} options={LENGTHS} onChange={setYears} /></div>
           </div>
           {crash?.has_bridge ? (
             <table className="table fr-crash-table">
-              <thead><tr><th /><th className="is-number">Your Plan</th><th className="is-number">With The Crash</th></tr></thead>
+              <thead><tr><th /><th className="is-number">Your plan</th><th className="is-number">With the crash</th></tr></thead>
               <tbody>
                 {([
                   ["Success", crash.base_success, crash.stressed_success],
-                  ["Runs Out Before 59½", crash.base_bridge_break_rate, crash.stressed_bridge_break_rate],
-                  ["Has To Pay A Penalty", crash.base_early_penalty_rate, crash.stressed_early_penalty_rate],
+                  ["Runs out before 59½", crash.base_bridge_break_rate, crash.stressed_bridge_break_rate],
+                  ["Has to pay a penalty", crash.base_early_penalty_rate, crash.stressed_early_penalty_rate],
                 ] as const).map(([name, before, after]) => (
                   <tr key={name}><td>{name}</td><td className="is-number">{fmtChance(before)}</td><td className="is-number"><strong>{fmtChance(after)}</strong></td></tr>
                 ))}

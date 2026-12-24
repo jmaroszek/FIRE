@@ -1,4 +1,5 @@
 // Outcome distributions and robustness: histograms, when plans fall short, longevity, history.
+import { tint } from "../../theme";
 import React from "react";
 import type { Data, Layout, Shape } from "plotly.js";
 import type { SimulateResult } from "../../types";
@@ -29,7 +30,7 @@ export const HistogramChart = React.memo(function HistogramChart(props: {
   clampOverflow?: boolean;
 }) {
   const unit = props.unit ?? "money";
-  const color = props.color ?? "rgba(88,166,255,0.55)";
+  const color = props.color ?? tint("var(--series-1)", 55);
   const bins = props.bins;
   const values = bins && props.clampOverflow
     ? props.values.map((v) => Math.min(v, bins.end - bins.size / 2))
@@ -57,7 +58,7 @@ export const HistogramChart = React.memo(function HistogramChart(props: {
     annotations.push({
       x: bins.end - bins.size / 2, y: 1, yref: "paper" as const, yanchor: "bottom" as const,
       xanchor: "center" as const, text: `${compact}+`, showarrow: false,
-      font: { color: "#8b949e", size: 10 },
+      font: { color: "var(--mark-words)", size: 10 },
     });
   }
   return (
@@ -67,7 +68,7 @@ export const HistogramChart = React.memo(function HistogramChart(props: {
         ...(bins
           ? { xbins: { start: bins.start, end: bins.end, size: bins.size }, autobinx: false }
           : { nbinsx: 40 }),
-        marker: { color, line: { color: "#1c2128", width: 0.5 } },
+        marker: { color, line: { color: "var(--panel-2)", width: 0.5 } },
         hovertemplate: `${hoverX}<br>%{y} futures<extra></extra>`,
       } as Data]}
       layout={{
@@ -101,14 +102,14 @@ export const RuinAgeChart = React.memo(function RuinAgeChart(props: {
   return (
     <Plot
       data={[{
-        x: ages.map((a) => a + offset), y: counts, type: "bar", marker: { color: "#ff7b72cc" },
+        x: ages.map((a) => a + offset), y: counts, type: "bar", marker: { color: tint("var(--bad)", 80) },
         customdata: soFar,
         hovertemplate: "%{x}: %{y} futures<br>%{customdata} by then<extra></extra>",
       }]}
       layout={{
         ...baseLayout, height: props.height ?? 240, showlegend: false, hovermode: "x", bargap: 0.25,
-        margin: { l: 34, r: 10, t: 10, b: 28 },
-        xaxis: { ...baseLayout.xaxis, showgrid: false, showspikes: false, range: [Math.min(props.from, ages[0]) + offset - 0.7, props.to + offset + 0.7] },
+        margin: { ...baseLayout.margin, l: 34, t: 10 },
+        xaxis: { ...baseLayout.xaxis, showspikes: false, range: [Math.min(props.from, ages[0]) + offset - 0.7, props.to + offset + 0.7] },
         yaxis: { ...baseLayout.yaxis, nticks: 4, rangemode: "tozero" },
       }}
       config={config}
@@ -128,37 +129,36 @@ export const LastingChart = React.memo(function LastingChart(props: {
   const lasts = funded.map((f, i) => f * alive[i]);
   const short = funded.map((f, i) => (1 - f) * alive[i]);
   const gone = alive.map((a) => 1 - a);
-  const area = (name: string, y: number[], color: string, fill: string, hover: string): Data => ({
+  const area = (name: string, y: number[], color: string, fill: number, hover: string): Data => ({
     x, y, type: "scatter", mode: "lines", stackgroup: "one", name,
-    line: { width: 1.5, color }, fillcolor: color + fill, hovertemplate: `${hover}<extra></extra>`,
+    line: { width: 0, color }, fillcolor: tint(color, fill), hovertemplate: `${hover}<extra></extra>`,
   } as Data);
-  // each name sits inside its own area, where that is tallest and still clear of the edges
-  const place = (y: number[], under: number[], text: string, color: string, least: number) => {
-    const [first, last] = [Math.floor(x.length * 0.12), Math.ceil(x.length * 0.86)];
-    let at = first;
-    for (let i = first; i < last; i++) if (y[i] > y[at]) at = i;
-    return y[at] < least ? [] : [{ x: x[at], y: under[at] + y[at] / 2, text, showarrow: false, font: { color, size: 12 } }];
-  };
-  const zero = ages.map(() => 0);
+  // names sit in the open: two inside their areas, and the thin one just above its band
+  const word = (i: number, y: number, text: string, color: string, more: object = {}) =>
+    ({ x: x[i], y, text, showarrow: false, font: { color, size: 12.5 }, ...more });
+  const middle = Math.floor(x.length * (props.retirementAge != null && props.retirementAge - ages[0] < x.length * 0.4 ? 0.55 : 0.2));
+  const widest = short.indexOf(Math.max(...short));
+  const clear = gone.findIndex((g, i) => i >= widest && g > 0.11);
+  const late = Math.floor(x.length * 0.86);
   const notes = [
-    ...place(lasts.map((v, i) => (i > x.length * 0.25 ? v : 0)), zero, "Money lasts", "#3fb950", 0.1),
-    ...place(short, lasts, "Falls short", "#ff7b72", 0.075),
-    ...place(gone, lasts.map((v, i) => v + short[i]), "No longer alive", "#8b949e", 0.1),
+    ...(lasts[middle] > 0.15 ? [word(middle, lasts[middle] / 2, "Money lasts", "var(--good)")] : []),
+    ...(short[widest] > 0.01 && clear >= 0 && clear < x.length * 0.8
+      ? [word(clear, 1 - gone[clear], "Falls short", "var(--bad)", { xanchor: "left", yanchor: "bottom" })] : []),
+    ...(gone[late] > 0.2 ? [word(late, 1 - gone[late] / 2, "No longer alive", "var(--mark-words)")] : []),
   ];
   const marks = props.retirementAge == null ? { shapes: [], annotations: [] }
-    : lifeStageMarkers(props.axisMode, props.birthYear, [{ age: props.retirementAge, label: "Retire", color: "#8b949e" }], ages[0]);
+    : lifeStageMarkers(props.axisMode, props.birthYear, [{ age: props.retirementAge, label: "Retire" }], ages[0]);
   return (
     <Plot
       data={[
-        area("Money Lasts", lasts, "#3fb950", "33", "Money lasts %{y:.0%}"),
-        area("Falls Short", short, "#ff7b72", "66", "Falls short %{y:.0%}"),
-        ...(longevity ? [area("No Longer Alive", gone, "#8b949e", "14", "No longer alive %{y:.0%}")] : []),
+        area("Money lasts", lasts, "var(--good)", 24, "Money lasts %{y:.0%}"),
+        area("Falls short", short, "var(--bad)", 42, "Falls short %{y:.0%}"),
+        ...(longevity ? [area("No longer alive", gone, "var(--series-other)", 12, "No longer alive %{y:.0%}")] : []),
       ]}
       layout={{
         ...baseLayout, height: props.height ?? 300, hovermode: "x unified", showlegend: false,
-        margin: { l: 46, r: 14, t: 24, b: 28 },
-        shapes: marks.shapes, annotations: [...marks.annotations, ...notes] as Layout["annotations"],
-        xaxis: { ...baseLayout.xaxis, showgrid: false },
+                shapes: marks.shapes, annotations: [...marks.annotations, ...notes] as Layout["annotations"],
+       
         yaxis: { ...baseLayout.yaxis, tickformat: ".0%", range: [0, 1], tickvals: [0, 0.5, 1], fixedrange: true },
       }}
       config={config}
@@ -178,7 +178,7 @@ export const HistoryChart = React.memo(function HistoryChart(props: {
     const at = years.map((_, i) => i).filter((i) => (failedAge[i] != null) === failed);
     return {
       x: at.map((i) => years[i]), y: at.map((i) => Math.max(ending[i], floor)), type: "bar",
-      name: failed ? "Fell Short" : "Worked", marker: { color: failed ? "#ff7b72cc" : "#3fb95088" },
+      name: failed ? "Fell short" : "Worked", marker: { color: failed ? tint("var(--bad)", 80) : tint("var(--good)", 53) },
       customdata: at.map((i) => (failed ? failedAge[i] as number : ending[i])),
       hovertemplate: failed ? "Retired in %{x}<br>fell short at %{customdata}<extra></extra>"
         : "Retired in %{x}<br>%{customdata:$,.3s} left at the end<extra></extra>",
@@ -189,8 +189,8 @@ export const HistoryChart = React.memo(function HistoryChart(props: {
       data={[bars(false), ...(failedAge.some((a) => a != null) ? [bars(true)] : [])]}
       layout={{
         ...baseLayout, height: props.height ?? 240, barmode: "overlay", bargap: 0.25, showlegend: false, hovermode: "closest",
-        margin: { l: 46, r: 10, t: 10, b: 28 },
-        xaxis: { ...baseLayout.xaxis, showgrid: false, showspikes: false },
+        margin: { ...baseLayout.margin, t: 10 },
+        xaxis: { ...baseLayout.xaxis, showspikes: false },
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", nticks: 4, rangemode: "tozero" },
       }}
       config={config}

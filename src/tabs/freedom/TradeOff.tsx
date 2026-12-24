@@ -2,14 +2,16 @@ import { useEffect, useState } from "react";
 import { fmtAbout, fmtChance, fmtShort } from "../../format";
 import type { SurfaceResult } from "../../types";
 import { agesOfTheTrade, spendingLimit, successAt } from "./explore";
-import { ageTicks, scaleOf, useDrag, useWidth } from "./plot";
+import { ageTicks, scaleOf, smooth, useDrag, useWidth } from "./plot";
 
 const HEIGHT = 320;
 
 /** When to retire against how much to spend. Everything under the line meets the target, and
  *  the point can be dragged to try another plan. */
-export default function TradeOff({ surface, plan, yearly, min, label, onUse }: {
+export default function TradeOff({ surface, plan, planRate, yearly, min, label, onUse }: {
   surface: SurfaceResult; plan: number;
+  /** Success of the plan as it stands, which the chart can only estimate between its points. */
+  planRate: number | undefined;
   /** Living costs in the first year of retirement, as planned now. */
   yearly: number;
   min: number; label: (age: number) => number;
@@ -38,12 +40,16 @@ export default function TradeOff({ surface, plan, yearly, min, label, onUse }: {
   });
 
   const limitAt = (level: number) => spendingLimit(surface, level).filter((p) => p.age >= lo && p.age <= hi);
-  const path = (points: { age: number; scale: number }[]) => points.map((p, i) => `${i ? "L" : "M"}${x.to(p.age)},${y.to(p.scale)}`).join("");
+  // the line itself is drawn through half years, and its two ends
+  const path = (points: { age: number; scale: number }[]) => smooth(points
+    .filter((p, i) => i === 0 || i === points.length - 1
+      || (Number.isInteger(p.age * 2) && Math.min(p.age - points[0].age, points[points.length - 1].age - p.age) > 0.3))
+    .map((p) => [x.to(p.age), y.to(p.scale)]));
   const works = limitAt(surface.threshold);
   const first = works[0];
   // the target line starts at the bottom edge and ends where it leaves the top
   const turning = first ? works.filter((p, i) => !p.capped || !works[i - 1]?.capped) : [];
-  const rate = successAt(surface, spot.age, spot.scale);
+  const rate = moved ? successAt(surface, spot.age, spot.scale) : planRate ?? successAt(surface, spot.age, spot.scale);
   const good = rate >= surface.threshold;
   const change = Math.round((spot.scale - 1) * 100);
   const roomy = first && x.to(hi) - x.to(works.find((p) => p.capped)?.age ?? hi) > 120;
@@ -88,12 +94,12 @@ export default function TradeOff({ surface, plan, yearly, min, label, onUse }: {
       <div className="fr-reading">
         <span className={good ? "fr-rate is-good" : "fr-rate"}>{fmtChance(rate)}</span>
         <dl>
-          <div><dt>Retire At</dt><dd>{label(spot.age)}</dd></div>
-          <div><dt>Living Costs</dt><dd>{fmtAbout(yearly * spot.scale)}<small> a year{change !== 0 && `, ${Math.abs(change)}% ${change > 0 ? "more" : "less"}`}</small></dd></div>
+          <div><dt>Retire at</dt><dd>{label(spot.age)}</dd></div>
+          <div><dt>Living costs</dt><dd>{fmtAbout(yearly * spot.scale)}<small> a year{change !== 0 && `, ${Math.abs(change)}% ${change > 0 ? "more" : "less"}`}</small></dd></div>
         </dl>
         {moved ? (
           <div className="fr-actions">
-            <button type="button" className="primary" onClick={() => onUse(spot.age, spot.scale)}>Use This Plan</button>
+            <button type="button" className="primary" onClick={() => onUse(spot.age, spot.scale)}>Use this plan</button>
             <button type="button" className="ghost" onClick={() => setSpot(home)}>Reset</button>
           </div>
         ) : <p className="fr-caption">This is your plan. Drag the point to try another.</p>}

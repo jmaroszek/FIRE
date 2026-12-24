@@ -41,8 +41,8 @@ export default function Verdict({ scenario: s }: { scenario: Scenario }) {
       : surface && affordableSpending(surface, s.retirement_age),
   });
   const take = (way: Way) => st.setScenario(way.kind === "age" ? retireAt(s, way.age) : spendTimes(s, way.scale));
-  const name = (way: Way) => (way.kind === "age" ? `Retire ${st.axisMode === "age" ? "At" : "In"} ${label(way.age)}`
-    : `Spend ${Math.round(Math.abs(way.scale - 1) * 100)}% ${way.scale > 1 ? "More" : "Less"}`);
+  const name = (way: Way) => (way.kind === "age" ? `Retire ${st.axisMode === "age" ? "at" : "in"} ${label(way.age)}`
+    : `Spend ${Math.round(Math.abs(way.scale - 1) * 100)}% ${way.scale > 1 ? "more" : "less"}`);
 
   return (
     <>
@@ -70,23 +70,23 @@ export default function Verdict({ scenario: s }: { scenario: Scenario }) {
         </div>
       ) : <Working />}
       {retired ? result && (
-        <Section title="Will The Money Outlast You?" info={A.lasting}>
+        <Section title="Will the money outlast you?" info={A.lasting}>
           <LastingChart result={result} axisMode={st.axisMode} />
         </Section>
       ) : (
-        <Section title="Success At Each Retirement Age" info={A.sweep}>
+        <Section title="Success at each retirement age" info={A.sweep}>
           {sweep ? <AgeCurve sweep={sweep} plan={s.retirement_age} earliest={earliest} min={now + 1} label={label}
             onPick={(age) => st.setScenario(retireAt(s, age))} /> : <Working />}
         </Section>
       )}
       <div className="fr-pair">
-        <Section title="How Close You Are" actions={freedom && <span className="fr-aside">{fmtMoney(freedom.current_total)} saved today</span>}>
+        <Section title="How close you are" actions={freedom && <span className="fr-aside">{fmtMoney(freedom.current_total)} saved today</span>}>
           {freedom ? <Goals freedom={freedom} scenario={s} retired={retired} now={now} /> : <Working />}
         </Section>
-        {result && <Section title="How Sure Is This?" info={A.successRate}>
+        {result && <Section title="How sure is this?" info={A.successRate}>
           <Figures items={[
-            { label: "Likely Range", value: `${fmtPct(result.success_ci.lo, 0)} – ${fmtPct(result.success_ci.hi, 0)}`, sub: `from ${result.success_ci.n_paths.toLocaleString()} futures`, info: A.successCi },
-            ...(result.longevity ? [{ label: "Money Outlasts You", value: fmtChance(result.longevity.money_outlasts_you),
+            { label: "Likely range", value: `${fmtPct(result.success_ci.lo, 0)} – ${fmtPct(result.success_ci.hi, 0)}`, sub: `from ${result.success_ci.n_paths.toLocaleString()} futures`, info: A.successCi },
+            ...(result.longevity ? [{ label: "Money outlasts you", value: fmtChance(result.longevity.money_outlasts_you),
               sub: `${fmtChance(result.longevity.alive_at_horizon)} chance of reaching ${s.profile.horizon_age}`, info: A.longevity }] : []),
           ]} />
         </Section>}
@@ -99,11 +99,11 @@ export default function Verdict({ scenario: s }: { scenario: Scenario }) {
 function Goals({ freedom, scenario: s, retired, now }: { freedom: FreedomResult; scenario: Scenario; retired: boolean; now: number }) {
   const { coast } = freedom;
   const goals = [
-    ...(!retired && coast ? [{ name: `Coast To ${s.sim.coast_target_age}`, sub: "stop saving now, and still get there",
+    ...(!retired && coast ? [{ name: `Coast to ${s.sim.coast_target_age}`, sub: "stop saving now, and still get there",
       amount: coast.coast_number, share: coast.progress, info: A.coast }] : []),
-    { name: "FIRE Number", sub: `25 times ${fmtMoney(freedom.annual_retirement_expenses)} a year`,
+    { name: "FIRE number", sub: `25 times ${fmtMoney(freedom.annual_retirement_expenses)} a year`,
       amount: freedom.fire_number_simple as number | null, share: freedom.fire_progress_simple, info: A.fireSimple },
-    { name: retired ? "From Your Simulation" : "Stop Work Today", sub: `for ${fmtPct(freedom.success_threshold, 0)} success`,
+    { name: retired ? "From your simulation" : "Stop work today", sub: `for ${fmtPct(freedom.success_threshold, 0)} success`,
       amount: freedom.fire_number_mc, share: freedom.fire_progress_mc,
       info: A.fireMc + (!retired && now < PENALTY_FREE_AGE
         ? " It can be far above your FIRE number when much of your savings is locked until 59½." : "") },
@@ -119,7 +119,7 @@ function Goals({ freedom, scenario: s, retired, now }: { freedom: FreedomResult;
             <span className={reached ? "fr-meter is-full" : "fr-meter"} aria-hidden="true">
               <i style={{ width: `${Math.min(Math.max(g.share ?? 0, 0), 1) * 100}%` }} />
             </span>
-            <span className={reached ? "fr-goal-share is-full" : "fr-goal-share"}>{g.share == null ? "–" : reached ? "Reached" : fmtPct(g.share, 0)}</span>
+            <span className={reached ? "fr-goal-share is-full" : "fr-goal-share"}>{g.share == null ? "–" : reached ? "Reached" : fmtChance(g.share)}</span>
           </li>
         );
       })}

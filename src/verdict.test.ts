@@ -9,11 +9,20 @@ const surface: SurfaceResult = {
 
 describe("affordableSpending", () => {
   it("interpolates to where success meets the target", () => {
-    expect(affordableSpending(surface, 50)!.scale).toBeCloseTo(1.05);
+    // success falls slowly at first and then fast, so 90% is well past a third of the way
+    const { scale } = affordableSpending(surface, 50)!;
+    expect(scale).toBeGreaterThan(1.05);
+    expect(scale).toBeLessThan(1.1);
   });
   it("blends the two sampled ages around an in-between age", () => {
-    // 49: 0.98, 0.825, 0.525 -> crosses 0.9 at 0.8 + 0.2 * 0.08 / 0.155
-    expect(affordableSpending(surface, 49)!.scale).toBeCloseTo(0.8 + (0.2 * 0.08) / 0.155);
+    const at = (age: number) => affordableSpending(surface, age)!.scale;
+    expect(at(49)).toBeGreaterThan(at(48));
+    expect(at(49)).toBeLessThan(at(50));
+  });
+  it("follows the S shape of success between two levels", () => {
+    // 60% and 98% have odds of 0.41 and 3.89, so 90% (2.20) is just past halfway
+    const steep = { ...surface, ages: [50], spending_scales: [0.8, 1], matrix: [[0.98], [0.6]] };
+    expect(affordableSpending(steep, 50)!.scale).toBeCloseTo(0.8 + 0.2 * (3.892 - 2.197) / (3.892 - 0.405), 3);
   });
   it("says when the chart runs out rather than inventing a limit", () => {
     expect(affordableSpending({ ...surface, threshold: 0.7 }, 50)).toEqual({ scale: 1.2, capped: true });

@@ -1,9 +1,10 @@
 // Spending: actuals vs plan, preview, depth, fulfillment, healthcare cost.
+import { tint } from "../../theme";
 import React from "react";
 import type { Data, Layout } from "plotly.js";
 import type { Scenario, SimulateResult } from "../../types";
 import {
-  ACCENT, Plot, baseLayout, config, lifeStageMarkers, type LifeMark,
+  ACCENT, Plot, baseLayout, config, levelMark, lifeStageMarkers, type LifeMark,
 } from "../chartShared";
 import { SeriesChart } from "./series";
 
@@ -19,9 +20,9 @@ export function RecordedSpendingChart(props: { years: number[]; spending: number
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero" },
         xaxis: { ...baseLayout.xaxis, type: "category" },
         shapes: props.planned > 0 ? [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: props.planned, y1: props.planned,
-          line: { color: "#d29922", width: 1.5, dash: "dash" } }] : [],
+          line: { color: "var(--mark-words)", width: 1.5, dash: "dash" } }] : [],
         annotations: props.planned > 0 ? [{ xref: "paper", x: 1, y: props.planned, xanchor: "right", yanchor: "bottom",
-          showarrow: false, text: "In Your Plan Now", font: { color: "#d29922", size: 11 } }] as Layout["annotations"] : [],
+          showarrow: false, text: "In Your Plan Now", font: { color: "var(--mark-words)", size: 11 } }] as Layout["annotations"] : [],
       }}
       config={config}
       style={{ width: "100%" }}
@@ -52,11 +53,11 @@ export const FulfillmentChart = React.memo(function FulfillmentChart(props: {
   } as Data);
   return (
     <Plot
-      data={[layer("Extras", props.planned, "#8b949e88", "#8b949e22"), layer("Worth to you", props.enjoyed, ACCENT, ACCENT + "44")]}
+      data={[layer("Extras", props.planned, tint("var(--mark-words)", 53), tint("var(--mark-words)", 13)), layer("Worth to you", props.enjoyed, ACCENT, tint(ACCENT, 30))]}
       layout={{
-        ...baseLayout, height: props.height ?? 220, hovermode: "x unified", showlegend: false, margin: { l: 46, r: 10, t: 10, b: 28 },
+        ...baseLayout, height: props.height ?? 220, hovermode: "x unified", showlegend: false, margin: { ...baseLayout.margin, t: 10 },
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", nticks: 4, rangemode: "tozero" },
-        xaxis: { ...baseLayout.xaxis, showgrid: false },
+       
       }}
       config={config}
       style={{ width: "100%" }}
@@ -82,18 +83,17 @@ export const SpendingDepthChart = React.memo(function SpendingDepthChart(props: 
     ...(fill ? { fill: "tonexty", fillcolor: fill } : {}), customdata: dollars,
     hovertemplate: `${name} %{y:.0%}${dollars ? ", %{customdata:$,.0f} in all" : ""}<extra></extra>`,
   } as Data);
-  const limits = [{ value: 1, label: "Your plan" }, ...(props.floor > 0 ? [{ value: props.floor, label: "Lowest you allow" }] : []),
-    ...(props.cap > 1 ? [{ value: props.cap, label: "Highest you allow" }] : [])];
+  const limits = [levelMark(1, "Your plan"), ...(props.floor > 0 ? [levelMark(props.floor, "Lowest you allow")] : []),
+    ...(props.cap > 1 ? [levelMark(props.cap, "Highest you allow")] : [])];
   return (
     <Plot
-      data={[...(bad ? [line("Worst tenth", bad, "#ff7b72", from(money?.p10))] : []), line("Typical", typical, ACCENT, from(money?.p50), ACCENT + "12")]}
+      data={[...(bad ? [line("Worst tenth", bad, "var(--series-2)", from(money?.p10))] : []), line("Typical", typical, ACCENT, from(money?.p50), tint(ACCENT, 8))]}
       layout={{
-        ...baseLayout, height: 280, hovermode: "x unified", margin: { l: 46, r: 14, t: 14, b: 56 },
-        shapes: limits.map((l) => ({ type: "line", xref: "paper", x0: 0, x1: 1, y0: l.value, y1: l.value, line: { color: "#8b949e", width: 1, dash: "dot" } })),
-        annotations: limits.map((l) => ({ xref: "paper", x: 1, y: l.value, xanchor: "right", yanchor: "top", showarrow: false, text: l.label,
-          font: { color: "#8b949e", size: 11 } })) as Layout["annotations"],
+        ...baseLayout, height: 280, hovermode: "x unified", legend: { traceorder: "reversed" },
+        xaxis: { ...baseLayout.xaxis, range: [x[0] - x.length * 0.015, x[x.length - 1]] }, margin: { ...baseLayout.margin, t: 14 },
+        shapes: limits.map((l) => l.shape), annotations: limits.map((l) => ({ ...l.annotation, x: 1, xanchor: "right", yanchor: "top" })) as Layout["annotations"],
         yaxis: { ...baseLayout.yaxis, tickformat: ".0%", showgrid: false, range: [0, Math.max(1, props.cap) * 1.05], nticks: 5 },
-        xaxis: { ...baseLayout.xaxis, showgrid: false },
+       
       }}
       config={config}
       style={{ width: "100%" }}
@@ -109,15 +109,15 @@ export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(pro
   if (!fan || !fan.p50) return null;
   const x = props.axisMode === "age" ? [...props.result.ages] : [...props.result.years];
   const markers = lifeStageMarkers(props.axisMode, props.birthYear,
-    [{ age: props.retirementAge, label: "Retire", color: "#d29922" }], props.result.ages[0]);
+    [{ age: props.retirementAge, label: "Retire" }], props.result.ages[0]);
   const data: Data[] = [
     // faint shading of the downside zone (1-in-4 bad case, p25, up to the median)
     { x, y: fan.p25, type: "scatter", mode: "lines", line: { width: 0 },
       hoverinfo: "skip", showlegend: false },
     { x, y: fan.p50, type: "scatter", mode: "lines", fill: "tonexty",
-      fillcolor: ACCENT + "12", line: { width: 0 }, hoverinfo: "skip", showlegend: false },
+      fillcolor: tint(ACCENT, 9), line: { width: 0 }, hoverinfo: "skip", showlegend: false },
     { x, y: fan.p25, type: "scatter", mode: "lines", name: "Worst 25%",
-      line: { color: "#ff7b72", width: 1.5, dash: "dash" },
+      line: { color: "var(--bad)", width: 1.5, dash: "dash" },
       hovertemplate: "Worst 25%: %{y:$,.0f}<extra></extra>" },
     { x, y: fan.p50, type: "scatter", mode: "lines", name: "Typical",
       line: { color: ACCENT, width: 2 },
@@ -128,7 +128,7 @@ export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(pro
       data={data}
       layout={{
         ...baseLayout, height: props.height ?? 220, hovermode: "x unified",
-        showlegend: true, legend: { ...baseLayout.legend, orientation: "h", x: 0, y: 1.02, yanchor: "bottom" }, margin: { l: 58, r: 16, t: 34, b: 36 },
+        showlegend: true, legend: { ...baseLayout.legend, orientation: "h", x: 0, y: 1.02, yanchor: "bottom" },
         shapes: markers.shapes, annotations: markers.annotations as Layout["annotations"],
         yaxis: { ...baseLayout.yaxis, tickformat: "$.2~s", rangemode: "tozero" },
         xaxis: baseLayout.xaxis,
@@ -148,12 +148,12 @@ export const HealthcareCostChart = React.memo(function HealthcareCostChart(props
   const sub = props.result.healthcare?.subsidy_real ?? [];
   const series: { name: string; values: number[]; color: string; fill?: boolean }[] = [];
   if (net.some((v) => v > 1))
-    series.push({ name: props.name, values: net, color: "#bc8cff", fill: true });
+    series.push({ name: props.name, values: net, color: "var(--series-4)", fill: true });
   if (sub.some((v) => v > 1))
-    series.push({ name: "ACA Subsidy", values: sub, color: "#3fb950", fill: false });
-  const marks: LifeMark[] = [{ age: props.retirementAge, label: "Retire", color: "#d29922" }];
+    series.push({ name: "ACA Subsidy", values: sub, color: "var(--series-1)", fill: false });
+  const marks: LifeMark[] = [{ age: props.retirementAge, label: "Retire" }];
   if (props.coverageEndAge)
-    marks.push({ age: props.coverageEndAge, label: `Medicare ${props.coverageEndAge}`, color: "#bc8cff" });
+    marks.push({ age: props.coverageEndAge, label: `Medicare ${props.coverageEndAge}` });
   return (
     <SeriesChart x={x} axisMode={props.axisMode} yFormat="money" legend steps height={props.height}
       series={series}

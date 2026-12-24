@@ -13,7 +13,7 @@ import { Plot, baseLayout, config, xValues } from "../chartShared";
 import { discretionaryPlanSeries, enjoymentFactor } from "./spending";
 
 // Dark, themed hover label — matches the Freedom tornado, never the bright default.
-const HOVERLABEL = { bgcolor: "#1c2128", bordercolor: "#2d333b", font: { color: "#c9d1d9", size: 12 } };
+const HOVERLABEL = { bgcolor: "var(--panel-2)", bordercolor: "var(--border-strong)", font: { color: "var(--fg)", size: 12 } };
 
 /** Line weight + opacity for a slot given the focused scenario (null = no focus). */
 function emphasis(slot: CompareSlot, focusId: string | null | undefined): { width: number; opacity: number } {
@@ -89,11 +89,11 @@ export const CompareSurvivalChart = React.memo(function CompareSurvivalChart(pro
   const threshold = props.slots[0]?.scenario.sim.success_threshold ?? null;
   const shapes: Partial<Shape>[] = threshold != null ? [{
     type: "line", xref: "paper", x0: 0, x1: 1, y0: threshold, y1: threshold,
-    line: { color: "#d29922", width: 1, dash: "dot" },
+    line: { color: "var(--mark-words)", width: 1, dash: "dot" },
   }] : [];
   const annotations = threshold != null ? [{
     xref: "paper" as const, x: 0, y: threshold, xanchor: "left" as const, yanchor: "bottom" as const,
-    showarrow: false, text: "Your Target", font: { color: "#d29922", size: 10 },
+    showarrow: false, text: "Your Target", font: { color: "var(--mark-words)", size: 10 },
   }] : [];
   return (
     <Plot
@@ -136,7 +136,7 @@ export const CompareEndingDistChart = React.memo(function CompareEndingDistChart
     data.push({
       x: [percentile(vals, 10), percentile(vals, 50), percentile(vals, 90)],
       y: [0.1, 0.5, 0.9], type: "scatter", mode: "markers", showlegend: false,
-      opacity: e.opacity, marker: { color: slot.color, size: 7, line: { color: "#0d1117", width: 1 } },
+      opacity: e.opacity, marker: { color: slot.color, size: 7, line: { color: "var(--panel)", width: 1 } },
       customdata: ["p10", "p50", "p90"],
       hovertemplate: `${slot.name} %{customdata}: %{x:$,.0f}<extra></extra>`,
     } as Data);
@@ -189,7 +189,7 @@ export const CompareSweepChart = React.memo(function CompareSweepChart(props: {
         shapes: threshold != null ? [{
           type: "line", xref: "paper", x0: 0, x1: 1,
           y0: threshold, y1: threshold,
-          line: { color: "#d29922", width: 1, dash: "dot" },
+          line: { color: "var(--mark-words)", width: 1, dash: "dot" },
         }] : [],
       }}
       config={config}

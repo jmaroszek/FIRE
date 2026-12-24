@@ -32,16 +32,16 @@ const rmdBomb = {
 const SHOTS = {
   Overview: [["overview-00", null, "window"]],
   Freedom: [
-    ["freedom-01-when", "When Can I Retire?", "window"],
-    ["freedom-02-matters", "What Matters Most"],
-    ["freedom-03-shortfall", "What Could Go Wrong", "figures", "Share Of Futures Still Funded", "When The Money Runs Out"],
-    ["freedom-04-history", "What Could Go Wrong", "If You Had Started In"],
-    ["freedom-05-flexible-spending", "What Could Go Wrong", "How Far Flexible Spending Moves"],
-    ["freedom-06-bridge", "Before 59½", "figures", "Money You Can Reach Without A Penalty"],
-    ["freedom-07-crash", "Before 59½", "If Markets Crash As You Retire"],
-    ["freedom-08-another-year", "Working Too Long?", "figures", "What Another Year Of Work Buys"],
-    ["freedom-09-left-over", "Working Too Long?", "What Is Left At 90"],
-    ["freedom-10-enjoyment", "Working Too Long?", "Spending While You Can Enjoy It"],
+    ["freedom-01-when", "When can I retire?", "window"],
+    ["freedom-02-matters", "What matters most"],
+    ["freedom-03-shortfall", "What could go wrong", "figures", "Will the money outlast you?", "When plans fall short"],
+    ["freedom-04-history", "What could go wrong", "If you had retired in"],
+    ["freedom-05-flexible-spending", "What could go wrong", "How far flexible spending moves"],
+    ["freedom-06-bridge", "Before 59½", "figures", "Money you can reach without a penalty"],
+    ["freedom-07-crash", "Before 59½", "If markets crash as you retire"],
+    ["freedom-08-another-year", "Working too long?", "What another year of work buys"],
+    ["freedom-09-left-over", "Working too long?", "What is left at 90"],
+    ["freedom-10-enjoyment", "Working too long?", "Extras while you can enjoy them"],
   ],
   Assumptions: [
     ["assumptions-01-you", "You"],
@@ -93,7 +93,7 @@ const put = async (scenario) => {
 const settle = async (page) => {
   await pause(700);
   await page.waitForFunction(() => !document.querySelector("main .spinner")
-    && !/Working/.test(document.querySelector(".verdict-advice, .answer-headline")?.innerText ?? "")
+    && !/Working/.test(document.querySelector(".fr-ways, .answer-headline")?.innerText ?? "")
     && ![...document.querySelectorAll("main .figures dd")].some((d) => d.textContent === "…"), { timeout: 120_000 });
   await pause(1200);
 };
@@ -148,16 +148,12 @@ async function shoot(page, [name, , ...parts]) {
 async function tab(page, label, shots) {
   let open;
   for (const shot of shots.filter(([name]) => name.includes(only))) {
-    const [name, view, first] = shot;
+    const [, view, first] = shot;
     if (open !== view) {
       open = view;
       await page.setViewport(VIEW);
       await press(page, ".navitem", label);
       if (view && await page.$(".view-link")) await press(page, ".view-link", view);
-      await settle(page);
-    }
-    if (name.includes("crash")) {
-      await press(page, "main button", "Run The Test");
       await settle(page);
     }
     if (first !== "window") {

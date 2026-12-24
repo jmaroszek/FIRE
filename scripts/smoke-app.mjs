@@ -50,12 +50,12 @@ try {
     for (const view of views.slice(1)) await open(tab, view);
   }
   const started = Date.now();
-  await open("Freedom", "When Can I Retire?");
+  await open("Freedom", "When can I retire?");
   await page.waitForFunction(() => !document.querySelector("main .spinner")
-    && !document.querySelector(".verdict-advice")?.innerText.includes("Working"),
+    && !document.querySelector(".fr-ways")?.innerText.includes("Working"),
     { timeout: 240_000 });
   console.log(`Freedom finished in ${Math.round((Date.now() - started) / 1000)} s`);
-  console.log(await page.$eval(".verdict", (v) => v.innerText));
+  console.log(await page.$eval(".fr-verdict", (v) => v.innerText));
   await page.screenshot({ path: `${out}/freedom.png` });
 
   await open("Assumptions", "Partner");

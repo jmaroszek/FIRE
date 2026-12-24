@@ -43,6 +43,7 @@ export default function AgeCurve({ sweep, plan, earliest, min, label, onPick }: 
   const here = Math.min(Math.max(dragged ?? plan, lo), hi);
   const line = smooth(shown.map((a) => [x.to(a), y.to(rate(a))]));
   const goal = y.to(sweep.threshold);
+  const crossed = earliest != null && here > earliest && x.to(here) - x.to(earliest) < 120;
   const flag = (age: number, kind: string) => {
     const at = Math.min(Math.max(x.to(age), 50), width - 50);
     return (
@@ -65,7 +66,10 @@ export default function AgeCurve({ sweep, plan, earliest, min, label, onPick }: 
           {earliest != null && earliest <= hi && (
             <g className="fr-works">
               <rect x={x.to(Math.max(earliest, lo))} y={frame.top} width={frame.right - x.to(Math.max(earliest, lo))} height={frame.bottom - frame.top} />
-              {frame.right - x.to(earliest) > 130 && <text x={x.to(earliest) + 12} y={frame.bottom - 14}>Works from {label(earliest)}</text>}
+              {frame.right - x.to(earliest) > 130 && (
+                // at the start of the area, unless the planned age would cross it out
+                <text x={crossed ? frame.right - 12 : x.to(earliest) + 12} textAnchor={crossed ? "end" : "start"} y={frame.bottom - 14}>Works from {label(earliest)}</text>
+              )}
             </g>
           )}
           {[0, 0.5, 1].map((v) => (

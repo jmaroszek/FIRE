@@ -3,7 +3,7 @@
 // Pure, so it is testable without a page.
 
 import type { Scenario, SensitivityResult, SimulateResult, SurfaceResult, TornadoEntry } from "../../types";
-import { affordableSpending } from "../../verdict";
+import { affordableSpending, oddsOf, rateOf } from "../../verdict";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 
@@ -38,8 +38,11 @@ export function successAt(surface: SurfaceResult, age: number, scale: number): n
   };
   const [col, x] = place(surface.ages, age);
   const [row, y] = place(surface.spending_scales, scale);
-  const at = (r: number) => surface.matrix[r][col] * (1 - x) + (surface.matrix[r][col + 1] ?? 0) * x;
-  return at(row) * (1 - y) + (y > 0 ? at(row + 1) * y : 0);
+  const at = (r: number) => oddsOf(surface.matrix[r][col]) * (1 - x) + (x > 0 ? oddsOf(surface.matrix[r][col + 1]) * x : 0);
+  // a point that was simulated keeps its own number, 100% included
+  if (x === 0 && (y === 0 || y === 1)) return surface.matrix[row + y][col];
+  if (x === 1 && (y === 0 || y === 1)) return surface.matrix[row + y][col + 1];
+  return rateOf(at(row) * (1 - y) + (y > 0 ? at(row + 1) * y : 0));
 }
 
 /** The most that can be spent at each retirement age while success stays at `level`, as
@@ -76,17 +79,19 @@ export interface Lever {
   name: string;
   /** What the person decides, against what markets do. */
   yours: boolean;
+  /** The start of a sentence about it, before "10% lower". */
+  subject: string;
   worse: { change: string; success: number };
   better: { change: string; success: number };
 }
 
 const LEVERS: Record<string, { name: string; yours: boolean; less?: string; more?: string }> = {
-  "Retirement Age": { name: "Retirement Age", yours: true, less: "2 years earlier", more: "2 years later" },
-  "Spending Level": { name: "Living Costs", yours: true },
-  "Starting Balances": { name: "Savings Today", yours: true },
-  "Stock Return": { name: "Stock Returns", yours: false },
-  "Bond Return": { name: "Bond Returns", yours: false },
-  "Stock Volatility": { name: "Stock Swings", yours: false },
+  "Retirement Age": { name: "Retirement age", yours: true, less: "2 years earlier", more: "2 years later" },
+  "Spending Level": { name: "Living costs", yours: true },
+  "Starting Balances": { name: "Savings today", yours: true },
+  "Stock Return": { name: "Stock returns", yours: false },
+  "Bond Return": { name: "Bond returns", yours: false },
+  "Stock Volatility": { name: "Stock swings", yours: false },
 };
 /** A move smaller than this is within the noise of the simulation. */
 const BARELY = 0.005;
@@ -98,7 +103,7 @@ function leverOf(e: TornadoEntry, delta: number): Lever {
     { change: known.less ?? `${share} lower`, success: e.low_success },
     { change: known.more ?? `${share} higher`, success: e.high_success },
   ].sort((a, b) => a.success - b.success);
-  return { name: known.name, yours: known.yours, worse: ends[0], better: ends[1] };
+  return { name: known.name, yours: known.yours, subject: known.less ? "Retiring" : known.name, worse: ends[0], better: ends[1] };
 }
 
 /** Each input that moves the result, largest first, and the names of those that barely do. */

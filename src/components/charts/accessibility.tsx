@@ -1,4 +1,5 @@
 // Penalty-free accessibility, account composition, and contribution/withdrawal flows.
+import { tint } from "../../theme";
 import React from "react";
 import type { Data, Layout, Shape } from "plotly.js";
 import type {
@@ -9,7 +10,7 @@ import { rmdStartAge } from "../../math";
 import { PENALTY_FREE_AGE } from "../../constants";
 import {
   CONTRIB_COLORS, CONTRIB_LABELS, FLOW_COLORS, POOL_COLORS, POOL_ORDER,
-  Plot, SOURCE_COLORS, baseLayout, config, lifeStageMarkers, xValues, type LifeMark,
+  ACCENT, Plot, ageMark, SOURCE_COLORS, baseLayout, config, lifeStageMarkers, xValues, type LifeMark,
 } from "../chartShared";
 
 
@@ -29,7 +30,7 @@ export const AccessibilityChart = React.memo(function AccessibilityChart(props: 
     stackgroup: "one",
     name: SOURCE_LABELS[src as keyof typeof SOURCE_LABELS] ?? src,
     line: { width: 0.5, color: SOURCE_COLORS[src] },
-    fillcolor: SOURCE_COLORS[src] + "66",
+    fillcolor: tint(SOURCE_COLORS[src], 40),
     hovertemplate: "%{y:$,.0f}",
   }));
   // Transparent overlay so unified hover gets a "Total" row summing every
@@ -50,23 +51,16 @@ export const AccessibilityChart = React.memo(function AccessibilityChart(props: 
   const pf = props.axisMode === "age" ? 59.5 : (props.birthYear ?? 0) + 59.5;
   if (showPf) shapes.push({
     type: "line", x0: pf, x1: pf, y0: 0, y1: 1, yref: "paper",
-    line: { color: "#f0883e", width: 1.5, dash: "dash" },
+    line: { color: "var(--series-2)", width: 1.5, dash: "dash" },
   });
   if (showPf) annotations.push({
     x: pf, y: 1, yref: "paper", text: "59½", showarrow: false,
-    yanchor: "bottom", font: { color: "#f0883e", size: 11 },
+    yanchor: "bottom", font: { color: "var(--series-2)", size: 11 },
   });
   if (props.retirementMarker != null) {
-    shapes.push({
-      type: "line", x0: props.retirementMarker, x1: props.retirementMarker,
-      y0: 0, y1: 1, yref: "paper",
-      line: { color: "#8b949e", width: 1.5, dash: "dash" },
-    });
-    annotations.push({
-      x: props.retirementMarker, y: 1, yref: "paper",
-      text: `Retire ${props.retirementMarker}`, showarrow: false,
-      yanchor: "bottom", font: { color: "#8b949e", size: 11 },
-    });
+    const retire = ageMark(props.retirementMarker, "Retire");
+    shapes.push(retire.shape);
+    annotations.push(retire.annotation);
   }
   return (
     <Plot
@@ -109,28 +103,29 @@ export const AccessibilityFanChart = React.memo(function AccessibilityFanChart(p
   } as Data);
   const last = x.length - 1;
   const named = (key: string, text: string, color: string) => ({
-    x: x[last], y: fan(key)[last], text, xanchor: "left", xshift: 8, showarrow: false, font: { color, size: 12 },
+    x: x[last], y: fan(key)[last], text, xanchor: "left", xshift: 8, showarrow: false, font: { color, size: 12.5 },
+    ...(fan(key)[last] < top * 0.05 ? { yanchor: "bottom" } : {}), // clear of the axis
   });
   const top = Math.max(...fan("p90"), 1);
   // two names closer than this would print over each other
   const apart = (key: string, other: string) => Math.abs(fan(key)[last] - fan(other)[last]) > top * 0.09;
-  const marks = lifeStageMarkers(props.axisMode, props.birthYear, [{ age: props.retirementAge, label: "Retire", color: "#8b949e" }], ages[0]);
+  const marks = lifeStageMarkers(props.axisMode, props.birthYear, [{ age: props.retirementAge, label: "Retire" }], ages[0]);
   return (
     <Plot
       data={[
-        edge("p10", "Worst tenth"), edge("p90", "Best tenth", "#3fb95016"),
-        edge("p25", "Worst quarter"), edge("p75", "Best quarter", "#3fb95026"),
-        line("p10", "Worst tenth", "#ff7b72", 1.5), line("p50", "Typical", "#3fb950", 2.5),
+        edge("p10", "Worst tenth"), edge("p90", "Best tenth", tint(ACCENT, 11)),
+        edge("p25", "Worst quarter"), edge("p75", "Best quarter", tint(ACCENT, 20)),
+        line("p10", "Worst tenth", "var(--series-2)", 1.5), line("p50", "Typical", ACCENT, 2.5),
       ].map((trace, i) => (i === 0 ? { ...trace, hoverinfo: "skip", hovertemplate: undefined } as Data : trace))}
       layout={{
         ...baseLayout, height: props.height ?? 300, hovermode: "x unified", showlegend: false,
-        margin: { l: 52, r: 88, t: 24, b: 28 },
+        margin: { ...baseLayout.margin, r: 92 },
         shapes: marks.shapes,
-        annotations: [...marks.annotations, named("p10", "Worst tenth", "#ff7b72"),
-          ...(apart("p50", "p10") ? [named("p50", "Typical", "#3fb950")] : []),
-          ...(apart("p90", "p50") ? [named("p90", "Best tenth", "#8b949e")] : [])] as Layout["annotations"],
+        annotations: [...marks.annotations, named("p10", "Worst tenth", "var(--series-2)"),
+          ...(apart("p50", "p10") ? [named("p50", "Typical", ACCENT)] : []),
+          ...(apart("p90", "p50") ? [named("p90", "Best tenth", "var(--mark-words)")] : [])] as Layout["annotations"],
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", nticks: 5, range: [0, top * 1.06] },
-        xaxis: { ...baseLayout.xaxis, showgrid: false, dtick: x.length > 16 ? undefined : 1 },
+        xaxis: { ...baseLayout.xaxis, dtick: x.length > 16 ? undefined : 1, range: [x[0] - x.length * 0.015, x[last]] },
       }}
       config={config}
       style={{ width: "100%" }}
@@ -174,7 +169,7 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
   cIn.forEach((k) => data.push({
     x, y: inv[k].map((v) => (v > 1 ? v : null)), type: "bar",
     ...legendOf(k),
-    marker: { color: (CONTRIB_COLORS[k] ?? "#8b949e") + "cc" },
+    marker: { color: tint(CONTRIB_COLORS[k] ?? "var(--mark-words)", 80) },
     hovertemplate: `Into ${CONTRIB_LABELS[k] ?? k} %{y:$,.0f}<extra></extra>`,
   } as Data));
   // a transparent marker carrying the year's total contributions — appears as a
@@ -193,7 +188,7 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
   cOut.forEach((k) => data.push({
     x, y: w[k].map((v) => (v > 1 ? -v : null)), type: "bar",
     ...legendOf(k),
-    marker: { color: (SOURCE_COLORS[k] ?? "#8b949e") + "cc" },
+    marker: { color: tint(SOURCE_COLORS[k] ?? "var(--mark-words)", 80) },
     customdata: w[k], hovertemplate: `From ${SOURCE_LABELS[k as keyof typeof SOURCE_LABELS] ?? k} %{customdata:$,.0f}<extra></extra>`,
   } as Data));
   if (cOut.length) {
@@ -222,10 +217,10 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
   });
 
   const marks: LifeMark[] = [];
-  if (props.retirementAge) marks.push({ age: props.retirementAge, label: "Retire", color: "#d29922" });
+  if (props.retirementAge) marks.push({ age: props.retirementAge, label: "Retire" });
   const rmdAge = props.birthYear != null ? rmdStartAge(props.birthYear) : 75;
   if (props.result.ages.some((age) => age >= rmdAge))
-    marks.push({ age: rmdAge, label: "Required Withdrawals", color: "#8b949e" });
+    marks.push({ age: rmdAge, label: "Required Withdrawals" });
   const lsm = lifeStageMarkers(props.axisMode, props.birthYear, marks, props.result.ages[0]);
 
   return (
@@ -236,11 +231,11 @@ export const AccountFlowsChart = React.memo(function AccountFlowsChart(props: {
         barmode: "relative", bargap: 0.15,
         shapes: [
           { type: "line", xref: "paper", x0: 0, x1: 1, y0: 0, y1: 0,
-            line: { color: "#6e7681", width: 1 } },
+            line: { color: "var(--mark)", width: 1 } },
           ...lsm.shapes,
         ],
         annotations: [...lsm.annotations, ...([["Money In", 1, "top"], ["Money Out", 0, "bottom"]] as const).map(([text, y, yanchor]) => ({
-          text, xref: "paper", yref: "paper", x: 0.995, y, xanchor: "right", yanchor, showarrow: false, font: { color: "#8b949e", size: 11 },
+          text, xref: "paper", yref: "paper", x: 0.995, y, xanchor: "right", yanchor, showarrow: false, font: { color: "var(--mark-words)", size: 11 },
         }))] as Layout["annotations"],
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s" },
         xaxis: { ...baseLayout.xaxis, range: [x[0] - 0.6, x[x.length - 1] + 0.6] },
@@ -260,7 +255,7 @@ export const WealthFlowsChart = React.memo(function WealthFlowsChart(props: {
   const data: Data[] = poolKeys.map((k) => ({
     x: xPools, y: pools[k], type: "scatter" as const, mode: "lines" as const,
     stackgroup: "bal", name: POOL_LABELS[k],
-    line: { width: 0.5, color: POOL_COLORS[k] }, fillcolor: POOL_COLORS[k] + "55",
+    line: { width: 0.5, color: POOL_COLORS[k] }, fillcolor: tint(POOL_COLORS[k], 33),
     hovertemplate: "%{y:$,.0f}",
   }));
   return (

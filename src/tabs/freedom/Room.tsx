@@ -36,14 +36,14 @@ export default function Room({ scenario: s, result }: { scenario: Scenario; resu
           {years != null && years > 0 && `. That is ${years.toLocaleString()} more ${years === 1 ? "year" : "years"} of spending`}.
         </>}
       </p>
-      {!retired && <Section title="What Another Year Of Work Buys" info={A.frontier}>
+      {!retired && <Section title="What another year of work buys" info={A.frontier}>
         {sweep ? <WorkYears sweep={sweep} scenario={s} yearly={yearly} offset={st.axisMode === "age" ? 0 : s.profile.birth_year} /> : <Working />}
       </Section>}
       <div className="columns">
-        <Section title={`What Is Left At ${s.profile.horizon_age}`} info={A.endingBalance}>
+        <Section title={`What is left at ${s.profile.horizon_age}`} info={A.endingBalance}>
           <HistogramChart values={ending} unit="money" uirevision="ending-real" title="" clampOverflow
             bins={{ start: Math.min(0, Math.floor(percentile(ending, 1) / size) * size), size, end: Math.ceil(top / size) * size }}
-            markers={[{ value: percentile(ending, 50), label: `Middle ${fmtAbout(percentile(ending, 50))}` }]} xTitle="Net worth, in today's dollars" />
+            markers={[{ value: percentile(ending, 50), label: `Middle ${fmtAbout(percentile(ending, 50))}` }]} xTitle="" />
         </Section>
         <WhileActive scenario={s} result={result} />
       </div>
@@ -64,16 +64,16 @@ function WorkYears({ sweep, scenario: s, yearly, offset }: { sweep: SweepResult;
     <div className="table-scroll">
       <table className="table fr-years">
         <thead><tr><th>Retire</th><th colSpan={2}>Success</th>
-          {sweep.estate_p50 && <><th colSpan={2}>Left At {s.profile.horizon_age}</th><th className="is-number">Years Unspent</th></>}</tr></thead>
+          {sweep.estate_p50 && <><th colSpan={2}>Left at {s.profile.horizon_age}</th><th className="is-number">Years unspent</th></>}</tr></thead>
         <tbody>
           {ages.map((age) => {
             const rate = sweep.sweep[String(age)];
             return (
               <tr key={age} className={age === plan ? "is-plan" : undefined}>
-                <td>{age + offset}{age === plan && <small>Your Plan</small>}</td>
+                <td>{age + offset}{age === plan && <small>Your plan</small>}</td>
                 <td className="is-number">{fmtChance(rate)}</td>
-                <td><span className={rate >= sweep.threshold ? "fr-meter is-full" : "fr-meter"} aria-hidden="true">
-                  <i style={{ width: `${rate * 100}%` }} /><b style={{ left: `${sweep.threshold * 100}%` }} /></span></td>
+                <td><span className={rate >= sweep.threshold ? "fr-meter is-full" : "fr-meter is-short"} aria-hidden="true">
+                  <i style={{ width: `${rate * 100}%` }} /></span></td>
                 {sweep.estate_p50 && <>
                   <td className="is-number">{fmtShort(left(age))}</td>
                   <td><span className="fr-meter is-left" aria-hidden="true"><i style={{ width: `${(left(age) / most) * 100}%` }} /></span></td>
@@ -99,19 +99,19 @@ function WhileActive({ scenario: s, result }: { scenario: Scenario; result: Simu
   const active = chosen.reduce((a, v, i) => a + (result.ages[i] <= until ? v : 0), 0);
   const enjoyed = chosen.map((v, i) => v * enjoymentFactor(result.ages[i], until, later));
   return (
-    <Section title="Extras While You Can Enjoy Them" info={A.fulfillment}>
+    <Section title="Extras while you can enjoy them" info={A.fulfillment}>
       {total <= 0 ? <p className="hint">Every cost in this plan is marked essential. Switch Essential off for travel, dining out and other extras on Cash Flow to use this.</p> : <>
         <div className="fields">
-          <Field label="Active Until Age">
+          <Field label="Active until age">
             <NumberInput className="is-age" lazy value={until} step={1} min={Math.max(s.retirement_age, now)} max={90} onChange={(v) => setUntil(Math.round(v))} />
           </Field>
-          <Field label="A Dollar At 90 Is Worth" info="How much you enjoy a dollar at 90, against one in your active years.">
+          <Field label="A dollar at 90 is worth" info="How much you enjoy a dollar at 90, against one in your active years.">
             <PercentInput value={later} step={5} min={0} max={100} onChange={setLater} />
           </Field>
         </div>
         <Figures items={[
-          { label: `Spent By ${until}`, value: fmtPct(active / total, 0), sub: "of your extras" },
-          { label: "Worth To You", value: `${Math.round((enjoyed.reduce((a, b) => a + b, 0) / total) * 100)}¢`, sub: "of each dollar" },
+          { label: `Spent by ${until}`, value: fmtPct(active / total, 0), sub: "of your extras" },
+          { label: "Worth to you", value: `${Math.round((enjoyed.reduce((a, b) => a + b, 0) / total) * 100)}¢`, sub: "of each dollar" },
         ]} />
         <FulfillmentChart x={axisMode === "age" ? result.ages : result.years} planned={chosen} enjoyed={enjoyed} />
       </>}

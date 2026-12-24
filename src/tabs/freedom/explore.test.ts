@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Scenario, SensitivityResult, SurfaceResult } from "../../types";
+import { oddsOf, rateOf } from "../../verdict";
 import { agesOfTheTrade, agesThatMatter, leversOf, spendTimes, spendingLimit, successAt, whenItFails } from "./explore";
 
 const surface: SurfaceResult = {
@@ -30,12 +31,12 @@ describe("successAt", () => {
     expect(successAt(surface, 48, 0.8)).toBeCloseTo(0.8);
   });
   it("blends its neighbors in between, and stays at the edge outside", () => {
-    expect(successAt(surface, 49, 1)).toBeCloseTo(0.725);
-    expect(successAt(surface, 50, 1.1)).toBeCloseTo(0.85);
+    expect(successAt(surface, 49, 1)).toBeCloseTo(rateOf((oddsOf(0.5) + oddsOf(0.95)) / 2));
+    expect(successAt(surface, 50, 1.1)).toBeCloseTo(rateOf((oddsOf(0.95) + oddsOf(0.75)) / 2));
     expect(successAt(surface, 40, 1.2)).toBeCloseTo(0.1);
   });
   it("works for someone with one age left to try", () => {
-    expect(successAt({ ...surface, ages: [66], matrix: [[1], [0.9], [0.8]] }, 66, 1.1)).toBeCloseTo(0.85);
+    expect(successAt({ ...surface, ages: [66], matrix: [[1], [0.9], [0.8]] }, 66, 1.1)).toBeCloseTo(rateOf((oddsOf(0.9) + oddsOf(0.8)) / 2));
   });
 });
 
@@ -43,11 +44,12 @@ describe("spendingLimit", () => {
   it("leaves out ages that never work and marks those that always do", () => {
     const limit = spendingLimit(surface, 0.9);
     expect(limit[0].age).toBeGreaterThan(48);
-    expect(limit.find((p) => p.age === 50)!.scale).toBeCloseTo(1.05);
+    expect(limit.find((p) => p.age === 50)!.scale).toBeGreaterThan(1);
     expect(limit[limit.length - 1]).toMatchObject({ age: 52, scale: 1.2, capped: true });
   });
   it("frames the ages where the answer turns", () => {
-    expect(agesOfTheTrade({ ...surface, ages: [40, 50, 66] }, 50)[0]).toBeGreaterThan(40);
+    const wide = { ...surface, ages: [40, 48, 50, 52, 66], matrix: [[0, 0.8, 1, 1, 1], [0, 0.5, 0.95, 1, 1], [0, 0.1, 0.75, 1, 1]] };
+    expect(agesOfTheTrade(wide, 50)).toEqual([44, 55]);
   });
 });
 
@@ -67,12 +69,12 @@ describe("leversOf", () => {
   ] };
   it("puts the largest first and sorts each into worse and better", () => {
     const { levers, barely } = leversOf(data, false);
-    expect(levers.map((l) => l.name)).toEqual(["Retirement Age", "Living Costs"]);
+    expect(levers.map((l) => l.name)).toEqual(["Retirement age", "Living costs"]);
     expect(levers[1]).toMatchObject({ worse: { change: "10% higher", success: 0.65 }, better: { change: "10% lower", success: 0.97 } });
-    expect(barely).toEqual(["Stock Swings"]);
+    expect(barely).toEqual(["Stock swings"]);
   });
   it("leaves out the retirement age once retired", () => {
-    expect(leversOf(data, true).levers.map((l) => l.name)).toEqual(["Living Costs"]);
+    expect(leversOf(data, true).levers.map((l) => l.name)).toEqual(["Living costs"]);
   });
 });
 

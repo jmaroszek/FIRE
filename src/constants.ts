@@ -19,5 +19,5 @@ export const PENALTY_FREE_AGE_LABEL = "59½";
  *  every Compare chart and the legend chips agree and removing a middle scenario
  *  never recolors the rest. */
 export const COMPARE_PALETTE = [
-  "#58a6ff", "#3fb950", "#d29922", "#bc8cff", "#f0883e", "#ff7b72",
+  "var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)", "var(--series-6)",
 ];
