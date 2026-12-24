@@ -12,13 +12,11 @@ import { isRetired } from "../../stage";
 import { useStore, type CompareSlot } from "../../store";
 import { reachableDraw } from "./derive";
 import { bridgeLine, enjoyedLine, lastingLine, poorLine, whenLine, worthLine } from "./insights";
-import { useSwatch } from "./useSwatch";
 
 type View = "when" | "worth" | "lasting" | "left" | "reach" | "enjoy";
 
 /** The middle half and the middle eight in ten of what each plan ends with. */
 function EndRanges({ slots, focus }: { slots: CompareSlot[]; focus: string | null }) {
-  const swatch = useSwatch();
   const rows = slots.map((slot) => {
     const ends = slot.result.ending_balance.real;
     return { slot, at: [10, 25, 50, 75, 90].map((p) => Math.max(0, percentile(ends, p))) };
@@ -29,13 +27,13 @@ function EndRanges({ slots, focus }: { slots: CompareSlot[]; focus: string | nul
   return (
     <div className="ends" role="table" aria-label="Savings left at the end">
       <div className="end-row is-head" role="row">
-        <span role="columnheader">Plan</span><span role="columnheader" className="end-poor">1 In 10 Below</span>
+        <span role="columnheader">Plan</span><span role="columnheader" className="end-poor">1 in 10 below</span>
         <span role="columnheader" className="end-key">Half of all futures fall in the solid part</span>
-        <span role="columnheader">Typical</span><span role="columnheader">1 In 10 Above</span>
+        <span role="columnheader">Typical</span><span role="columnheader">1 in 10 above</span>
       </div>
       {rows.map(({ slot, at }) => (
         <div key={slot.id} role="row" className={`end-row${focus && focus !== slot.id ? " is-back" : ""}`}
-          style={{ "--plan": swatch(slot.color) } as React.CSSProperties}>
+          style={{ "--plan": slot.color } as React.CSSProperties}>
           <span role="cell" className="end-name">{slot.name}</span>
           <span role="cell" className="end-poor">{about(at[0])}</span>
           <span role="cell" className="end-track" aria-hidden="true">
@@ -52,17 +50,16 @@ function EndRanges({ slots, focus }: { slots: CompareSlot[]; focus: string | nul
 }
 
 function ReachTable({ slots, focus }: { slots: CompareSlot[]; focus: string | null }) {
-  const swatch = useSwatch();
   return (
     <div className="table-scroll"><table className="table is-figures compare-table">
       <colgroup><col /><col /><col /><col /></colgroup>
-      <thead><tr><th>Plan</th><th>Needed Before 59½</th><th>Reachable When You Retire</th><th>Used In The First Year</th></tr></thead>
+      <thead><tr><th>Plan</th><th>Needed before 59½</th><th>Reachable when you retire</th><th>Used in the first year</th></tr></thead>
       <tbody>
         {slots.map((slot) => {
           const b = slot.result.bridge;
           return (
             <tr key={slot.id} className={focus && focus !== slot.id ? "is-back" : ""}>
-              <td><span className="plan-dot" style={{ background: swatch(slot.color) }} />{slot.name}</td>
+              <td><span className="plan-dot" style={{ background: slot.color }} />{slot.name}</td>
               {b?.has_bridge ? <>
                 <td>{fmtAbout(b.bridge_funding_total_real)}</td>
                 <td>{fmtAbout(b.at_retirement?.accessible_real)}</td>
@@ -80,10 +77,10 @@ export function Views({ slots, focus }: { slots: CompareSlot[]; focus: string | 
   const axisMode = useStore((s) => s.axisMode);
   const some = (test: (s: CompareSlot) => unknown) => slots.some(test);
   const options: { id: View; label: string }[] = [
-    ...(some((s) => !isRetired(s.scenario)) ? [{ id: "when" as const, label: "When You Could Retire" }] : []),
-    { id: "worth", label: "Net Worth" },
-    { id: "lasting", label: "Will It Last" },
-    { id: "left", label: "What Is Left" },
+    ...(some((s) => !isRetired(s.scenario)) ? [{ id: "when" as const, label: "When you could retire" }] : []),
+    { id: "worth", label: "Net worth" },
+    { id: "lasting", label: "Will it last" },
+    { id: "left", label: "What is left" },
     ...(some((s) => s.result.bridge?.has_bridge) ? [{ id: "reach" as const, label: "Before 59½" }] : []),
     ...(some((s) => enjoyedSpending(s).some((v) => v > 0)) ? [{ id: "enjoy" as const, label: "Enjoyment" }] : []),
   ];

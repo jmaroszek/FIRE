@@ -1,19 +1,17 @@
 // The charts on the Compare tab. Each draws one line per plan in that plan's color, names
 // the lines where they end, and holds back the others when one plan is in focus.
-import React from "react";
-import type { Data, Layout, Shape } from "plotly.js";
+import React, { useMemo } from "react";
+import type { Data, Layout } from "plotly.js";
 import type { CompareSlot } from "../../store";
 import { isRetired, worthFan } from "../../stage";
-import { onLight, useTheme } from "../../theme";
-import { Plot, baseLayout, config, xValues, yTick, type YFmt } from "../chartShared";
+import { pageColors, resolveColor, useTheme } from "../../theme";
+import { Plot, baseLayout, config, levelMark, xValues, yTick, type YFmt } from "../chartShared";
+import { spreadLabels } from "./spreadLabels";
 import { discretionaryPlanSeries, enjoymentFactor } from "./spending";
 
 export interface CompareChartProps {
   slots: CompareSlot[]; axisMode: "age" | "year"; focusId?: string | null; height?: number;
 }
-
-const QUIET = "#8b949e";
-const FAINT = "#6e7681";
 
 interface Line {
   slot: CompareSlot; x: number[]; y: number[];
@@ -26,28 +24,19 @@ const shortName = (name: string) => (name.length > NAME_LENGTH ? `${name.slice(0
 /** Plan names are typed by the user, and Plotly reads tags in its text. */
 const plain = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
-/** Heights for the names at the line ends: as near their lines as they can be without touching. */
-export function spreadLabels(wanted: number[], gap: number, max: number): number[] {
-  const order = wanted.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
-  const placed: number[] = [];
-  order.forEach(({ y }, k) => { placed[k] = k ? Math.max(y, placed[k - 1] + gap) : Math.max(y, 0); });
-  for (let k = placed.length - 1, limit = max; k >= 0; k--, limit -= gap) placed[k] = Math.min(placed[k], limit);
-  const out: number[] = [];
-  order.forEach(({ i }, k) => { out[i] = placed[k]; });
-  return out;
-}
-
-function LineChart({ lines, axisMode, focusId, height = 360, y, x, target }: Omit<CompareChartProps, "slots"> & {
+function LineChart({ lines, focusId, height = 360, y, x, target }: Pick<CompareChartProps, "focusId" | "height"> & {
   lines: Line[];
   y: { format: YFmt; range: [number, number] };
   x?: { range?: [number, number]; title?: string };
   target?: number | null;
 }) {
-  const light = useTheme((t) => t.theme === "light");
+  const theme = useTheme((t) => t.theme);
+  // a color inside a label's own words is not reached by the chart's, so it is looked up here
+  const colors = useMemo(() => pageColors(theme), [theme]);
   const strength = (slot: CompareSlot) => (!focusId || slot.id === focusId ? 1 : 0.18);
   const width = (slot: CompareSlot) => (slot.id === focusId ? 3 : 2.25);
   const longest = Math.max(0, ...lines.map((l) => shortName(l.slot.name).length));
-  const margin = { l: 56, r: 36 + longest * 7, t: 16, b: 48 };
+  const margin = { l: 56, r: 36 + longest * 7, t: 16, b: x?.title ? 48 : 32 };
   const tall = height - margin.t - margin.b;
   const [low, high] = y.range;
   const down = (v: number) => ((high - v) / (high - low)) * tall;
@@ -61,36 +50,31 @@ function LineChart({ lines, axisMode, focusId, height = 360, y, x, target }: Omi
   for (const { slot, mark } of lines) {
     if (mark) data.push({
       x: [mark.x], y: [mark.y], type: "scatter", mode: "text+markers", text: [mark.text], textposition: "bottom right",
-      textfont: { size: 13 }, marker: { color: slot.color, size: 9, line: { color: "#0d1117", width: 2 } },
+      textfont: { size: 13, color: "var(--fg)" }, marker: { color: slot.color, size: 9, line: { color: "var(--panel)", width: 2 } },
       hoverinfo: "skip", opacity: strength(slot),
     } as Data);
   }
-  const shapes: Partial<Shape>[] = target == null ? [] : [{
-    type: "line", layer: "below", xref: "paper", x0: 0, x1: 1, y0: target, y1: target, line: { color: FAINT, width: 1 },
-  }];
+  const aim = target == null ? null : levelMark(target, `Target ${Math.round(target * 100)}%`);
   const annotations: Partial<Layout["annotations"][number]>[] = [
-    ...(target == null ? [] : [{
-      xref: "paper" as const, x: 0, y: target, xanchor: "left" as const, yanchor: "bottom" as const, showarrow: false,
-      text: `Target ${Math.round(target * 100)}%`, font: { color: QUIET, size: 11 },
-    }]),
+    ...(aim ? [aim.annotation] : []),
     ...lines.map(({ slot, y: ys }, i) => ({
       xref: "paper" as const, x: 1, xanchor: "left" as const, xshift: 8, y: ys[ys.length - 1], yanchor: "middle" as const,
       yshift: ends[i] - labels[i], showarrow: false, opacity: focusId && slot.id !== focusId ? 0.35 : 1,
-      text: `<span style="color:${light ? onLight(slot.color) : slot.color}">●</span> ${plain(shortName(slot.name))}`,
-      font: { size: 12 },
+      text: `<span style="color:${resolveColor(slot.color, colors)}">●</span> ${plain(shortName(slot.name))}`,
+      font: { size: 13, color: "var(--fg)" },
     })),
   ];
   return (
     <Plot
       data={data}
       layout={{
-        ...baseLayout, height, margin, showlegend: false, hovermode: "x unified", shapes,
+        ...baseLayout, height, margin, showlegend: false, hovermode: "x unified", shapes: aim ? [aim.shape] : [],
         annotations: annotations as Layout["annotations"],
-        yaxis: { ...baseLayout.yaxis, range: y.range, tickformat: yTick(y.format), nticks: 6,
+        yaxis: { ...baseLayout.yaxis, range: y.range, tickformat: yTick(y.format),
           ticks: "outside", ticklen: 8, tickcolor: "transparent" },
-        xaxis: { ...baseLayout.xaxis, showgrid: false, range: x?.range ?? edges(lines.flatMap((l) => l.x)),
+        xaxis: { ...baseLayout.xaxis, range: x?.range ?? edges(lines.flatMap((l) => l.x)),
           ticks: "outside", ticklen: 6, tickcolor: "transparent",
-          title: { text: x?.title ?? (axisMode === "age" ? "Age" : "Year"), font: { size: 12, color: QUIET }, standoff: 6 } },
+          title: { text: x?.title, standoff: 6, font: { size: 12.5 } } },
       }}
       config={config}
       style={{ width: "100%" }}
@@ -134,9 +118,9 @@ export const CompareWhenChart = React.memo(function CompareWhenChart({ slots, ax
   const climb = lines.flatMap((l) => l.x.filter((_, i) => l.y[i] > 0.005 && l.y[i] < 0.995));
   const [left, right] = edges(lines.flatMap((l) => l.x));
   const [from, to] = climb.length ? edges(climb) : [left, right];
-  return <LineChart lines={lines} axisMode={axisMode} {...rest} target={sharedTarget(slots)}
+  return <LineChart lines={lines} {...rest} target={sharedTarget(slots)}
     y={{ format: "percent", range: [0, 1.06] }}
-    x={{ range: [Math.max(left, from - 2), Math.min(right, Math.max(to + 2, from + 10))], title: axisMode === "age" ? "If You Retire At" : "If You Retire In" }} />;
+    x={{ range: [Math.max(left, from - 2), Math.min(right, Math.max(to + 2, from + 10))], title: axisMode === "age" ? "If you retire at" : "If you retire in" }} />;
 });
 
 /** Net worth in a typical future. Spreads would overlap into mud, so they have their own view. */
@@ -148,7 +132,7 @@ export const CompareWorthChart = React.memo(function CompareWorthChart({ slots, 
     const i = isRetired(slot.scenario) ? -1 : x.indexOf(retire);
     return { slot, x, y, mark: i > 0 ? { x: retire, y: y[i], text: "" } : undefined };
   });
-  return <LineChart lines={lines} axisMode={axisMode} {...rest} y={{ format: "money", range: moneyRange(lines) }} />;
+  return <LineChart lines={lines} {...rest} y={{ format: "money", range: moneyRange(lines) }} />;
 });
 
 /** The share of futures that still have money at each age. */
@@ -160,7 +144,7 @@ export const CompareLastingChart = React.memo(function CompareLastingChart({ slo
   // most plans stay near the top, where a scale from zero would press them together
   const lowest = Math.min(target ?? 1, ...lines.flatMap((l) => l.y));
   const floor = Math.max(0, Math.floor(lowest * 10 - 0.5) / 10);
-  return <LineChart lines={lines} axisMode={axisMode} {...rest} target={target}
+  return <LineChart lines={lines} {...rest} target={target}
     y={{ format: "percent", range: [floor, 1 + (1 - floor) * 0.04] }} />;
 });
 
@@ -178,7 +162,7 @@ export const CompareReachChart = React.memo(function CompareReachChart({ slots, 
     };
   }).filter((l) => l.x.length > 0);
   if (!lines.length) return null;
-  return <LineChart lines={lines} axisMode={axisMode} {...rest} y={{ format: "money", range: moneyRange(lines) }} />;
+  return <LineChart lines={lines} {...rest} y={{ format: "money", range: moneyRange(lines) }} />;
 });
 
 /** Spending on extras each year, counted by how much it can be enjoyed at that age. */
@@ -190,5 +174,5 @@ export const CompareEnjoymentChart = React.memo(function CompareEnjoymentChart({
   const lines: Line[] = slots.map((slot) => ({
     slot, x: axisMode === "age" ? slot.result.ages : slot.result.years, y: enjoyedSpending(slot),
   }));
-  return <LineChart lines={lines} axisMode={axisMode} {...rest} y={{ format: "money", range: moneyRange(lines) }} />;
+  return <LineChart lines={lines} {...rest} y={{ format: "money", range: moneyRange(lines) }} />;
 });

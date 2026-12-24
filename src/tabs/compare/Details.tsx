@@ -4,24 +4,22 @@ import React, { useMemo, useState } from "react";
 import { InfoTip, Section } from "../../components/ui";
 import type { CompareSlot } from "../../store";
 import { detailRows, differs } from "./derive";
-import { useSwatch } from "./useSwatch";
 
 export function Details({ slots }: { slots: CompareSlot[] }) {
   const [all, setAll] = useState(false);
-  const swatch = useSwatch();
   const groups = useMemo(() => detailRows(slots), [slots]);
   const same = groups.flatMap((g) => g.rows).filter((r) => !differs(r)).length;
   const shown = groups.map((g) => ({ ...g, rows: all ? g.rows : g.rows.filter(differs) })).filter((g) => g.rows.length);
   return (
-    <Section title="What Is Different" actions={same > 0 && (
+    <Section title="What is different" actions={same > 0 && (
       <button type="button" className="ghost" aria-pressed={all} onClick={() => setAll(!all)}>
-        {all ? "Hide What Matches" : `Show ${same} That Match`}
+        {all ? "Hide what matches" : `Show ${same} that match`}
       </button>)}>
       <div className="table-scroll"><table className="table is-figures compare-table">
         <colgroup><col />{slots.map((s) => <col key={s.id} />)}</colgroup>
         <thead><tr>
           <th aria-label="Figure" />
-          {slots.map((s) => <th key={s.id} scope="col"><span className="plan-dot" style={{ background: swatch(s.color) }} />{s.name}</th>)}
+          {slots.map((s) => <th key={s.id} scope="col"><span className="plan-dot" style={{ background: s.color }} />{s.name}</th>)}
         </tr></thead>
         <tbody>
           {shown.map((g) => (

@@ -4,7 +4,7 @@ import {
   type AnalysisState,
 } from "./analyses";
 import { ApiError, INSTALLED, api } from "./api";
-import { COMPARE_PALETTE } from "./constants";
+import { COMPARE_PALETTE, compareColor } from "./constants";
 import { clearCache, getCached, setCacheSchemaVersion } from "./simCache";
 import {
   readTaxReminderDismissedYear,
@@ -317,7 +317,7 @@ const normalizeCompareRun = (run: SavedCompareRun): SavedCompareRun => ({
   ...run,
   scenario: normalizeScenario(run.scenario),
   description: run.description ?? "",
-  color: run.color ?? "",
+  color: compareColor(run.color),
   active: Boolean(run.active),
   sweep: run.sweep ?? null,
   mcNumber: run.mcNumber ?? null,

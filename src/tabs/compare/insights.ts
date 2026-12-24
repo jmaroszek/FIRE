@@ -50,11 +50,13 @@ export function headline(slots: CompareSlot[]): string | null {
     const same = `${slots.length === 2 ? "both are" : "they are all"} about as safe`;
     return start ? `${start}, and ${same}.` : `${same[0].toUpperCase()}${same.slice(1)}.`;
   }
+  // of two, one is safer; of more, one is safest
+  const most = slots.length === 2 ? "safer" : "safest";
   const lead = safe[0].result.success_rate - safe[1].result.success_rate >= 0.005;
   if (!lead) return start ? `${start}. ${safe[0].name} and ${safe[1].name} are the safest, at ${rate(safe[0])}.`
     : `${safe[0].name} and ${safe[1].name} are the safest, at ${rate(safe[0])}.`;
-  if (earlier === safe[0]) return `${start}, and is also the safest, at ${rate(safe[0])}.`;
-  return `${start ? `${start}. ` : ""}${safe[0].name} is the safest, at ${rate(safe[0])}.`;
+  if (earlier === safe[0]) return `${start}, and is also the ${most}, at ${rate(safe[0])}.`;
+  return `${start ? `${start}. ` : ""}${safe[0].name} is the ${most}, at ${rate(safe[0])}.`;
 }
 
 export function whenLine(slots: CompareSlot[]): string {

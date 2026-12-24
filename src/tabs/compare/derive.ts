@@ -7,9 +7,9 @@ import { firstYearDraw, invested, isRetired, startAge } from "../../stage";
 import type { CompareSlot } from "../../store";
 import type { Scenario } from "../../types";
 
-/** The plan that is open follows its edits. It wears the text color, so it stands apart from the saved ones. */
+/** The plan that is open follows its edits. It wears the color of words, so it stands apart from the saved ones. */
 export const OPEN_ID = "open";
-export const OPEN_COLOR = "#c9d1d9";
+export const OPEN_COLOR = "var(--strong)";
 
 /** The first retirement age that meets the target: "late" when none through 70 does, null while unknown. */
 export function earliestAge(slot: CompareSlot): number | "retired" | "late" | null {
@@ -123,44 +123,44 @@ export interface Row { label: string; info?: string; values: string[] }
 type Metric = [label: string, show: (slot: CompareSlot) => string, info?: string];
 
 const CHOICES: Metric[] = [
-  ["Retire At", ({ scenario: s }) => (isRetired(s) ? "Retired" : String(s.retirement_age))],
-  ["Planning For", ({ scenario: s }) => (s.partner?.enabled ? "Two" : "One")],
+  ["Retire at", ({ scenario: s }) => (isRetired(s) ? "Retired" : String(s.retirement_age))],
+  ["Planning for", ({ scenario: s }) => (s.partner?.enabled ? "Two" : "One")],
   ["Children", ({ scenario: s }) => String(s.children?.length ?? 0)],
-  ["Savings Today", ({ scenario: s }) => fmtMoney(invested(s))],
-  ["Salary Today", ({ scenario: s }) => fmtMoney(s.income.gross_salary + (s.income.bonus ?? 0))],
-  ["Extras While Working", ({ scenario: s }) => (isRetired(s) ? "—" : fmtMoney(extrasAt(s, s.retirement_age - 1)))],
-  ["Extras In Retirement", ({ scenario: s }) => fmtMoney(extrasAt(s, s.retirement_age + 2))],
-  ["Spending Follows", ({ scenario: s }) => spendingRule(s)],
+  ["Savings today", ({ scenario: s }) => fmtMoney(invested(s))],
+  ["Salary today", ({ scenario: s }) => fmtMoney(s.income.gross_salary + (s.income.bonus ?? 0))],
+  ["Extras while working", ({ scenario: s }) => (isRetired(s) ? "—" : fmtMoney(extrasAt(s, s.retirement_age - 1)))],
+  ["Extras in retirement", ({ scenario: s }) => fmtMoney(extrasAt(s, s.retirement_age + 2))],
+  ["Spending follows", ({ scenario: s }) => spendingRule(s)],
   ["Home", ({ scenario: s }) => home(s)],
   ["Moves", ({ scenario: s }) => String(s.relocations?.length ?? 0)],
-  ["Claim Social Security At", ({ scenario: s }) => String(s.social_security.claiming_age)],
-  ["Share In Stocks", ({ scenario: s }) => fmtPct(s.allocation.stocks, 0)],
-  ["Return After Inflation", ({ scenario: s }) => fmtPct(expectedReturn(s), 1)],
-  ["Later Mix Changes", ({ scenario: s }) => String(s.allocation_schedule?.length ?? 0)],
-  ["Roth Conversions", ({ scenario: s }) => conversions(s)],
-  ["Success To Aim For", ({ scenario: s }) => fmtPct(s.sim.success_threshold, 0)],
-  ["Leave Behind At Least", ({ scenario: s }) => fmtMoney(s.sim.legacy_target)],
+  ["Claim Social Security at", ({ scenario: s }) => String(s.social_security.claiming_age)],
+  ["Share in stocks", ({ scenario: s }) => fmtPct(s.allocation.stocks, 0)],
+  ["Return after inflation", ({ scenario: s }) => fmtPct(expectedReturn(s), 1)],
+  ["Later mix changes", ({ scenario: s }) => String(s.allocation_schedule?.length ?? 0)],
+  ["Roth conversions", ({ scenario: s }) => conversions(s)],
+  ["Success to aim for", ({ scenario: s }) => fmtPct(s.sim.success_threshold, 0)],
+  ["Leave behind at least", ({ scenario: s }) => fmtMoney(s.sim.legacy_target)],
 ];
 
 const RESULTS: Metric[] = [
-  ["Savings Needed To Stop Today", (s) => (s.mcNumber != null ? fmtAbout(s.mcNumber) : s.mcPending ? "…" : "—"),
+  ["Savings needed to stop today", (s) => (s.mcNumber != null ? fmtAbout(s.mcNumber) : s.mcPending ? "…" : "—"),
     "The FIRE number: what it would take to stop working today and still meet the target."],
-  ["Average Pay While Working", (s) => fmtAbout(averagePay(s))],
-  ["Savings Rate In The Last Working Year", (s) => fmtPct(savingsRate(s), 0)],
-  ["Savings Used In The First Year", ({ scenario, result }) => fmtPct(firstYearDraw(scenario, result).rate, 1)],
-  ["Social Security A Year At 67", ({ scenario: { social_security: ss }, result }) => {
+  ["Average pay while working", (s) => fmtAbout(averagePay(s))],
+  ["Savings rate in the last working year", (s) => fmtPct(savingsRate(s), 0)],
+  ["Savings used in the first year", ({ scenario, result }) => fmtPct(firstYearDraw(scenario, result).rate, 1)],
+  ["Social Security a year at 67", ({ scenario: { social_security: ss }, result }) => {
     const monthly = (ss.benefit_mode === "estimated" && result.ss_estimated_monthly_at_fra) || ss.monthly_at_fra;
     return monthly > 0 ? fmtAbout(monthly * 12) : "—";
   }],
-  ["Biggest Drop Along The Way", ({ result: r }) => fmtPct(r.max_drawdown?.length ? median(r.max_drawdown) : null, 0),
+  ["Biggest drop along the way", ({ result: r }) => fmtPct(r.max_drawdown?.length ? median(r.max_drawdown) : null, 0),
     "How far savings fall from their highest point, in a typical future."],
-  ["Years Of Trimmed Spending", ({ result: r }) =>
+  ["Years of trimmed spending", ({ result: r }) =>
     (r.spending_distribution?.years_in_cut?.length ? median(r.spending_distribution.years_in_cut).toFixed(0) : "—")],
-  ["Shortfall When It Fails", ({ result: r }) => fmtAbout(r.failure_magnitude?.median_total_shortfall_real),
+  ["Shortfall when it fails", ({ result: r }) => fmtAbout(r.failure_magnitude?.median_total_shortfall_real),
     "Spending that goes unpaid over the whole plan, in a typical failure."],
-  ["Tax Over Your Life", ({ result: r }) => fmtAbout(r.lifetime_tax?.median_real)],
-  ["Average Tax Rate", ({ result: r }) => fmtPct(r.lifetime_tax?.effective_rate, 1)],
-  ["Health Insurance Over Your Life", ({ result: r }) => {
+  ["Tax over your life", ({ result: r }) => fmtAbout(r.lifetime_tax?.median_real)],
+  ["Average tax rate", ({ result: r }) => fmtPct(r.lifetime_tax?.effective_rate, 1)],
+  ["Health insurance over your life", ({ result: r }) => {
     const cost = r.healthcare?.net_cost_real;
     return fmtAbout(cost?.length ? cost.reduce((a, b) => a + (b ?? 0), 0) : null);
   }, "Marketplace premiums after any subsidy, and Medicare surcharges."],
@@ -185,5 +185,5 @@ export const differs = (row: Row): boolean => new Set(row.values).size > 1;
 export function detailRows(slots: CompareSlot[]): { title: string; rows: Row[] }[] {
   const choices = rowsOf(CHOICES, slots);
   choices.splice(5, 0, ...incomeRows(slots));
-  return [{ title: "What You Choose", rows: choices }, { title: "What Comes Of It", rows: rowsOf(RESULTS, slots) }];
+  return [{ title: "What you choose", rows: choices }, { title: "What comes of it", rows: rowsOf(RESULTS, slots) }];
 }

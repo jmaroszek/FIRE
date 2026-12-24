@@ -2,19 +2,19 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import Icon from "../../components/Icon";
 import { InfoTip, NameInput } from "../../components/ui";
 import { fmtAbout, fmtChance, fmtShort } from "../../format";
 import { startAge } from "../../stage";
 import { useStore, type CompareSlot } from "../../store";
 import { OPEN_ID, earliestLabel, leftOver, lifeInWords, retiredSpending, stretches } from "./derive";
-import { useSwatch } from "./useSwatch";
 
 const FIGURES: { label: string; info: string; show: (s: CompareSlot) => string }[] = [
   { label: "Success", info: "The share of futures in which the money lasts and the plan meets its goals.",
     show: (s) => fmtChance(s.result.success_rate) },
-  { label: "Could Retire", info: "The first retirement age that reaches the success you aim for.", show: earliestLabel },
+  { label: "Could retire", info: "The first retirement age that reaches the success you aim for.", show: earliestLabel },
   { label: "Spending", info: "A usual year in retirement, in today's dollars.", show: (s) => fmtAbout(retiredSpending(s)) },
-  { label: "Left Over", info: "Savings at the end of a typical future, in today's dollars.",
+  { label: "Left over", info: "Savings at the end of a typical future, in today's dollars.",
     show: (s) => fmtShort(Number(leftOver(s).toPrecision(3))) },
 ];
 
@@ -53,8 +53,8 @@ const savedOn = (slot: CompareSlot) => {
 };
 
 function RowMenu({ slot, onEdit }: { slot: CompareSlot; onEdit: () => void }) {
-  const { restore, deleteRun, dirty } = useStore(useShallow((s) => ({
-    restore: s.restoreCompareRun, deleteRun: s.deleteCompareRun, dirty: s.dirty && s.savedAs === "",
+  const { restore, deleteRun } = useStore(useShallow((s) => ({
+    restore: s.restoreCompareRun, deleteRun: s.deleteCompareRun,
   })));
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
@@ -69,14 +69,14 @@ function RowMenu({ slot, onEdit }: { slot: CompareSlot; onEdit: () => void }) {
   const pick = (act: () => void) => () => { setOpen(false); act(); };
   return (
     <span className="overflow" ref={ref}>
-      <button className="ghost icon" aria-label={`More for ${slot.name}`} aria-expanded={open} onClick={() => setOpen(!open)}>⋯</button>
+      <button className="ghost icon" aria-label={`More for ${slot.name}`} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="three-dots" /></button>
       {open && (
         <span className="overflow-menu">
-          <button className="ghost" onClick={pick(onEdit)}>Rename Or Add A Note</button>
+          <button className="ghost" onClick={pick(onEdit)}>Rename or add a note</button>
           <button className="ghost" onClick={pick(() => {
-            // only an unnamed plan has nowhere else to keep its edits
-            if (!dirty || confirm(`Open "${slot.name}" in place of your unsaved plan?`)) void restore(slot.id);
-          })}>Open As Your Plan</button>
+            // it lands in the one plan without a name, over whatever is there
+            if (confirm(`Open "${slot.name}"? It takes the place of your unsaved plan. Your named plans stay as they are.`)) void restore(slot.id);
+          })}>Open as your plan</button>
           <button className="ghost danger" onClick={pick(() => {
             if (confirm(`Delete "${slot.name}"? This cannot be undone.`)) void deleteRun(slot.id);
           })}>Delete</button>
@@ -95,7 +95,6 @@ function PlanRow({ slot, scale, openNote, updating, focus, onFocus, onHover }: {
     remove: s.deactivateCompareRun, update: s.updateCompareRun, refresh: s.refreshCompareRun,
     schemaVersion: s.schemaVersion, resultCacheVersion: s.resultCacheVersion,
   })));
-  const swatch = useSwatch();
   const [editing, setEditing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const live = slot.id === OPEN_ID;
@@ -103,7 +102,7 @@ function PlanRow({ slot, scale, openNote, updating, focus, onFocus, onHover }: {
   const note = slot.description.trim();
   return (
     <div role="row" className={`plan-row${focus === slot.id ? " is-focus" : ""}`}
-      style={{ "--plan": swatch(slot.color) } as React.CSSProperties}
+      style={{ "--plan": slot.color } as React.CSSProperties}
       onMouseEnter={() => onHover(true)} onMouseLeave={() => onHover(false)}>
       <div role="cell" className="plan-id">
         {editing ? (
@@ -123,7 +122,7 @@ function PlanRow({ slot, scale, openNote, updating, focus, onFocus, onHover }: {
         {old && <button className="link-action plan-old" disabled={refreshing}
           title="Saved by an older version of the app, so its results may not match the others"
           onClick={() => { setRefreshing(true); void refresh(slot.id).finally(() => setRefreshing(false)); }}>
-          {refreshing ? "Updating…" : "Update Old Results"}</button>}
+          {refreshing ? "Updating…" : "Update old results"}</button>}
       </div>
       <div role="cell" className="plan-life"><LifeLine slot={slot} scale={scale} /></div>
       {FIGURES.map((f) => <div role="cell" key={f.label} className={`plan-figure${updating ? " is-updating" : ""}`}>{f.show(slot)}</div>)}
@@ -131,7 +130,7 @@ function PlanRow({ slot, scale, openNote, updating, focus, onFocus, onHover }: {
         {!live && <>
           <RowMenu slot={slot} onEdit={() => setEditing(true)} />
           <button className="ghost icon" aria-label={`Take ${slot.name} out`} title="Take out of the comparison. You can add it back."
-            onClick={() => void remove(slot.id)}>✕</button>
+            onClick={() => void remove(slot.id)}><Icon name="x-lg" size={14} /></button>
         </>}
       </div>
     </div>
@@ -152,7 +151,7 @@ export function PlanRows({ slots, openId, openNote, updating, focus, setFocus, s
       <div role="row" className="plan-row is-head">
         <div role="columnheader" className="plan-key">
           <span className="is-work">Working</span>
-          {partial && <span className="is-part">Some Paid Work</span>}
+          {partial && <span className="is-part">Some paid work</span>}
           <span className="is-free">Free</span>
         </div>
         <div role="columnheader" className="plan-life" aria-label="Life, by age">

@@ -1,3 +1,4 @@
+import Icon from "../../components/Icon";
 import { useState } from "react";
 import { A } from "../../assumptions";
 import { AccountFlowsChart } from "../../components/charts";
@@ -33,7 +34,7 @@ function Steps({ steps, onChange }: { steps: WaterfallStep[]; onChange: (steps: 
           {w.kind === "fixed" && <NumberInput money label="Amount a year" value={w.amount ?? 0} step={500} min={0} onChange={(v) => change(i, { amount: v })} />}
           <MoveButtons at={i} count={steps.length} onMove={(dir) => onChange(moved(steps, i, dir))} />
           <button type="button" className="ghost icon" aria-label="Remove this step" title="Remove"
-            onClick={() => onChange(steps.filter((_, j) => j !== i))}>✕</button>
+            onClick={() => onChange(steps.filter((_, j) => j !== i))}><Icon name="x-lg" size={14} /></button>
         </li>
       ))}
     </ol>

@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { freedomKey, sweepKey } from "../analyses";
+import Icon from "../components/Icon";
 import { PageHead, Working } from "../components/ui";
 import { useFresh } from "../components/useFresh";
 import { planChanges } from "../planDiff";
@@ -11,7 +12,7 @@ import { PlanRows } from "./compare/Plans";
 import { Views } from "./compare/Views";
 import { OPEN_COLOR, OPEN_ID } from "./compare/derive";
 import { headline } from "./compare/insights";
-import "./compare/compare.css";
+import "../styles/compare.css";
 
 /** The open plan as one more plan to compare, following every edit to it. */
 function useOpenPlan(name: string, wanted: boolean): { slot: CompareSlot | null; updating: boolean } {
@@ -42,7 +43,7 @@ export default function Compare() {
   const { runs, scenario, savedAs } = useStore(useShallow((s) => ({
     runs: s.compare, scenario: s.scenario, savedAs: s.savedAs,
   })));
-  const planName = savedAs || "Unsaved Plan";
+  const planName = savedAs || "Unsaved plan";
   // A saved copy of the open plan stands in for it until an edit sets the two apart.
   const twin = useMemo(() => (scenario ? runs.find((r) => samePlan(r.scenario, scenario)) ?? null : null), [runs, scenario]);
   const taken = runs.some((r) => r.name === planName);
@@ -74,7 +75,7 @@ export default function Compare() {
             focus={focus} setFocus={setPinned} setHover={setHovered} />
           {alone || adding
             ? <AddPlan planName={planName} kept={twin != null} onClose={alone ? null : () => setAdding(false)} />
-            : <button className="ghost add" onClick={() => setAdding(true)}>+ Add A Plan</button>}
+            : <button className="ghost add" onClick={() => setAdding(true)}><Icon name="plus" />Add a plan</button>}
         </section>
         <Views slots={slots} focus={focus} />
         {!alone && <Details slots={slots} />}

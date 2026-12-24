@@ -4,7 +4,7 @@ export const POOLS = ["taxable", "trad", "roth", "hsa", "cash"] as const;
 export type Pool = (typeof POOLS)[number];
 
 export const POOL_COLORS: Record<Pool, string> = {
-  taxable: "#2f6db5", trad: "#9a6b1f", roth: "#2c7d42", hsa: "#7a57b8", cash: "#56606f",
+  taxable: "var(--brokerage)", trad: "var(--traditional)", roth: "var(--roth)", hsa: "var(--hsa)", cash: "var(--cash)",
 };
 
 const poolOf = (type: AccountType): Pool =>
