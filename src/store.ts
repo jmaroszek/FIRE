@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import {
   cancelAnalysisRequests, clearAnalysisState, clearStaleAnalyses, createAnalysisRunner, sweepKey,
-  type AnalysisState,
+  type AnalysisState, type TaxRise,
 } from "./analyses";
 import { ApiError, INSTALLED, api } from "./api";
 import { COMPARE_PALETTE } from "./constants";
@@ -158,7 +158,7 @@ interface AppState extends AnalysisState {
   runSensitivity: () => Promise<void>;
   runLevers: () => Promise<void>;
   runStress: (shockAge: number, duration: number) => Promise<void>;
-  runTaxRegime: (sunsetAge: number) => Promise<void>;
+  runTaxRegime: (rise: TaxRise) => Promise<void>;
   runLadderSavings: () => Promise<void>;
   runChoice: (question: Question) => Promise<void>;
   runProtection: () => Promise<void>;
@@ -694,7 +694,7 @@ export const useStore = create<AppState>((set, get) => {
     runSensitivity: () => runAnalysis("sensitivity", null),
     runLevers: () => runAnalysis("levers", null),
     runStress: (shockAge, duration) => runAnalysis("stress", { shockAge, duration }),
-    runTaxRegime: (sunsetAge) => runAnalysis("taxregime", { sunsetAge }),
+    runTaxRegime: (rise) => runAnalysis("taxregime", rise),
     runLadderSavings: () => runAnalysis("laddersavings", null),
     runChoice: (question) => runAnalysis("choice", { question }),
     runProtection: () => runAnalysis("protection", null),

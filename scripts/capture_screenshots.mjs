@@ -70,8 +70,9 @@ const SHOTS = {
   Healthcare: [["healthcare-01-overview", null]],
   Taxes: [
     ["taxes-01-overview", "Overview"],
-    ["taxes-02-required", "Required Withdrawals", "figures", "Required Against Spending"],
-    ["taxes-04-law", "If The Law Changes"],
+    ["taxes-05-without", "Overview", "Tax each year"],
+    ["taxes-02-required", "Required withdrawals", "figures", "Required withdrawals and your spending"],
+    ["taxes-04-law", "If taxes rise"],
   ],
   Compare: [
     ["compare-01-runs", "Side By Side", "Saved Runs"],
@@ -160,6 +161,10 @@ async function tab(page, label, shots) {
       await press(page, "main button", "Run The Test");
       await settle(page);
     }
+    if (name.includes("without")) {
+      await press(page, ".seg button", "Without conversions");
+      await settle(page);
+    }
     if (first !== "window") {
       // Lay the whole page out at once, so cropping never scrolls under the top bar.
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -197,7 +202,7 @@ try {
   if ("taxes-03-rmd-bomb".includes(only)) {
     const bomb = await browser.newPage();
     await open(bomb, "RMD Bomb");
-    await tab(bomb, "Taxes", [["taxes-03-rmd-bomb", "Required Withdrawals", "figures", "Required Against Spending"]]);
+    await tab(bomb, "Taxes", [["taxes-03-rmd-bomb", "Required withdrawals", "figures", "Required withdrawals and your spending"]]);
     await bomb.close();
   }
 

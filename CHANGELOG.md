@@ -5,6 +5,10 @@ Each entry below is its own commit, so any one of them can be reverted alone
 
 ## Unreleased
 
+- **A clearer Taxes tab.** Tax each year is one chart, split into the parts of your life with
+  the total for each, and it can show the same plan without Roth conversions. Tax rates have
+  their own chart in place of a second axis. If taxes rise lets you choose how much higher
+  taxes go, and shows the years in which the extra tax falls.
 - **Plans for couples.** A plan can include a spouse: joint tax brackets and limits, two
   paychecks and retirement dates, two Social Security benefits with the spousal top-up, and
   Medicare at each age. It can also plan for the years after the first death, when the
