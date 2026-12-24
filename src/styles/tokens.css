@@ -55,8 +55,8 @@
   --series-3: #94a544;
   --series-4: #8f7fd1;
   --series-5: #2aa898;
-  --series-6: #d29bb8;
-  --series-7: #c9a24d;
+  --series-6: #c39a45;
+  --series-7: #c0719a;
   --series-other: #7a7a7a;
   --ramp-0: #363636;
   --ramp-1: #4d6a80;
@@ -79,7 +79,7 @@
   --hsa: var(--series-4);
   --cash: var(--series-other);
   --pay: var(--series-5);
-  --benefit: var(--series-6);
+  --benefit: #d29bb8;
 
   /* The phases of a life: one hue, fading */
   --phase-work: #41535c;
@@ -150,11 +150,13 @@
   --problem-edge: rgba(177, 62, 60, 0.3);
   --problem-bg: rgba(197, 81, 80, 0.07);
   --series-1: #5a82a0;
-  --series-3: #7f9132;
+  --series-2: #b5562c;
+  --series-3: #8a9a3a;
   --series-4: #7f6fc4;
   --series-5: #1f9486;
-  --series-6: #b0648a;
-  --series-7: #a8812a;
+  --series-6: #a8812a;
+  --series-7: #b0648a;
+  --benefit: var(--series-7);
   --series-other: #84817d;
   --ramp-0: #e7e5e2;
   --ramp-1: #c3d5e2;

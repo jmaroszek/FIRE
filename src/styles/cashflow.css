@@ -1,5 +1,5 @@
 /* Cash flow: the money picture over the timeline, and the parts of its other views. */
-.cashflow { --cf-out: color-mix(in srgb, var(--series-1) 42%, transparent); --cf-drawn: color-mix(in srgb, var(--series-7) 38%, transparent); }
+.cashflow { --cf-out: color-mix(in srgb, var(--series-1) 42%, transparent); --cf-drawn: color-mix(in srgb, var(--series-6) 38%, transparent); }
 
 /* What comes in and goes out, above the phases and on their scale. */
 .cf-money { display: grid; grid-template-columns: calc(var(--name) + var(--amount) + var(--gap)) minmax(0, 1fr); column-gap: var(--gap); padding-top: 22px; }

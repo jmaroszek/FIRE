@@ -191,8 +191,9 @@ export const config: Partial<Config> = { displayModeBar: false, responsive: fals
 
 export function xValues(result: SimulateResult, axisMode: "age" | "year", extraPoint = true): number[] {
   const base = axisMode === "age" ? result.ages : result.years;
-  // fan series have T+1 points ([0] = today); ages/years have T
-  return extraPoint ? [base[0] - 1, ...base] : [...base];
+  // a balance series has one more point than there are years: the first is today, at your age
+  // now, and the last is the end of the final year
+  return extraPoint ? [...base, base[base.length - 1] + 1] : [...base];
 }
 
 /** The color of each account and income, the same on every chart. The values are in

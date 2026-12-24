@@ -9,7 +9,7 @@ import { tint } from "../../theme";
 import type { SimulateResult } from "../../types";
 import {
   CONTRIB_COLORS, CONTRIB_LABELS, FLOW_COLORS, POOL_COLORS, POOL_ORDER, Plot, SOURCE_COLORS,
-  baseLayout, config, lifeStageMarkers, type LifeMark,
+  baseLayout, config, lifeStageMarkers, type LifeMark, xValues
 } from "../chartShared";
 
 type AxisMode = "age" | "year";
@@ -171,14 +171,13 @@ export const WithdrawalsChart = React.memo(function WithdrawalsChart({ result, a
 /** What each kind of account holds, from today to the end of the plan. */
 export const WealthFlowsChart = React.memo(function WealthFlowsChart({ result, axisMode, birthYear, retirementAge }: FlowProps) {
   const { ages, layers, totals, marks } = useMemo(() => ({
-    // one more point than there are years: the first is today
-    ages: [result.ages[0] - 1, ...result.ages],
+    ages: xValues(result, "age"),
     ...stacked(POOL_ORDER.filter((k) => result.pool_medians_real?.[k])
       .map((k) => ({ key: k, label: POOL_LABELS[k], color: POOL_COLORS[k], values: result.pool_medians_real[k] })), 0),
     marks: retirementAge > result.ages[0] ? [{ age: retirementAge, label: "Retire" }] : [],
   }), [result, retirementAge]);
   if (!layers.length) return <p className="hint">Nothing is held in the typical outcome.</p>;
-  return <LayersChart label="Balance of each kind of account" shape="areas" at={ages[totals[totals.length - 1] > 1 ? totals.length - 1 : 0]}
+  return <LayersChart label="Balance of each kind of account" shape="areas" at={ages[totals[totals.length - 1] > 1 ? totals.length - 2 : 0]}
     {...{ ages, layers, totals, marks, axisMode, birthYear }} />;
 });
 
@@ -211,7 +210,7 @@ export const ConversionsChart = React.memo(function ConversionsChart({ rows, axi
     const found = new Map(rows.map((r) => [r.age, r]));
     return { ages: years, byAge: found, layers: [
       { key: "converted", label: "Converted", color: FLOW_COLORS.roth, values: years.map((a) => found.get(a)?.amount_real ?? 0) },
-      { key: "tax", label: "Tax", color: "var(--series-7)", values: years.map((a) => -(found.get(a)?.conversion_tax_real ?? 0)) },
+      { key: "tax", label: "Tax", color: "var(--series-6)", values: years.map((a) => -(found.get(a)?.conversion_tax_real ?? 0)) },
     ] };
   }, [rows]);
   const reading = (i: number): Reading[] => {
