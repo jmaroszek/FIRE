@@ -1,30 +1,20 @@
 // Small pieces the Housing views share.
 
 import React, { useState } from "react";
-import { InfoTip } from "../../components/ui";
+import Icon from "../../components/Icon";
 import { useFold } from "../../components/useFold";
-
-/** A setting on one line: what it is on the left, its control on the right. */
-export function SetRow(props: { label: string; info?: string; hint?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <label className="field set-row">
-      <span className="field-label">{props.label}{props.info && <InfoTip text={props.info} />}</span>
-      {props.hint && <span className="set-hint">{props.hint}</span>}
-      {props.children}
-    </label>
-  );
-}
 
 /** Settings that rarely change, folded behind a line that says what they are now. */
 export function More({ id, now, children }: { id: string; now: string; children: React.ReactNode }) {
   const [folded, fold] = useFold(`housing:${id}`, true);
   return (
-    <div className="set-more">
-      <button type="button" className="ghost" aria-expanded={!folded} onClick={() => fold(!folded)}>
-        <span className="chev" aria-hidden="true">▸</span>{folded ? <span className="set-now">{now}</span> : "Less"}
+    <>
+      <button type="button" className="row home-more" aria-expanded={!folded} onClick={() => fold(!folded)}>
+        <span className="row-words">Details<span className="row-sub">{now}</span></span>
+        <span className="chev"><Icon name="chevron-right" size={12} /></span>
       </button>
       {!folded && children}
-    </div>
+    </>
   );
 }
 

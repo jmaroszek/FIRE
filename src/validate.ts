@@ -309,7 +309,7 @@ const PLACES: [prefix: string, tab: string, view: string, label: string][] = [
   ["ltc", "healthcare", "", "Long-Term Care"],
   ["aca", "healthcare", "", "Insurance"],
   ["irmaa", "healthcare", "", "Medicare"],
-  ["housing", "housing", "home", "Your Home"],
+  ["housing", "housing", "home", "Your home"],
 ];
 
 /** Where to change a field, by its longest matching prefix, or null when it has no clear home. */

@@ -11,10 +11,10 @@ const POINT = 0.0025;
 interface Option { id: string; name: string; years: number; points: number; type: "fixed" | "arm" }
 
 const OPTIONS: Option[] = [
-  { id: "30", name: "30 Years", years: 30, points: 0, type: "fixed" },
-  { id: "20", name: "20 Years", years: 20, points: 0, type: "fixed" },
-  { id: "15", name: "15 Years", years: 15, points: 0, type: "fixed" },
-  { id: "point", name: "30 Years, 1 Point", years: 30, points: 1, type: "fixed" },
+  { id: "30", name: "30 years", years: 30, points: 0, type: "fixed" },
+  { id: "20", name: "20 years", years: 20, points: 0, type: "fixed" },
+  { id: "15", name: "15 years", years: 15, points: 0, type: "fixed" },
+  { id: "point", name: "30 years, 1 point", years: 30, points: 1, type: "fixed" },
   { id: "arm", name: "Adjustable", years: 30, points: 0, type: "arm" },
 ];
 
@@ -30,7 +30,7 @@ export default function Loans({ scenario: s, h }: { scenario: Scenario; h: Housi
   const [typed = {}, keep] = useKept<Record<string, number>>(`${s.name}:quotes`);
   const up = (patch: Partial<HousingConfig>) => setScenario({ ...s, housing: { ...h, ...patch } });
   const options = OPTIONS.some((o) => isPlan(o, h)) ? OPTIONS
-    : [{ id: "own", name: `${h.loan_term_years} Years${h.loan_type === "arm" ? ", Adjustable" : ""}${h.points > 0 ? `, ${h.points} Points` : ""}`,
+    : [{ id: "own", name: `${h.loan_term_years} years${h.loan_type === "arm" ? ", adjustable" : ""}${h.points > 0 ? `, ${h.points} points` : ""}`,
       years: h.loan_term_years, points: h.points, type: h.loan_type }, ...OPTIONS];
   // the plan's rate, before any points were paid to lower it
   const quoted = h.mortgage_rate + h.points * POINT;
@@ -47,15 +47,15 @@ export default function Loans({ scenario: s, h }: { scenario: Scenario; h: Housi
   const most = Math.max(...rows.map((r) => r.loan.loan + r.cost), 1);
 
   if (now.loan.loan <= 0) {
-    return <Section title="No Loan To Compare"><p className="hint">You put down the full price, so there is no mortgage.</p></Section>;
+    return <Section title="No loan to compare"><p className="hint">You put down the full price, so there is no mortgage.</p></Section>;
   }
   return (
-    <Section title={`Ways To Borrow ${fmtMoney(now.loan.loan)}`}
+    <Section title={`Ways to borrow ${fmtMoney(now.loan.loan)}`}
       info="Every loan starts at your plan's rate. A point is assumed to lower it by a quarter of a percent. Shorter loans often have a lower rate, so type the rates you are offered.">
       <div className="loans" role="table" aria-label="Loans">
         <div className="loan is-head" role="row">
           <span role="columnheader">Loan</span><span role="columnheader">Rate</span><span role="columnheader">Monthly</span>
-          <span role="columnheader">Cost Of Borrowing<InfoTip text="All the interest, and any points. The bar is everything you pay back: the loan itself, then what borrowing it costs." /></span>
+          <span role="columnheader">Cost of borrowing<InfoTip text="All the interest, and any points. The bar is everything you pay back: the loan itself, then what borrowing it costs." /></span>
           <span role="columnheader" aria-label="Choose" />
         </div>
         {rows.map(({ option: o, loan, later, cost }) => {
@@ -74,7 +74,7 @@ export default function Loans({ scenario: s, h }: { scenario: Scenario; h: Housi
                 </span>
                 <span className="loan-amount"><strong>{fmtMoney(cost)}</strong><span>{current ? "" : against(cost - now.cost)}</span></span>
               </span>
-              <span className="loan-use" role="cell">{current ? <span>In Your Plan</span>
+              <span className="loan-use" role="cell">{current ? <span>In your plan</span>
                 : <button type="button" aria-label={`Use: ${o.name}`} onClick={() => {
                     hold();
                     up({ mortgage_rate: rateOf(o), loan_term_years: o.years, points: o.points, loan_type: o.type });
