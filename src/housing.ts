@@ -5,12 +5,14 @@
 // record home with an annual approximation, so the Equity-Over-Time chart (engine
 // output) and these calculators can differ by a rounding. See docs/ASSUMPTIONS.md.
 
+import type { HousingConfig } from "./types";
+
 export interface LoanTerms {
   price: number; // today's $
   downPct: number;
   rate: number; // annual nominal
   termYears: number;
-  points?: number; // % of loan, paid up front
+  points?: number; // each is 1% of the loan, paid up front
   type?: "fixed" | "arm";
   armFixedYears?: number;
   armResetRate?: number;
@@ -74,9 +76,49 @@ export function amortize(t: LoanTerms): AmortResult {
     monthly: monthlyPayment(loan, t.rate, t.termYears),
     totalInterest,
     payoffYear,
-    upfront: t.price * t.downPct + loan * (t.points ?? 0),
+    upfront: t.price * t.downPct + loan * ((t.points ?? 0) / 100),
     schedule,
   };
+}
+
+/** The monthly payment once an adjustable loan changes its rate, or null when it never does. */
+export function laterPayment(t: LoanTerms): number | null {
+  if (t.type !== "arm" || !t.armFixedYears || t.armFixedYears >= t.termYears) return null;
+  const left = amortize(t).schedule[t.armFixedYears].balance;
+  return monthlyPayment(left, t.armResetRate ?? t.rate, t.termYears - t.armFixedYears);
+}
+
+/** What the home is worth and what is still owed on it, in today's dollars. The first entry
+ *  is today and entry i is the year you turn `now - 1 + i`, as in the projected results.
+ *  Null in years without the home. */
+export interface HomePath { worth: (number | null)[]; owed: (number | null)[] }
+
+/** The engine's own yearly projection of the home, so that a change shows while it is being
+ *  dragged. `prices` is the price level the plan projects; steady inflation stands in for it
+ *  until there is one. */
+export function homePath(h: HousingConfig, life: { now: number; horizon: number }, inflation: number, prices?: number[]): HomePath {
+  const years = life.horizon - life.now + 1;
+  const worth: (number | null)[] = Array(years + 1).fill(null);
+  const owed: (number | null)[] = Array(years + 1).fill(null);
+  const bought = h.owned ? 0 : Math.max(h.purchase_age - life.now, 0) + 1;
+  const sale = h.sale_age != null ? h.sale_age - life.now : null;
+  const last = sale != null && sale >= bought && sale <= years ? sale : years;
+  const growth = (1 + inflation) * (1 + h.appreciation_real);
+  const price = h.home_price * Math.pow(growth, Math.max(bought - 1, 0));
+  let left = h.owned ? h.owned_balance ?? 0 : price * (1 - h.down_payment_pct);
+  let rate = h.mortgage_rate;
+  let pay = h.owned ? h.owned_payment ?? 0 : annualPayment(left, rate, h.loan_term_years);
+  for (let t = bought; t <= last; t++) {
+    const level = prices?.[t] ?? Math.pow(1 + inflation, t);
+    worth[t] = (price * Math.pow(growth, t - bought)) / level;
+    owed[t] = left / level;
+    if (h.loan_type === "arm" && !h.owned && t - bought === h.arm_fixed_years && left > 0) {
+      rate = h.arm_reset_rate;
+      pay = annualPayment(left, rate, Math.max(h.loan_term_years - h.arm_fixed_years, 1));
+    }
+    left = Math.max(left - Math.min(pay - left * rate, left), 0);
+  }
+  return { worth, owed };
 }
 
 /** Whole years until a loan is gone, or Infinity if the payment never clears it. */
@@ -180,6 +222,10 @@ export interface RentVsBuyInput {
   rentGrowthReal?: number; // real rent growth (default 0)
   sellingCostsPct: number;
   years: number; // comparison horizon
+  points?: number; // each is 1% of the loan, paid up front
+  pmiRate?: number; // yearly, on the first balance, while under 20% down
+  /** An adjustable loan: how long the first rate lasts, and the rate after it. */
+  arm?: { fixedYears: number; rate: number };
 }
 
 export interface RentVsBuyResult {
@@ -197,8 +243,9 @@ export function rentVsBuy(p: RentVsBuyInput): RentVsBuyResult {
   const rentG = (1 + p.inflation) * (1 + (p.rentGrowthReal ?? 0)) - 1; // nominal rent growth
   const invR = (1 + p.inflation) * (1 + p.investReturnReal) - 1; // nominal invest return
   const loan = p.price * (1 - p.downPct);
-  const upfront = p.price * p.downPct + p.price * p.closingPct;
-  const pay = monthlyPayment(loan, p.rate, p.termYears);
+  const upfront = p.price * p.downPct + p.price * p.closingPct + loan * ((p.points ?? 0) / 100);
+  let rate = p.rate;
+  let pay = monthlyPayment(loan, rate, p.termYears);
 
   let bal = loan; // mortgage balance (nominal)
   let buySide = 0; // buyer's side investments when owning is cheaper than renting (nominal)
@@ -219,9 +266,15 @@ export function rentVsBuy(p: RentVsBuyInput): RentVsBuyResult {
     if (breakEvenYear === null && y > 0 && buyWealth >= rentWealth) breakEvenYear = y;
 
     if (y === p.years) break;
+    if (p.arm && y === p.arm.fixedYears && bal > 1e-9) {
+      rate = p.arm.rate;
+      pay = monthlyPayment(bal, rate, Math.max(p.termYears - y, 1));
+    }
     // advance one year: ownership costs vs rent, invest the difference, then grow.
+    const insured = p.downPct < 0.2 && bal > 0.78 * p.price;
     const ownCost =
-      pay * 12 +
+      (y < p.termYears ? pay * 12 : 0) +
+      (insured ? (p.pmiRate ?? 0) * loan : 0) +
       p.propertyTaxRate * homeVal +
       p.insuranceAnnual * Math.pow(1 + p.inflation, y) +
       p.maintenancePct * homeVal;
@@ -232,7 +285,7 @@ export function rentVsBuy(p: RentVsBuyInput): RentVsBuyResult {
 
     // amortize the mortgage one year (monthly)
     for (let m = 0; m < 12 && bal > 1e-9; m++) {
-      const interest = bal * (p.rate / 12);
+      const interest = bal * (rate / 12);
       bal -= Math.min(pay - interest, bal);
     }
     bal = Math.max(bal, 0);
@@ -240,4 +293,22 @@ export function rentVsBuy(p: RentVsBuyInput): RentVsBuyResult {
     buySide *= 1 + invR;
   }
   return { buyWealthReal, rentWealthReal, breakEvenYear };
+}
+
+/** The monthly rent above which buying leaves more after `p.years`, to the nearest $10.
+ *  0 when buying wins at any rent, null when it wins at none a home could cost. */
+export function breakEvenRent(p: Omit<RentVsBuyInput, "monthlyRent">): number | null {
+  const buyingWins = (monthlyRent: number) => {
+    const r = rentVsBuy({ ...p, monthlyRent });
+    return r.buyWealthReal[p.years] >= r.rentWealthReal[p.years];
+  };
+  let low = 0;
+  let high = p.price * 0.05;
+  if (buyingWins(low)) return 0;
+  if (!buyingWins(high)) return null;
+  while (high - low > 5) {
+    const middle = (low + high) / 2;
+    if (buyingWins(middle)) high = middle; else low = middle;
+  }
+  return Math.round(high / 10) * 10;
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { monthlyPayment, amortize, rentVsBuy, housingDerived } from "./housing";
+import { amortize, breakEvenRent, homePath, housingDerived, laterPayment, monthlyPayment, rentVsBuy } from "./housing";
+import { DEFAULT_HOUSING } from "./types";
 
 describe("monthlyPayment", () => {
   it("matches the closed-form mortgage formula", () => {
@@ -104,5 +105,75 @@ describe("housingDerived", () => {
     expect(housingDerived(cfg, 26, 90)!.events.map((e) => e.name)).toEqual(["Buy Home"]);
     const withSale = housingDerived({ ...cfg, sale_age: 55 }, 26, 90)!;
     expect(withSale.events.map((e) => e.name)).toEqual(["Buy Home", "Sell Home"]);
+  });
+});
+
+describe("laterPayment", () => {
+  const loan = { price: 400000, downPct: 0.2, rate: 0.05, termYears: 30, armFixedYears: 5, armResetRate: 0.09 };
+  it("is the payment after an adjustable loan changes its rate", () => {
+    const left = amortize({ ...loan, type: "arm" }).schedule[5].balance;
+    expect(laterPayment({ ...loan, type: "arm" })).toBeCloseTo(monthlyPayment(left, 0.09, 25), 6);
+  });
+  it("is null when the rate never changes", () => {
+    expect(laterPayment({ ...loan, type: "fixed" })).toBeNull();
+    expect(laterPayment({ ...loan, type: "arm", armFixedYears: 30 })).toBeNull();
+  });
+});
+
+describe("points", () => {
+  it("cost one percent of the loan each", () => {
+    const base = { price: 400000, downPct: 0.2, rate: 0.065, termYears: 30 };
+    expect(amortize({ ...base, points: 1 }).upfront - amortize(base).upfront).toBeCloseTo(3200, 6);
+  });
+});
+
+describe("homePath", () => {
+  const life = { now: 30, horizon: 90 };
+  const home = { ...DEFAULT_HOUSING, enabled: true, purchase_age: 35, home_price: 300000 };
+  it("holds nothing before the purchase, then the price and the loan", () => {
+    const p = homePath(home, life, 0.025);
+    expect(p.worth).toHaveLength(62);
+    expect(p.worth[5]).toBeNull();
+    // the year it is bought is priced at the start of that year
+    expect(p.worth[6]).toBeCloseTo(300000 / 1.025, 6);
+    expect(p.owed[6]! / p.worth[6]!).toBeCloseTo(0.8, 9);
+    expect(p.owed[36]).toBeCloseTo(0, 6);
+  });
+  it("starts today with a home that is owned, and ends the year before a sale", () => {
+    const p = homePath({ ...home, owned: true, owned_balance: 100000, owned_payment: 12000, sale_age: 50 }, life, 0.025);
+    expect([p.worth[0], p.owed[0]]).toEqual([300000, 100000]);
+    expect(p.worth[20]).not.toBeNull();
+    expect(p.worth[21]).toBeNull();
+  });
+});
+
+describe("breakEvenRent", () => {
+  const terms = {
+    price: 350000, downPct: 0.2, closingPct: 0.03, rate: 0.065, termYears: 30, propertyTaxRate: 0.017,
+    insuranceAnnual: 1673, maintenancePct: 0.01, inflation: 0.025, sellingCostsPct: 0.06, years: 10,
+    appreciationReal: 0, investReturnReal: 0.05,
+  };
+  const ahead = (monthlyRent: number) => {
+    const r = rentVsBuy({ ...terms, monthlyRent });
+    return r.buyWealthReal[10] - r.rentWealthReal[10];
+  };
+  it("is where buying and renting come out even", () => {
+    const even = breakEvenRent(terms)!;
+    expect(ahead(even + 20)).toBeGreaterThan(0);
+    expect(ahead(even - 20)).toBeLessThan(0);
+  });
+  it("is higher when mortgage insurance has to be paid", () => {
+    expect(breakEvenRent({ ...terms, downPct: 0.1, pmiRate: 0.01 })!).toBeGreaterThan(breakEvenRent({ ...terms, downPct: 0.1 })!);
+  });
+});
+
+describe("rentVsBuy after the loan", () => {
+  it("stops charging the payment once the loan is paid off", () => {
+    const base = {
+      price: 300000, downPct: 0.2, closingPct: 0.03, rate: 0.06, propertyTaxRate: 0, insuranceAnnual: 0, maintenancePct: 0,
+      appreciationReal: 0, inflation: 0, investReturnReal: 0, monthlyRent: 1000, sellingCostsPct: 0, termYears: 10,
+    };
+    const r = rentVsBuy({ ...base, years: 12 });
+    expect(r.buyWealthReal[12] - r.buyWealthReal[11]).toBeCloseTo(12000, 6); // the rent not paid
   });
 });
