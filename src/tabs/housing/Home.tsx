@@ -118,7 +118,7 @@ export default function Home({ scenario, h: saved }: { scenario: Scenario; h: Ho
             { name: "Mortgage insurance", note: "for the first years", value: cost.pmi, text: fmtMoney(cost.pmi), tone: "e" },
           ]} />
           {cost.mortgage > 0 && (Number.isFinite(paidOff)
-            ? outlives && <p className="hint">Paid off at {said(paidOff)}. After that, {fmtMoney(running)} a month.</p>
+            ? outlives && <p className="hint">Paid off {axisMode === "age" ? "at" : "in"} {said(paidOff)}. After that, {fmtMoney(running)} a month.</p>
             : <p className="hint">At this payment the mortgage is never paid off.</p>)}
           <div className="home-cash">
             <span>{owned ? "Yours today" : "Cash to buy"}</span>

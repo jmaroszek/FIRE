@@ -79,7 +79,8 @@ export default function AgeChart(p: Props) {
   };
   const step = count > 46 ? 10 : count > 12 ? 5 : 1;
   const ages = [];
-  for (let age = Math.ceil(p.from / step) * step; age <= last; age += step) ages.push(age);
+  // round numbers as they are written, which may be calendar years
+  for (let age = p.from; age <= last; age++) if (Number(p.label(age)) % step === 0) ages.push(age);
   const shown = hover == null || dragging ? null : p.readout(hover);
   const edge = (age: number) => (x(age) > 92 ? " is-left" : x(age) < 6 ? " is-right" : "");
 
