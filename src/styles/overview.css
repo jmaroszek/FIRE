@@ -10,15 +10,13 @@
 .answer h1 { margin: 0; font-size: var(--size-heading); font-weight: 400; color: var(--muted); }
 .answer-headline { margin-top: 2px; font-size: 44px; line-height: 1.2; min-height: 53px; letter-spacing: -0.5px; color: var(--fg); }
 .answer-headline strong { font-weight: 700; color: var(--strong); }
-.answer-detail { margin-top: 8px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
-.answer .answer-detail { margin-top: 8px; min-height: 3.1em; }
+.answer .answer-detail { margin-top: 8px; min-height: 1.55em; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
 .answer strong.is-verdict { font-weight: 700; color: var(--tone, var(--strong)); }
-.answer-act { margin-top: 14px; }
+.answer-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-height: var(--control); margin-top: 14px; }
 .overview-top .figures { gap: 16px 40px; }
 .overview-top .figures > div { max-width: 172px; }
 
 .tried { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0; }
-.answer .tried { margin-top: 14px; }
 .card > .tried { margin-bottom: 4px; padding: 0 0 12px; border-bottom: 1px solid var(--border); }
 
 /* ── Money over time ────────────────────────────────────────────────── */
@@ -63,6 +61,7 @@
 
 .money-readout { z-index: 4; display: flex; flex-direction: column; margin-left: 12px; color: var(--muted); font-size: var(--size-small); line-height: 1.5; }
 .money-readout strong { color: var(--strong); font-size: 18px; line-height: 1.4; }
+.money-readout em { font-style: normal; color: var(--fg); }
 .money-readout.is-left { transform: translateX(-100%); margin-left: -12px; }
 
 /* Each milestone hangs from the year it falls in. */
@@ -72,12 +71,11 @@
 .life-stem::before { content: ""; position: absolute; left: -2px; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
 .life-mark { position: absolute; padding-left: 8px; line-height: 24px; white-space: nowrap; color: var(--muted); cursor: default; }
 .life-mark.is-left { padding: 0 8px 0 0; }
+.life-mark.is-over { padding: 0 4px; }
 .life-mark strong { margin-right: 3px; color: var(--strong); font-variant-numeric: tabular-nums; }
 .life-marks li.is-on .life-mark { color: var(--strong); }
 .life-marks li.is-on .life-stem { background: var(--accent-line); }
 .life-marks li:focus-visible .life-mark { text-decoration: underline; text-underline-offset: 3px; }
-.life-detail { left: 0; bottom: calc(100% + 4px); font-size: 13px; line-height: 1.45; color: var(--fg); }
-.life-detail.is-left { left: auto; right: 0; }
 
 /* ── What to do next ────────────────────────────────────────────────── */
 .overview-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 20px; align-items: start; }
@@ -95,7 +93,7 @@
 .basic-list li { padding: 11px 0; }
 .basic-list li + li { border-top: 1px solid var(--border); }
 .basic-list li.is-done + .is-done { border-top: none; padding-top: 0; }
-.basic-title { display: flex; justify-content: space-between; gap: 12px; color: var(--strong); }
+.basic-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--strong); }
 .basic-title .link-action { white-space: nowrap; }
 .basic-detail { display: block; color: var(--muted); max-width: 68ch; }
 .basic-list .is-done { display: flex; align-items: center; gap: 8px; color: var(--muted); }

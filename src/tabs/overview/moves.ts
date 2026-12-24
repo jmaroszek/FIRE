@@ -20,7 +20,7 @@ export function effectOf(move: LeverMove, base: LeversResult, threshold: number)
   if (now != null && was == null) return `Retire at ${now}`;
   if (move.delta <= 0 || (base.base_success >= threshold && move.delta < WORTH_SHOWING)) return null;
   const [before, after] = [fmtChance(base.base_success), fmtChance(move.success)];
-  return before === after ? null : `${before} → ${after}`;
+  return before === after ? null : `${before} to ${after}`;
 }
 
 export const movesToShow = (levers: LeversResult, threshold: number): ShownMove[] =>

@@ -88,7 +88,7 @@ export function figuresFor(stage: Stage, s: Scenario, result: SimulateResult): F
   const worth: Figure = {
     label: "Net worth", value: fmtMoney(total),
     sub: debts > 0 || home
-      ? [`${fmtShort(invested(s))} saved`, home && `${fmtShort(equity!)} in your home`, debts > 0 && `${fmtShort(debts)} owed`]
+      ? [`${fmtShort(invested(s))} saved`, home && `${fmtShort(equity!)} home`, debts > 0 && `${fmtShort(debts)} owed`]
           .filter(Boolean).join(", ")
       : "All in your accounts",
   };

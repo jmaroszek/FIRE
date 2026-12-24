@@ -19,13 +19,13 @@ describe("effectOf", () => {
     expect(effectOf(move(near, 0.86, 51), near, 0.9)).toBeNull();
   });
   it("shows the odds before and after when the date stays", () => {
-    expect(effectOf(move(near, 0.93, 51), near, 0.9)).toBe("88% → 93%");
+    expect(effectOf(move(near, 0.93, 51), near, 0.9)).toBe("88% to 93%");
     expect(effectOf(move(near, 0.882, 51), near, 0.9)).toBeNull();
   });
   it("leaves out small gains once the plan meets its target", () => {
     const safe = base(0.95, 58);
     expect(effectOf(move(safe, 0.96, 58), safe, 0.9)).toBeNull();
-    expect(effectOf(move(safe, 0.98, 58), safe, 0.9)).toBe("95% → 98%");
+    expect(effectOf(move(safe, 0.98, 58), safe, 0.9)).toBe("95% to 98%");
   });
 });
 

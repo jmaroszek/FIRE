@@ -53,12 +53,12 @@ describe("placeLabels", () => {
   it("hangs a crowd of labels on both sides to save rows", () => {
     const ages = [36, 36, 43, 54, 56, 59, 60, 61, 65, 66, 67, 68, 75, 86];
     const placed = clear(ages.map((age) => ({ x: (age - 34) * 19, width: 170 })), 1120);
-    expect(lanesOf(placed)).toBeLessThanOrEqual(5);
-    expect(new Set(placed.map((p) => p.side))).toEqual(new Set(["left", "right"]));
+    expect(lanesOf(placed)).toBeLessThanOrEqual(7);
+    expect(new Set(placed.map((p) => p.side))).toEqual(new Set(["left", "right", "over"]));
   });
   it("keeps a label at the end of life inside the chart", () => {
     const [placed] = clear([{ x: 580, width: 150 }], 600);
-    expect(placed.left).toBe(430);
+    expect(placed).toEqual({ lane: 0, left: 450, side: "over" });
   });
   it("handles nothing to place", () => {
     expect(placeLabels([], 600)).toEqual([]);

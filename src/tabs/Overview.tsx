@@ -7,7 +7,7 @@ import { leversKey, maxSpendKey, useStore } from "../store";
 import { retireAt } from "../timeline";
 import type { Scenario, SimulateResult, Snapshot } from "../types";
 import { verdictTone } from "../verdict";
-import { WORKING, answerFor, figuresFor } from "./overview/answer";
+import { WORKING, answerFor, figuresFor, type Answer } from "./overview/answer";
 import { Basics } from "./overview/Basics";
 import { MoneyChart } from "./overview/MoneyChart";
 import { Moves } from "./overview/Moves";
@@ -53,7 +53,7 @@ export default function Overview() {
   const [span, setSpan] = useState<Span>("whole");
   const [tried, setTried] = useState<Tried | null>(null);
   // While a change is worked out, the last answer and chart for this plan stay, dimmed.
-  const lastAnswer = useRef<{ plan: string; stage: Stage; headline: React.ReactNode } | null>(null);
+  const lastAnswer = useRef<{ plan: string; stage: Stage; answer: Answer } | null>(null);
   const lastRun = useRef<{ s: Scenario; result: SimulateResult } | null>(null);
   if (scenario && result) lastRun.current = { s: scenario, result };
   const run = lastRun.current?.s.name === scenario?.name ? lastRun.current : null;
@@ -63,11 +63,11 @@ export default function Overview() {
   const s = scenario;
   const levers = leversFresh ? st.levers : null;
   const spend = spendFresh ? st.maxspend : null;
-  const answer = answerFor(stage, s, result, levers, spend);
-  const settled = answer.headline !== WORKING;
-  if (settled) lastAnswer.current = { plan: s.name, stage, headline: answer.headline };
-  const previous = !settled && lastAnswer.current?.plan === s.name && lastAnswer.current.stage === stage
-    ? lastAnswer.current.headline : null;
+  const next = answerFor(stage, s, result, levers, spend);
+  const settled = result != null && next.headline !== WORKING;
+  if (settled) lastAnswer.current = { plan: s.name, stage, answer: next };
+  const answer = lastAnswer.current?.plan === s.name && lastAnswer.current.stage === stage ? lastAnswer.current.answer : next;
+  const updating = answer !== next ? " is-updating" : "";
   const tone = result ? `tone-${verdictTone(result.success_ci.rate, s.sim.success_threshold)}` : "";
 
   const basics = foundations(s, result);
@@ -100,17 +100,16 @@ export default function Overview() {
       <div className="overview-top">
         <header className={`answer ${tone}`}>
           <h1>{answer.question}</h1>
-          <p className={`answer-headline${previous ? " is-updating" : ""}`} role="status" aria-busy={!settled}>
-            {previous ?? answer.headline}
-          </p>
-          <p className="answer-detail">{answer.detail}</p>
-          {answer.better != null && (
-            <button type="button" className="answer-act"
-              onClick={() => retire(answer.better!)}>
-              Plan for {answer.better}
-            </button>
+          <p className={`answer-headline${updating}`} role="status" aria-busy={!settled}>{answer.headline}</p>
+          <p className={`answer-detail${updating}`}>{answer.detail}</p>
+          {(answer.better != null || undoable?.by === "age") && (
+            <div className="answer-next">
+              {answer.better != null && (
+                <button type="button" disabled={!settled} onClick={() => retire(answer.better!)}>Plan for {answer.better}</button>
+              )}
+              {undoable?.by === "age" && triedNote}
+            </div>
           )}
-          {undoable?.by === "age" && triedNote}
         </header>
         {run && <div className={result ? "" : "is-updating"}><Figures items={figuresFor(stageOf(run.s), run.s, run.result)} /></div>}
       </div>

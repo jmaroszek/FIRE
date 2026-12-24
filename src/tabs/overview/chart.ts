@@ -50,50 +50,60 @@ export const bandPath = (upper: readonly Point[], lower: readonly Point[]): stri
   `${smoothPath(upper)}${smoothPath([...lower].reverse(), "L")}Z`;
 
 export interface Mark { x: number; width: number }
-export interface Placed { lane: number; left: number; side: "left" | "right" }
+export interface Placed { lane: number; left: number; side: "left" | "right" | "over" }
 
 const GAP = 14;
 
-/** Put every label on the first row where no two labels meet and no line from the axis
- *  down to a label runs through another one. Marks `from` up to `to` have theirs on the
- *  left of the line and go in order. The rest have it on the right, from the far end in,
- *  so that both kinds step down toward the middle of a crowd. */
-function placeFrom(marks: readonly Mark[], total: number, from: number, to: number) {
-  const placed: (Placed & { x: number; right: number })[] = [];
-  let crossings = 0;
-  const crosses = (x: number, label: { left: number; right: number }) => x > label.left + 1 && x < label.right - 1;
-  const lefts = [...marks.keys()].slice(from, to);
-  const order = [...lefts, ...[...marks.keys()].filter((i) => i < from || i >= to).reverse()];
-  for (const i of order) {
-    const { x, width } = marks[i];
-    const toRight = { side: "right" as const, left: x };
-    const toLeft = { side: "left" as const, left: x - width };
-    const inside = (i >= from && i < to ? [toLeft, toRight] : [toRight, toLeft]).find((o) => o.left >= 0 && o.left + width <= total);
-    // too wide for either side: keep it in the chart, across its own line
-    const side = inside ?? { ...toRight, left: Math.max(0, Math.min(x, total - width)) };
-    const me = { ...side, x, right: side.left + width };
-    const others = placed.filter(Boolean);
-    const fits = (lane: number) => others.every((o) => (o.lane === lane
-      ? me.right + GAP <= o.left || o.right + GAP <= me.left
-      : o.lane > lane ? !crosses(o.x, me) : !crosses(x, o)));
-    const free = lanesOf(others);
-    const lane = [...Array(free + 1).keys()].find(fits);
-    if (lane === undefined) crossings++;
-    placed[i] = { ...me, lane: lane ?? free };
-  }
-  return { crossings, lanes: lanesOf(placed), labels: placed.map(({ lane, left, side }): Placed => ({ lane, left, side })) };
-}
-
 export const lanesOf = (placed: readonly { lane: number }[]): number => Math.max(-1, ...placed.map((p) => p.lane)) + 1;
 
-/** A place for each label, on as few rows as can be found. `marks` are in order of `x`. */
-export function placeLabels(marks: readonly Mark[], total: number): Placed[] {
-  let best = placeFrom(marks, total, 0, 0);
-  for (let from = 0; from < marks.length; from++) {
-    for (let to = from + 1; to <= marks.length; to++) {
-      const next = placeFrom(marks, total, from, to);
-      if (next.crossings < best.crossings || (next.crossings === best.crossings && next.lanes < best.lanes)) best = next;
+/** Rows for labels whose sides are chosen, or null when two of them would each run through
+ *  the other's line. A line that passes under a label has to end on a row above it. */
+function rowsFor(labels: readonly (Mark & { left: number; right: number })[]): number[] | null {
+  const under = (x: number, label: { left: number; right: number }) => x > label.left + 1 && x < label.right - 1;
+  const above = labels.map((label, i) => labels.flatMap((o, j) => (j !== i && under(o.x, label) ? [j] : [])));
+  const rows: number[] = [];
+  let left = [...labels.keys()];
+  while (left.length) {
+    const ready = left.filter((i) => above[i].every((j) => rows[j] !== undefined));
+    if (!ready.length) return null;
+    for (const i of ready) {
+      let row = Math.max(-1, ...above[i].map((j) => rows[j])) + 1;
+      const taken = (r: number) => labels.some((o, j) => rows[j] === r
+        && o.left < labels[i].right + GAP && labels[i].left < o.right + GAP);
+      while (taken(row)) row++;
+      rows[i] = row;
     }
+    left = left.filter((i) => rows[i] === undefined);
   }
-  return best.labels;
+  return rows;
+}
+
+/** A place for each label, to the right or left of its line or under it, on as few rows as a short
+ *  search finds: a run of labels is turned to the left, then single ones while that helps. */
+export function placeLabels(marks: readonly Mark[], total: number): Placed[] {
+  type Try = { turned: boolean[]; score: number; placed: Placed[] };
+  const attempt = (turned: boolean[]): Try => {
+    const labels = marks.map(({ x, width }, i) => {
+      // near the right edge a label slides back under its own line instead
+      const side = turned[i] && x >= width ? "left" as const : x + width <= total ? "right" as const : "over" as const;
+      const left = side === "left" ? x - width : Math.max(0, Math.min(x, total - width));
+      return { x, width, side, left, right: left + width };
+    });
+    const rows = rowsFor(labels);
+    const placed = labels.map(({ left, side }, i): Placed => ({ lane: rows ? rows[i] : i, left, side }));
+    // fewer rows first, then less line to follow
+    const depth = placed.reduce((sum, o) => sum + o.lane, 0);
+    return { turned, placed, score: (rows ? 0 : 1e6) + lanesOf(placed) * 1000 + depth };
+  };
+  const all = [...marks.keys()];
+  let best = attempt(all.map(() => false));
+  const consider = (turned: boolean[]) => {
+    const next = attempt(turned);
+    if (next.score >= best.score) return false;
+    best = next;
+    return true;
+  };
+  for (const from of all) for (const to of all.slice(from)) consider(all.map((i) => i >= from && i <= to));
+  while (all.some((i) => consider(best.turned.map((t, j) => (j === i ? !t : t))))) { /* until nothing helps */ }
+  return best.placed;
 }

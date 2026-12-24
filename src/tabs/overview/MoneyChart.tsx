@@ -195,6 +195,7 @@ export function MoneyChart(props: MoneyChartProps) {
         {i != null && !retire.dragging && (
           <div className={`chart-tip money-readout${x(shownAge!) > width * 0.6 ? " is-left" : ""}`} style={{ left: x(shownAge!), top: TOP + 8 }} role="status">
             <span>{i === 0 ? "Today" : props.fullLabel(shownAge!)}</span>
+            {mark != null && marks[mark] && <em>{marks[mark].label}{marks[mark].detail && `. ${marks[mark].detail}`}</em>}
             <strong>{i === 0 ? fmtMoney(fan.p50[0]) : fmtAbout(fan.p50[i])}</strong>
             {i > 0 && <span>Half of futures: {fmtShort(fan.p25[i])} to {fmtShort(fan.p75[i])}</span>}
             {i > 0 && <span>1 in 20 is below {fmtShort(fan.p5[i])}</span>}
@@ -204,16 +205,12 @@ export function MoneyChart(props: MoneyChartProps) {
       <ol className="life-marks" style={{ height: lanesOf(places) * LANE }}>
         {marks.map((m, k) => (
           <li key={`${m.age}-${m.label}`} className={mark === k ? "is-on" : ""} tabIndex={0}
+            aria-label={[props.fullLabel(m.age), m.label, m.detail].filter(Boolean).join(". ")}
             onPointerEnter={() => setMark(k)} onPointerLeave={() => setMark(null)}
             onFocus={() => setMark(k)} onBlur={() => setMark(null)}>
-            <span className="life-stem" style={{ left: x(m.age), height: places[k].lane * LANE + 12 }} />
+            <span className="life-stem" style={{ left: x(m.age), height: places[k].lane * LANE + (places[k].side === "over" ? 3 : 12) }} />
             <span className={`life-mark is-${places[k].side}`} style={{ left: places[k].left, top: places[k].lane * LANE }}>
               <strong>{props.label(m.age)}</strong> {m.label}
-              {mark === k && (
-                <span className={`chart-tip life-detail${places[k].left > width * 0.6 ? " is-left" : ""}`}>
-                  {props.fullLabel(m.age)}{m.detail && <><br />{m.detail}</>}
-                </span>
-              )}
             </span>
           </li>
         ))}
