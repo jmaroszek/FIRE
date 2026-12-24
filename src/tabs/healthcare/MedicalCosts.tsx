@@ -59,7 +59,7 @@ export default function MedicalCosts({ scenario }: { scenario: Scenario }) {
           const id = `medical-${lane.parts[0].index}`;
           const mine = new Set(lane.parts.map((p) => p.index));
           return (
-            <StreamRow key={id} id={id} edit={edit} lane={lane} items={streams} put={put} color="#bc8cff" step={250} isNew={added === id}
+            <StreamRow key={id} id={id} edit={edit} lane={lane} items={streams} put={put} color="var(--series-4)" step={250} isNew={added === id}
               copy={(x) => ({ ...x, id: null })} remove={() => setScenario(put(streams.filter((_, i) => !mine.has(i))))}
               extra={<Field label="Rises Faster Than Inflation By" info={A.cpiPlus}>
                 <PercentInput value={lane.parts[0].item.extra_inflation} step={0.25}
@@ -89,7 +89,7 @@ export default function MedicalCosts({ scenario }: { scenario: Scenario }) {
                 <button type="button" className="ghost danger" onClick={() => { setOpen(null); setScenario(withCare({ enabled: false })); }}>Delete</button>
               </div>
             </>}>
-            <Bar start={care.onset_age} end={careEnd} color="#f0883e" title="Long-term care" selected={open === "care"}
+            <Bar start={care.onset_age} end={careEnd} color="var(--series-2)" title="Long-term care" selected={open === "care"}
               onDrag={(edge, age) => preview(edge === "end" ? withCare({ duration_years: Math.max(1, age - care.onset_age + 1) })
                 : withCare({ onset_age: Math.min(Math.max(age, earliest), careEnd), duration_years: careEnd - Math.min(Math.max(age, earliest), careEnd) + 1 }))}
               onMove={(age) => preview(withCare({ onset_age: Math.min(Math.max(age, earliest), life.horizon) }))}

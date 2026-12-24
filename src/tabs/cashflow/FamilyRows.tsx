@@ -7,10 +7,10 @@ import { fmtShort } from "../../format";
 import { ADULT_AGE, CHILDCARE_END_AGE, NO_COLLEGE_SAVINGS, childAges, collegeSavingUntil } from "../../family";
 import type { Child, CollegeSavings, Relocation, Scenario, SimulateResult } from "../../types";
 
-const HOME = "#e3b341";
-const CARE = "#db6d28";
-const COLLEGE = "#f0883e";
-const MOVE = "#a5d6ff";
+const HOME = "var(--series-7)";
+const CARE = "var(--series-2)";
+const COLLEGE = "var(--series-2)";
+const MOVE = "var(--series-6)";
 
 export function ChildRow({ edit, scale, index, isNew }: { edit: Edit; scale: Scale; index: number; isNew: boolean }) {
   const { s } = edit;

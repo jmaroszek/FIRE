@@ -1,4 +1,5 @@
 // Outcome distributions and robustness: histograms, ruin age, surface, tornado, survival.
+import { tint } from "../../theme";
 import React from "react";
 import type { Data, Layout, Shape } from "plotly.js";
 import type {
@@ -32,7 +33,7 @@ export const HistogramChart = React.memo(function HistogramChart(props: {
   clampOverflow?: boolean;
 }) {
   const unit = props.unit ?? "money";
-  const color = props.color ?? "rgba(88,166,255,0.55)";
+  const color = props.color ?? tint("var(--series-1)", 55);
   const bins = props.bins;
   const values = bins && props.clampOverflow
     ? props.values.map((v) => Math.min(v, bins.end - bins.size / 2))
@@ -60,7 +61,7 @@ export const HistogramChart = React.memo(function HistogramChart(props: {
     annotations.push({
       x: bins.end - bins.size / 2, y: 1, yref: "paper" as const, yanchor: "bottom" as const,
       xanchor: "center" as const, text: `${compact}+`, showarrow: false,
-      font: { color: "#8b949e", size: 10 },
+      font: { color: "var(--mark-words)", size: 10 },
     });
   }
   return (
@@ -70,7 +71,7 @@ export const HistogramChart = React.memo(function HistogramChart(props: {
         ...(bins
           ? { xbins: { start: bins.start, end: bins.end, size: bins.size }, autobinx: false }
           : { nbinsx: 40 }),
-        marker: { color, line: { color: "#1c2128", width: 0.5 } },
+        marker: { color, line: { color: "var(--panel-2)", width: 0.5 } },
         hovertemplate: `${hoverX}<br>%{y} futures<extra></extra>`,
       } as Data]}
       layout={{
@@ -110,7 +111,7 @@ export const RuinAgeChart = React.memo(function RuinAgeChart(props: {
     <Plot
       data={[{
         x: ages, y: counts, type: "bar",
-        marker: { color: "#ff7b72" },
+        marker: { color: "var(--bad)" },
         customdata: cumulative,
         hovertemplate: "Age %{x}<br>%{y} futures run out here<br>%{customdata} have run out by this age<extra></extra>",
       }]}
@@ -136,7 +137,7 @@ export const SurfaceHeatmap = React.memo(function SurfaceHeatmap(props: {
     {
       x, y, z: matrix, type: "heatmap",
       zmin: 0, zmax: 1,
-      colorscale: [[0, "#7d1f1f"], [Math.max(0.01, Math.min(0.99, threshold)), "#d29922"], [1, "#2ea043"]],
+      colorscale: [[0, "var(--ramp-0)"], [Math.max(0.01, Math.min(0.99, threshold)), "var(--ramp-2)"], [1, "var(--ramp-4)"]],
       colorbar: { tickformat: ".0%", title: { text: "Success", side: "right" } },
       hovertemplate: `Retire %{x} · spend %{y}% of plan<br>%{z:.0%} success<extra></extra>`,
     } as Data,
@@ -178,7 +179,7 @@ export const TornadoChart = React.memo(function TornadoChart(props: { data: Sens
     <Plot
       data={[{
         type: "bar", orientation: "h", y: labels, x: widths, base: bases,
-        marker: { color: "rgba(88,166,255,0.7)", line: { color: ACCENT, width: 1 } },
+        marker: { color: tint("var(--series-1)", 70), line: { color: ACCENT, width: 1 } },
         customdata,
         hovertemplate:
           "<b>%{y}</b><br>%{customdata[0]}: %{customdata[1]:.1%}<br>%{customdata[2]}: %{customdata[3]:.1%}<extra></extra>",
@@ -188,11 +189,11 @@ export const TornadoChart = React.memo(function TornadoChart(props: { data: Sens
         hovermode: "closest",
         shapes: [{
           type: "line", x0: base_success, x1: base_success, y0: -0.5, y1: rows.length - 0.5,
-          line: { color: "#8b949e", width: 1.5, dash: "dash" },
+          line: { color: "var(--mark-words)", width: 1.5, dash: "dash" },
         }],
         annotations: [{
           x: base_success, y: rows.length - 0.5, yanchor: "bottom", text: "Your Plan",
-          showarrow: false, font: { color: "#8b949e", size: 11 },
+          showarrow: false, font: { color: "var(--mark-words)", size: 11 },
         }] as Layout["annotations"],
         xaxis: { ...baseLayout.xaxis, showspikes: false, tickformat: ".0%", nticks: 6, range, title: { text: "Success Rate" } },
         yaxis: { ...baseLayout.yaxis, automargin: true },
@@ -211,13 +212,13 @@ export const SurvivalChart = React.memo(function SurvivalChart(props: {
   return (
     <SeriesChart x={x} axisMode={props.axisMode} yFormat="percent"
       series={[
-        { name: "Still Funded", values: props.result.survival_curve, color: "#3fb950", fill: true },
+        { name: "Still Funded", values: props.result.survival_curve, color: "var(--series-1)", fill: true },
         ...(props.result.longevity
-          ? [{ name: "Chance You Are Alive", values: props.result.longevity.alive, color: "#8b949e" }]
+          ? [{ name: "Chance You Are Alive", values: props.result.longevity.alive, color: "var(--mark-words)" }]
           : []),
       ]}
-      refLines={props.threshold != null ? [{ value: props.threshold, label: "Your Target", color: "#d29922" }] : []}
-      markers={lifeStageMarkers(props.axisMode, props.birthYear, [{ age: props.retirementAge, label: "Retire", color: "#d29922" }], props.result.ages[0])} title="" />
+      refLines={props.threshold != null ? [{ value: props.threshold, label: "Your Target" }] : []}
+      markers={lifeStageMarkers(props.axisMode, props.birthYear, [{ age: props.retirementAge, label: "Retire" }], props.result.ages[0])} title="" />
   );
 });
 
@@ -229,14 +230,14 @@ export const HistoryChart = React.memo(function HistoryChart(props: {
   const failed = years.map((_, i) => i).filter((i) => failedAge[i] != null);
   const data: Data[] = [{
     x: years, y: ending.map((v) => Math.max(v, 0)), type: "bar", name: "Ending Net Worth",
-    marker: { color: "rgba(63,185,80,0.55)" },
+    marker: { color: tint("var(--series-1)", 55) },
     hovertemplate: "Retired in %{x}<br>ends with %{y:$,.3s} in today's $<extra></extra>",
   }];
   if (failed.length) {
     data.push({
       x: failed.map((i) => years[i]), y: failed.map(() => 0), type: "scatter", mode: "markers",
       name: "Ran Short", customdata: failed.map((i) => failedAge[i] as number),
-      marker: { color: "#ff7b72", symbol: "x", size: 9 },
+      marker: { color: "var(--bad)", symbol: "x", size: 9 },
       hovertemplate: "Retired in %{x}<br>ran short at age %{customdata}<extra></extra>",
     });
   }

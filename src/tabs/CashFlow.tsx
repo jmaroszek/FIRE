@@ -11,6 +11,7 @@ import Protection from "./cashflow/Protection";
 import RetirementSpending from "./cashflow/RetirementSpending";
 import SocialSecurity from "./cashflow/SocialSecurity";
 import TimelineView from "./cashflow/TimelineView";
+import "../styles/cashflow.css";
 
 type View = "timeline" | "social" | "spending" | "stress";
 

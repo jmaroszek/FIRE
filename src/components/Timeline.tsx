@@ -4,6 +4,7 @@
 import React, { createContext, useContext, useRef, useState } from "react";
 import type { Life, Phase, Ranged } from "../timeline";
 import { NumberInput } from "./ui";
+import "../styles/timeline.css";
 
 export interface Scale extends Life {
   phases: Phase[];

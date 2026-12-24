@@ -48,12 +48,12 @@ export default function Home({ scenario, h: saved }: { scenario: Scenario; h: Ho
       <Timeline scale={scale} className="is-short">
         <Row name={null} className="tl-axis"><Axis /></Row>
         <Row name={<span className="tl-quiet">You Own It</span>}>
-          <Bar start={start} end={(h.sale_age ?? life.horizon + 1) - 1} color="#3fb950" title="You own the home"
+          <Bar start={start} end={(h.sale_age ?? life.horizon + 1) - 1} color="var(--series-1)" title="You own the home"
             label={h.sale_age != null ? `Sold at ${scale.label(h.sale_age)}` : undefined}
             onDrag={(edge, age) => { if (edge === "end" || !owned) drag(edge, age); }} onDone={commit} />
         </Row>
         {hasLoan && <Row name={<span className="tl-quiet">Mortgage</span>}>
-          <Bar start={start} end={Math.min(paidOff, h.sale_age ?? Infinity, life.horizon + 1) - 1} color="#ff7b72"
+          <Bar start={start} end={Math.min(paidOff, h.sale_age ?? Infinity, life.horizon + 1) - 1} color="var(--series-2)"
             title="Mortgage payments" />
         </Row>}
       </Timeline>
