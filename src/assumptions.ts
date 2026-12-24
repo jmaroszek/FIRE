@@ -12,11 +12,12 @@ export const A = {
   policy: "Each year's spending is taken from the top of the list first. The plan fails in the first year it cannot be covered.",
   hsa: "How much of your medical spending the HSA pays, free of tax. From 65 it can pay for anything, and is then taxed like a traditional IRA.",
   hsaBuffer: "Kept as cash for medical bills soon to come. The rest of the HSA is invested in your mix.",
-  accountFlows: "What goes into each account while you work, and what comes out later, in today's dollars. Required withdrawals are under Taxes.",
+  contributions: "The middle outcome, in today's dollars, your employer's match included. Money taken out while you still work is below the line.",
+  withdrawals: "What a typical year takes from each account, in today's dollars, for spending and tax. Required is what the IRS makes you take out of traditional accounts. Any part you do not need goes to brokerage.",
   accessibility: "What you could spend each year without a penalty. Before 59½ this has to cover everything.",
   earlyAccess: "Two legal ways to reach traditional money before 59½ without the 10% penalty. With the Rule of 55, leaving a job at 55 or later opens that employer's 401(k). With 72(t), you commit to a fixed yearly payment until 59½, and for at least five years.",
   ladder: "Money you move is taxed as income that year, and can be spent without a penalty five years later, or from 59½. Moving it in years when your income is low costs the least tax.",
-  drawdown: "The deepest fall in what you own along the way, after inflation. This is what you would have to sit through without selling.",
+  drawdown: "The deepest fall of your investments along the way, after inflation. This is what you would have to sit through without selling.",
 
   // Cash flow
   ss: "Your ssa.gov statement assumes that you work until you claim, so it is too high if you retire early. The estimate uses your 35 best years in this plan, and counts the years without pay as zero.",
