@@ -135,37 +135,34 @@ export const SpendingDepthChart = React.memo(function SpendingDepthChart(props: 
   );
 });
 
+/** Spending in each year of retirement: a typical future, and how far a bad one cuts it. */
 export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(props: {
-  result: SimulateResult; axisMode: "age" | "year";
-  retirementAge: number; birthYear?: number; height?: number;
+  result: SimulateResult; axisMode: "age" | "year"; retirementAge: number;
 }) {
   const fan = props.result.expenses_fan_real;
-  if (!fan || !fan.p50) return null;
-  const x = props.axisMode === "age" ? [...props.result.ages] : [...props.result.years];
-  const markers = lifeStageMarkers(props.axisMode, props.birthYear,
-    [{ age: props.retirementAge, label: "Retire" }], props.result.ages[0]);
+  if (!fan?.p50) return null;
+  const from = Math.max(props.result.ages.findIndex((age) => age >= props.retirementAge), 0);
+  // each year is drawn as a step, so the last one needs an end of its own
+  const years = (props.axisMode === "age" ? props.result.ages : props.result.years).slice(from);
+  const x = [...years, years[years.length - 1] + 1];
+  const steps = (values: number[]) => [...values.slice(from), values[values.length - 1]];
+  const line = { shape: "hv" as const };
+  const hover = (name: string) => `${name}: %{y:$,.3~s}<extra></extra>`;
   const data: Data[] = [
-    // faint shading of the downside zone (1-in-4 bad case, p25, up to the median)
-    { x, y: fan.p25, type: "scatter", mode: "lines", line: { width: 0 },
-      hoverinfo: "skip", showlegend: false },
-    { x, y: fan.p50, type: "scatter", mode: "lines", fill: "tonexty",
-      fillcolor: tint(ACCENT, 9), line: { width: 0 }, hoverinfo: "skip", showlegend: false },
-    { x, y: fan.p25, type: "scatter", mode: "lines", name: "Worst 25%",
-      line: { color: "var(--bad)", width: 1.5, dash: "dash" },
-      hovertemplate: "Worst 25%: %{y:$,.0f}<extra></extra>" },
-    { x, y: fan.p50, type: "scatter", mode: "lines", name: "Typical",
-      line: { color: ACCENT, width: 2 },
-      hovertemplate: "Typical: %{y:$,.0f}<extra></extra>" },
+    { x, y: steps(fan.p25), type: "scatter", mode: "lines", name: "Bad markets, 1 in 4",
+      line: { ...line, color: "var(--series-2)", width: 1.5 }, hovertemplate: hover("Bad markets") },
+    { x, y: steps(fan.p50), type: "scatter", mode: "lines", name: "Typical", fill: "tonexty", fillcolor: tint("var(--series-2)", 14),
+      line: { ...line, color: ACCENT, width: 2 }, hovertemplate: hover("Typical") },
   ];
   return (
     <Plot
       data={data}
       layout={{
-        ...baseLayout, height: props.height ?? 220, hovermode: "x unified",
-        showlegend: true, legend: { ...baseLayout.legend, orientation: "h", x: 0, y: 1.02, yanchor: "bottom" },
-        shapes: markers.shapes, annotations: markers.annotations as Layout["annotations"],
-        yaxis: { ...baseLayout.yaxis, tickformat: "$.2~s", rangemode: "tozero" },
-        xaxis: baseLayout.xaxis,
+        ...baseLayout, height: 270, hovermode: "x unified",
+        legend: { ...baseLayout.legend, traceorder: "reversed" },
+        yaxis: { ...baseLayout.yaxis, tickformat: "$.2~s", rangemode: "tozero", nticks: 5 },
+        xaxis: { ...baseLayout.xaxis, showgrid: false, range: [x[0], x[x.length - 1]],
+          ticks: "outside", ticklen: 7, tickcolor: "rgba(0,0,0,0)" },
       }}
       config={config}
       style={{ width: "100%" }}
