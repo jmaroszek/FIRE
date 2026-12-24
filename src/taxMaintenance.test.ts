@@ -39,6 +39,10 @@ describe("tax maintenance reminder", () => {
   it("labels the next November maintenance window", () => {
     expect(nextTaxMaintenanceLabel(new Date("2026-06-30T12:00:00"))).toBe("November 2026");
     expect(nextTaxMaintenanceLabel(new Date("2026-12-01T12:00:00"))).toBe("November 2027");
+    // once November is here, the next one is a year away
+    expect(nextTaxMaintenanceLabel(new Date("2027-11-05T12:00:00"))).toBe("November 2028");
+    // nothing to add in 2026 when the 2027 tables are already in
+    expect(nextTaxMaintenanceLabel(new Date("2026-06-30T12:00:00"), 2027)).toBe("November 2027");
   });
 
   it("keys dismissal to the most recent November cycle", () => {

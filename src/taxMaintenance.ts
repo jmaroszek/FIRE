@@ -59,9 +59,9 @@ export function taxMaintenanceCycleYear(now: Date): number {
     : now.getFullYear() - 1;
 }
 
-export function nextTaxMaintenanceLabel(now: Date): string {
-  const year = now.getMonth() <= TAX_MAINTENANCE_MONTH
-    ? now.getFullYear()
-    : now.getFullYear() + 1;
+/** The next November that will bring a reminder. Tables that already cover the year after
+ *  it put it off. */
+export function nextTaxMaintenanceLabel(now: Date, newestTableYear: number | null = null): string {
+  const year = Math.max(taxMaintenanceCycleYear(now) + 1, newestTableYear ?? 0, FIRST_TAX_MAINTENANCE_YEAR);
   return `November ${year}`;
 }
