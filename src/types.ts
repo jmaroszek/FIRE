@@ -722,6 +722,9 @@ export interface TaxRegimeResult {
   delta: number;
   base_lifetime_tax_real: number;
   stressed_lifetime_tax_real: number;
+  /** The middle outcome of each year, one per simulated age. */
+  base_by_year_real: number[];
+  stressed_by_year_real: number[];
   sunset_age: number;
   bracket_rate_mult: number;
   std_deduction_mult: number;
@@ -731,6 +734,9 @@ export interface LadderSavingsResult {
   with_ladder_real: number;
   without_ladder_real: number;
   saved_real: number;
+  /** The middle outcome of each year, one per simulated age. */
+  with_by_year_real: number[];
+  without_by_year_real: number[];
 }
 
 export type Question = "claiming" | "saving" | "converting";

@@ -39,7 +39,7 @@ interface Params {
   sensitivity: null;
   levers: null;
   stress: { shockAge: number; duration: number };
-  taxregime: { sunsetAge: number };
+  taxregime: TaxRise;
   laddersavings: null;
   bridgecrash: { drop: number; years: number };
   choice: { question: Question };
@@ -124,11 +124,17 @@ export const stressKey = (s: Scenario, shockAge: number, duration: number) => an
   n_paths: s.sim?.n_paths ?? null,
 });
 
-export const taxRegimeKey = (s: Scenario, sunsetAge: number) => analysisKey({
+/** Higher taxes to test: from which age, by how much (0.15 is 15% higher rates), and whether
+ *  the standard deduction is halved too. */
+export interface TaxRise { sunsetAge: number; rateRise?: number; halveDeduction?: boolean }
+
+const taxMultipliers = ({ rateRise = 0.15, halveDeduction = true }: TaxRise) =>
+  [1 + rateRise, halveDeduction ? 0.5 : 1] as const;
+
+export const taxRegimeKey = (s: Scenario, rise: TaxRise) => analysisKey({
   scenario: analysisScenario(s),
-  sunset_age: sunsetAge,
-  bracket_rate_mult: 1.15,
-  std_deduction_mult: 0.5,
+  sunset_age: rise.sunsetAge,
+  multipliers: taxMultipliers(rise),
   n_paths: s.sim?.n_paths ?? null,
 });
 
@@ -176,8 +182,8 @@ const ANALYSES: { [N in AnalysisName]: Analysis<N> } = {
     run: (s, p) => api.stress(s, p.shockAge, p.duration),
   },
   taxregime: {
-    key: (s, p) => taxRegimeKey(s, p.sunsetAge),
-    run: (s, p) => api.taxRegime(s, p.sunsetAge),
+    key: taxRegimeKey,
+    run: (s, p) => api.taxRegime(s, p.sunsetAge, ...taxMultipliers(p)),
   },
   laddersavings: { key: ladderSavingsKey, run: (s) => api.ladderSavings(s) },
   bridgecrash: {

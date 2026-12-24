@@ -44,12 +44,13 @@ export const A = {
   ltc: "Help at home, assisted living or a nursing home late in life. Two to three years is typical, at $70,000 to $120,000 a year.",
 
   // Taxes
-  lifetimeTax: "Every dollar of federal, state and payroll tax, and penalties, over the whole plan in today's dollars.",
-  effLifetimeTax: "All of that tax as a share of all of your income. It is lower than your tax bracket, which only applies to the last dollars.",
+  lifetimeTax: "Every dollar of federal, state and payroll tax, and penalties, over the whole plan in today's dollars. The share of your income is lower than your tax bracket, which only applies to the last dollars.",
   ladderSavings: "The tax you save over your life by moving traditional money to Roth, compared with never doing so.",
-  marginalCurve: "The green line is tax as a share of all your income. The orange line is what one more dollar would be taxed at, so years where it is low are good ones to convert in.",
-  tradOverfunding: "Where the bars rise above your spending, you have to take out and pay tax on more than you need. Converting to Roth earlier makes them smaller.",
-  taxRegime: "The plan is run again with tax rates about 15% higher and half the standard deduction from this age, close to the law before 2018.",
+  taxByYear: "The middle outcome of each year, in today's dollars. The amounts above the chart are the totals for that part of your life.",
+  taxWithout: "The bars are your plan, and the line is the same plan without any Roth conversions. Above the chart is how much more or less tax you would pay without them.",
+  marginalCurve: "Years when the next dollar is taxed at a low rate are good ones for moving traditional money to Roth.",
+  tradOverfunding: "The IRS makes you withdraw part of your traditional accounts every year from this age, and taxes it as income. Above your spending line, you withdraw and pay tax on money you don't need. Converting to Roth earlier makes that part smaller.",
+  taxRegime: "A 22% rate becomes 25.3% when rates rise by 15%. That and half the standard deduction is close to the law before 2018.",
 
   // Housing
   housing: "Enter everything in today's dollars. Your home counts toward net worth, but never toward whether the plan succeeds, because you cannot spend it on groceries.",
