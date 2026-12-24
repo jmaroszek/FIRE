@@ -70,7 +70,7 @@ const CONTRIBUTED_SHARE = 0.7;
 const PAST_PAY_SHARE = 0.75;
 
 /** First guesses at a household's yearly costs, for one person and for two. */
-const TYPICAL_COSTS = {
+export const TYPICAL_COSTS = {
   one: { needs: 36_000, wants: 9_000, healthPremium: 9_500 },
   two: { needs: 54_000, wants: 14_000, healthPremium: 19_000 },
 };
