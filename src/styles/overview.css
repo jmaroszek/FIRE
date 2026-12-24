@@ -1,0 +1,24 @@
+/* ── Overview ───────────────────────────────────────────────────────── */
+.answer { padding-top: 4px; }
+.answer p { margin: 0; }
+.answer-stage { font-size: 13px; font-weight: 700; color: var(--accent); }
+.answer h1 { margin: 6px 0 0; font-size: 17px; font-weight: 500; color: var(--muted); }
+.answer-headline { font-size: 42px; line-height: 1.2; font-weight: 300; min-height: 50px; letter-spacing: -0.5px; }
+.answer-headline strong { font-weight: 700; color: var(--tone, var(--fg)); }
+.answer .answer-detail { font-size: 15px; margin-top: 6px; min-height: 1.5em; color: var(--muted); }
+.overview { gap: 26px; }
+.overview-body { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .overview-body { grid-template-columns: minmax(0, 1fr); } }
+.milestones, .moves, .basics { list-style: none; margin: 0; padding: 0; }
+.milestones li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding-bottom: 16px; position: relative; }
+.milestones li:not(:last-child)::before { content: ""; position: absolute; left: 16px; top: 25px; bottom: 1px; width: 1px; background: var(--border-strong); }
+.milestone-age { height: 24px; border-radius: 12px; border: 1px solid var(--border-strong); text-align: center; font-size: 12px; line-height: 22px; font-variant-numeric: tabular-nums; }
+.is-major .milestone-age { background: var(--close); border-color: var(--close); color: var(--panel); font-weight: 700; }
+.milestone-label { display: block; font-weight: 700; line-height: 24px; }
+.milestone-detail { display: block; color: var(--muted); font-size: 13px; }
+.moves li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.moves + .hint { margin-top: 12px; }
+.move-effect { color: var(--good); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.basics li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; padding: 8px 0; }
+.basic-mark { text-align: center; font-weight: 700; color: var(--good); }
+.is-todo .basic-mark { color: var(--close); }
