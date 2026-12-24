@@ -1,3 +1,4 @@
+import "./accounts/accounts.css";
 import { PageHead, useView } from "../components/ui";
 import { isRetired } from "../stage";
 import { useStore } from "../store";

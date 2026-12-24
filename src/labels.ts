@@ -15,11 +15,11 @@ export const ACCOUNT_LABELS: Record<AccountType, string> = {
 export const SOURCE_LABELS: Record<WithdrawalSource, string> = {
   cash: "Cash",
   taxable: "Brokerage",
-  roth_basis: "Roth Contributions",
-  roth_matured_conversions: "Matured Conversions",
-  trad: "Traditional (59½+)",
-  hsa: "HSA (65+)",
-  roth_earnings: "Roth Earnings (59½+)",
+  roth_basis: "Roth, What You Put In",
+  roth_matured_conversions: "Roth, Converted 5+ Years Ago",
+  trad: "Traditional",
+  hsa: "HSA, From 65",
+  roth_earnings: "Roth, Growth",
 };
 
 // The five tax pools accounts merge into. Distinct taxonomy from AccountType

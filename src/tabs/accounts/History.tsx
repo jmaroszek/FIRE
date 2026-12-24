@@ -29,14 +29,15 @@ export default function History({ scenario: s }: { scenario: Scenario }) {
         onChange={(v) => setDraft({ ...draft!, [part]: { ...draft![part], [key]: v } })} />
     </Field>
   );
+  const net = snapshots.map((sn) => sum(sn.balances) - sum(sn.liabilities));
   return (
     <>
-      <Section title="Yearly Records"
-        actions={!draft && <button type="button" onClick={() => setDraft({
+      <Section title="Yearly Records" info="Once a year is enough. From the second record on, charts show how your net worth and spending move."
+        actions={!draft && <button type="button" className="ghost add" onClick={() => setDraft({
           balances: poolBalances(s.accounts),
           spending: { [TOTAL]: Math.round(sum(snapshots[snapshots.length - 1]?.spending) || planned) },
           liabilities: Object.fromEntries(loans.map((l) => [l.name, l.balance])),
-        })}>Record Today</button>}>
+        })}>+ Record Today</button>}>
         {draft && (
           <div className="record">
             <h4>Balances</h4>
@@ -58,35 +59,33 @@ export default function History({ scenario: s }: { scenario: Scenario }) {
           </div>
         )}
         {snapshots.length > 0 ? (
-          <table className="table fit is-figures">
-            <thead><tr><th>Date</th><th>Accounts</th><th>Loans</th><th>Spending A Year</th><th /></tr></thead>
+          <div className="table-scroll"><table className="table fit is-figures">
+            <thead><tr><th>Date</th><th>Accounts</th><th>Loans</th><th>Net Worth</th><th>Spent That Year</th><th /></tr></thead>
             <tbody>
               {[...snapshots].reverse().map((sn) => (
                 <tr key={sn.date}>
                   <td>{sn.date}</td><td>{fmtMoney(sum(sn.balances))}</td>
                   <td>{sum(sn.liabilities) > 0 ? fmtMoney(sum(sn.liabilities)) : "–"}</td>
+                  <td>{fmtMoney(sum(sn.balances) - sum(sn.liabilities))}</td>
                   <td>{sum(sn.spending) > 0 ? fmtMoney(sum(sn.spending)) : "–"}</td>
                   <td><button type="button" className="ghost icon" aria-label={`Delete the record of ${sn.date}`} title="Delete"
                     onClick={() => deleteSnapshot(sn.date)}>✕</button></td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        ) : !draft && <p className="hint">Record your balances and spending about once a year to see how you are doing against the plan.</p>}
+          </table></div>
+        ) : !draft && <p className="hint">Save today's balances once a year to see how you are really doing.</p>}
       </Section>
-      {snapshots.length >= 2 && (
+      {snapshots.length >= 2 && <div className={spent.length >= 2 ? "split is-even" : undefined}>
         <Section title="Net Worth You Recorded">
           <SeriesChart x={snapshots.map(yearOf)} axisMode="year" yFormat="money" title=""
-            series={[{ name: "Recorded Net Worth", color: "#58a6ff", fill: true,
-              values: snapshots.map((sn) => sum(sn.balances) - sum(sn.liabilities)) }]} />
+            series={[{ name: "Recorded Net Worth", color: "#58a6ff", fill: true, values: net }]} />
         </Section>
-      )}
-      {spent.length > 0 && (
-        <Section title="Spending You Recorded" info="In today's dollars. Bars climbing past the line mean you live on more than you planned for.">
+        {spent.length >= 2 && <Section title="Spending You Recorded" info="In today's dollars. Bars climbing past the line mean you live on more than you planned for.">
           <RecordedSpendingChart years={spent.map(yearOf)} planned={planned}
             spending={spent.map((sn) => sum(sn.spending) * (1 + s.inflation.mean) ** (s.sim.start_year - yearOf(sn)))} />
-        </Section>
-      )}
+        </Section>}
+      </div>}
     </>
   );
 }
