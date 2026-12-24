@@ -22,7 +22,7 @@ function AccountsOf({ scenario }: { scenario: Scenario }) {
     ...(isRetired(scenario) ? [] : [{ id: "saving" as const, label: "Saving" }]),
     { id: "investments", label: "Investments" },
     { id: "withdrawals", label: "Withdrawals" },
-    { id: "conversions", label: "Roth Conversions" },
+    { id: "conversions", label: "Roth conversions" },
   ];
   const view = useView("accounts", views);
   return (

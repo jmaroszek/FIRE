@@ -9,6 +9,9 @@ Each entry below is its own commit, so any one of them can be reverted alone
   the total for each, and it can show the same plan without Roth conversions. Tax rates have
   their own chart in place of a second axis. If taxes rise lets you choose how much higher
   taxes go, and shows the years in which the extra tax falls.
+- **The worst fall is about markets again.** It was measured on net worth, so buying a home, a
+  mortgage or spending in retirement counted as a fall, and many plans were told to expect a
+  loss of 100%. It now follows the investments alone. Accounts and Compare show smaller falls.
 - **Plans for couples.** A plan can include a spouse: joint tax brackets and limits, two
   paychecks and retirement dates, two Social Security benefits with the spousal top-up, and
   Medicare at each age. It can also plan for the years after the first death, when the

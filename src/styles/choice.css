@@ -1,0 +1,6 @@
+/* Every option of one decision, folded under the best one without a card of its own. */
+.choice-all > summary { display: inline-flex; align-items: center; gap: 6px; min-height: var(--control); color: var(--accent); cursor: pointer; list-style: none; user-select: none; }
+.choice-all > summary::-webkit-details-marker { display: none; }
+.choice-all > summary:hover { color: var(--strong); }
+.choice-all[open] > summary { margin-bottom: 6px; }
+.choice-all[open] > summary .chev { transform: rotate(90deg); }

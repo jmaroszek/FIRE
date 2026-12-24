@@ -59,7 +59,7 @@ const SHOTS = {
     ["accounts-02-saving", "Saving"],
     ["accounts-03-investments", "Investments"],
     ["accounts-04-withdrawals", "Withdrawals"],
-    ["accounts-05-conversions", "Roth Conversions"],
+    ["accounts-05-conversions", "Roth conversions"],
   ],
   Housing: [
     ["housing-01-home", "Your Home"],
