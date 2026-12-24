@@ -1,50 +1,43 @@
-/* Only Assumptions. Colors and controls come from styles.css. */
+/* Only Assumptions. Colors and controls come from src/styles. */
 
-/* ── One setting on a line ──────────────────────────────────────────── */
-.as-lines { display: flex; flex-direction: column; }
-.as-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 46px; padding: 7px 0; border-bottom: 1px solid var(--border); }
-.as-lines > .as-line:last-child { border-bottom: none; padding-bottom: 0; }
-.as-lines > .as-line:first-child { padding-top: 0; }
-.as-line-label { min-width: 0; color: var(--muted); }
-.as-line > select { max-width: 180px; }
-.as-readout { font-weight: 600; line-height: 32px; font-variant-numeric: tabular-nums; }
-@media (hover: hover) { :is(.as-line, .as-return > *):hover .infotip { opacity: 0.85; } .as-line .infotip:hover, .as-return .infotip:hover { opacity: 1; } }
+.columns.as-even { align-items: stretch; }
+.as-readout { color: var(--strong); font-weight: 700; line-height: var(--control); font-variant-numeric: tabular-nums; }
 
-.as-summary { columns: 3 300px; column-gap: 20px; }
-.as-summary > .card { break-inside: avoid; margin-bottom: 20px; }
-button.as-link, .as-lines > button.as-link:is(:first-child, :last-child) {
-  width: auto; min-height: 38px; margin-inline: -10px; padding: 7px 10px; background: none;
-  border: none; border-radius: 8px; font-size: 14px; text-align: left;
-}
-button.as-link { position: relative; }
-button.as-link + .as-link::before { content: ""; position: absolute; inset: -1px 10px auto; border-top: 1px solid var(--border); }
+/* Every line opens the place where it is changed. */
+.as-summary { columns: 3 290px; column-gap: 20px; }
+.as-summary > .group { break-inside: avoid; padding-bottom: 20px; }
+button.as-link { width: 100%; min-height: 42px; background: none; border-radius: 0; text-align: left; }
 button.as-link:hover:not(:disabled) { background: var(--hover); }
-.as-line-value { font-variant-numeric: tabular-nums; text-align: right; }
+button.as-link:active:not(:disabled) { transform: none; background: var(--press); }
+button.as-link:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+button.as-link:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+button.as-link .row-words { color: var(--muted); }
+button.as-link .row-end { flex: 0 1 auto; color: var(--fg); text-align: right; }
 
 /* ── A grip on a scale ──────────────────────────────────────────────── */
 .as-grip { position: absolute; top: 50%; z-index: 2; width: 28px; height: 44px; margin: -22px 0 0 -14px; cursor: ew-resize; touch-action: none; outline: none; }
-.as-grip::before { content: ""; position: absolute; left: 12px; top: 5px; bottom: 5px; width: 4px; border-radius: 2px; background: var(--fg); transition: background 120ms ease; }
+.as-grip::before { content: ""; position: absolute; left: 12px; top: 3px; bottom: 3px; width: 4px; border-radius: 2px; background: var(--strong); transition: background var(--quick) ease; }
 .as-grip-text {
-  position: absolute; bottom: calc(100% - 3px); left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 600; line-height: 18px;
+  position: absolute; bottom: calc(100% - 2px); left: 50%; transform: translateX(-50%); font-weight: 700; line-height: 18px; color: var(--strong);
   white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; user-select: none;
 }
 .as-grip:is(:hover, :focus-visible, .is-dragging)::before { background: var(--accent); }
 .as-grip:is(:hover, :focus-visible, .is-dragging) .as-grip-text { color: var(--accent); }
-.as-grip:focus-visible { border-radius: 6px; box-shadow: 0 0 0 2px var(--accent); }
+.as-grip:focus-visible { border-radius: var(--radius-small); outline: 2px solid var(--accent-line); }
 
 /* ── A life from today to the end of the plan ───────────────────────── */
-.as-life { display: grid; row-gap: 30px; padding: 18px 14px 0 0; margin-bottom: 26px; }
+.as-life { display: grid; row-gap: 30px; padding: 20px 14px 0 0; margin-bottom: 26px; }
 .as-life.is-couple { grid-template-columns: 74px minmax(0, 1fr); align-items: center; }
 .as-life-name { color: var(--muted); }
-.as-life-track { position: relative; height: 34px; }
+.as-life-track { position: relative; height: 38px; }
 .as-life-track::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 1px dashed var(--border-strong); }
-.as-life-part { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; container-type: inline-size; font-size: 13px; }
+.as-life-part { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; container-type: inline-size; }
 .as-life-part.is-work { background: var(--phase-work); }
 .as-life-part.is-retired { background: var(--phase-retired); }
 .as-life-part > span { overflow: hidden; white-space: nowrap; padding: 0 12px; }
 .as-life-part:first-child { border-radius: 8px 0 0 8px; }
-@container (max-width: 120px) { .as-life-part > span { display: none; } }
-.as-life-axis { position: relative; height: 18px; margin-top: -22px; color: var(--muted); font-size: 12px; }
+@container (max-width: 124px) { .as-life-part > span { display: none; } }
+.as-life-axis { position: relative; height: 18px; margin-top: -22px; color: var(--dim); font-size: var(--size-small); }
 .as-life.is-couple .as-life-axis { grid-column: 2; }
 .as-life-tick { position: absolute; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
 .as-life-tick.is-now { transform: none; }
@@ -52,42 +45,42 @@ button.as-link:hover:not(:disabled) { background: var(--hover); }
 /* ── The success rate against the one to aim for ────────────────────── */
 .as-meter { margin-bottom: 22px; }
 .as-meter-now { color: var(--muted); }
-.as-meter-now strong { color: var(--tone, var(--fg)); font-size: 24px; font-weight: 600; margin-right: 6px; font-variant-numeric: tabular-nums; }
-.as-meter-track { position: relative; height: 10px; margin: 30px 14px 10px 0; border-radius: 5px; background: var(--bg); }
-.as-meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--tone, var(--muted)); opacity: 0.75; transition: width 250ms ease; }
-.as-meter .as-grip { height: 34px; margin-top: -17px; }
+.as-meter-now strong { color: var(--tone, var(--fg)); font-size: var(--size-figure); margin-right: 5px; font-variant-numeric: tabular-nums; }
+.as-meter-track { position: relative; height: 6px; margin: 34px 14px 14px 0; border-radius: 3px; background: var(--press); }
+.as-meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--tone, var(--dim)); transition: width var(--settle); }
+.as-meter .as-grip { height: 30px; margin-top: -15px; }
 
-.columns.as-even { align-items: stretch; }
-.as-ages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
-.as-ages button { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 4px; background: none; border-color: transparent; }
+.as-ages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.as-ages button { flex-direction: column; gap: 10px; padding: 12px 4px; background: none; border-radius: var(--radius); }
 .as-ages button:hover { background: var(--hover); }
-.as-ages button.is-on { border-color: var(--accent); background: var(--accent-soft); }
-.as-age { font-size: 15px; font-weight: 600; }
-.as-age-bar { position: relative; width: 6px; height: 100px; border-radius: 3px; background: var(--border-strong); overflow: hidden; }
-.as-age-bar > span { position: absolute; inset: auto 0 0; background: var(--green); border-radius: 3px; transition: height 250ms ease; }
+.as-ages button.is-on, .as-ages button.is-on:hover { background: var(--press); }
+.as-age { font-size: var(--size-heading); font-weight: 700; color: var(--strong); }
+.as-age-bar { position: relative; width: 6px; height: 100px; border-radius: 3px; background: var(--press); overflow: hidden; }
+.as-age-bar > span { position: absolute; inset: auto 0 0; background: var(--tone, var(--dim)); border-radius: 3px; transition: height var(--settle); }
 .as-age-odds { font-variant-numeric: tabular-nums; }
 :is(.as-ages, .as-meter).is-updating :is(.as-age-odds, .as-age-bar, strong, .as-meter-fill) { opacity: 0.45; }
 
 /* ── What one year can bring ────────────────────────────────────────── */
-.as-return { display: grid; grid-template-columns: 96px 96px 104px minmax(0, 1fr); column-gap: 18px; align-items: center; min-height: 78px; border-bottom: 1px solid var(--border); }
-.as-return.is-head { min-height: 40px; padding-bottom: 4px; color: var(--muted); font-size: 13px; }
+.as-return { display: grid; grid-template-columns: 90px 100px 106px minmax(0, 1fr); column-gap: 18px; align-items: center; min-height: 82px; border-bottom: 1px solid var(--border); }
+.as-return.is-head { min-height: 42px; padding-bottom: 6px; color: var(--muted); font-size: 13.6px; }
 .as-return.is-axis { min-height: 26px; border: none; }
 .as-return-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
 .as-return-title .seg button { white-space: nowrap; }
 .as-range { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
 .as-returns + .fields { margin-top: 26px; }
-.as-ridge { position: relative; display: block; align-self: stretch; margin-top: 10px; }
-.as-ridge svg { position: absolute; inset: 0 0 11px; width: 100%; height: calc(100% - 11px); }
-.as-ridge-all { fill: var(--accent); opacity: 0.18; }
-.as-ridge-usual { fill: var(--accent); opacity: 0.3; }
-.as-ridge-zero { position: absolute; top: -10px; bottom: 0; border-left: 1px solid var(--border-strong); }
-.as-ridge-mean { position: absolute; top: 4px; bottom: 11px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--accent); }
+.as-ridge { position: relative; display: block; align-self: stretch; margin-top: 12px; }
+.as-ridge svg { position: absolute; inset: 0 0 12px; width: 100%; height: calc(100% - 12px); }
+.as-ridge path { fill: var(--series-1); }
+.as-ridge-all { opacity: 0.22; }
+.as-ridge-usual { opacity: 0.5; }
+.as-ridge-zero { position: absolute; top: -12px; bottom: 0; border-left: 1px solid var(--axis); }
+.as-ridge-mean { position: absolute; top: 2px; bottom: 12px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--strong); }
 .as-ridge-years { position: absolute; inset: auto 0 3px; height: 6px; }
 .as-ridge-years i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--fg); opacity: 0.35; }
 .as-ridge-years i.is-near { top: -6px; width: 2px; margin-left: -1px; opacity: 1; }
-.as-ridge-tip, .as-ridge-usual-text { position: absolute; font-size: 13px; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
-.as-ridge-tip { top: 0; padding-left: 10px; }
+.as-ridge-tip, .as-ridge-usual-text { position: absolute; top: 0; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.as-ridge-tip { padding-left: 10px; }
 .as-ridge-tip.is-left { transform: translateX(-100%); padding: 0 10px 0 0; }
-.as-ridge-usual-text { right: 0; top: 0; color: var(--muted); }
-.as-ridge-axis { position: relative; align-self: start; height: 18px; color: var(--muted); font-size: 12px; }
+.as-ridge-usual-text { right: 0; color: var(--muted); }
+.as-ridge-axis { position: relative; align-self: start; height: 18px; color: var(--dim); font-size: var(--size-small); }
 .as-ridge-axis > span { position: absolute; top: 5px; transform: translateX(-50%); }

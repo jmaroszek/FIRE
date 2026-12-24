@@ -1,20 +1,7 @@
-// Pieces that only Assumptions uses: a setting on one line, and a grip on a scale.
+// A grip on a scale, which only Assumptions uses.
 
-import React, { useRef, useState } from "react";
-import { InfoTip } from "../../components/ui";
+import { useRef, useState } from "react";
 import "./assumptions.css";
-
-/** One setting: what it is on the left, the control on the right. `group` is for a control
- *  made of several buttons, which a label must not press. */
-export function Line(props: { label: string; info?: string; group?: boolean; children: React.ReactNode }) {
-  const Tag = props.group ? "div" : "label";
-  return (
-    <Tag className="as-line">
-      <span className="as-line-label">{props.label}{props.info && <InfoTip text={props.info} />}</span>
-      {props.children}
-    </Tag>
-  );
-}
 
 /** Something on a `data-scale` track that is dragged, or moved with the arrow keys. */
 export function Grip(props: {

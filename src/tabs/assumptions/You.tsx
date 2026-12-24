@@ -12,7 +12,7 @@ import { retireAt } from "../../timeline";
 import type { Scenario } from "../../types";
 import { verdictTone } from "../../verdict";
 import LifeLine from "./LifeLine";
-import { Grip, Line } from "./parts";
+import { Grip } from "./parts";
 import { oddsByAge } from "./returns";
 
 export default function You({ scenario }: { scenario: Scenario }) {
@@ -23,25 +23,25 @@ export default function You({ scenario }: { scenario: Scenario }) {
   const couple = s.partner?.enabled ?? false;
   return (
     <>
-      <Section title="Your Life">
+      <Section title="Your life">
         <LifeLine plan={s} preview={preview} commit={commit} />
         <div className="fields">
-          <Field label="Birth Year">
+          <Field label="Birth year">
             <NumberInput className="is-year" lazy ungrouped value={s.profile.birth_year} step={1} min={1920} max={s.sim.start_year - 14} onChange={(v) => profile({ birth_year: Math.round(v) })} />
           </Field>
-          <Field label={isRetired(s) ? "Retired At" : "Retire At"} info="The year your salary stops. If you have already retired, the age you stopped.">
+          <Field label={isRetired(s) ? "Retired at" : "Retire at"} info="The year your salary stops. If you have already retired, the age you stopped.">
             <NumberInput className="is-age" lazy value={s.retirement_age} step={1} min={18} max={s.profile.horizon_age} onChange={(v) => setScenario(retireAt(s, Math.round(v)))} />
           </Field>
-          <Field label={couple ? "Plan Until Your Age" : "Plan Until"}>
+          <Field label={couple ? "Plan until your age" : "Plan until"}>
             <NumberInput className="is-age" lazy value={s.profile.horizon_age} step={1} min={50} max={105} onChange={(v) => profile({ horizon_age: Math.round(v) })} />
           </Field>
-          <Field label="State Income Tax" info="One flat rate, for where you expect to live.">
+          <Field label="State income tax" info="One flat rate, for where you expect to live.">
             <PercentInput value={s.profile.state_tax_rate} step={0.5} min={0} onChange={(v) => profile({ state_tax_rate: v })} />
           </Field>
           <span className="pair">
-            <Switch label="Plan With A Spouse" checked={couple} onChange={(on) => setScenario(withPartner(s, on))}
+            <Switch label="Plan with a spouse" checked={couple} onChange={(on) => setScenario(withPartner(s, on))}
               info="Joint taxes, two paychecks, two Social Security benefits, and two lives." />
-            {couple && <button type="button" className="link-action" onClick={() => setTab("assumptions", "partner")}>About Them</button>}
+            {couple && <button type="button" className="link-action" onClick={() => setTab("assumptions", "partner")}>About them</button>}
           </span>
         </div>
       </Section>
@@ -64,22 +64,22 @@ function Success({ scenario }: { scenario: Scenario }) {
   if (result) last.current = result.success_ci.rate;
   const rate = last.current;
   return (
-    <Section title="What Counts As Success">
+    <Section title="What counts as success">
       <div className={`as-meter${rate == null ? "" : ` tone-${verdictTone(rate, s.sim.success_threshold)}`}${result ? "" : " is-updating"}`}>
-        <span className="as-meter-now"><strong>{rate == null ? "…" : fmtRate(rate)}</strong> Of Futures Work Out</span>
+        <span className="as-meter-now"><strong>{rate == null ? "…" : fmtRate(rate)}</strong> of futures work out</span>
         <div className="as-meter-track" data-scale>
           <span className="as-meter-fill" style={{ width: `${(rate ?? 0) * 100}%` }} />
           <Grip value={target} min={50} max={100} from={0} to={100} label="Success rate to aim for" text={`${target}%`}
             onMove={(v) => preview(sim({ success_threshold: v / 100 }))} onDone={commit} />
         </div>
       </div>
-      <div className="as-lines">
-        <Line label="Aim For" info="A retirement age works when at least this share of possible futures never runs out of money.">
+      <div className="fields">
+        <Field label="Aim for" info="A retirement age works when at least this share of possible futures never runs out of money.">
           <PercentInput value={s.sim.success_threshold} step={1} min={0} max={100} onChange={(v) => setScenario(sim({ success_threshold: v }))} />
-        </Line>
-        <Line label="Leave Behind At Least" info={A.legacy}>
+        </Field>
+        <Field label="Leave behind at least" info={A.legacy}>
           <NumberInput money value={s.sim.legacy_target} step={10000} min={0} onChange={(v) => setScenario(sim({ legacy_target: v }))} />
-        </Line>
+        </Field>
       </div>
     </Section>
   );
@@ -103,12 +103,12 @@ function HowLong({ scenario: s }: { scenario: Scenario }) {
   const now = startAge(s);
   const ages = [...new Set([...USUAL_AGES, plan])].filter((age) => age > now).sort((a, b) => a - b);
   return (
-    <Section title="How Long Should The Money Last?" info="The chance that your plan works to each age. Pick one you would be comfortable outliving.">
+    <Section title="How long should the money last?" info="The chance that your plan works to each age. Pick one you would be comfortable outliving.">
       <div className={`as-ages${fresh ? "" : " is-updating"}`} role="group" aria-label="Plan until age">
         {ages.map((age) => {
           const chance = odds?.get(age);
           return (
-            <button key={age} type="button" className={age === plan ? "is-on" : ""} aria-pressed={age === plan}
+            <button key={age} type="button" className={[age === plan ? "is-on" : "", chance == null ? "" : `tone-${verdictTone(chance, s.sim.success_threshold)}`].join(" ").trim()} aria-pressed={age === plan}
               onClick={() => setScenario({ ...s, profile: { ...s.profile, horizon_age: age } })}>
               <span className="as-age">{age}</span>
               <span className="as-age-bar"><span style={{ height: `${(chance ?? 0) * 100}%` }} /></span>

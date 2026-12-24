@@ -8,9 +8,9 @@ import type { AssetParams, MarketHistory, Scenario } from "../../types";
 import { FROM, TO, fromSource, outlook, sourceOf, type Source, type Spread } from "./returns";
 
 const SOURCES: { value: Source; label: string }[] = [
-  { value: "history", label: "Real History" },
-  { value: "shifted", label: "History, My Averages" },
-  { value: "own", label: "My Averages Only" },
+  { value: "history", label: "Real history" },
+  { value: "shifted", label: "History, my averages" },
+  { value: "own", label: "My averages only" },
 ];
 const TICKS = [-0.4, -0.2, 0, 0.2, 0.4, 0.6];
 const left = (v: number) => `${((v - FROM) / (TO - FROM)) * 100}%`;
@@ -19,7 +19,7 @@ const signed = (v: number, digits = 0) => {
   return parseFloat(size) === 0 ? size : `${v > 0 ? "+" : "−"}${size}`;
 };
 
-const rangeOf = (spread: Spread) => `${signed(spread.low)} To ${signed(spread.high)}`;
+const rangeOf = (spread: Spread) => `${signed(spread.low)} to ${signed(spread.high)}`;
 
 /** The history never changes while the app is open, so it is asked for once. */
 let kept: MarketHistory | null = null;
@@ -62,30 +62,30 @@ export default function Markets({ scenario: s }: { scenario: Scenario }) {
 
   return (
     <>
-      <Section title="Where Returns Come From" info={A.bootstrap}
+      <Section title="Where returns come from" info={A.bootstrap}
         actions={<Choice label="Where returns come from" value={source} options={SOURCES} onChange={(v) => up(fromSource(v))} />}>
         <div className="as-returns">
           <div className="as-return is-head">
             <span />
             <span>Average<InfoTip text={A.cagr} /></span>
             {source === "own" ? <span>Swings<InfoTip text={A.vol} /></span>
-              : <span>Most Years<InfoTip text="Two years in three fell in this range, which is the darker part of the curve." /></span>}
+              : <span>Most years<InfoTip text="Two years in three fell in this range, which is the darker part of the curve." /></span>}
             <span className="as-return-title">
-              <span>What One Year Can Bring<InfoTip text={`The higher the curve, the more common the year. ${source === "own" ? "Two years in three fall in the darker part."
+              <span>What one year can bring<InfoTip text={`The higher the curve, the more common the year. ${source === "own" ? "Two years in three fall in the darker part."
                 : "Each mark below it is a real year. Point at one to see which."}`} /></span>
               <Choice label="Returns shown" value={nominal ? "nominal" : "real"}
-                options={[{ value: "real", label: "After Inflation" }, { value: "nominal", label: "Before Inflation" }]}
+                options={[{ value: "real", label: "After inflation" }, { value: "nominal", label: "Before inflation" }]}
                 onChange={(v) => setNominal(v === "nominal")} />
             </span>
           </div>
-          <Row name="Stocks" spread={seen?.stocks}
+          <ReturnRow name="Stocks" spread={seen?.stocks}
             average={source === "history" ? mean(seen?.stocks) : averageInput("stocks", "Stocks")}
             swings={source === "own" ? <PercentInput label="Stocks, yearly swing" value={market.stocks.vol} step={1} min={0} onChange={(vol) => asset("stocks", { vol })} /> : range(seen?.stocks)} />
-          <Row name="Bonds" spread={seen?.bonds}
+          <ReturnRow name="Bonds" spread={seen?.bonds}
             average={source === "history" ? mean(seen?.bonds) : averageInput("bonds", "Bonds")}
             swings={source === "own" ? <PercentInput label="Bonds, yearly swing" value={market.bonds.vol} step={1} min={0} onChange={(vol) => asset("bonds", { vol })} /> : range(seen?.bonds)} />
-          <Row name="Cash" info={A.cash} spread={seen?.cash} average={averageInput("cash", "Cash")} />
-          <Row name="Inflation" info={A.inflation} spread={seen?.inflation}
+          <ReturnRow name="Cash" info={A.cash} spread={seen?.cash} average={averageInput("cash", "Cash")} />
+          <ReturnRow name="Inflation" info={A.inflation} spread={seen?.inflation}
             average={source === "own" ? <PercentInput label="Average inflation" value={inflation} step={0.25} onChange={(v) => prices({ mean: v })} /> : mean(seen?.inflation)}
             swings={source === "own" ? <PercentInput label="Inflation, yearly swing" value={s.inflation.sigma} step={0.25} min={0} onChange={(sigma) => prices({ sigma })} /> : range(seen?.inflation)} />
           <div className="as-return is-axis" aria-hidden="true">
@@ -94,10 +94,10 @@ export default function Markets({ scenario: s }: { scenario: Scenario }) {
           </div>
         </div>
         <div className="fields">
-          <Field label="Fund Fees" info={A.expenseRatio}>
+          <Field label="Fund fees" info={A.expenseRatio}>
             <PercentInput value={market.expense_ratio} step={0.01} min={0} onChange={(v) => up({ expense_ratio: v })} />
           </Field>
-          {source !== "own" && <Field label="Inflation For Raises And Homes" info="Your raises and home prices are set ahead of time, so they need one expected rate. Everything else follows the inflation of the years being replayed.">
+          {source !== "own" && <Field label="Inflation for raises and homes" info="Your raises and home prices are set ahead of time, so they need one expected rate. Everything else follows the inflation of the years being replayed.">
             <PercentInput value={inflation} step={0.25} onChange={(v) => prices({ mean: v })} />
           </Field>}
         </div>
@@ -109,7 +109,7 @@ export default function Markets({ scenario: s }: { scenario: Scenario }) {
   );
 }
 
-function Row(props: { name: string; info?: string; spread?: Spread; average: React.ReactNode; swings?: React.ReactNode }) {
+function ReturnRow(props: { name: string; info?: string; spread?: Spread; average: React.ReactNode; swings?: React.ReactNode }) {
   return (
     <div className="as-return">
       <span className="as-return-name">{props.name}{props.info && <InfoTip text={props.info} />}</span>

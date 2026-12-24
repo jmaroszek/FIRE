@@ -48,7 +48,7 @@ export default function LifeLine({ plan: s, preview, commit }: {
     const working = p!.income.gross_salary > 0;
     const last = working ? Math.min(Math.max(dates.retires, now), end) : now;
     people.push(
-      <Person key="partner" name="Partner" now={now} stops={last} end={end} at={at}>
+      <Person key="partner" name="Partner" now={now} stops={last} end={end} at={at} rest={working ? undefined : "No salary"}>
         {last > now && p!.retirement_age != null && <Grip value={last} min={now + 1} max={horizon} from={now} to={to}
           label="Partner stops work" text={written(last, offset)}
           onMove={(age) => preview({ ...s, partner: { ...p!, retirement_age: age - offset } })} onDone={commit} />}
@@ -71,15 +71,17 @@ export default function LifeLine({ plan: s, preview, commit }: {
   );
 }
 
-const years = (n: number) => `${n} ${n === 1 ? "Year" : "Years"}`;
+const years = (n: number) => `${n} ${n === 1 ? "year" : "years"}`;
 
 function Person(props: {
   name: string | null; now: number; stops: number; end: number; at: (age: number) => number; children: React.ReactNode;
+  /** What the years without work are called, when they are not retirement. */
+  rest?: string;
 }) {
   const { now, stops, end, at } = props;
   const parts = [
-    { kind: "work", from: now, until: stops, text: `${years(stops - now)} Of Work` },
-    { kind: "retired", from: stops, until: end, text: `${years(end - stops)} Retired` },
+    { kind: "work", from: now, until: stops, text: `${years(stops - now)} of work` },
+    { kind: "retired", from: stops, until: end, text: props.rest ?? `${years(end - stops)} retired` },
   ].filter((part) => part.until > part.from);
   return (
     <>
