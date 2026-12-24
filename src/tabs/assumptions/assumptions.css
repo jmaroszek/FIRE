@@ -1,0 +1,86 @@
+/* Only Assumptions. Colors and controls come from src/styles. */
+
+.columns.as-even { align-items: stretch; }
+.as-readout { color: var(--strong); font-weight: 700; line-height: var(--control); font-variant-numeric: tabular-nums; }
+
+/* Every line opens the place where it is changed. */
+.as-summary { columns: 3 290px; column-gap: 20px; }
+.as-summary > .group { break-inside: avoid; padding-bottom: 20px; }
+button.as-link { width: 100%; min-height: 42px; background: none; border-radius: 0; text-align: left; }
+button.as-link:hover:not(:disabled) { background: var(--hover); }
+button.as-link:active:not(:disabled) { transform: none; background: var(--press); }
+button.as-link:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+button.as-link:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+button.as-link .row-words { color: var(--muted); }
+button.as-link .row-end { flex: 0 1 auto; color: var(--fg); text-align: right; }
+
+/* ── A grip on a scale ──────────────────────────────────────────────── */
+.as-grip { position: absolute; top: 50%; z-index: 2; width: 28px; height: 44px; margin: -22px 0 0 -14px; cursor: ew-resize; touch-action: none; outline: none; }
+.as-grip::before { content: ""; position: absolute; left: 12px; top: 3px; bottom: 3px; width: 4px; border-radius: 2px; background: var(--strong); transition: background var(--quick) ease; }
+.as-grip-text {
+  position: absolute; bottom: calc(100% - 2px); left: 50%; transform: translateX(-50%); font-weight: 700; line-height: 18px; color: var(--strong);
+  white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; user-select: none;
+}
+.as-grip:is(:hover, :focus-visible, .is-dragging)::before { background: var(--accent); }
+.as-grip:is(:hover, :focus-visible, .is-dragging) .as-grip-text { color: var(--accent); }
+.as-grip:focus-visible { border-radius: var(--radius-small); outline: 2px solid var(--accent-line); }
+
+/* ── A life from today to the end of the plan ───────────────────────── */
+.as-life { display: grid; row-gap: 30px; padding: 20px 14px 0 0; margin-bottom: 26px; }
+.as-life.is-couple { grid-template-columns: 74px minmax(0, 1fr); align-items: center; }
+.as-life-name { color: var(--muted); }
+.as-life-track { position: relative; height: 38px; }
+.as-life-track::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 1px dashed var(--border-strong); }
+.as-life-part { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; container-type: inline-size; }
+.as-life-part.is-work { background: var(--phase-work); }
+.as-life-part.is-retired { background: var(--phase-retired); }
+.as-life-part > span { overflow: hidden; white-space: nowrap; padding: 0 12px; }
+.as-life-part:first-child { border-radius: 8px 0 0 8px; }
+@container (max-width: 124px) { .as-life-part > span { display: none; } }
+.as-life-axis { position: relative; height: 18px; margin-top: -22px; color: var(--dim); font-size: var(--size-small); }
+.as-life.is-couple .as-life-axis { grid-column: 2; }
+.as-life-tick { position: absolute; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+.as-life-tick.is-now { transform: none; }
+
+/* ── The success rate against the one to aim for ────────────────────── */
+.as-meter { margin-bottom: 22px; }
+.as-meter-now { color: var(--muted); }
+.as-meter-now strong { color: var(--tone, var(--fg)); font-size: var(--size-figure); margin-right: 5px; font-variant-numeric: tabular-nums; }
+.as-meter-track { position: relative; height: 6px; margin: 34px 14px 14px 0; border-radius: 3px; background: var(--press); }
+.as-meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--tone, var(--dim)); transition: width var(--settle); }
+.as-meter .as-grip { height: 30px; margin-top: -15px; }
+
+.as-ages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.as-ages button { flex-direction: column; gap: 10px; padding: 12px 4px; background: none; border-radius: var(--radius); }
+.as-ages button:hover { background: var(--hover); }
+.as-ages button.is-on, .as-ages button.is-on:hover { background: var(--press); }
+.as-age { font-size: var(--size-heading); font-weight: 700; color: var(--strong); }
+.as-age-bar { position: relative; width: 6px; height: 100px; border-radius: 3px; background: var(--press); overflow: hidden; }
+.as-age-bar > span { position: absolute; inset: auto 0 0; background: var(--tone, var(--dim)); border-radius: 3px; transition: height var(--settle); }
+.as-age-odds { font-variant-numeric: tabular-nums; }
+:is(.as-ages, .as-meter).is-updating :is(.as-age-odds, .as-age-bar, strong, .as-meter-fill) { opacity: 0.45; }
+
+/* ── What one year can bring ────────────────────────────────────────── */
+.as-return { display: grid; grid-template-columns: 90px 100px 106px minmax(0, 1fr); column-gap: 18px; align-items: center; min-height: 82px; border-bottom: 1px solid var(--border); }
+.as-return.is-head { min-height: 42px; padding-bottom: 6px; color: var(--muted); font-size: 13.6px; }
+.as-return.is-axis { min-height: 26px; border: none; }
+.as-return-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
+.as-return-title .seg button { white-space: nowrap; }
+.as-range { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.as-returns + .fields { margin-top: 26px; }
+.as-ridge { position: relative; display: block; align-self: stretch; margin-top: 12px; }
+.as-ridge svg { position: absolute; inset: 0 0 12px; width: 100%; height: calc(100% - 12px); }
+.as-ridge path { fill: var(--series-1); }
+.as-ridge-all { opacity: 0.22; }
+.as-ridge-usual { opacity: 0.5; }
+.as-ridge-zero { position: absolute; top: -12px; bottom: 0; border-left: 1px solid var(--axis); }
+.as-ridge-mean { position: absolute; top: 2px; bottom: 12px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--strong); }
+.as-ridge-years { position: absolute; inset: auto 0 3px; height: 6px; }
+.as-ridge-years i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--fg); opacity: 0.35; }
+.as-ridge-years i.is-near { top: -6px; width: 2px; margin-left: -1px; opacity: 1; }
+.as-ridge-tip, .as-ridge-usual-text { position: absolute; top: 0; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.as-ridge-tip { padding-left: 10px; }
+.as-ridge-tip.is-left { transform: translateX(-100%); padding: 0 10px 0 0; }
+.as-ridge-usual-text { right: 0; color: var(--muted); }
+.as-ridge-axis { position: relative; align-self: start; height: 18px; color: var(--dim); font-size: var(--size-small); }
+.as-ridge-axis > span { position: absolute; top: 5px; transform: translateX(-50%); }

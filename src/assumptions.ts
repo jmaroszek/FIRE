@@ -28,9 +28,9 @@ export const A = {
   stressTest: "The plan is run again without your pay for these years, against the same markets. A year in which you cannot cover the essentials counts as a failure.",
 
   // Assumptions
-  bootstrap: "Real History replays stretches of about five years from 1871 on, with stocks, bonds and inflation together, so crashes and high inflation come as they really did. My Own Averages draws each year at random around the numbers you enter.",
+  bootstrap: "Real history replays stretches of about five years from 1871 on, with stocks, bonds and inflation together, so crashes and high inflation come as they really did. History, my averages keeps those years and moves them so that they average what you enter. My averages only draws each year at random around your numbers.",
   cagr: "The average yearly growth over many years. US stocks have returned about 7% above inflation since 1871, and bonds about 2.4%. The defaults are lower on purpose.",
-  vol: "How far a typical year lands from the average: about 17% for stocks and 7% for bonds. Not used with Real History, which brings its own.",
+  vol: "How far a typical year lands from the average. In history it was about 18% for stocks and 9% for bonds.",
   cash: "Your savings account rate. It also applies to cash inside your accounts, and the interest is taxed.",
   inflation: "The long-run average. High years tend to follow high years, as in the 1970s, and the simulation does the same.",
   expenseRatio: "What your funds charge each year, taken from the return on stocks and bonds. Broad index funds charge about 0.05%.",

@@ -58,9 +58,12 @@ try {
   console.log(await page.$eval(".verdict", (v) => v.innerText));
   await page.screenshot({ path: `${out}/freedom.png` });
 
-  await open("Assumptions", "Partner");
+  await open("Assumptions", "You");
   await page.evaluate(() => [...document.querySelectorAll("label")]
     .find((f) => /plan with a spouse/i.test(f.textContent)).querySelector("input").click());
+  // turning it on brings the partner's own view in
+  await page.waitForFunction(() => [...document.querySelectorAll(".view-link")].some((b) => b.textContent === "Partner"));
+  await open("Assumptions", "Partner");
   await open("Overview");
   // This milestone needs the partner; the headline needs the engine to have run with one.
   await page.waitForFunction(() => /your medicare starts/i.test(document.querySelector(".milestones")?.innerText)
