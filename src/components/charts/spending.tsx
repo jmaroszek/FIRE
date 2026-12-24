@@ -1,10 +1,10 @@
-// Spending: actuals vs plan, preview, depth, fulfillment, healthcare cost.
+// Spending: actuals vs plan, preview, depth, fulfillment.
 import { tint } from "../../theme";
 import React from "react";
 import type { Data, Layout, Shape } from "plotly.js";
 import type { Scenario, SimulateResult } from "../../types";
 import {
-  ACCENT, Plot, baseLayout, config, levelMark, lifeStageMarkers, type LifeMark,
+  ACCENT, Plot, baseLayout, config, levelMark, lifeStageMarkers,
 } from "../chartShared";
 import { SeriesChart } from "./series";
 
@@ -170,28 +170,5 @@ export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(pro
       config={config}
       style={{ width: "100%" }}
     />
-  );
-});
-
-export const HealthcareCostChart = React.memo(function HealthcareCostChart(props: {
-  result: SimulateResult; axisMode: "age" | "year"; retirementAge: number;
-  name: string; coverageEndAge?: number; birthYear?: number; height?: number;
-}) {
-  const x = props.axisMode === "age" ? [...props.result.ages] : [...props.result.years];
-  const net = props.result.healthcare?.net_cost_real ?? [];
-  const sub = props.result.healthcare?.subsidy_real ?? [];
-  const series: { name: string; values: number[]; color: string; fill?: boolean }[] = [];
-  if (net.some((v) => v > 1))
-    series.push({ name: props.name, values: net, color: "var(--series-4)", fill: true });
-  if (sub.some((v) => v > 1))
-    series.push({ name: "ACA Subsidy", values: sub, color: "var(--series-1)", fill: false });
-  const marks: LifeMark[] = [{ age: props.retirementAge, label: "Retire" }];
-  if (props.coverageEndAge)
-    marks.push({ age: props.coverageEndAge, label: `Medicare ${props.coverageEndAge}` });
-  return (
-    <SeriesChart x={x} axisMode={props.axisMode} yFormat="money" legend steps height={props.height}
-      series={series}
-      markers={lifeStageMarkers(props.axisMode, props.birthYear, marks, props.result.ages[0])}
-      title="" />
   );
 });
