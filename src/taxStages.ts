@@ -18,7 +18,7 @@ export function taxStages(ages: number[], at: {
     { age: -Infinity, label: "Working" },
     { age: at.retirement, label: "Retired" },
     { age: at.claiming ?? Infinity, label: "Social Security" },
-    { age: at.required ?? Infinity, label: "Required Withdrawals" },
+    { age: at.required ?? Infinity, label: "Required withdrawals" },
   ].filter((c) => c.age <= last).map((c) => ({ ...c, age: Math.max(c.age, first) }));
   // sort() is stable, so of two changes at one age the later kind of income names the stage
   changes.sort((a, b) => a.age - b.age);

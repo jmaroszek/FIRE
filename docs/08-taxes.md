@@ -8,13 +8,13 @@ Taxes are where FIRE most decisively outgrows a spreadsheet. Nearly every choice
 
 | Number | What it tells you | Demo |
 |--------|-------------------|------|
-| **Tax Over Your Life** | The whole bill, which no single tax return ever shows you, and its share of every dollar you will ever earn. Most people think their top bracket is their rate. | $1.34M, or 21% of income |
-| **A Year In Retirement** | What to expect in an average year once you stop work. | $16,400, against $35,700 while working |
-| **Saved By Roth Conversions** | This plan against the same one with no conversions. | $904,000 |
+| **Tax over your life** | The whole bill, which no single tax return ever shows you, and its share of every dollar you will ever earn. Most people think their top bracket is their rate. | $1.34M, or 21% of income |
+| **A year in retirement** | What to expect in an average year once you stop work. | $16,400, against $35,700 while working |
+| **Saved by Roth conversions** | This plan against the same one with no conversions. | $904,000 |
 
 The last one is the single best argument for the trouble the conversions take.
 
-The chart tells the story by year, split where your income changes: when you retire, when Social Security starts, and when withdrawals become required. **Without Conversions** draws the same plan without them on top. The Demo would pay about $200,000 less in early retirement, and about $1.1M more once withdrawals are required.
+The chart tells the story by year, split where your income changes: when you retire, when Social Security starts, and when withdrawals become required. **Without conversions** draws the same plan without them on top. The Demo would pay about $200,000 less in early retirement, and about $1.1M more once withdrawals are required.
 
 ![The same plan without Roth conversions](img/taxes-05-without.png)
 
@@ -22,7 +22,7 @@ The chart tells the story by year, split where your income changes: when you ret
 
 Brackets, limits and Medicare tiers come from the published tables for the year your plan starts. The app comes with 2026 and 2027, and Settings reminds you when a new year is due.
 
-## Required Withdrawals
+## Required withdrawals
 
 From 75, the IRS makes you take money out of traditional accounts every year, and taxes it as income, whether you need it or not. (It is 73 if you were born before 1960.)
 
@@ -36,7 +36,7 @@ For fun, let's see what happens if we convert only the standard deduction each y
 
 That's the **RMD bomb** right there. The first required withdrawal is $159,000, about $91,000 more than the plan spends. It is income you can't use, taxed at the time you can enjoy it least.
 
-## If Taxes Rise
+## If taxes rise
 
 ![The same plan with higher taxes](img/taxes-04-law.png)
 

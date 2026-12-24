@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import { useShallow } from "zustand/react/shallow";
 import { useStore } from "../store";
 
@@ -11,7 +12,7 @@ function Problem({ title, children, onDismiss }: {
         <div className="maintenance-body">{children}</div>
       </div>
       {onDismiss && (
-        <button className="ghost" aria-label="Dismiss" onClick={onDismiss}>✕</button>
+        <button className="ghost icon" aria-label="Dismiss" onClick={onDismiss}><Icon name="x-lg" size={14} /></button>
       )}
     </div>
   );
