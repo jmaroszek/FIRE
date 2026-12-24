@@ -1,3 +1,4 @@
+import Icon from "../../components/Icon";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { RecordedSpendingChart, SeriesChart } from "../../components/charts";
@@ -67,7 +68,7 @@ export default function History({ scenario: s }: { scenario: Scenario }) {
                   <td>{sum(sn.liabilities) > 0 ? fmtMoney(sum(sn.liabilities)) : "–"}</td>
                   <td>{sum(sn.spending) > 0 ? fmtMoney(sum(sn.spending)) : "–"}</td>
                   <td><button type="button" className="ghost icon" aria-label={`Delete the record of ${sn.date}`} title="Delete"
-                    onClick={() => deleteSnapshot(sn.date)}>✕</button></td>
+                    onClick={() => deleteSnapshot(sn.date)}><Icon name="x-lg" size={14} /></button></td>
                 </tr>
               ))}
             </tbody>
@@ -77,7 +78,7 @@ export default function History({ scenario: s }: { scenario: Scenario }) {
       {snapshots.length >= 2 && (
         <Section title="Net Worth You Recorded">
           <SeriesChart x={snapshots.map(yearOf)} axisMode="year" yFormat="money" title=""
-            series={[{ name: "Recorded Net Worth", color: "#58a6ff", fill: true,
+            series={[{ name: "Recorded Net Worth", color: "var(--series-1)", fill: true,
               values: snapshots.map((sn) => sum(sn.balances) - sum(sn.liabilities)) }]} />
         </Section>
       )}

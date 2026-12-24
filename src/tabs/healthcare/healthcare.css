@@ -1,6 +1,5 @@
 /* Healthcare only. One color for each kind of cost, the same in the chart and its rows. */
-.healthcare { --health-care: #3987e5; --health-medicare: #199e70; --health-own: #b56fd8; --health-long-term: #c98500; }
-:root[data-theme="light"] .healthcare { --health-care: #2a78dc; --health-medicare: #1a9268; --health-own: #b0489a; --health-long-term: #c17a00; }
+.healthcare { --health-care: var(--series-1); --health-medicare: var(--series-3); --health-own: var(--series-4); --health-long-term: var(--series-2); }
 
 .health-dot { display: inline-block; flex: none; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; }
 .healthcare.is-updating .health-plot svg { opacity: 0.55; }
@@ -11,12 +10,12 @@
 .health-chart .tl-row { min-height: 210px; }
 .health-chart .tl-name { align-self: start; }
 .health-totals { display: flex; flex-direction: column; gap: 3px; width: max-content; min-width: 100%; padding-left: 6px; white-space: nowrap; }
-.health-totals .stat-value { font-size: 28px; line-height: 1.25; margin-bottom: 8px; }
+.health-totals .stat-value { font-size: var(--size-title); line-height: 1.25; margin-bottom: 8px; }
 .health-totals .health-key { color: var(--muted); }
-.health-totals b { color: var(--fg); }
+.health-totals b { color: var(--strong); }
 .health-chart .tl-amount { align-self: stretch; }
 .health-ticks { position: relative; width: 100%; margin-top: 26px; }
-.health-ticks span { position: absolute; right: 0; transform: translateY(-50%); color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.health-ticks span { position: absolute; right: 0; transform: translateY(-50%); color: var(--muted); font-size: var(--size-small); font-variant-numeric: tabular-nums; }
 .health-ticks .health-unit { top: -13px; }
 .health-plot { position: absolute; inset: 26px 0 0; outline: none; border-radius: 4px; }
 .health-plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
@@ -25,22 +24,22 @@
 .health-edge { fill: none; stroke: currentColor; stroke-width: 2px; }
 /* the marks above the chart already name these ages */
 .health-timeline .tl-axis .tl-line { display: none; }
-.health-grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--border); }
-.health-mark { position: absolute; bottom: calc(100% + 5px); transform: translateX(6px); color: var(--muted); font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; }
+.health-grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--grid); }
+.health-mark { position: absolute; bottom: calc(100% + 5px); transform: translateX(6px); color: var(--muted); font-size: var(--size-small); line-height: 16px; white-space: nowrap; pointer-events: none; }
 .health-mark.is-before { transform: translateX(calc(-100% - 6px)); }
-.health-peak { position: absolute; top: 4px; padding-inline: 10px; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.health-peak { position: absolute; top: 4px; padding-inline: 10px; font-size: var(--size-small); font-weight: 700; white-space: nowrap; pointer-events: none; }
 .health-peak.is-before { transform: translateX(-100%); }
 .health-year { position: absolute; inset-block: 0; min-width: 2px; background: color-mix(in srgb, var(--fg) 14%, transparent); pointer-events: none; }
 .health-tip { top: 0; z-index: 7; display: flex; flex-direction: column; gap: 1px; min-width: 190px; }
-.health-key { display: flex; align-items: center; font-size: 13px; }
-.health-key b { margin-left: auto; padding-left: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.health-key { display: flex; align-items: center; font-size: var(--size-small); }
+.health-key b { margin-left: auto; padding-left: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.health-missing .tl-names { padding-left: 19px; }
+.health-missing .tl-names { padding-left: 26px; }
 .health-outline {
   position: absolute; top: 50%; height: 20px; margin-top: -10px; display: flex; align-items: center; justify-content: center; overflow: hidden;
-  border: 1px dashed var(--border-strong); border-radius: 6px; color: var(--muted); font-size: 12px; white-space: nowrap;
+  border: 1px dashed var(--border-strong); border-radius: var(--pill); color: var(--muted); font-size: var(--size-small); white-space: nowrap;
 }
 .health-outline.is-empty { height: 0; margin: 0; border-width: 1px 0 0; border-style: solid; border-color: var(--border); }
-.health-beside { position: absolute; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; white-space: nowrap; pointer-events: none; text-shadow: 0 0 5px var(--panel), 0 0 5px var(--panel), 0 0 5px var(--panel); }
-.health-add { margin-top: 8px; padding-left: 17px; }
-@media (max-width: 1150px) { .health-totals .health-key { font-size: 12px; } .health-key b { padding-left: 8px; } }
+.health-beside { position: absolute; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: var(--size-small); white-space: nowrap; pointer-events: none; }
+.health-add { margin-top: 8px; padding-left: 13px; }
+@media (max-width: 1150px) { .health-totals .health-key { font-size: var(--size-small); } .health-key b { padding-left: 8px; } }

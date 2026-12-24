@@ -20,8 +20,8 @@ import { colorOf } from "./kinds";
 
 /** Median US prices in 2024. */
 const CARE_PRICES = [
-  { label: "Help At Home", cost: 75_000 }, { label: "Assisted Living", cost: 70_000 },
-  { label: "Nursing Home, Shared Room", cost: 95_000 }, { label: "Nursing Home, Own Room", cost: 120_000 },
+  { label: "Help at home", cost: 75_000 }, { label: "Assisted living", cost: 70_000 },
+  { label: "Nursing home, shared room", cost: 95_000 }, { label: "Nursing home, own room", cost: 120_000 },
 ];
 
 interface RowProps { edit: Edit; scale: Scale; years: HealthYear[] }
@@ -58,7 +58,7 @@ export default function HealthTimeline({ draft, years }: { draft: ReturnType<typ
     return (
       <StreamRow key={id} id={id} edit={edit} lane={lane} items={streams} put={put} color={color} step={250} isNew={added === id}
         copy={(x) => ({ ...x, id: null })} remove={() => save(put(streams.filter((_, i) => !mine.has(i))))}
-        extra={<Field label="Rises Faster Than Inflation By" info={A.cpiPlus}>
+        extra={<Field label="Rises faster than inflation by" info={A.cpiPlus}>
           <PercentInput value={lane.parts[0].item.extra_inflation} step={0.25}
             onChange={(v) => save(put(streams.map((x, i) => (mine.has(i) ? { ...x, extra_inflation: v } : x))))} />
         </Field>} />
@@ -75,7 +75,7 @@ export default function HealthTimeline({ draft, years }: { draft: ReturnType<typ
       <OwnInsuranceRow edit={edit} scale={scale} years={years} />
       {lanes.filter((l) => isMedicare(l.parts[0].item)).map((l) => stream(l, colorOf("medicare")))}
       {!covered && life.horizon >= MEDICARE_AGE && (
-        <Missing scale={scale} name="Medicare Premiums" from={Math.max(MEDICARE_AGE, life.now)} to={life.horizon}
+        <Missing scale={scale} name="Medicare premiums" from={Math.max(MEDICARE_AGE, life.now)} to={life.horizon}
           note={`About ${fmtMoney(MEDICARE_PREMIUMS)} a year${partner ? " for each of you" : ""}`}
           onAdd={() => save(put([...streams, medicarePremiums(), ...(partner ? [medicarePremiums(partner.offset)] : [])]))} />
       )}
@@ -83,10 +83,10 @@ export default function HealthTimeline({ draft, years }: { draft: ReturnType<typ
       <LongTermCareRow edit={edit} scale={scale} years={years} />
       <div className="health-add">
         <button type="button" className="ghost add" onClick={() => {
-          save(put([...streams, { name: streams.length ? `Medical Cost ${streams.length + 1}` : "Out-Of-Pocket Medical", annual: 1_000,
+          save(put([...streams, { name: streams.length ? `Medical cost ${streams.length + 1}` : "Out-of-pocket medical", annual: 1_000,
             inflates: true, extra_inflation: 0, is_medical: false, essential: true }]));
           setAdded(`medical-${streams.length}`); setOpen(`medical-${streams.length}`);
-        }}>+ Medical Cost</button>
+        }}>+ Medical cost</button>
       </div>
     </Timeline>
   );
@@ -131,7 +131,7 @@ function OwnInsuranceRow({ edit, scale, years }: RowProps) {
   const partner = s.partner?.enabled;
   const typical = TYPICAL_COSTS[partner ? "two" : "one"].healthPremium;
   if (!aca.enabled) {
-    return <Missing scale={scale} name="Own Insurance" from={jobsEnd} to={to} note={`About ${fmtMoney(typical)} a year before any help`}
+    return <Missing scale={scale} name="Own insurance" from={jobsEnd} to={to} note={`About ${fmtMoney(typical)} a year before any help`}
       onAdd={() => { save(plan({ enabled: true, actual_annual: aca.actual_annual || typical, benchmark_annual: aca.benchmark_annual || typical })); edit.setOpen("own"); }} />;
   }
   const helped = years.filter((y) => y.subsidy > 1);
@@ -140,33 +140,33 @@ function OwnInsuranceRow({ edit, scale, years }: RowProps) {
   const says = helped.length ? `${fmtShort(Number(help.toPrecision(2)))} a year in help` : "No subsidy";
   const toggle = () => edit.setOpen(edit.open === "own" ? null : "own");
   return (
-    <Row open={edit.open === "own"} name={<RowName id="own" edit={edit}>Own Insurance</RowName>}
+    <Row open={edit.open === "own"} name={<RowName id="own" edit={edit}>Own insurance</RowName>}
       amount={<NumberInput money value={aca.actual_annual} step={500} min={0} label="Your own insurance, a year before any help"
         onChange={(v) => save(plan({ actual_annual: v }))} />}
       detail={<>
         <div className="detail-name">
-          <Field label="Price Before Help" info={`What the plan you expect to buy costs in a year.${partner ? " Enter the price for two." : ""}`}>
+          <Field label="Price before help" info={`What the plan you expect to buy costs in a year.${partner ? " Enter the price for two." : ""}`}>
             <NumberInput money value={aca.actual_annual} step={500} min={0} onChange={(v) => save(plan({ actual_annual: v }))} />
           </Field>
-          <Field label="Silver Plan Near You" info={`The yearly price of the second-cheapest Silver plan where you live, called the benchmark. It sets how much help you can get. HealthCare.gov lists it.${partner ? " Enter the price for two." : ""}`}>
+          <Field label="Silver plan near you" info={`The yearly price of the second-cheapest Silver plan where you live, called the benchmark. It sets how much help you can get. HealthCare.gov lists it.${partner ? " Enter the price for two." : ""}`}>
             <NumberInput money value={aca.benchmark_annual} step={500} min={0} onChange={(v) => save(plan({ benchmark_annual: v }))} />
           </Field>
-          <Field label="From Age" info="Later than your last job if something else covers you until then.">
+          <Field label="From age" info="Later than your last job if something else covers you until then.">
             <NumberInput className="is-age" lazy value={from} step={1} min={jobsEnd} max={last} onChange={(v) => save(startAt(Math.round(v)))} />
           </Field>
-          <Field label="Through Age" info={`Medicare takes over at 65${longer ? ", counted here for the younger of you" : ""}.`}>
+          <Field label="Through age" info={`Medicare takes over at 65${longer ? ", counted here for the younger of you" : ""}.`}>
             <NumberInput className="is-age" lazy value={last} step={1} min={from} max={latest - 1 + longer} onChange={(v) => save(endAt(Math.round(v)))} />
           </Field>
-          <Field label="Subsidy Rules" info={A.aca}>
+          <Field label="Subsidy rules" info={A.aca}>
             <select value={aca.subsidy_rules ?? "current_law"} onChange={(e) => save(plan({ subsidy_rules: e.target.value as "current_law" | "enhanced" }))}>
-              <option value="current_law">Today's Law</option>
-              <option value="enhanced">2021 To 2025 Rules Return</option>
+              <option value="current_law">Today's law</option>
+              <option value="enhanced">2021 to 2025 rules return</option>
             </select>
           </Field>
         </div>
         <div className="detail-actions">
           {rule.kind !== "none" && (aca.subsidy_rules ?? "current_law") === "current_law" && (
-            <Switch label="Keep Roth Conversions Under The Subsidy's Income Limit" checked={rule.protect_aca_subsidy ?? false}
+            <Switch label="Keep Roth conversions under the subsidy's income limit" checked={rule.protect_aca_subsidy ?? false}
               onChange={(protect_aca_subsidy) => save({ ...s, conversion_rule: { ...rule, protect_aca_subsidy } })} />
           )}
           <button type="button" className="ghost danger" onClick={() => { edit.setOpen(null); save(plan({ enabled: false })); }}>Delete</button>
@@ -194,11 +194,11 @@ function SurchargeRow({ edit, scale, years }: RowProps) {
   }, []);
   const toggle = () => edit.setOpen(edit.open === "surcharge" ? null : "surcharge");
   return (
-    <Row open={edit.open === "surcharge"} name={<RowName id="surcharge" edit={edit}>Income Surcharge</RowName>}
+    <Row open={edit.open === "surcharge"} name={<RowName id="surcharge" edit={edit}>Income surcharge</RowName>}
       amount={<span className="tl-fixed">{!on ? "Off" : paid.length ? `up to ${fmtAbout(most)}` : "None"}</span>}
       detail={
         <div className="detail-actions">
-          <Switch label="Count The Surcharge" checked={on} info={A.irmaa}
+          <Switch label="Count the surcharge" checked={on} info={A.irmaa}
             onChange={(enabled) => save({ ...s, irmaa: { ...s.irmaa, enabled } })} />
           <span className="detail-word">{!on ? "Premiums stay at the standard price, whatever your income."
             : paid.length ? "Worked out from your income two years before, in a typical future." : "In a typical future your income stays below it."}</span>
@@ -223,31 +223,31 @@ function LongTermCareRow({ edit, scale }: RowProps) {
   if (!care.enabled) {
     const from = Math.min(Math.max(care.onset_age, earliest), scale.horizon);
     const cost = care.annual_cost || CARE_PRICES[0].cost;
-    return <Missing scale={scale} name="Long-Term Care" from={from} to={Math.min(from + care.duration_years - 1, scale.horizon)}
+    return <Missing scale={scale} name="Long-term care" from={from} to={Math.min(from + care.duration_years - 1, scale.horizon)}
       note={`About ${fmtMoney(cost)} a year`}
       onAdd={() => { save(plan({ enabled: true, onset_age: from, annual_cost: cost })); edit.setOpen("care"); }} />;
   }
   const startAt = (age: number) => Math.min(Math.max(age, earliest), last);
   const then = care.annual_cost * growthBy(s, care.extra_inflation, care.onset_age);
   return (
-    <Row open={edit.open === "care"} name={<RowName id="care" edit={edit}>Long-Term Care</RowName>}
+    <Row open={edit.open === "care"} name={<RowName id="care" edit={edit}>Long-term care</RowName>}
       amount={<NumberInput money label="Long-term care, a year at today's price" value={care.annual_cost} step={5000} min={0} onChange={(v) => save(plan({ annual_cost: v }))} />}
       detail={<>
         <div className="detail-name">
-          <Field label="Typical Prices Today" info={A.ltc}>
+          <Field label="Typical prices today" info={A.ltc}>
             <select value={CARE_PRICES.some((c) => c.cost === care.annual_cost) ? care.annual_cost : ""}
               onChange={(e) => { if (e.target.value) save(plan({ annual_cost: Number(e.target.value) })); }}>
-              <option value="">Your Own Figure</option>
+              <option value="">Your own figure</option>
               {CARE_PRICES.map((c) => <option key={c.label} value={c.cost}>{c.label}, {fmtMoney(c.cost)}</option>)}
             </select>
           </Field>
-          <Field label="From Age">
+          <Field label="From age">
             <NumberInput className="is-age" lazy value={care.onset_age} step={1} min={earliest} max={scale.horizon} onChange={(v) => save(plan({ onset_age: Math.round(v) }))} />
           </Field>
           <Field label="For">
             <NumberInput lazy value={care.duration_years} step={1} min={1} max={30} suffix="years" onChange={(v) => save(plan({ duration_years: Math.round(v) }))} />
           </Field>
-          <Field label="Rises Faster Than Inflation By" info={A.cpiPlus}>
+          <Field label="Rises faster than inflation by" info={A.cpiPlus}>
             <PercentInput value={care.extra_inflation} step={0.25} onChange={(v) => save(plan({ extra_inflation: v }))} />
           </Field>
           <button type="button" className="ghost danger" onClick={() => { edit.setOpen(null); save(plan({ enabled: false })); }}>Delete</button>

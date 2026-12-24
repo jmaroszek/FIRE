@@ -39,8 +39,8 @@ function Both({ scenario: s }: { scenario: Scenario }) {
   // the plan's own answer shows any trouble with the engine
   if (found === null) return null;
   const options = [
-    { held: true, label: "Hold Back For The Subsidy", r: held ? result : found },
-    { held: false, label: "Convert As Planned", r: held ? found : result },
+    { held: true, label: "Hold back for the subsidy", r: held ? result : found },
+    { held: false, label: "Convert as planned", r: held ? found : result },
   ];
   const [hold, free] = options;
   const body = () => {
@@ -58,7 +58,7 @@ function Both({ scenario: s }: { scenario: Scenario }) {
           : "The help is worth less than the conversions you would give up."}</span>
       </p>
       <div className="table-scroll"><table className="table fit is-figures">
-        <thead><tr><th>Roth Conversions</th><th>Success</th><th>Subsidy</th><th>Tax Over Your Life</th><th /></tr></thead>
+        <thead><tr><th>Roth conversions</th><th>Success</th><th>Subsidy</th><th>Tax over your life</th><th /></tr></thead>
         <tbody>{options.map((o) => (
           <tr key={o.label} className={!near && o.held === safer > 0 ? "is-best" : ""}>
             <td>{o.label}</td><td>{fmtRate(o.r!.success_rate)}</td>
@@ -73,7 +73,7 @@ function Both({ scenario: s }: { scenario: Scenario }) {
   // no help to be had either way, so there is nothing to choose
   if (hold.r && free.r && sum(hold.r.healthcare.subsidy_real) < 1 && sum(free.r.healthcare.subsidy_real) < 1) return null;
   return (
-    <Section title="Is The Insurance Subsidy Worth Chasing?"
+    <Section title="Is the insurance subsidy worth chasing?"
       info="Help with your own insurance ends completely above an income limit, and Roth conversions count as income. Both ways are tried on the same futures.">
       {body()}
     </Section>

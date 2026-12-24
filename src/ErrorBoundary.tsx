@@ -25,7 +25,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
         <div className="offline" role="alert">
           <h2>Something went wrong on this tab</h2>
           <p>{this.state.error.message || String(this.state.error)}</p>
-          <p style={{ color: "#8b949e", fontSize: 13 }}>
+          <p style={{ color: "var(--mark-words)", fontSize: 13 }}>
             Your other tabs still work. Switch tabs, or try again once the inputs
             change.
           </p>

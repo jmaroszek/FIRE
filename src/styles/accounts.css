@@ -1,0 +1,21 @@
+/* ── Accounts ───────────────────────────────────────────────────────── */
+.pool-bar { display: flex; gap: 2px; height: 34px; margin-bottom: 16px; border-radius: 8px; overflow: hidden; }
+.pool-bar span { flex-basis: 0; min-width: 4px; display: flex; align-items: center; padding: 0 12px; overflow: hidden; white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--on-fill); }
+.account-name { min-width: 160px; }
+.record { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; }
+.record h4 { margin: 6px 0 -4px; }
+.mix { max-width: 720px; }
+.mix-bar { position: relative; display: flex; height: 36px; font-size: 13px; font-weight: 700; user-select: none; }
+.mix-bar > span:not(.mix-grip) { color: var(--on-fill); display: flex; align-items: center; padding-left: 14px; overflow: hidden; white-space: nowrap; }
+.mix-bar > span:first-child { border-radius: 8px 0 0 8px; }
+.mix-grip { position: absolute; top: -3px; bottom: -3px; width: 20px; margin-left: -10px; cursor: ew-resize; touch-action: none; }
+.mix-grip::after { content: ""; position: absolute; left: 8px; width: 4px; top: 0; bottom: 0; border-radius: 2px; background: var(--fg); }
+.mix-grip:hover::after { background: var(--accent); }
+.is-stocks { background: var(--series-1); } .is-bonds { background: var(--ramp-1); } .is-cash { background: var(--series-other); }
+.mix-shares { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 14px; }
+.mix-shares label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.mix-shares i { width: 10px; height: 10px; border-radius: 3px; }
+.account-mixes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 18px 40px; }
+.account-mixes .mix { margin: 8px 0 6px; }
+
+.steps select { width: 180px; }

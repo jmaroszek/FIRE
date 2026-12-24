@@ -39,7 +39,7 @@ export default function HealthChart({ years, marks, label, at: word }: {
     <Row className="health-chart"
       name={
         <div className="health-totals">
-          <span className="stat-label">Over Your Life<InfoTip text="Everything you pay for healthcare from today to the end of the plan, in today's dollars, in a typical future. Insurance is counted after any subsidy." /></span>
+          <span className="stat-label">Over your life<InfoTip text="Everything you pay for healthcare from today to the end of the plan, in today's dollars, in a typical future. Insurance is counted after any subsidy." /></span>
           <strong className="stat-value">{fmtAbout(sum(totalOf))}</strong>
           {layers.length > 1 && layers.map((k) => (
             <span key={k.id} className="health-key"><span className="health-dot" style={{ background: k.color }} />{k.label}<b>{fmtAbout(k.total)}</b></span>
@@ -47,7 +47,7 @@ export default function HealthChart({ years, marks, label, at: word }: {
         </div>
       }
       amount={<span className="health-ticks" aria-hidden="true">
-        <span className="health-unit">Each Year</span>
+        <span className="health-unit">Each year</span>
         {ticks.map((v) => <span key={v} style={{ top: `${up(v)}%` }}>{fmtShort(v)}</span>)}
       </span>}>
       <div className="health-plot" tabIndex={0} role="img"
@@ -65,7 +65,7 @@ export default function HealthChart({ years, marks, label, at: word }: {
         {ticks.map((v) => <span key={v} className="health-grid" style={{ top: `${up(v)}%` }} />)}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <defs><linearGradient id={fade} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="45">
-            <stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#fff" /></linearGradient>
+            <stop offset="0" stopColor="white" stopOpacity="0" /><stop offset="1" stopColor="white" /></linearGradient>
             <mask id={`${fade}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill={`url(#${fade})`} /></mask></defs>
           {layers.map((l) => (
             <g key={l.id} style={{ color: l.color }} mask={cut && l.id === "longTerm" ? `url(#${fade}m)` : undefined}>
@@ -82,7 +82,7 @@ export default function HealthChart({ years, marks, label, at: word }: {
         {cut && care >= 0 && !year && (
           <span className={across(care) > 50 ? "health-peak is-before" : "health-peak"}
             style={{ left: `${across(across(care) > 50 ? care : care + careYears)}%` }}>
-            {fmtShort(Number(years[care].longTerm.toPrecision(3)))} a year ↑
+            {fmtShort(Number(years[care].longTerm.toPrecision(3)))} a year
           </span>
         )}
         {year && at != null && <>

@@ -1,3 +1,4 @@
+import { tint } from "../../theme";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { A } from "../../assumptions";
@@ -69,7 +70,7 @@ export default function Bridge({ scenario: s, result, bridge }: {
         ]} />}
       </Section>
       {lowest.length > 0 && <Collapsible title="How Low It Gets" info={A.bridgeMinAccessible}>
-        <HistogramChart values={lowest} unit="money" color="rgba(63,185,80,0.5)" title=""
+        <HistogramChart values={lowest} unit="money" color={tint("var(--series-1)", 50)} title=""
           markers={[{ value: median(lowest), label: `Middle ${fmtAbout(median(lowest))}` }]} bins={{ start: 0, size: 50000, end: 500000 }} clampOverflow
           xTitle="Lowest reachable balance before 59½ ($500k and more together)" />
       </Collapsible>}

@@ -1,3 +1,4 @@
+import Icon from "../../components/Icon";
 import { A } from "../../assumptions";
 import { Figures, NameInput, InfoTip, NumberInput, PercentInput, Section, fmtAbout, fmtMoney, fmtPct } from "../../components/ui";
 import { housingDerived, yearsToRepay } from "../../housing";
@@ -82,7 +83,7 @@ export default function Balances({ scenario: s }: { scenario: Scenario }) {
                       <span className="detail-word">what you put in</span></span>}
                   </td>
                   <td><button type="button" className="ghost icon" aria-label={`Remove ${ACCOUNT_LABELS[a.type]}`} title="Remove"
-                    onClick={() => setScenario({ ...s, accounts: s.accounts.filter((_, j) => j !== i) })}>✕</button></td>
+                    onClick={() => setScenario({ ...s, accounts: s.accounts.filter((_, j) => j !== i) })}><Icon name="x-lg" size={14} /></button></td>
                 </tr>
               ))}
             </tbody>
@@ -114,7 +115,7 @@ export default function Balances({ scenario: s }: { scenario: Scenario }) {
                     onChange={(v) => upLoan(i, { start_age: v <= now ? null : Math.round(v) })} /></td>
                   <td>{paidOff(l)}</td>
                   <td><button type="button" className="ghost icon" aria-label={`Remove ${l.name}`} title="Remove"
-                    onClick={() => setLoans(loans.filter((_, j) => j !== i))}>✕</button></td>
+                    onClick={() => setLoans(loans.filter((_, j) => j !== i))}><Icon name="x-lg" size={14} /></button></td>
                 </tr>
               ))}
             </tbody>
