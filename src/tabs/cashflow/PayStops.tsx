@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { api } from "../../api";
 import { A } from "../../assumptions";
-import { Field, Figures, NumberInput, Section, Working, fmtPct } from "../../components/ui";
+import { NumberInput, Section, Working, fmtPct } from "../../components/ui";
 import { useFresh } from "../../components/useFresh";
 import { stressKey, useStore } from "../../store";
 import type { Scenario, StressEarliestResult } from "../../types";
-import { fmtMove } from "../../format";
+import { fmtMove, fmtRate } from "../../format";
+import { verdictTone } from "../../verdict";
+import Meter from "./Meter";
 
 export default function PayStops({ scenario: s }: { scenario: Scenario }) {
   const { raw, computed, run } = useStore(useShallow((st) => ({
@@ -27,23 +29,27 @@ export default function PayStops({ scenario: s }: { scenario: Scenario }) {
     try { setEarliest(await api.stressEarliest(s, age, years)); } finally { setSearching(false); }
   };
 
+  const target = s.sim.success_threshold;
+  const after = earliest && earliest.stressed_earliest_age;
   return (
-    <Section title="If Your Pay Stopped" info={A.stressTest}>
-      <div className="fields">
-        <Field label="From Age">
-          <NumberInput className="is-age" lazy value={age} step={1} min={now} max={s.retirement_age} onChange={(v) => setAge(Math.round(v))} />
-        </Field>
-        <Field label="For" info="Half years work too: 0.5 is about six months without pay.">
-          <NumberInput lazy value={years} step={0.25} min={0.25} max={20} suffix="years" onChange={setYears} />
-        </Field>
+    <Section title="If Your Pay Stopped For A While" info={A.stressTest}>
+      <div className="detail-part cf-sentence">
+        <span className="detail-word">From age</span>
+        <NumberInput className="is-age" lazy value={age} step={1} min={now} max={s.retirement_age} label="Pay stops at age" onChange={(v) => setAge(Math.round(v))} />
+        <span className="detail-word">for</span>
+        <NumberInput lazy value={years} step={0.5} min={0.25} max={20} suffix={years === 1 ? "year" : "years"} label="Years without pay" onChange={setYears} />
       </div>
-      {stress ? <Figures items={[
-        { label: "Success Today", value: fmtPct(stress.base_success), sub: `retiring at ${s.retirement_age}` },
-        { label: "If Pay Stopped", value: fmtPct(stress.stressed_success), sub: fmtMove(stress.delta) },
-        { label: "You Could Then Retire At",
-          value: earliest ? earliest.stressed_earliest_age ?? "After 70"
-            : <button type="button" onClick={search} disabled={searching}>{searching ? "Searching…" : "Find Out"}</button> },
-      ]} /> : <Working />}
+      {stress ? <>
+        <div className="cf-meters">
+          <Meter label="As Planned" value={stress.base_success} tone={verdictTone(stress.base_success, target)} figure={fmtRate(stress.base_success)}
+            mark={{ at: target, label: `Your target ${fmtPct(target, 0)}` }} />
+          <Meter label="Without That Pay" value={stress.stressed_success} tone={verdictTone(stress.stressed_success, target)}
+            figure={fmtRate(stress.stressed_success)} mark={{ at: target, label: "" }} sub={fmtMove(stress.delta)} />
+        </div>
+        <p className="cf-follow">{earliest
+          ? <>You could then retire {after == null ? "after" : "at"} <strong>{after ?? 70}</strong> and still meet your target.</>
+          : <button type="button" onClick={search} disabled={searching}>{searching ? "Searching…" : "When Could I Then Retire?"}</button>}</p>
+      </> : <Working />}
     </Section>
   );
 }

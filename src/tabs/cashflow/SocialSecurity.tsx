@@ -1,6 +1,6 @@
 import { A } from "../../assumptions";
 import { BestChoice } from "../../components/BestChoice";
-import { Choice, Field, Figures, NumberInput, Section, fmtMoney } from "../../components/ui";
+import { Choice, Field, Figures, NumberInput, Section, fmtAbout, fmtMoney } from "../../components/ui";
 import { partnerDates } from "../../partner";
 import { benefitsOf } from "../../planShape";
 import { claimingShare } from "../../quickPlan";
@@ -26,8 +26,28 @@ export default function SocialSecurity({ scenario: s }: { scenario: Scenario }) 
   const dates = partnerDates(s);
   const best = Math.max(monthlyAt(70), 1);
 
+  const total = (age: number) => monthlyAt(age) * 12 * Math.max(0, s.profile.horizon_age - age + 1);
   return (
     <>
+      <Figures items={[
+        { label: claimed ? "A Month" : `A Month From ${ss.claiming_age}`, value: money(monthly) },
+        { label: "A Year", value: money(monthly * 12) },
+        ...(claimed ? [] : [{ label: `Total By ${s.profile.horizon_age}`, value: pending ? "…" : fmtAbout(total(ss.claiming_age)), info: "If you live to the end of your plan, in today's dollars." }]),
+      ]} />
+      {!claimed && (
+        <Section title="When To Claim" info="Each year you wait past 62 raises the benefit for life. Pick an age, then watch the success rate at the top.">
+          <div className="cf-claim" role="group" aria-label="Claiming age">
+            {CLAIM_AGES.map((age) => (
+              <button key={age} type="button" disabled={age < now} aria-pressed={age === ss.claiming_age}
+                aria-label={`Claim at ${age} for ${money(monthlyAt(age))} a month`} onClick={() => up({ claiming_age: age })}>
+                <span className="cf-claim-amount">{money(monthlyAt(age))}</span>
+                <span className="cf-claim-bar" style={{ height: `${pending ? 60 : (monthlyAt(age) / best) * 150}px` }} />
+                <span className="cf-claim-age">{age}</span>
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
       <Section title="Your Benefit" info={A.ss}
         actions={<Choice label="Where the benefit comes from" value={ss.benefit_mode === "estimated" ? "estimated" : "manual"}
           options={[{ value: "manual", label: "From ssa.gov" }, { value: "estimated", label: "Estimate From My Pay" }]}
@@ -65,25 +85,6 @@ export default function SocialSecurity({ scenario: s }: { scenario: Scenario }) 
           </Field>}
         </div>
       </Section>
-      {!claimed && (
-        <Section title="When To Claim" info="Each year you wait past 62 raises the benefit for life. Pick an age, then watch the success rate at the top.">
-          <div className="claim-ages" role="group" aria-label="Claiming age">
-            {CLAIM_AGES.map((age) => (
-              <button key={age} type="button" disabled={age < now} aria-pressed={age === ss.claiming_age}
-                className={age === ss.claiming_age ? "is-on" : ""} onClick={() => up({ claiming_age: age })}>
-                <span className="claim-amount">{money(monthlyAt(age))}</span>
-                <span className="claim-bar" style={{ height: `${pending ? 40 : (monthlyAt(age) / best) * 100}px` }} />
-                <span className="claim-age">{age}</span>
-              </button>
-            ))}
-          </div>
-          <Figures items={[
-            { label: `Monthly From ${ss.claiming_age}`, value: money(monthly) },
-            { label: "Yearly", value: money(monthly * 12) },
-            { label: `Total By ${s.profile.horizon_age}`, value: money(monthly * 12 * Math.max(0, s.profile.horizon_age - ss.claiming_age)) },
-          ]} />
-        </Section>
-      )}
       <BestChoice scenario={s} question="claiming" />
       {dates && (
         <Section title="Your Partner's Benefit" actions={<button type="button" onClick={() => setTab("assumptions", "partner")}>Change</button>}>

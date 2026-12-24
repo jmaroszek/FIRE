@@ -90,7 +90,7 @@ export function StreamRow<T extends Stream>(props: {
               }} />
             </Field>
             {props.extra}
-            <button type="button" className="ghost danger" onClick={() => { edit.setOpen(null); props.remove(); }}>Delete</button>
+            <button type="button" className="ghost danger is-last" onClick={() => { edit.setOpen(null); props.remove(); }}>Delete</button>
           </div>
         </>
       }>
@@ -100,6 +100,8 @@ export function StreamRow<T extends Stream>(props: {
           amount={many ? { value: item.annual, step: props.step ?? 500, label: `${lane.name}, a year from ${startOf(item, life)}`,
             onChange: (v) => change(index, { annual: v } as Partial<T>) } : undefined}
           selected={edit.open === props.id}
+          joined={{ start: k > 0 && endOf(parts[k - 1].item, life) + 1 === startOf(item, life),
+            end: k < parts.length - 1 && endOf(item, life) + 1 === startOf(parts[k + 1].item, life) }}
           onDrag={(edge, age) => edit.preview(put(dragPart(items, lane, k, edge, age, life)))}
           onMove={!many && endOf(item, life) - startOf(item, life) < life.horizon - life.now
             ? (age) => edit.preview(put(items.map((x, i) => (i === index ? moveTo(x, age, life) : x)))) : undefined}

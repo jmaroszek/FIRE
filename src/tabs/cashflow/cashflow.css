@@ -1,0 +1,71 @@
+/* Cash Flow. Everything is scoped to the tab and uses the shared tokens. */
+.cashflow { --cf-income: var(--green); --cf-out: color-mix(in srgb, var(--accent) 24%, transparent); --cf-drawn: color-mix(in srgb, var(--amber) 36%, transparent); }
+
+/* ── The timeline ───────────────────────────────────────────────────── */
+.cashflow .timeline { overflow: visible; }
+/* as wide as an open row, which slides under it */
+.cashflow .tl-sticky { margin-inline: calc(-1 * var(--out)); padding: 14px var(--out) 0; }
+.cashflow .tl-phases .tl-row { min-height: 58px; }
+.cashflow .tl-phase-cost { position: static; display: flex; flex: none; padding-bottom: 3px; container-type: normal; }
+.cashflow .tl-phase-cost .numwrap { height: 24px; max-width: none; width: auto; min-width: 70px; }
+@container (max-width: 74px) { .cashflow .tl-phase-cost { display: none; } }
+.cashflow .tl-axis .tl-row { min-height: 24px; }
+.cashflow .tl-group { margin-top: 22px; }
+.cashflow .tl-section .tl-group { margin-top: 4px; }
+.cashflow .tl-folded { margin-top: 4px; }
+.cashflow .tl-names { position: absolute; inset: 0; line-height: 36px; }
+.cashflow .tl-names > span { padding-right: 10px; background: var(--panel); }
+.cashflow .overflow-menu { top: calc(100% + 4px); }
+
+/* What comes in and goes out, above the phases and on their scale. */
+.cf-money { display: grid; grid-template-columns: calc(var(--name) + var(--amount) + var(--gap)) minmax(0, 1fr); column-gap: var(--gap); padding-top: 22px; }
+.cf-year { padding: 0 52px 0 6px; }
+.cf-year h2 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 10px; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.cf-year h2 span { color: var(--muted); font-size: 13px; font-weight: 400; }
+.cf-year dl { margin: 0; }
+.cf-year dl > div { display: flex; align-items: baseline; justify-content: space-between; padding: 3px 0; }
+.cf-year dt { color: var(--muted); }
+.cf-year dt::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 9px; border-radius: 3px; }
+.cf-year .is-income dt::before { height: 2px; border-radius: 1px; background: var(--cf-income); vertical-align: 4px; }
+.cf-year .is-out dt::before { background: var(--cf-out); }
+.cf-year .is-drawn dt::before { background: var(--cf-drawn); }
+.cf-year dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cf-year :is(.is-saved, .is-drawn) { margin-top: 5px; padding-top: 8px !important; border-top: 1px solid var(--border); }
+.cf-year dl.is-updating dd { opacity: 0.55; }
+.cf-year p { min-height: 21px; margin: 0; color: var(--muted); font-size: 13px; text-align: right; }
+.cf-chart { position: relative; min-height: 190px; outline: none; touch-action: pan-y; }
+.cf-chart:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.cf-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cf-covered { fill: var(--cf-out); }
+.cf-drawn { fill: var(--cf-drawn); }
+.cf-income { fill: none; stroke: var(--cf-income); stroke-width: 1.75; stroke-linejoin: round; }
+.cf-grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); }
+.cf-grid span { position: absolute; right: calc(100% + 8px); top: -9px; color: var(--muted); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.cf-cursor { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--fg) 14%, transparent); pointer-events: none; }
+
+/* ── The other views ────────────────────────────────────────────────── */
+.cf-meters { display: flex; flex-direction: column; gap: 14px; }
+.cf-meters.is-wide { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 14px 56px; }
+.cf-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 16px; align-items: baseline; }
+.cf-meter-figure { font-size: 20px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.cf-meter-track { grid-column: 1 / -1; position: relative; height: 8px; border-radius: 4px; background: var(--panel-2); }
+.cf-meter-fill { display: block; height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--tone, var(--accent)) 75%, var(--panel)); transition: width 200ms ease; }
+.cf-meter-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--fg); }
+.cf-meter-mark span { position: absolute; top: 18px; left: 0; color: var(--muted); font-size: 12px; line-height: 18px; white-space: nowrap; }
+.cf-meter-mark.is-far span { left: auto; right: 0; }
+.cf-meter-sub::first-letter { text-transform: uppercase; }
+.cf-meter-sub { grid-column: 1 / -1; min-height: 20px; color: var(--muted); font-size: 13px; }
+.cf-sentence { margin-bottom: 24px; }
+.cf-follow { margin: 22px 0 0; }
+.cf-more { flex-basis: 100%; }
+@media (max-width: 860px) { .cf-year { padding-right: 46px; } .cf-year dd { font-size: 13px; } .cf-claim-bar { width: 80%; } }
+
+.cf-claim { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.cf-claim button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; height: 222px; padding: 8px 4px; border: none; border-radius: 10px; background: none; }
+.cf-claim button:hover:not(:disabled) { background: var(--hover); }
+.cf-claim button[aria-pressed="true"] { background: var(--panel-2); }
+.cf-claim-bar { width: min(56px, 62%); border-radius: 5px; background: color-mix(in srgb, var(--accent) 34%, var(--panel)); transition: height 200ms ease; }
+[aria-pressed="true"] > .cf-claim-bar { background: var(--accent); }
+.cf-claim-amount { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+[aria-pressed="true"] > .cf-claim-amount { color: var(--fg); font-weight: 600; }
+.cf-claim-age { font-weight: 600; }

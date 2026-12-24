@@ -46,21 +46,19 @@ export function ChildRow({ edit, scale, index, isNew }: { edit: Edit; scale: Sca
           {child.college_annual > 0 && <Field label="Years Of College">
             <NumberInput className="is-age" value={child.college_years} step={1} min={0} max={6} onChange={(v) => up({ college_years: Math.round(v) })} />
           </Field>}
-        </div>
-        <div className="detail-actions">
-          <button type="button" className="ghost danger" onClick={() => {
+          <button type="button" className="ghost danger is-last" onClick={() => {
             edit.setOpen(null);
             edit.save({ ...s, children: s.children!.filter((_, i) => i !== index) });
           }}>Delete</button>
         </div>
       </>}>
       <Bar start={home[0]} end={home[1]} color={HOME} title={`${child.name} at home, until ${ADULT_AGE}`}
-        selected={edit.open === id} onClick={toggle} onMove={move} onDone={edit.commit} />
-      {child.childcare_annual > 0 && care >= home[0] && <Bar start={home[0]} end={care} color={CARE}
+        joined={{ end: college != null }} selected={edit.open === id} onClick={toggle} onMove={move} onDone={edit.commit} />
+      {child.childcare_annual > 0 && care >= home[0] && <Bar start={home[0]} end={care} color={CARE} joined={{ start: true, end: true }}
         title={`With childcare: ${fmtMoney(child.annual_cost + child.childcare_annual)} a year`}
         label={(care + 1 - home[0]) / (scale.horizon + 1 - scale.now) > 0.07 ? fmtShort(child.annual_cost + child.childcare_annual) : undefined}
         onClick={toggle} onMove={move} onDone={edit.commit} />}
-      {college && <Bar start={college[0]} end={college[1]} color={COLLEGE} label={roomy ? "College" : undefined}
+      {college && <Bar start={college[0]} end={college[1]} color={COLLEGE} joined={{ start: true }} label={roomy ? "College" : undefined}
         title={`College: ${fmtMoney(child.college_annual)} a year`} onClick={toggle}
         onMove={move && ((start) => move(start - ADULT_AGE))} onDone={edit.commit} />}
     </Row>
@@ -128,14 +126,12 @@ export function MoveRow({ edit, scale, index, isNew }: { edit: Edit; scale: Scal
           </Field>
           <Switch label="Taxes Social Security" info="Most states do not." checked={place.state_taxes_ss ?? s.profile.state_taxes_ss ?? false}
             onChange={(v) => up({ state_taxes_ss: v })} />
-        </div>
-        <p className="hint">Selling or buying a home is set on Housing.</p>
-        <div className="detail-actions">
-          <button type="button" className="ghost danger" onClick={() => {
+          <button type="button" className="ghost danger is-last" onClick={() => {
             edit.setOpen(null);
             edit.save({ ...s, relocations: s.relocations!.filter((_, i) => i !== index) });
           }}>Delete</button>
         </div>
+        <p className="hint">Selling or buying a home is set on Housing.</p>
       </>}>
       <Point age={place.start_age} color={MOVE} title={place.name} onDone={edit.commit} onClick={() => edit.setOpen(edit.open === id ? null : id)}
         onMove={(age) => { const to = Math.max(age, scale.now); edit.preview(patched({ start_age: to, starts_at_retirement: tie(to) })); }} />
