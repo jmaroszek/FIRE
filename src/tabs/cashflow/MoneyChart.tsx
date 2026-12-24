@@ -22,6 +22,8 @@ export default function MoneyChart({ income, spending, result, updating, startYe
   const y = (v: number) => HEIGHT - (v / top) * HEIGHT;
   const steps = (values: number[]) => values.flatMap((v, i) => [`${i},${y(v)}`, `${i + 1},${y(v)}`]);
   const covered = out.map((v, i) => Math.min(v, income[i]));
+  // The first stretch that savings pay for, when it is long and tall enough to carry its name.
+  const gap = out.findIndex((_, i) => i + 10 <= years && [0, 5, 9].every((k) => out[i + k] - covered[i + k] > top * 0.17));
   const at = Math.min(chosen ?? 0, years - 1);
   const now = moneyIn(at, income, spending, result);
   const age = scale.now + at;
@@ -67,6 +69,7 @@ export default function MoneyChart({ income, spending, result, updating, startYe
           <path className="cf-drawn" d={`M${steps(out).join("L")}L${steps(covered).reverse().join("L")}Z`} />
           <path className="cf-income" d={`M${steps(income).join("L")}`} vectorEffect="non-scaling-stroke" />
         </svg>
+        {gap >= 0 && <span className="cf-gap" style={{ left: `${(gap / years) * 100}%`, bottom: `${100 - y((out[gap] + covered[gap]) / 2)}%` }}>From savings</span>}
         {chosen != null && <span className="cf-cursor" style={{ left: `${(at / years) * 100}%`, width: `${100 / years}%` }} />}
       </div>
     </div>

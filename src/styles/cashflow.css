@@ -53,3 +53,4 @@
 .cf-claim-amount { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 [aria-pressed="true"] > .cf-claim-amount { color: var(--fg); font-weight: 700; }
 .cf-claim-age { font-weight: 700; }
+.cf-gap { position: absolute; padding-left: 10px; transform: translateY(50%); color: var(--fg); font-size: var(--size-small); white-space: nowrap; pointer-events: none; }

@@ -34,7 +34,7 @@
 .health-key { display: flex; align-items: center; font-size: var(--size-small); }
 .health-key b { margin-left: auto; padding-left: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.health-missing .tl-names { padding-left: 26px; }
+.health-missing-name { padding-left: 26px; color: var(--muted); }
 .health-outline {
   position: absolute; top: 50%; height: 20px; margin-top: -10px; display: flex; align-items: center; justify-content: center; overflow: hidden;
   border: 1px dashed var(--border-strong); border-radius: var(--pill); color: var(--muted); font-size: var(--size-small); white-space: nowrap;

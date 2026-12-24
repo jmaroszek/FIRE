@@ -98,9 +98,9 @@ const place = (scale: Scale, from: number, to: number): React.CSSProperties => {
 };
 
 /** Quiet words on the track, beside years that are too few to hold them. */
-function Beside({ scale, age, children }: { scale: Scale; age: number; children: React.ReactNode }) {
+function Beside({ scale, age, pastAge, children }: { scale: Scale; age: number; /** Leaves room for the bar's own age. */ pastAge?: boolean; children: React.ReactNode }) {
   const left = ((age - scale.now) / (scale.horizon + 1 - scale.now)) * 100;
-  return <span className="health-beside" style={{ right: `calc(${100 - left}% + 10px)` }}>{children}</span>;
+  return <span className="health-beside" style={{ right: `calc(${100 - left}% + ${pastAge ? 34 : 10}px)` }}>{children}</span>;
 }
 
 /** A cost most plans need and this one leaves out, shown where it would go. */
@@ -108,7 +108,7 @@ function Missing(props: { scale: Scale; name: string; from: number; to: number; 
   const { scale, from, to } = props;
   const wide = (to + 1 - from) / (scale.horizon + 1 - scale.now) > 0.25;
   return (
-    <Row className="health-missing" name={<span className="tl-names">{props.name}</span>}
+    <Row className="health-missing" name={<span className="health-missing-name">{props.name}</span>}
       amount={<button type="button" className="ghost add" aria-label={`Add ${props.name}`} onClick={props.onAdd}>+ Add</button>}>
       <span className="health-outline" style={place(scale, from, to)}>{wide && props.note}</span>
       {!wide && <Beside scale={scale} age={from}>{props.note}</Beside>}
@@ -175,7 +175,7 @@ function OwnInsuranceRow({ edit, scale, years }: RowProps) {
       <Bar start={from} end={to} color={colorOf("own")} label={wide ? says : undefined} selected={edit.open === "own"}
         title={`Your own insurance: ${fmtMoney(aca.actual_annual)} a year before help, ${says.toLowerCase()}`}
         onDrag={(edge, age) => preview(edge === "start" ? startAt(age) : endAt(age))} onDone={edit.commit} onClick={toggle} />
-      {!wide && <Beside scale={scale} age={from}>{says}</Beside>}
+      {!wide && <Beside scale={scale} age={from} pastAge>{says}</Beside>}
     </Row>
   );
 }
@@ -259,7 +259,7 @@ function LongTermCareRow({ edit, scale }: RowProps) {
         onMove={(age) => preview(plan({ onset_age: Math.min(Math.max(age, earliest), scale.horizon) }))}
         onDone={edit.commit} onClick={() => edit.setOpen(edit.open === "care" ? null : "care")} />
       {then > care.annual_cost * 1.05 && care.onset_age <= scale.horizon && (
-        <Beside scale={scale} age={care.onset_age}>{fmtShort(Number(then.toPrecision(3)))} a year by then</Beside>
+        <Beside scale={scale} age={care.onset_age} pastAge>{fmtShort(Number(then.toPrecision(3)))} a year by then</Beside>
       )}
     </Row>
   );
