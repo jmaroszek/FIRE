@@ -282,18 +282,18 @@ export const hasErrors = (issues: ValidationIssue[]): boolean =>
 export interface Place { tab: string; view: string; label: string }
 
 const PLACES: [prefix: string, tab: string, view: string, label: string][] = [
-  ["profile", "assumptions", "you", "Your Life"],
-  ["sim", "assumptions", "you", "What Counts As Success"],
+  ["profile", "assumptions", "you", "Your life"],
+  ["sim", "assumptions", "you", "What counts as success"],
   ["sim.n_paths", "assumptions", "advanced", "Simulation"],
-  ["partner", "assumptions", "partner", "Your Partner"],
+  ["partner", "assumptions", "partner", "Your partner"],
   ["income", "cashflow", "timeline", "Pay"],
   ["income_streams", "cashflow", "timeline", "Income"],
   ["expense_streams", "cashflow", "timeline", "Spending"],
   ["children", "cashflow", "timeline", "Children"],
-  ["college_savings", "cashflow", "timeline", "College Fund"],
-  ["relocations", "cashflow", "timeline", "Life Events"],
+  ["college_savings", "cashflow", "timeline", "College fund"],
+  ["relocations", "cashflow", "timeline", "Life events"],
   ["events", "cashflow", "timeline", "Events"],
-  ["retirement_age", "cashflow", "timeline", "Retirement Age"],
+  ["retirement_age", "cashflow", "timeline", "Retirement age"],
   ["social_security", "cashflow", "social", "Social Security"],
   ["accounts", "accounts", "balances", "Balances"],
   ["liabilities", "accounts", "balances", "Loans"],
@@ -304,12 +304,12 @@ const PLACES: [prefix: string, tab: string, view: string, label: string][] = [
   ["waterfall", "accounts", "saving", "Saving"],
   ["waterfall_schedule", "accounts", "saving", "Saving"],
   ["withdrawal_policy", "accounts", "withdrawals", "Withdrawals"],
-  ["conversion_rule", "accounts", "conversions", "Roth Conversions"],
-  ["medical_streams", "healthcare", "", "Medical Costs"],
-  ["ltc", "healthcare", "", "Long-Term Care"],
+  ["conversion_rule", "accounts", "conversions", "Roth conversions"],
+  ["medical_streams", "healthcare", "", "Medical costs"],
+  ["ltc", "healthcare", "", "Long-term care"],
   ["aca", "healthcare", "", "Insurance"],
   ["irmaa", "healthcare", "", "Medicare"],
-  ["housing", "housing", "home", "Your Home"],
+  ["housing", "housing", "home", "Your home"],
 ];
 
 /** Where to change a field, by its longest matching prefix, or null when it has no clear home. */

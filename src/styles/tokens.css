@@ -1,0 +1,182 @@
+/* Every color, size and shape in the app, named by the job it does. Dark is the look of
+   Zen in Skill Tree and of Anula's phone app; light is Anula's paper. Components and
+   charts name a role from here and never write a color of their own. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces, darkest first */
+  --recessed: #212121;       /* the sidebar, menus */
+  --bg: #262626;             /* the page */
+  --panel: #2c2c2c;          /* a card */
+  --panel-2: #323232;        /* raised: chosen, floating, a tooltip */
+  --field: #262626;
+  --hover: rgba(255, 255, 255, 0.07);
+  --press: rgba(255, 255, 255, 0.12);
+  --wash: rgba(255, 255, 255, 0.05);
+  --stripe: rgba(255, 255, 255, 0.025);
+
+  /* Lines */
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --hover-border: rgba(255, 255, 255, 0.24);
+
+  /* Words, brightest first */
+  --strong: #e6e6e6;
+  --fg: #d1d1d1;
+  --muted: #999999;
+  --dim: #8c8c8c;
+  --faint: #595959;
+  --on-fill: #f4f8fa;
+
+  /* The one accent */
+  --accent: #a0b3bd;
+  --accent-line: #889eaa;
+  --accent-soft: rgba(136, 158, 170, 0.12);
+  --accent-ring: rgba(136, 158, 170, 0.45);
+  --primary: #4d6673;
+  --primary-hover: #5a7583;
+  --switch-on: #5f7f8f;
+  --switch-off: #4b4b4b;
+  --knob: #e6e6e6;
+  --segment: #4a4a4a;
+
+  /* How the plan is doing. For a verdict only, never to tell two things apart. */
+  --good: #7fb69b;
+  --close: #e0ad50;
+  --bad: #e58482;
+  --warn-edge: rgba(224, 173, 80, 0.28);
+  --warn-bg: rgba(220, 148, 40, 0.08);
+  --problem-edge: rgba(235, 120, 120, 0.3);
+  --problem-bg: rgba(197, 81, 80, 0.1);
+
+  /* Charts. One series is --series-1. More take the next in this order. */
+  --series-1: #6d90aa;
+  --series-2: #b5653a;
+  --series-3: #94a544;
+  --series-4: #8f7fd1;
+  --series-5: #2aa898;
+  --series-6: #c39a45;
+  --series-7: #c0719a;
+  --series-other: #7a7a7a;
+  --ramp-0: #363636;
+  --ramp-1: #4d6a80;
+  --ramp-2: #6c869a;
+  --ramp-3: #8ca4b6;
+  --ramp-4: #adc2d2;
+  --ramp-5: #cfe1ee;
+  --grid: rgba(255, 255, 255, 0.07);
+  --axis: rgba(255, 255, 255, 0.16);
+  --mark: rgba(255, 255, 255, 0.3);   /* an age or a target marked on a chart */
+  --mark-words: #999999;
+
+  /* Each kind of account and income keeps its color on every chart */
+  --brokerage: var(--series-1);
+  --traditional: var(--series-2);
+  --match: #d08f6a;
+  --roth: var(--series-3);
+  --roth-conversions: #6f7d36;
+  --roth-earnings: #bcc97f;
+  --hsa: var(--series-4);
+  --cash: var(--series-other);
+  --pay: var(--series-5);
+  --benefit: #d29bb8;
+
+  /* The phases of a life: one hue, fading */
+  --phase-work: #41535c;
+  --phase-retired: #394349;
+  --phase-later: #333638;
+  --phase-own: #46424f;
+  --phase-own-2: #4b4246;
+
+  --green: var(--good); --amber: var(--close); --red: var(--bad);
+
+  --shadow-menu: 0 6px 24px rgba(0, 0, 0, 0.45);
+  --shadow-sheet: 0 1px 2px rgba(0, 0, 0, 0.22), 0 10px 30px rgba(0, 0, 0, 0.26);
+  --scrim: rgba(0, 0, 0, 0.5);
+
+  --font: "Lato", "Segoe UI", system-ui, sans-serif;
+  --size-small: 12.8px;
+  --size-body: 14.4px;
+  --size-heading: 15.5px;
+  --size-figure: 22.4px;
+  --size-title: 26px;
+
+  --radius-small: 6px;
+  --radius: 12px;
+  --radius-sheet: 16px;
+  --pill: 999px;
+  --control: 34px;
+  --topbar: 56px;
+
+  --quick: 150ms;
+  --settle: 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --recessed: #f2f0ed;
+  --bg: #f9f7f4;
+  --panel: #ffffff;
+  --panel-2: #ffffff;
+  --field: #ffffff;
+  --hover: rgba(36, 33, 28, 0.06);
+  --press: rgba(36, 33, 28, 0.11);
+  --wash: rgba(36, 33, 28, 0.05);
+  --stripe: rgba(36, 33, 28, 0.025);
+  --border: rgba(36, 33, 28, 0.1);
+  --border-strong: rgba(36, 33, 28, 0.17);
+  --hover-border: rgba(36, 33, 28, 0.3);
+  --strong: #38352f;
+  --fg: #4b4843;
+  --muted: #6a6662;
+  --dim: #73716d;
+  --faint: #94928d;
+  --on-fill: #ffffff;
+  --accent: #44677a;
+  --accent-line: #5c7b8d;
+  --accent-soft: rgba(76, 127, 158, 0.11);
+  --accent-ring: rgba(76, 127, 158, 0.45);
+  --primary: #59717d;
+  --primary-hover: #4d6673;
+  --switch-on: #59717d;
+  --switch-off: #c9c6c1;
+  --knob: #ffffff;
+  --segment: #ffffff;
+  --good: #3b7a5c;
+  --close: #916220;
+  --bad: #b13e3c;
+  --warn-edge: rgba(145, 98, 32, 0.3);
+  --warn-bg: rgba(220, 148, 40, 0.09);
+  --problem-edge: rgba(177, 62, 60, 0.3);
+  --problem-bg: rgba(197, 81, 80, 0.07);
+  --series-1: #5a82a0;
+  --series-2: #b5562c;
+  --series-3: #8a9a3a;
+  --series-4: #7f6fc4;
+  --series-5: #1f9486;
+  --series-6: #a8812a;
+  --series-7: #b0648a;
+  --benefit: var(--series-7);
+  --series-other: #84817d;
+  --ramp-0: #e7e5e2;
+  --ramp-1: #c3d5e2;
+  --ramp-2: #9fbacd;
+  --ramp-3: #7d9db5;
+  --ramp-4: #5b7e99;
+  --ramp-5: #3c5c75;
+  --grid: rgba(36, 33, 28, 0.08);
+  --axis: rgba(36, 33, 28, 0.2);
+  --mark: rgba(36, 33, 28, 0.32);
+  --mark-words: #6a6662;
+  --match: #d39b7a;
+  --roth-conversions: #5c6a22;
+  --roth-earnings: #a9b866;
+  --phase-work: #c9d9e3;
+  --phase-retired: #dde7ec;
+  --phase-later: #ebeeef;
+  --phase-own: #e2ddf0;
+  --phase-own-2: #f0dfe7;
+  --shadow-menu: 0 1px 3px rgba(36, 33, 28, 0.08), 0 8px 28px rgba(36, 33, 28, 0.16);
+  --shadow-sheet: 0 1px 2px rgba(36, 33, 28, 0.07), 0 10px 30px rgba(36, 33, 28, 0.1);
+  --scrim: rgba(36, 33, 28, 0.24);
+}

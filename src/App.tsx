@@ -1,3 +1,4 @@
+import Icon, { type IconName } from "./components/Icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { planFileName } from "./format";
@@ -24,38 +25,21 @@ import { shouldShowTaxMaintenanceReminder, taxMaintenanceCycleYear } from "./tax
 /** The answer first, then what goes into it, then the deeper tools. */
 const NARROW = "(max-width: 1040px)";
 
-const GROUPS: { label: string | null; tabs: { id: Tab; label: string }[] }[] = [
-  { label: null, tabs: [{ id: "overview", label: "Overview" }] },
-  { label: "Your Plan", tabs: [
-    { id: "cashflow", label: "Cash Flow" },
-    { id: "accounts", label: "Accounts" },
-    { id: "housing", label: "Housing" },
-    { id: "healthcare", label: "Healthcare" },
-    { id: "taxes", label: "Taxes" },
-    { id: "assumptions", label: "Assumptions" },
+const GROUPS: { label: string | null; tabs: { id: Tab; label: string; icon: IconName }[] }[] = [
+  { label: null, tabs: [{ id: "overview", label: "Overview", icon: "compass" }] },
+  { label: "Your plan", tabs: [
+    { id: "cashflow", label: "Cash flow", icon: "arrow-left-right" },
+    { id: "accounts", label: "Accounts", icon: "wallet2" },
+    { id: "housing", label: "Housing", icon: "house" },
+    { id: "healthcare", label: "Healthcare", icon: "heart-pulse" },
+    { id: "taxes", label: "Taxes", icon: "receipt" },
+    { id: "assumptions", label: "Assumptions", icon: "sliders" },
   ] },
   { label: "Decide", tabs: [
-    { id: "freedom", label: "Freedom" },
-    { id: "compare", label: "Compare" },
+    { id: "freedom", label: "Freedom", icon: "sunrise" },
+    { id: "compare", label: "Compare", icon: "layers" },
   ] },
 ];
-
-/** The single, always-visible home for the age/year lens. Every chart reports in
- *  today's dollars, so there's no real/nominal control — see the Settings note. */
-function DisplayControls() {
-  const { axisMode, setAxisMode, scenario } = useStore(useShallow((s) => ({
-    axisMode: s.axisMode, setAxisMode: s.setAxisMode, scenario: s.scenario,
-  })));
-  if (!scenario) return null;
-  return (
-    <span className="display-controls pair">
-      <select value={axisMode} title="Chart axis: your age or the calendar year" aria-label="Chart axis" onChange={(e) => setAxisMode(e.target.value as "age" | "year")}>
-        <option value="age">By Age</option>
-        <option value="year">By Year</option>
-      </select>
-    </span>
-  );
-}
 
 /** Undo / redo buttons for scenario edits — the pointer-driven twin of the
  *  Ctrl+Z / Ctrl+Shift+Z shortcuts. Disabled when the history stack is empty. */
@@ -65,10 +49,10 @@ function UndoRedoControls() {
   })));
   return (
     <span className="undo-controls pair">
-      <button className="ghost" disabled={!canUndo} onClick={undo}
-        title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
-      <button className="ghost" disabled={!canRedo} onClick={redo}
-        title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+      <button className="ghost icon" disabled={!canUndo} onClick={undo}
+        title="Undo (Ctrl+Z)" aria-label="Undo"><Icon name="arrow-counterclockwise" /></button>
+      <button className="ghost icon" disabled={!canRedo} onClick={redo}
+        title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><Icon name="arrow-clockwise" /></button>
     </span>
   );
 }
@@ -142,14 +126,14 @@ function ScenarioBar() {
   if (naming) {
     return (
       <div className="scenario-bar">
-        <input autoFocus value={name} placeholder="Plan Name"
+        <input autoFocus value={name} placeholder="Plan name"
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") commit();
             if (e.key === "Escape") cancelNaming();
           }} />
         <button disabled={!name.trim()} onClick={commit}>Save</button>
-        <button className="ghost" aria-label="Cancel" onClick={cancelNaming}>✕</button>
+        <button className="ghost icon" aria-label="Cancel" onClick={cancelNaming}><Icon name="x-lg" size={14} /></button>
       </div>
     );
   }
@@ -159,7 +143,7 @@ function ScenarioBar() {
       <div className="scenario-bar">
         <select className="scenario-switch" value={savedAs} title="Switch plan"
           onChange={(e) => { const v = e.target.value; if (v !== savedAs) void load(v); }}>
-          <option value="">Unsaved Plan</option>
+          <option value="">Unsaved plan</option>
           {savedScenarios.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
         <span className={`status-dot ${dirty ? "is-dirty" : "is-clean"}`}
@@ -171,25 +155,25 @@ function ScenarioBar() {
                 ? "Saved. Nothing has changed since."
                 : "Every change is kept as you make it.")} />
 
-        <button className={dirty ? "" : "ghost"}
+        <button className={dirty ? "primary" : "ghost"}
           onClick={() => (savedAs ? void saveAs(savedAs) : (setName(scenario.name), setNaming(true)))}>
           Save
         </button>
         <span className="overflow" ref={menuRef}>
-          <button className="ghost" title="More" aria-label="More plan actions" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>⋯</button>
+          <button className="ghost icon" title="More" aria-label="More plan actions" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><Icon name="three-dots" /></button>
           {menuOpen && (
             <span className="overflow-menu">
-              <button className="ghost" onClick={openSaveRun}>Save Run…</button>
+              <button className="ghost" onClick={openSaveRun}>Save run…</button>
               <button className="ghost" onClick={() => {
                 setName(`${scenario.name} copy`); setNaming(true); setMenuOpen(false);
-              }}>Save As…</button>
+              }}>Save as…</button>
               <button className="ghost" title="Answer a few questions to start another plan. Your other plans stay as they are."
-                onClick={() => { openSetup(); setMenuOpen(false); }}>New Plan…</button>
+                onClick={() => { openSetup(); setMenuOpen(false); }}>New plan…</button>
               {savedAs && dirty && (
                 <button className="ghost" onClick={() => {
                   if (confirm(`Discard your unsaved changes to "${savedAs}"?`)) void discardChanges();
                   setMenuOpen(false);
-                }}>Discard Changes</button>
+                }}>Discard changes</button>
               )}
               {savedAs && (
                 <button className="ghost" onClick={() => {
@@ -202,11 +186,11 @@ function ScenarioBar() {
         </span>
       </div>
       {savingRun && (
-        <div className="modal-scrim" role="dialog" aria-modal="true" aria-label="Save Run">
+        <div className="modal-scrim" role="dialog" aria-modal="true" aria-label="Save run">
           <div className="modal-card save-run-modal">
             <div className="modal-head">
-              <h3>Save Run</h3>
-              <button className="ghost" onClick={() => setSavingRun(false)}>✕</button>
+              <h3>Save run</h3>
+              <button className="ghost icon" aria-label="Close" onClick={() => setSavingRun(false)}><Icon name="x-lg" size={14} /></button>
             </div>
             <label className="field">
               <span className="field-label">Name</span>
@@ -222,7 +206,7 @@ function ScenarioBar() {
             <div className="run-summary">
               <span>Futures <strong>{scenario.sim.n_paths.toLocaleString()}</strong></span>
               <span>Seed <strong>{scenario.sim.seed}</strong></span>
-              <span>Source <strong>{savedAs || "Unsaved Plan"}</strong></span>
+              <span>Source <strong>{savedAs || "Unsaved plan"}</strong></span>
             </div>
             {!canSaveRun && (
               <p className="hint">
@@ -231,8 +215,8 @@ function ScenarioBar() {
             )}
             <div className="modal-actions">
               <button className="ghost" onClick={() => setSavingRun(false)}>Cancel</button>
-              <button disabled={!canSaveRun || runSaving || !runName.trim()} onClick={() => void commitRun()}>
-                {runSaving ? "Saving…" : "Save Run"}
+              <button className="primary" disabled={!canSaveRun || runSaving || !runName.trim()} onClick={() => void commitRun()}>
+                {runSaving ? "Saving…" : "Save run"}
               </button>
             </div>
           </div>
@@ -268,42 +252,28 @@ function ValidationBanner() {
           })}
         </ul>
       </div>
-      <button className="ghost" aria-label="Dismiss" title="Hide until the inputs change" onClick={() => setDismissed(sig)}>✕</button>
+      <button className="ghost icon" aria-label="Dismiss" title="Hide until the inputs change" onClick={() => setDismissed(sig)}><Icon name="x-lg" size={14} /></button>
     </div>
   );
 }
 
 function TaxMaintenanceBanner() {
   const {
-    enabled, dismissedYear, dismissTaxReminder, setTab, taxBaseYear,
+    enabled, dismissedYear, dismissTaxReminder, taxBaseYear,
   } = useStore(useShallow((s) => ({
     enabled: s.taxReminderEnabled,
     dismissedYear: s.taxReminderDismissedYear,
     dismissTaxReminder: s.dismissTaxReminder,
-    setTab: s.setTab,
     taxBaseYear: s.taxBaseYear,
   })));
   const now = useMemo(() => new Date(), []);
   if (!shouldShowTaxMaintenanceReminder(now, enabled, dismissedYear, taxBaseYear)) return null;
 
   const year = taxMaintenanceCycleYear(now);
-  const taxYear = year + 1;
   return (
     <div className="maintenance-banner" role="status">
-      <div className="maintenance-copy">
-        <div className="maintenance-title">Annual tax-data refresh</div>
-        <div className="maintenance-body">
-          Update the engine for tax year {taxYear}: add a {taxYear} entry to
-          <code>engine/fire_engine/data/tax_data.json</code> and
-          <code>engine/fire_engine/data/limits.json</code> from IRS/SSA releases,
-          adjust matching test expectations, then run
-          <code>python -m pytest engine/tests server</code> and <code>npm test</code>.
-        </div>
-      </div>
-      <div className="maintenance-actions">
-        <button className="ghost" onClick={() => setTab("settings")}>Reminder Settings</button>
-        <button onClick={() => dismissTaxReminder(year)}>Done for {year}</button>
-      </div>
+      <div className="maintenance-copy">The tax tables stop at {taxBaseYear ?? year}. A newer version of FIRE will bring the {year + 1} ones.</div>
+      <button className="ghost" onClick={() => dismissTaxReminder(year)}>Dismiss</button>
     </div>
   );
 }
@@ -323,12 +293,12 @@ function StalePlanBanner() {
         <div className="maintenance-body">
           Move it to {thisYear} to use your current age, {thisYear} dollars and the newest tax
           tables. Pay, spending and loans are carried forward at the plan's own growth rates. Then
-          enter today's account balances yourself{scenario.college_savings ? ", and the college fund's on Cash Flow" : ""}.
+          enter today's account balances yourself{scenario.college_savings ? ", and the college fund's on Cash flow" : ""}.
         </div>
       </div>
       <div className="maintenance-actions">
-        <button onClick={() => { setScenario(rollForward(scenario, thisYear)); setTab("accounts"); }}>
-          Move To {thisYear}
+        <button className="primary" onClick={() => { setScenario(rollForward(scenario, thisYear)); setTab("accounts"); }}>
+          Move to {thisYear}
         </button>
       </div>
     </div>
@@ -406,7 +376,7 @@ export default function App() {
   if (engineUp === false) {
     return (
       <div className="offline">
-        <h2>Engine Not Running</h2>
+        <h2>Engine not running</h2>
         {INSTALLED ? (
           <p>
             The part of FIRE that does the calculations did not start. Your plans are safe. If
@@ -420,7 +390,7 @@ export default function App() {
             then try again.
           </p>
         )}
-        <button onClick={() => location.reload()}>Try Again</button>
+        <button onClick={() => location.reload()}>Try again</button>
       </div>
     );
   }
@@ -436,25 +406,24 @@ export default function App() {
               {g.label && <div className="sidebar-group-label">{g.label}</div>}
               {g.tabs.map((t) => (
                 <button key={t.id} className={tab === t.id ? "navitem active" : "navitem"}
-                  onClick={() => go(t.id)}>{t.label}</button>
+                  aria-current={tab === t.id ? "page" : undefined} onClick={() => go(t.id)}><Icon name={t.icon} />{t.label}</button>
               ))}
             </div>
           ))}
           <div className="sidebar-spacer" />
-          <button className={`navitem navitem-gear${tab === "settings" ? " active" : ""}`}
+          <button className={`navitem${tab === "settings" ? " active" : ""}`}
             title="Settings" onClick={() => go("settings")}>
-            <span className="gear-icon" aria-hidden="true">⚙</span> Settings
+            <Icon name="gear" /> Settings
           </button>
         </nav>
       </aside>
 
       <div className="content" {...behind}>
         <div className="topbar">
-          <button className="ghost sidebar-toggle"
+          <button className="ghost icon sidebar-toggle" aria-label={navHidden ? "Show navigation" : "Hide navigation"}
             title={navHidden ? "Show navigation" : "Hide navigation"}
-            onClick={() => (narrow ? setNavOpen(!navOpen) : setSidebarCollapsed(!sidebarCollapsed))}>☰</button>
+            onClick={() => (narrow ? setNavOpen(!navOpen) : setSidebarCollapsed(!sidebarCollapsed))}><Icon name="layout-sidebar" /></button>
           <UndoRedoControls />
-          <DisplayControls />
           {!firstRun && <PlanStatus />}
           <ScenarioBar />
         </div>

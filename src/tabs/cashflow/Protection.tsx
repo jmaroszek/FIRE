@@ -1,3 +1,4 @@
+import "../../styles/choice.css";
 import { useShallow } from "zustand/react/shallow";
 import { protectionKey } from "../../analyses";
 import { useFresh } from "../../components/useFresh";
@@ -7,14 +8,14 @@ import type { ProtectionResult, Scenario } from "../../types";
 
 type Person = ProtectionResult["people"][number];
 
-const cover = (amount: number | null) => (amount == null ? "No Amount Is Enough" : amount === 0 ? "None Needed" : fmtMoney(amount));
+const cover = (amount: number | null) => (amount == null ? "No amount is enough" : amount === 0 ? "None needed" : fmtMoney(amount));
 const without = (success: number | null) => (success == null ? "To raise your children" : `${fmtPct(success, 0)} success without it`);
 
 function figures({ life, work }: Person) {
   return [
-    ...(life ? [{ label: "Life Insurance", value: cover(life.cover), sub: without(life.success_without),
+    ...(life ? [{ label: "Life insurance", value: cover(life.cover), sub: without(life.success_without),
       info: "Paid out once, at a death this year. Count any cover from work toward it." }] : []),
-    ...(work ? [{ label: "Yearly Income If Unable To Work", value: cover(work.income), sub: without(work.success_without),
+    ...(work ? [{ label: "Yearly income if unable to work", value: cover(work.income), sub: without(work.success_without),
       info: "Paid every year until the planned retirement. Count disability cover from work toward it." }] : []),
   ];
 }
@@ -28,11 +29,11 @@ export default function Protection({ scenario: s }: { scenario: Scenario }) {
   const people = (result?.people ?? []).filter((p) => p.life || p.work);
   if (result && !people.length && !result.plan_too_weak) return null;
   return (
-    <Section title="If It Stopped For Good" info={`The cover that keeps your plan at ${fmtPct(result?.target ?? s.sim.success_threshold, 0)} success after a death or an illness that ends work.`}>
+    <Section title="If it stopped for good" info={`The cover that keeps your plan at ${fmtPct(result?.target ?? s.sim.success_threshold, 0)} success after a death or an illness that ends work.`}>
       {!result ? <Working /> : <>
         {people.map((p) => (
           <div key={p.who} className="protect">
-            {people.length > 1 && <h4>{p.who === "you" ? "Your Pay" : "Your Partner's Pay"}</h4>}
+            {people.length > 1 && <h4>{p.who === "you" ? "Your pay" : "Your partner's pay"}</h4>}
             <Figures items={figures(p)} />
           </div>
         ))}

@@ -1,12 +1,11 @@
-// Spending: actuals vs plan, preview, depth, fulfillment, healthcare cost.
+// Spending: actuals vs plan, preview, depth, fulfillment.
+import { tint } from "../../theme";
 import React from "react";
-import type { Data, Layout, Shape } from "plotly.js";
+import type { Data, Layout } from "plotly.js";
 import type { Scenario, SimulateResult } from "../../types";
 import {
-  ACCENT, Plot, baseLayout, config, lifeStageMarkers, type LifeMark,
+  ACCENT, Plot, baseLayout, config, levelMark,
 } from "../chartShared";
-import { SeriesChart } from "./series";
-
 
 /** What each recorded year cost, in today's dollars, against what the plan expects now. */
 export function RecordedSpendingChart(props: { years: number[]; spending: number[]; planned: number }) {
@@ -19,9 +18,9 @@ export function RecordedSpendingChart(props: { years: number[]; spending: number
         yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", rangemode: "tozero" },
         xaxis: { ...baseLayout.xaxis, type: "category" },
         shapes: props.planned > 0 ? [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: props.planned, y1: props.planned,
-          line: { color: "#d29922", width: 1.5, dash: "dash" } }] : [],
+          line: { color: "var(--mark-words)", width: 1.5, dash: "dash" } }] : [],
         annotations: props.planned > 0 ? [{ xref: "paper", x: 1, y: props.planned, xanchor: "right", yanchor: "bottom",
-          showarrow: false, text: "In Your Plan Now", font: { color: "#d29922", size: 11 } }] as Layout["annotations"] : [],
+          showarrow: false, text: "In your plan now", font: { color: "var(--mark-words)", size: 11 } }] as Layout["annotations"] : [],
       }}
       config={config}
       style={{ width: "100%" }}
@@ -42,130 +41,21 @@ export function discretionaryPlanSeries(scenario: Scenario, ages: number[]): num
       && (stream.end_age == null || stream.end_age >= age) ? stream.annual : 0), 0));
 }
 
+/** Extras as planned, and the part of them that you get to enjoy in full. */
 export const FulfillmentChart = React.memo(function FulfillmentChart(props: {
-  result: SimulateResult; axisMode: "age" | "year"; retirementAge: number;
-  birthYear?: number; goGoEnd?: number; floor?: number; height?: number;
-  discretionarySpend?: number[];
+  x: number[]; planned: number[]; enjoyed: number[]; height?: number;
 }) {
-  const goGoEnd = props.goGoEnd ?? 75;
-  const floor = props.floor ?? 0.3;
-  const ages = props.result.ages;
-  const x = props.axisMode === "age" ? [...ages] : [...props.result.years];
-  const spend = props.result.expenses_median_real;
-  const discretionary = props.discretionarySpend ?? spend;
-  const weighted = discretionary.map((v, i) => v * enjoymentFactor(ages[i], goGoEnd, floor));
-  const retire = lifeStageMarkers(props.axisMode, props.birthYear,
-    [{ age: props.retirementAge, label: "Retire", color: "#d29922" }], props.result.ages[0]);
-  return (
-    <SeriesChart x={x} axisMode={props.axisMode} yFormat="money" legend height={props.height}
-      series={[
-        { name: "Planned Spending", values: spend, color: ACCENT, fill: true },
-        { name: "Extras, Counted By Enjoyment", values: weighted, color: "#f0883e" },
-      ]}
-      markers={retire}
-      title="" />
-  );
-});
-
-export const SpendingDepthChart = React.memo(function SpendingDepthChart(props: {
-  result: SimulateResult; axisMode: "age" | "year"; retirementAge: number;
-  floor: number; cap: number; birthYear?: number;
-}) {
-  const x = props.axisMode === "age" ? [...props.result.ages] : [...props.result.years];
-  const refs = [{ value: 1, label: "Plan (100%)", color: "#8b949e" }];
-  if (props.floor > 0) refs.push({ value: props.floor, label: "Floor", color: "#8b949e" });
-  if (props.cap > 1) refs.push({ value: props.cap, label: "Cap", color: "#8b949e" });
-  const markers = lifeStageMarkers(props.axisMode, props.birthYear,
-    [{ age: props.retirementAge, label: "Retire", color: "#d29922" }], props.result.ages[0]);
-  const shapes: Partial<Shape>[] = [...markers.shapes];
-  const annotations: any[] = [...markers.annotations];
-  for (const r of refs) {
-    shapes.push({ type: "line", xref: "paper", x0: 0, x1: 1, y0: r.value, y1: r.value,
-      line: { color: r.color, width: 1, dash: "dot" } });
-    annotations.push({ xref: "paper", x: 0, y: r.value, xanchor: "left", yanchor: "bottom",
-      showarrow: false, text: r.label, font: { color: r.color, size: 10 } });
-  }
-  const fan = props.result.spending_mult_fan;
-  // Matching-percentile funded spending in today's $, so the tooltip can show the
-  // dollar lifestyle beside the "% of plan" at each percentile.
-  const dollars = props.result.expenses_fan_real;
-  const tip = (label: string, key: "p10" | "p25" | "p50") =>
-    dollars?.[key]
-      ? `${label}: %{y:.0%} · %{customdata:$,.0f}<extra></extra>`
-      : `${label}: %{y:.0%}<extra></extra>`;
-  // Realized spending is bounded above by the plan/cap, so the only story is the
-  // DOWNSIDE — how far the bad paths cut. Show the median and the percentiles at or
-  // below it (not a symmetric fan), which is what "how low can it go" actually asks.
-  if (fan && fan.p50) {
-    const data: Data[] = [
-      // faint shading of the whole downside zone (10th pct up to the median)
-      { x, y: fan.p10, type: "scatter", mode: "lines", line: { width: 0 },
-        hoverinfo: "skip", showlegend: false },
-      { x, y: fan.p50, type: "scatter", mode: "lines", fill: "tonexty",
-        fillcolor: ACCENT + "10", line: { width: 0 }, hoverinfo: "skip", showlegend: false },
-      { x, y: fan.p10, type: "scatter", mode: "lines", name: "Worst 10%",
-        line: { color: "#ff7b72", width: 1.5, dash: "dashdot" },
-        customdata: dollars?.p10, hovertemplate: tip("Worst 10%", "p10") },
-      { x, y: fan.p25, type: "scatter", mode: "lines", name: "Worst 25%",
-        line: { color: "#f0883e", width: 1.5, dash: "dash" },
-        customdata: dollars?.p25, hovertemplate: tip("Worst 25%", "p25") },
-      { x, y: fan.p50, type: "scatter", mode: "lines", name: "Typical",
-        line: { color: ACCENT, width: 2 },
-        customdata: dollars?.p50, hovertemplate: tip("Typical", "p50") },
-    ];
-    return (
-      <Plot
-        data={data}
-        layout={{
-          ...baseLayout, height: 320, hovermode: "x unified",
-          shapes, annotations: annotations as Layout["annotations"],
-          yaxis: { ...baseLayout.yaxis, tickformat: ".0%",
-            range: [0, Math.max(1, props.cap) * 1.02], autorange: false },
-          xaxis: baseLayout.xaxis,
-        }}
-        config={config}
-        style={{ width: "100%" }}
-      />
-    );
-  }
-  return (
-    <SeriesChart x={x} axisMode={props.axisMode} yFormat="percent"
-      series={[{ name: "Extras Against The Plan", values: props.result.spending_mult_median, color: ACCENT, fill: true }]}
-      refLines={refs} markers={markers} title="" />
-  );
-});
-
-export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(props: {
-  result: SimulateResult; axisMode: "age" | "year";
-  retirementAge: number; birthYear?: number; height?: number;
-}) {
-  const fan = props.result.expenses_fan_real;
-  if (!fan || !fan.p50) return null;
-  const x = props.axisMode === "age" ? [...props.result.ages] : [...props.result.years];
-  const markers = lifeStageMarkers(props.axisMode, props.birthYear,
-    [{ age: props.retirementAge, label: "Retire", color: "#d29922" }], props.result.ages[0]);
-  const data: Data[] = [
-    // faint shading of the downside zone (1-in-4 bad case, p25, up to the median)
-    { x, y: fan.p25, type: "scatter", mode: "lines", line: { width: 0 },
-      hoverinfo: "skip", showlegend: false },
-    { x, y: fan.p50, type: "scatter", mode: "lines", fill: "tonexty",
-      fillcolor: ACCENT + "12", line: { width: 0 }, hoverinfo: "skip", showlegend: false },
-    { x, y: fan.p25, type: "scatter", mode: "lines", name: "Worst 25%",
-      line: { color: "#ff7b72", width: 1.5, dash: "dash" },
-      hovertemplate: "Worst 25%: %{y:$,.0f}<extra></extra>" },
-    { x, y: fan.p50, type: "scatter", mode: "lines", name: "Typical",
-      line: { color: ACCENT, width: 2 },
-      hovertemplate: "Typical: %{y:$,.0f}<extra></extra>" },
-  ];
+  const layer = (name: string, y: number[], line: string, fill: string): Data => ({
+    x: props.x, y, type: "scatter", mode: "lines", name, fill: "tozeroy",
+    line: { color: line, width: 1.5 }, fillcolor: fill, hovertemplate: `${name} %{y:$,.0f}<extra></extra>`,
+  } as Data);
   return (
     <Plot
-      data={data}
+      data={[layer("Extras", props.planned, tint("var(--mark-words)", 53), tint("var(--mark-words)", 13)), layer("Worth to you", props.enjoyed, ACCENT, tint(ACCENT, 30))]}
       layout={{
-        ...baseLayout, height: props.height ?? 220, hovermode: "x unified",
-        showlegend: true, legend: { ...baseLayout.legend, orientation: "h", x: 0, y: 1.02, yanchor: "bottom" }, margin: { l: 58, r: 16, t: 34, b: 36 },
-        shapes: markers.shapes, annotations: markers.annotations as Layout["annotations"],
-        yaxis: { ...baseLayout.yaxis, tickformat: "$.2~s", rangemode: "tozero" },
-        xaxis: baseLayout.xaxis,
+        ...baseLayout, height: props.height ?? 220, hovermode: "x unified", showlegend: false, margin: { ...baseLayout.margin, t: 10 },
+        yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", nticks: 4, rangemode: "tozero" },
+       
       }}
       config={config}
       style={{ width: "100%" }}
@@ -173,25 +63,73 @@ export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(pro
   );
 });
 
-export const HealthcareCostChart = React.memo(function HealthcareCostChart(props: {
+/** Spending on extras against the plan, from retirement on: a typical future and a bad one. */
+export const SpendingDepthChart = React.memo(function SpendingDepthChart(props: {
   result: SimulateResult; axisMode: "age" | "year"; retirementAge: number;
-  name: string; coverageEndAge?: number; birthYear?: number; height?: number;
+  floor: number; cap: number; birthYear?: number;
 }) {
-  const x = props.axisMode === "age" ? [...props.result.ages] : [...props.result.years];
-  const net = props.result.healthcare?.net_cost_real ?? [];
-  const sub = props.result.healthcare?.subsidy_real ?? [];
-  const series: { name: string; values: number[]; color: string; fill?: boolean }[] = [];
-  if (net.some((v) => v > 1))
-    series.push({ name: props.name, values: net, color: "#bc8cff", fill: true });
-  if (sub.some((v) => v > 1))
-    series.push({ name: "ACA Subsidy", values: sub, color: "#3fb950", fill: false });
-  const marks: LifeMark[] = [{ age: props.retirementAge, label: "Retire", color: "#d29922" }];
-  if (props.coverageEndAge)
-    marks.push({ age: props.coverageEndAge, label: `Medicare ${props.coverageEndAge}`, color: "#bc8cff" });
+  const { result } = props;
+  // before retirement the plan is always followed, so there is nothing to show
+  const start = Math.max(result.ages.findIndex((a) => a >= props.retirementAge), 0);
+  const from = <T,>(values: T[] | undefined) => values?.slice(start);
+  const x = from(props.axisMode === "age" ? result.ages : result.years)!;
+  const typical = from(result.spending_mult_fan?.p50 ?? result.spending_mult_median)!;
+  const bad = from(result.spending_mult_fan?.p10);
+  const money = result.expenses_fan_real;
+  const line = (name: string, y: number[], color: string, dollars: number[] | undefined, fill?: string): Data => ({
+    x, y, type: "scatter", mode: "lines", name, line: { color, width: 2 },
+    ...(fill ? { fill: "tonexty", fillcolor: fill } : {}), customdata: dollars,
+    hovertemplate: `${name} %{y:.0%}${dollars ? ", %{customdata:$,.0f} in all" : ""}<extra></extra>`,
+  } as Data);
+  const limits = [levelMark(1, "Your plan"), ...(props.floor > 0 ? [levelMark(props.floor, "Lowest you allow")] : []),
+    ...(props.cap > 1 ? [levelMark(props.cap, "Highest you allow")] : [])];
   return (
-    <SeriesChart x={x} axisMode={props.axisMode} yFormat="money" legend steps height={props.height}
-      series={series}
-      markers={lifeStageMarkers(props.axisMode, props.birthYear, marks, props.result.ages[0])}
-      title="" />
+    <Plot
+      data={[...(bad ? [line("Worst tenth", bad, "var(--series-2)", from(money?.p10))] : []), line("Typical", typical, ACCENT, from(money?.p50), tint(ACCENT, 8))]}
+      layout={{
+        ...baseLayout, height: 280, hovermode: "x unified", legend: { traceorder: "reversed" },
+        xaxis: { ...baseLayout.xaxis, range: [x[0] - x.length * 0.015, x[x.length - 1]] }, margin: { ...baseLayout.margin, t: 14 },
+        shapes: limits.map((l) => l.shape), annotations: limits.map((l) => ({ ...l.annotation, x: 1, xanchor: "right", yanchor: "top" })) as Layout["annotations"],
+        yaxis: { ...baseLayout.yaxis, tickformat: ".0%", showgrid: false, range: [0, Math.max(1, props.cap) * 1.05], nticks: 5 },
+       
+      }}
+      config={config}
+      style={{ width: "100%" }}
+    />
+  );
+});
+
+/** Spending in each year of retirement: a typical future, and how far a bad one cuts it. */
+export const SpendingPreviewChart = React.memo(function SpendingPreviewChart(props: {
+  result: SimulateResult; axisMode: "age" | "year"; retirementAge: number;
+}) {
+  const fan = props.result.expenses_fan_real;
+  if (!fan?.p50) return null;
+  const from = Math.max(props.result.ages.findIndex((age) => age >= props.retirementAge), 0);
+  // each year is drawn as a step, so the last one needs an end of its own
+  const years = (props.axisMode === "age" ? props.result.ages : props.result.years).slice(from);
+  const x = [...years, years[years.length - 1] + 1];
+  const steps = (values: number[]) => [...values.slice(from), values[values.length - 1]];
+  const line = { shape: "hv" as const };
+  const hover = (name: string) => `${name}: %{y:$,.3~s}<extra></extra>`;
+  const data: Data[] = [
+    { x, y: steps(fan.p25), type: "scatter", mode: "lines", name: "Bad markets, 1 in 4",
+      line: { ...line, color: "var(--series-2)", width: 1.5 }, hovertemplate: hover("Bad markets") },
+    { x, y: steps(fan.p50), type: "scatter", mode: "lines", name: "Typical", fill: "tonexty", fillcolor: tint("var(--series-2)", 14),
+      line: { ...line, color: ACCENT, width: 2 }, hovertemplate: hover("Typical") },
+  ];
+  return (
+    <Plot
+      data={data}
+      layout={{
+        ...baseLayout, height: 270, hovermode: "x unified",
+        legend: { ...baseLayout.legend, traceorder: "reversed" },
+        yaxis: { ...baseLayout.yaxis, tickformat: "$.2~s", rangemode: "tozero", nticks: 5 },
+        xaxis: { ...baseLayout.xaxis, showgrid: false, range: [x[0], x[x.length - 1]],
+          ticks: "outside", ticklen: 7, tickcolor: "rgba(0,0,0,0)" },
+      }}
+      config={config}
+      style={{ width: "100%" }}
+    />
   );
 });

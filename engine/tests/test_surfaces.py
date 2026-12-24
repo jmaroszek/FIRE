@@ -165,6 +165,9 @@ def test_ladder_tax_savings_structure_and_determinism():
         res["without_ladder_real"] - res["with_ladder_real"])
     # same shared paths -> re-running gives identical numbers
     assert m.ladder_tax_savings(s, n_paths=300)["saved_real"] == pytest.approx(res["saved_real"])
+    # one amount for each year of the plan, the same until the first conversion
+    assert len(res["with_by_year_real"]) == len(res["without_by_year_real"]) == s.profile.horizon_age - s.start_age + 1
+    assert res["with_by_year_real"][0] == pytest.approx(res["without_by_year_real"][0])
 
 
 def test_tax_regime_identity_when_multipliers_are_one():
@@ -186,6 +189,10 @@ def test_tax_regime_reversion_raises_tax_and_cannot_raise_success():
     res = m.tax_regime_stress(s, sunset_age=s.retirement_age, n_paths=300)
     assert res["stressed_lifetime_tax_real"] >= res["base_lifetime_tax_real"]
     assert res["stressed_success"] <= res["base_success"] + 1e-9
+    # nothing changes before the law does
+    before = s.retirement_age - s.start_age
+    assert res["stressed_by_year_real"][:before] == pytest.approx(res["base_by_year_real"][:before])
+    assert sum(res["stressed_by_year_real"]) > sum(res["base_by_year_real"])
 
 
 def test_tornado_base_is_the_headline_success_rate():

@@ -8,12 +8,12 @@ export type DisplayKind =
   | "expense" | "recurring" | "income" | "salary" | "allocation" | "crash";
 
 export const KIND_META: Record<DisplayKind, { label: string; color: string }> = {
-  expense: { label: "One-Time Expense", color: "#f0883e" },
-  recurring: { label: "Recurring Expense", color: "#db6d28" },
-  income: { label: "One-Time Income", color: "#3fb950" },
-  salary: { label: "New Salary", color: "#58a6ff" },
-  allocation: { label: "Change Allocation", color: "#bc8cff" },
-  crash: { label: "Market Crash", color: "#ff7b72" },
+  expense: { label: "One-time expense", color: "var(--series-2)" },
+  recurring: { label: "Recurring expense", color: "var(--series-2)" },
+  income: { label: "One-time income", color: "var(--series-1)" },
+  salary: { label: "New salary", color: "var(--series-1)" },
+  allocation: { label: "Change allocation", color: "var(--series-4)" },
+  crash: { label: "Market crash", color: "var(--bad)" },
 };
 
 export function displayKindOf(ev: FireEvent): DisplayKind {
@@ -34,7 +34,7 @@ export function newEventOf(kind: DisplayKind, age: number, scenario: Scenario): 
       return { kind: "one_time_flow", name: "Expense", age, amount: 20000 };
     case "recurring":
       return {
-        kind: "recurring_flow", name: "Recurring Expense", age, amount: 2000,
+        kind: "recurring_flow", name: "Recurring expense", age, amount: 2000,
         interval_years: 3, end_age: scenario.profile.horizon_age,
       };
     case "income":
@@ -51,7 +51,7 @@ export function newEventOf(kind: DisplayKind, age: number, scenario: Scenario): 
     case "salary":
     default:
       return {
-        kind: "regime_change", name: "New Salary", age, amount: 0,
+        kind: "regime_change", name: "New salary", age, amount: 0,
         overrides: {
           gross_salary: Math.max(scenario.income.gross_salary, 1000),
           salary_real_growth: scenario.income.real_growth,

@@ -1,0 +1,105 @@
+/* ── Overview ───────────────────────────────────────────────────────── */
+.overview { gap: 34px; }
+.overview .is-updating { opacity: 0.5; transition: opacity var(--quick); }
+.overview .is-updating .figures dd { opacity: 1; }
+
+/* The answer, with the figures behind it alongside when there is room. */
+.overview-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 56px; }
+.answer { flex: 1 1 440px; max-width: 640px; padding-top: 4px; }
+.answer p { margin: 0; }
+.answer h1 { margin: 0; font-size: var(--size-heading); font-weight: 400; color: var(--muted); }
+.answer-headline { margin-top: 2px; font-size: 44px; line-height: 1.2; min-height: 53px; letter-spacing: -0.5px; color: var(--fg); }
+.answer-headline strong { font-weight: 700; color: var(--strong); }
+.answer .answer-detail { margin-top: 8px; min-height: 1.55em; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
+.answer strong.is-verdict { font-weight: 700; color: var(--tone, var(--strong)); }
+.answer-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-height: var(--control); margin-top: 14px; }
+.overview-top .figures { gap: 16px 40px; }
+.overview-top .figures > div { max-width: 172px; }
+
+.tried { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0; }
+.card > .tried { margin-bottom: 4px; padding: 0 0 12px; border-bottom: 1px solid var(--border); }
+
+/* ── Money over time ────────────────────────────────────────────────── */
+.money-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; min-height: var(--control); margin-bottom: 8px; }
+.money-head h2 { margin: 0; font-size: var(--size-heading); }
+.money-head .seg { margin-left: auto; }
+.money-head:hover .infotip { opacity: 0.8; }
+.money-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: var(--size-small); }
+.money-key li { display: flex; align-items: center; gap: 8px; }
+.money-key li::before { content: ""; width: 10px; height: 10px; border-radius: 3px; }
+.money-key .is-typical::before { width: 16px; height: 2px; background: var(--series-1); }
+.money-key .is-half::before { background: color-mix(in srgb, var(--series-1) 45%, transparent); }
+.money-key .is-wide::before { background: color-mix(in srgb, var(--series-1) 22%, transparent); }
+.money-key .is-before::before { width: 16px; height: 0; border-radius: 0; border-top: 2px dashed var(--muted); }
+.money-key .is-recorded::before { width: 8px; height: 8px; border-radius: 50%; background: var(--strong); }
+
+.money { position: relative; }
+.money-plot { position: relative; outline: none; touch-action: pan-y; }
+.money-plot:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 4px; border-radius: var(--radius-small); }
+.money-plot svg { display: block; }
+.money-grid { stroke: var(--grid); }
+.money-zero { stroke: var(--axis); }
+.money-tick { fill: var(--mark-words); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.money-wide { fill: color-mix(in srgb, var(--series-1) 13%, transparent); }
+.money-half { fill: color-mix(in srgb, var(--series-1) 24%, transparent); }
+.money-typical { fill: none; stroke: var(--series-1); stroke-width: 2.5; stroke-linecap: round; }
+.money-before { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.money-recorded { fill: var(--strong); stroke: var(--bg); stroke-width: 2; }
+.money-cross { stroke: var(--mark); }
+.money-dot { fill: var(--series-1); stroke: var(--bg); stroke-width: 2; }
+
+/* The retirement line. The mark is thin, so the area that takes the pointer is wider. */
+.money-retire { position: absolute; top: 0; width: 22px; margin-left: -11px; cursor: ew-resize; touch-action: none; outline: none; }
+.money-retire::before { content: ""; position: absolute; left: 10.5px; top: 22px; bottom: 0; width: 1px; background: var(--mark); }
+.money-retire-label {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%); padding: 0 11px; border-radius: var(--pill);
+  background: var(--segment); color: var(--strong); font-size: var(--size-small); line-height: 22px; white-space: nowrap; user-select: none;
+  box-shadow: 0 0 0 1px var(--border); transition: background var(--quick);
+}
+.money-retire:is(:hover, .is-dragging, :focus-visible)::before { width: 2px; left: 10px; background: var(--accent-line); }
+.money-retire:is(:hover, .is-dragging, :focus-visible) .money-retire-label { background: var(--primary); color: var(--on-fill); }
+
+.money-readout { z-index: 4; display: flex; flex-direction: column; margin-left: 12px; color: var(--muted); font-size: var(--size-small); line-height: 1.5; }
+.money-readout strong { color: var(--strong); font-size: 18px; line-height: 1.4; }
+.money-readout em { font-style: normal; color: var(--fg); }
+.money-readout.is-left { transform: translateX(-100%); margin-left: -12px; }
+
+/* Each milestone hangs from the year it falls in. */
+.life-marks { position: relative; list-style: none; margin: 4px 0 0; padding: 0; font-size: 13px; }
+.life-marks li { outline: none; }
+.life-stem { position: absolute; top: 0; width: 1px; background: var(--border-strong); pointer-events: none; }
+.life-stem::before { content: ""; position: absolute; left: -2px; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+.life-mark { position: absolute; padding-left: 8px; line-height: 24px; white-space: nowrap; color: var(--muted); cursor: default; }
+.life-mark.is-left { padding: 0 8px 0 0; }
+.life-mark.is-over { padding: 0 4px; }
+.life-mark strong { margin-right: 3px; color: var(--strong); font-variant-numeric: tabular-nums; }
+.life-marks li.is-on .life-mark { color: var(--strong); }
+.life-marks li.is-on .life-stem { background: var(--accent-line); }
+.life-marks li:focus-visible .life-mark { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── What to do next ────────────────────────────────────────────────── */
+.overview-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 20px; align-items: start; }
+.overview-next .card { padding-bottom: 12px; }
+.overview-next .card-head { margin-bottom: 4px; }
+.move-list, .basic-list { list-style: none; margin: 0; padding: 0; }
+.move-list li + li { border-top: 1px solid var(--border); }
+.move-list button {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 20px; align-items: center; width: calc(100% + 24px);
+  margin: 0 -12px; padding: 11px 12px; background: none; border: none; border-radius: var(--radius-small); color: var(--fg); font-size: var(--size-body); text-align: left;
+}
+.move-list button:hover { background: var(--hover); }
+.move-effect { color: var(--strong); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.move-try { color: var(--accent); }
+.basic-list li { padding: 11px 0; }
+.basic-list li + li { border-top: 1px solid var(--border); }
+.basic-list li.is-done + .is-done { border-top: none; padding-top: 0; }
+.basic-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--strong); }
+.basic-title .link-action { white-space: nowrap; }
+.basic-detail { display: block; color: var(--muted); max-width: 68ch; }
+.basic-list .is-done { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.basic-list .is-done .icon-mark { color: var(--good); }
+
+@media (max-width: 860px) {
+  .answer-headline { font-size: 34px; min-height: 41px; }
+  .money-head .seg { margin-left: 0; }
+}

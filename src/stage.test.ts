@@ -89,21 +89,21 @@ describe("milestones", () => {
   it("puts the turning points in order", () => {
     const got = milestones(plan({ liabilities: [loan] }), result(200_000, 50_000));
     expect(got.map((m) => [m.age, m.label])).toEqual([
-      [31, "Net Worth $250,000"], [36, "Net Worth $500,000"], [38, "Loans Paid Off"],
-      [55, "Retire"], [60, "Retirement Accounts Open"], [65, "Medicare Starts"],
-      [67, "Claim Social Security"], [75, "Required Withdrawals Begin"],
+      [31, "Net worth $250k"], [36, "Net worth $500k"], [38, "Loans paid off"],
+      [55, "Retire"], [60, "Retirement accounts open"], [65, "Medicare starts"],
+      [67, "Claim Social Security"], [75, "Required withdrawals begin"],
     ]);
     expect(got.find((m) => m.major)?.detail).toContain("$1,450,000");
   });
 
   it("starts with getting out of debt", () => {
     const [first] = milestones(plan({ accounts: [], liabilities: [loan] }), result(-25_000, 5000));
-    expect([first.age, first.label]).toEqual([35, "Own More Than You Owe"]);
+    expect([first.age, first.label]).toEqual([35, "Own more than you owe"]);
   });
 
   it("shows only what is still ahead of someone retired", () => {
     const s = plan({ profile: { birth_year: 1956, horizon_age: 90 } as Scenario["profile"], retirement_age: 65 });
-    expect(milestones(s, result(900_000, 0)).map((m) => m.label)).toEqual(["Required Withdrawals Begin"]);
+    expect(milestones(s, result(900_000, 0)).map((m) => m.label)).toEqual(["Required withdrawals begin"]);
   });
 
   it("counts the home with its mortgage, but not in what is saved", () => {
@@ -112,14 +112,14 @@ describe("milestones", () => {
     const r = { ...result(180_000, 0), net_worth_incl_home: { p50: Array(61).fill(480_000) },
       pool_medians_real: { cash: Array(61).fill(200_000) } } as SimulateResult;
     const got = milestones(plan({ housing }), r);
-    expect(got[0]).toMatchObject({ age: 32, label: "Mortgage Paid Off" });
-    expect(got.some((m) => m.label === "Buy A Home")).toBe(false);
+    expect(got[0]).toMatchObject({ age: 32, label: "Mortgage paid off" });
+    expect(got.some((m) => m.label === "Buy a home")).toBe(false);
     expect(got.find((m) => m.major)?.detail).toContain("$200,000 saved");
   });
 
   it("says nothing about a loan the payment never clears", () => {
     expect(yearsToRepay(10_000, 0.2, 1000)).toBe(Infinity);
     const s = plan({ liabilities: [{ ...card, annual_payment: 100 }] });
-    expect(milestones(s, result(0, 0)).some((m) => m.label === "Loans Paid Off")).toBe(false);
+    expect(milestones(s, result(0, 0)).some((m) => m.label === "Loans paid off")).toBe(false);
   });
 });

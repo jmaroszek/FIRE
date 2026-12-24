@@ -323,7 +323,7 @@ describe("scenario load invalidation", () => {
       stressComputedKey: stressKey(base, 40, 1),
       stressComputedParams: { shockAge: 40, duration: 1 },
       taxregime: { base_success: 0.9 } as any,
-      taxregimeComputedKey: taxRegimeKey(base, 60),
+      taxregimeComputedKey: taxRegimeKey(base, { sunsetAge: 60 }),
       taxregimeComputedParams: { sunsetAge: 60 },
       laddersavings: { saved_real: 1000 } as any,
       laddersavingsComputedKey: ladderSavingsKey(base),
@@ -443,7 +443,7 @@ describe("unsaved edits to a named plan", () => {
 
   it("the first setup fills the workspace and cannot be undone into the example", async () => {
     await store().finishSetup(scenario({ retirement_age: 58 }), null);
-    expect([store().savedAs, store().scenario?.name, store().canUndo]).toEqual(["", "My Plan", false]);
+    expect([store().savedAs, store().scenario?.name, store().canUndo]).toEqual(["", "My plan", false]);
   });
 });
 

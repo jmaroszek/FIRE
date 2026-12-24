@@ -61,7 +61,7 @@ class HousingConfig(BaseModel):
     loan_term_years: int = 30
     loan_type: Literal["fixed", "arm"] = "fixed"
     mortgage_rate: float = 0.065  # annual nominal; fixed rate, or ARM's initial rate
-    points: float = 0.0  # discount points: % of loan paid up front (today's $)
+    points: float = 0.0  # discount points: each one is 1% of the loan, paid up front
     # ARM only: hold mortgage_rate for arm_fixed_years, then step to arm_reset_rate
     # for the remaining term (a single documented reset; no annual caps modeled).
     arm_fixed_years: int = 5

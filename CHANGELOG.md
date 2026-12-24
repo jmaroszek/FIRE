@@ -5,6 +5,17 @@ Each entry below is its own commit, so any one of them can be reverted alone
 
 ## Unreleased
 
+- **A clearer Taxes tab.** Tax each year is one chart, split into the parts of your life with
+  the total for each, and it can show the same plan without Roth conversions. Tax rates have
+  their own chart in place of a second axis. If taxes rise lets you choose how much higher
+  taxes go, and shows the years in which the extra tax falls.
+- **The worst fall is about markets again.** It was measured on net worth, so buying a home, a
+  mortgage or spending in retirement counted as a fall, and many plans were told to expect a
+  loss of 100%. It now follows the investments alone. Accounts and Compare show smaller falls.
+- **A mortgage point costs one percent of the loan.** It was charged as the whole loan, so one
+  point could sink a plan. Plans with points improve; all others are unchanged.
+- **Renting or buying counts the whole loan.** The comparison now includes points, mortgage
+  insurance and an adjustable rate, and stops the payment once the loan is paid off.
 - **Plans for couples.** A plan can include a spouse: joint tax brackets and limits, two
   paychecks and retirement dates, two Social Security benefits with the spousal top-up, and
   Medicare at each age. It can also plan for the years after the first death, when the
@@ -42,8 +53,32 @@ Each entry below is its own commit, so any one of them can be reverted alone
   dropped the children, moves and account owners. This version first copies plans saved by an
   older one to a `backup-schema` folder beside them.
 
+### A new look, and every tab made simpler
+
+- **One quiet design.** Neutral greys, one muted blue-grey, the Lato typeface, line icons and
+  rounded switches, in dark and light. Names are in sentence case. The rules are in
+  `docs/design.md`.
+- **Overview** shows your money over time with the milestones under the years they fall in. Drag
+  the retirement line, or press Try it on a move that would help, and undo it as easily.
+- **Freedom** opens each view with one sentence. Drag your retirement age along the success
+  curve, or a point on a chart of age against spending, and apply the smallest fix in one press.
+- **Compare** is one page. Add a what-if or another plan in one press, then read one chart at a
+  time with its answer above it.
+- **Accounts** puts each setting beside the chart it changes. Orders are changed by dragging.
+- **Housing** shows what is yours and what is owed on one chart, with the ages you buy and sell on
+  it. Loans can be compared at their own rates, and buying against renting for any length of stay.
+- **Healthcare** is one timeline of every medical cost, with a chart of each year above it.
+- **Assumptions** draws your life as a line to drag, and the range of returns each market has had.
+- **Ages or calendar years** is now a choice in Settings, and it is remembered.
+- **Balances sit at the right age.** Some charts drew today a year before your current age.
+
 ### A reworked interface
 
+- **One money chart leads Cash flow.** It shows income, spending with tax, and what comes from
+  savings for every year, with the figures for the year you point at. Ages stand beside their
+  bars and can be typed over, each new salary is a part of the salary bar, and one Add button
+  per group replaces the row of links. What you could spend and what a gap in pay does are
+  shown against your plan and your target.
 - **Cash Flow is one timeline.** Pay, costs, one-time events and the phases of life are bars
   from today to the end of the plan. Drag an end to change an age, drag the middle to move
   it, or open a row to type. It replaces the separate tiles for income, spending, events and

@@ -32,7 +32,7 @@ from pydantic import BaseModel, Field
 
 from fire_engine import SCHEMA_VERSION, Scenario, example_scenario, run
 from fire_engine import metrics as m
-from fire_engine.sampling import historical_meta
+from fire_engine.sampling import historical_meta, load_historical
 from fire_engine.taxes import load_tax_tables
 
 import analyses
@@ -60,7 +60,7 @@ async def _lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="fire-engine", version="1.1.0", lifespan=_lifespan)
-RESULT_CACHE_VERSION = 13  # bump when /simulate output math changes without a schema bump
+RESULT_CACHE_VERSION = 14  # bump when /simulate output math changes without a schema bump
 # v5: NIIT added, IRMAA moved to two-year-lagged MAGI, RMD age by birth year
 # v6: historical dataset extended to 1871-2025 (bootstrap draws change)
 # v7: tax tables by plan year plus the 1.1 modeling corrections (see CHANGELOG.md)
@@ -250,6 +250,14 @@ def health() -> dict:
         "dataset_end_year": _HIST_META["end_year"],
         "tax_base_year": _TAX_BASE_YEAR,
     }
+
+
+@app.get("/market-history")
+def market_history() -> dict:
+    """Every year of the bundled history, after inflation, for the picture on Assumptions."""
+    first = _HIST_META["start_year"]
+    series = {name: values.tolist() for name, values in load_historical().items()}
+    return {"years": [first + i for i in range(len(series["inflation"]))], **series}
 
 
 @app.get("/defaults")

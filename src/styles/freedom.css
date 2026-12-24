@@ -1,0 +1,113 @@
+/* ── Freedom ────────────────────────────────────────────────────────── */
+.freedom .fr-headline { margin: 4px 0 0; max-width: 60ch; font-size: var(--size-figure); line-height: 1.35; letter-spacing: -0.2px; }
+.freedom .fr-headline strong { font-weight: 700; }
+.fr-verdict .fr-headline strong { color: var(--tone); }
+.fr-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 34px; margin-top: 10px; color: var(--muted); }
+.fr-way { display: inline-flex; align-items: center; gap: 10px; }
+.fr-ways button { border-radius: var(--pill); padding-inline: 16px; }
+.fr-aside { color: var(--muted); font-size: var(--size-small); }
+.freedom .fr-caption { margin: 12px 0 0; color: var(--muted); font-size: var(--size-small); }
+.fr-pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 20px; align-items: stretch; }
+@media (max-width: 1080px) { .fr-pair { grid-template-columns: minmax(0, 1fr); } }
+
+/* Draggable charts */
+.fr-chart { min-width: 0; }
+.fr-chart svg { display: block; touch-action: pan-y; cursor: pointer; user-select: none; font-size: var(--size-small); font-variant-numeric: tabular-nums; overflow: visible; }
+.fr-chart text { fill: var(--mark-words); }
+.fr-grid line { stroke: var(--grid); }
+.fr-tick.is-here { fill: var(--fg); font-weight: 700; }
+.fr-gain { font-size: 11px; }
+.fr-target line { stroke: var(--mark); stroke-dasharray: 2 4; }
+.fr-line { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.fr-line.is-under { stroke: var(--close); }
+.fr-line.is-over { stroke: var(--good); }
+.fr-works rect, .fr-area { fill: var(--good); opacity: 0.09; }
+.fr-chart .fr-works text, .fr-chart .fr-zone.is-good { fill: var(--good); }
+.fr-flag line { stroke: var(--mark); }
+.fr-flag rect { fill: var(--panel-2); stroke: var(--border-strong); }
+.fr-flag.is-plan line { stroke: var(--close); }
+.fr-flag.is-plan rect { stroke: var(--close); }
+.fr-flag.is-plan.is-good line, .fr-flag.is-plan.is-good rect { stroke: var(--good); }
+.fr-chart .fr-flag.is-plan text { fill: var(--fg); font-weight: 700; }
+.fr-flag.is-passing { opacity: 0.75; }
+.fr-handle { fill: var(--strong); stroke: var(--panel); stroke-width: 3; cursor: grab; }
+.fr-handle:active { cursor: grabbing; }
+.fr-handle:hover { r: 9.5px; }
+.fr-chart .fr-handle:focus-visible { outline: none; stroke: var(--accent); }
+.fr-home line { stroke: var(--muted); stroke-dasharray: 2 4; }
+.fr-home circle { fill: var(--panel); stroke: var(--muted); stroke-width: 2; }
+
+/* Retire earlier or spend more: the chart, and what the point on it stands for */
+.fr-trade { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 28px; align-items: center; }
+.fr-reading { display: flex; flex-direction: column; gap: 14px; }
+.fr-rate { font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -1px; color: var(--close); font-variant-numeric: tabular-nums; }
+.fr-rate.is-good { color: var(--good); }
+.fr-rate::after { content: "of futures work"; display: block; margin-top: 6px; color: var(--muted); font-size: var(--size-small); font-weight: 400; letter-spacing: 0; }
+.fr-reading dl { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.fr-reading dt { color: var(--muted); font-size: var(--size-small); }
+.fr-reading dd { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fr-reading dd small { color: var(--muted); font-size: var(--size-small); font-weight: 400; }
+.fr-reading .fr-caption { margin: 0; min-height: 32px; }
+.fr-actions { display: flex; gap: 6px; }
+@media (max-width: 1000px) {
+  .fr-trade { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .fr-reading { flex-flow: row wrap; align-items: center; gap: 12px 28px; }
+  .fr-reading dl { flex-direction: row; gap: 28px; }
+}
+
+/* What matters most */
+.fr-levers { display: flex; flex-direction: column; gap: 22px; }
+.fr-lever.is-scale { min-height: 0; margin: 0 0 -40px; }
+.is-scale .fr-track { grid-column: 3; height: 18px; }
+.is-scale .fr-track::before { display: none; }
+.is-scale b { position: absolute; bottom: 2px; transform: translateX(-50%); color: var(--muted); font-size: var(--size-small); font-weight: 400; white-space: nowrap; }
+.fr-levers h4 { margin: 0 0 6px; color: var(--muted); font-size: var(--size-small); font-weight: 400; }
+.fr-lever { display: grid; grid-template-columns: 130px 148px minmax(0, 1fr) 148px; align-items: center; gap: 14px; min-height: 38px; }
+.fr-lever-name { font-weight: 700; }
+.fr-end { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fr-end.is-worse { text-align: right; }
+.fr-end b { font-weight: 700; }
+.fr-end small { color: var(--muted); font-size: var(--size-small); }
+.fr-track { position: relative; height: 14px; }
+.fr-track::before { content: ""; position: absolute; inset: 6.5px 0; background: var(--border); }
+.fr-bar { position: absolute; top: 0; bottom: 0; }
+.fr-bar.is-worse { background: var(--bad); opacity: 0.75; border-radius: 7px 0 0 7px; }
+.fr-bar.is-better { background: var(--good); opacity: 0.85; border-radius: 0 7px 7px 0; }
+.fr-track i { position: absolute; }
+.fr-base { top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--fg); }
+@media (max-width: 1000px) {
+  .fr-lever { grid-template-columns: 112px 66px minmax(0, 1fr) 66px; gap: 10px; }
+  .fr-end small { display: none; }
+}
+
+/* Thin bars that fill toward a goal */
+.fr-meter { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--ramp-0); }
+.fr-meter i { position: absolute; inset: 0 auto 0 0; min-width: 6px; border-radius: 3px; background: var(--series-1); }
+.fr-meter.is-full i { background: var(--good); }
+.fr-meter.is-short i { background: var(--close); }
+.fr-meter.is-left i { background: var(--series-1); }
+.fr-goals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.fr-goals li { display: grid; grid-template-columns: minmax(170px, 1.1fr) 104px minmax(60px, 1fr) 66px; align-items: center; gap: 16px; font-variant-numeric: tabular-nums; }
+.fr-goal-name { font-weight: 700; }
+.fr-goal-name small { display: block; color: var(--muted); font-size: var(--size-small); font-weight: 400; }
+.fr-goal-amount { text-align: right; font-size: 16px; font-weight: 700; }
+.fr-goal-share { text-align: right; color: var(--muted); }
+.fr-goal-share.is-full { color: var(--good); }
+
+/* Year by year */
+.fr-years { min-width: 560px; }
+.fr-years td:first-child { width: 150px; }
+.fr-years td:first-child small { margin-left: 10px; color: var(--accent); font-size: var(--size-small); }
+.freedom .table .is-number { text-align: right; font-variant-numeric: tabular-nums; }
+.fr-years td.is-number { width: 78px; }
+.fr-years .is-plan td { font-weight: 700; }
+.fr-years .is-plan { background: var(--accent-soft); }
+.fr-years td:first-child, .fr-years th:first-child { padding-left: 10px; }
+
+/* If markets crash */
+.fr-crash { display: grid; grid-template-columns: auto minmax(320px, 520px); gap: 24px 56px; align-items: center; justify-content: space-between; }
+.fr-crash-asks { display: flex; flex-direction: column; gap: 16px; }
+.fr-crash-asks > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.fr-crash-asks span:first-child { color: var(--muted); font-size: var(--size-small); }
+.fr-crash-asks .seg { flex-wrap: wrap; }
+@media (max-width: 1080px) { .fr-crash { grid-template-columns: minmax(0, 1fr); } }

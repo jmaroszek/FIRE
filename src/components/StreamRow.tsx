@@ -1,6 +1,7 @@
 // A row for something paid every year between two ages: drag its bar, type its amount, or
 // press its name for the rest.
 
+import Icon from "./Icon";
 import React from "react";
 import { fmtShort } from "../format";
 import { dragPart, endOf, lifeOf, moveTo, setPartEdge, splitAge, splitItem, startOf, type Lane, type Ranged } from "../timeline";
@@ -27,7 +28,7 @@ export function RowName({ id, edit, children }: { id: string; edit: Edit; childr
   const open = edit.open === id;
   return (
     <button type="button" className="tl-open" aria-expanded={open} onClick={() => edit.setOpen(open ? null : id)}>
-      <span className="chev" aria-hidden="true">▸</span><span className="tl-text">{children}</span>
+      <span className="chev"><Icon name="chevron-right" size={12} /></span><span className="tl-text">{children}</span>
     </button>
   );
 }
@@ -69,10 +70,10 @@ export function StreamRow<T extends Stream>(props: {
                 <span className="detail-word">to</span>
                 <AgePoint edge="end" range={item} life={life} onChange={(to) => setEdge(k, "end", to)} />
                 {many && <button type="button" className="ghost icon" aria-label="Remove this amount" title="Remove this amount"
-                  onClick={() => edit.save(put(items.filter((_, i) => i !== index)))}>✕</button>}
+                  onClick={() => edit.save(put(items.filter((_, i) => i !== index)))}><Icon name="x-lg" size={14} /></button>}
                 {splitAt != null && k === parts.length - 1 && (
                   <button type="button" className="link-action" onClick={() => edit.save(put(splitItem(items, longest.index, splitAt, life, props.copy)))}>
-                    Change The Amount {splitAt === life.retire ? "At Retirement" : "Partway"}
+                    Change the amount {splitAt === life.retire ? "at retirement" : "partway"}
                   </button>
                 )}
               </div>
@@ -90,7 +91,7 @@ export function StreamRow<T extends Stream>(props: {
               }} />
             </Field>
             {props.extra}
-            <button type="button" className="ghost danger" onClick={() => { edit.setOpen(null); props.remove(); }}>Delete</button>
+            <button type="button" className="ghost danger is-last" onClick={() => { edit.setOpen(null); props.remove(); }}>Delete</button>
           </div>
         </>
       }>
@@ -100,6 +101,8 @@ export function StreamRow<T extends Stream>(props: {
           amount={many ? { value: item.annual, step: props.step ?? 500, label: `${lane.name}, a year from ${startOf(item, life)}`,
             onChange: (v) => change(index, { annual: v } as Partial<T>) } : undefined}
           selected={edit.open === props.id}
+          joined={{ start: k > 0 && endOf(parts[k - 1].item, life) + 1 === startOf(item, life),
+            end: k < parts.length - 1 && endOf(item, life) + 1 === startOf(parts[k + 1].item, life) }}
           onDrag={(edge, age) => edit.preview(put(dragPart(items, lane, k, edge, age, life)))}
           onMove={!many && endOf(item, life) - startOf(item, life) < life.horizon - life.now
             ? (age) => edit.preview(put(items.map((x, i) => (i === index ? moveTo(x, age, life) : x)))) : undefined}

@@ -4,6 +4,7 @@
 import React, { createContext, useContext, useRef, useState } from "react";
 import type { Life, Phase, Ranged } from "../timeline";
 import { NumberInput } from "./ui";
+import "../styles/timeline.css";
 
 export interface Scale extends Life {
   phases: Phase[];
@@ -11,8 +12,8 @@ export interface Scale extends Life {
   label: (age: number) => string;
 }
 
-const ScaleContext = createContext<Scale | null>(null);
-const useScale = () => useContext(ScaleContext)!;
+const ScaleContext = createContext<Scale & { wholeLines?: boolean } | null>(null);
+export const useScale = () => useContext(ScaleContext)!;
 
 /** Percent across the track of the start of a year of life. */
 const at = (scale: Life, age: number) => ((age - scale.now) / (scale.horizon + 1 - scale.now)) * 100;
@@ -57,13 +58,26 @@ function useDrag(onMove: (age: number, grabbedAt: number) => void, onDone: (move
   };
 }
 
-export function Timeline({ scale, children, className, onEscape }: {
+/** The lines where phases begin. */
+function PhaseLines() {
+  const scale = useScale();
+  return <>{scale.phases.slice(1).map((p) => (
+    <span key={p.start} className={`tl-line is-${p.kind}`} style={{ left: `${at(scale, p.start)}%` }} />
+  ))}</>;
+}
+
+export function Timeline({ scale, children, className, wholeLines, onEscape }: {
   scale: Scale; children: React.ReactNode; className?: string; onEscape?: () => void;
+  /** Draw the lines between phases once, behind every row, and not row by row. */
+  wholeLines?: boolean;
 }) {
   return (
-    <ScaleContext.Provider value={scale}>
+    <ScaleContext.Provider value={wholeLines ? { ...scale, wholeLines } : scale}>
       <div className={["timeline", className ?? ""].join(" ").trim()}
-        onKeyDown={(e) => { if (e.key === "Escape") onEscape?.(); }}>{children}</div>
+        onKeyDown={(e) => { if (e.key === "Escape") onEscape?.(); }}>
+        {wholeLines && <div className="tl-lines" aria-hidden="true"><PhaseLines /></div>}
+        {children}
+      </div>
     </ScaleContext.Provider>
   );
 }
@@ -72,6 +86,8 @@ export function Timeline({ scale, children, className, onEscape }: {
 export function Row(props: {
   name: React.ReactNode; amount?: React.ReactNode; children?: React.ReactNode;
   detail?: React.ReactNode; className?: string; open?: boolean;
+  /** Has a background of its own, so the lines behind the timeline do not show through. */
+  covers?: boolean;
 }) {
   const scale = useScale();
   return (
@@ -80,9 +96,7 @@ export function Row(props: {
         <div className="tl-name">{props.name}</div>
         <div className="tl-amount">{props.amount}</div>
         <div className="tl-track" data-track>
-          {scale.phases.slice(1).map((p) => (
-            <span key={p.start} className={`tl-line is-${p.kind}`} style={{ left: `${at(scale, p.start)}%` }} />
-          ))}
+          {(!scale.wholeLines || props.open || props.covers) && <PhaseLines />}
           {props.children}
         </div>
       </div>
@@ -91,12 +105,37 @@ export function Row(props: {
   );
 }
 
+/** Types an age, or the calendar year when that is what the axis shows. */
+function AgeInput(props: { age: number; min: number; max: number; label: string; onChange: (age: number) => void }) {
+  const scale = useScale();
+  const shift = Number(scale.label(0));
+  return (
+    <NumberInput className={shift ? "is-year" : "is-age"} lazy autoFocus ungrouped value={props.age + shift} step={1}
+      min={props.min + shift} max={props.max + shift} label={props.label} onChange={(v) => props.onChange(Math.round(v) - shift)} />
+  );
+}
+
+/** An age beside a bar or a point. Pressing it types another one. */
+function EdgeAge(props: { side: "start" | "end"; age: number; min: number; max: number; label: string; onChange?: (age: number) => void }) {
+  const scale = useScale();
+  const [typing, setTyping] = useState(false);
+  const className = `tl-edge is-${props.side}`;
+  if (!props.onChange) return <span className={className}>{scale.label(props.age)}</span>;
+  return typing
+    ? <span className={`${className} is-typing`} onPointerDown={(e) => e.stopPropagation()} onBlur={() => setTyping(false)}>
+        <AgeInput age={props.age} min={props.min} max={props.max} label={props.label} onChange={props.onChange} /></span>
+    : <button type="button" className={className} aria-label={`${props.label}: ${scale.label(props.age)}. Change it`} title="Press to type another"
+        onPointerDown={(e) => e.stopPropagation()} onClick={() => setTyping(true)}>{scale.label(props.age)}</button>;
+}
+
 /** A bar over a range of ages. Drag an end to change it, or the middle to move it all. */
 export function Bar(props: {
   start: number; end: number; color: string; label?: string; title: string;
   /** Makes the label an amount that can be typed over. */
   amount?: { value: number; step: number; label: string; onChange: (v: number) => void };
   soft?: boolean; selected?: boolean;
+  /** Another bar touches this end, so there is no room for its age. */
+  joined?: { start?: boolean; end?: boolean };
   /** `age` is the first year of the bar, or its last, for the end that moved. */
   onDrag?: (edge: "start" | "end", age: number) => void;
   /** Only this end can be dragged. */
@@ -126,6 +165,14 @@ export function Bar(props: {
   if (last < first) return null;
   const left = at(scale, first);
   const years = `${scale.label(first)}–${scale.label(last)}`;
+  // An age is written only where no line or edge of the timeline already says it.
+  const marked = (age: number) => age <= scale.now || age > scale.horizon || scale.phases.some((p) => p.start === age);
+  // Percent of the track that an age needs: less than this and it would run over the edge.
+  const room = scale.label(first).length * 1.9;
+  const typed = (edge: "start" | "end") => {
+    if (props.onDrag && (!props.only || props.only === edge)) return (age: number) => { props.onDrag!(edge, age); props.onDone?.(); };
+    return edge === "start" && props.onMove ? (age: number) => { props.onMove!(age); props.onDone?.(); } : undefined;
+  };
   return (
     <span className={["tl-bar", props.soft ? "is-soft" : "", props.selected ? "is-selected" : "",
       props.onDrag ? "is-live" : "", props.onMove ? "is-movable" : "", dragging ? "is-dragging" : ""].join(" ").trim()}
@@ -140,6 +187,10 @@ export function Bar(props: {
               onPointerDown={(e) => e.stopPropagation()} onClick={() => setTyping(true)}>{props.label}</button>
           : props.label && <span className="tl-bar-label">{props.label}</span>}
       {props.onDrag && props.only !== "start" && <span className="tl-grip is-end" {...end} />}
+      {!dragging && !props.joined?.start && !marked(first) && left > room && (
+        <EdgeAge side="start" age={first} min={scale.now} max={last} label={`${props.title}, first age`} onChange={typed("start")} />)}
+      {!dragging && !props.joined?.end && !marked(last + 1) && at(scale, last + 1) < 100 - room && (
+        <EdgeAge side="end" age={last} min={first} max={scale.horizon} label={`${props.title}, last age`} onChange={typed("end")} />)}
       {dragging && <span className={`tl-tip is-${dragging}`}>{
         dragging === "start" ? `From ${scale.label(first)}${first === scale.retire ? ", at retirement" : ""}`
         : dragging === "end" ? `To ${scale.label(last)}${last === scale.retire - 1 ? ", until retirement" : last === scale.horizon ? ", for life" : ""}`
@@ -151,8 +202,6 @@ export function Bar(props: {
 /** Something that happens at one age. */
 export function Point(props: {
   age: number; color: string; title: string; faint?: boolean;
-  /** Hidden when it does not fit before `until`, the age where something else starts. */
-  label?: string; until?: number;
   onMove?: (age: number) => void; onDone?: () => void; onClick?: () => void;
 }) {
   const scale = useScale();
@@ -163,14 +212,15 @@ export function Point(props: {
   });
   if (props.age < scale.now || props.age > scale.horizon) return null;
   const live = props.onMove && !props.faint;
-  const near = at(scale, props.age) > 82;
+  const near = at(scale, props.age) > 92;
   return (
     <span className={["tl-point", props.faint ? "is-faint" : "", live ? "is-live" : "", near ? "is-near-end" : ""].join(" ").trim()}
-      style={{ left: `${at(scale, props.age)}%`, "--bar": props.color,
-        width: props.until == null ? undefined : `${at(scale, props.until) - at(scale, props.age)}%` } as React.CSSProperties}
+      style={{ left: `${at(scale, props.age)}%`, "--bar": props.color } as React.CSSProperties}
       title={dragging ? undefined : `${props.title}, ${scale.label(props.age)}`} {...(live ? drag : {})}>
       <span className="tl-diamond" />
-      {props.label && <span className={props.until == null ? "tl-point-label" : "tl-point-label is-fitted"}><span>{props.label}</span></span>}
+      {!props.faint && !dragging && (
+        <EdgeAge side={near ? "start" : "end"} age={props.age} min={scale.now} max={scale.horizon} label={`${props.title}, age`}
+          onChange={props.onMove && ((age) => { props.onMove!(age); props.onDone?.(); })} />)}
       {dragging && <span className="tl-tip">{scale.label(props.age)}</span>}
     </span>
   );
@@ -189,7 +239,7 @@ function Divider(props: { age: number; name: string; kind: string; onMove: (age:
     <span className={`tl-divider is-${props.kind}${dragging ? " is-dragging" : ""}`} style={{ left: `${at(scale, props.age)}%` }}
       role="slider" tabIndex={0} aria-label={`${props.name} starts at`} aria-orientation="horizontal"
       aria-valuemin={scale.now + 1} aria-valuemax={scale.horizon} aria-valuenow={props.age}
-      title={typing ? undefined : `Drag, or press to type an age`}
+      title={typing ? undefined : "Drag, or press to type"}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget) return;
         if (e.key === "Enter") { e.preventDefault(); setTyping(true); return; }
@@ -201,8 +251,8 @@ function Divider(props: { age: number; name: string; kind: string; onMove: (age:
       }} {...drag}>
       {typing
         ? <span className="tl-divider-type" onPointerDown={(e) => e.stopPropagation()} onBlur={() => setTyping(false)}>
-            <NumberInput className="is-age" lazy autoFocus value={props.age} step={1} min={scale.now + 1} max={scale.horizon}
-              label={`${props.name} starts at age`} onChange={(v) => { props.onMove(Math.round(v)); props.onDone(); }} /></span>
+            <AgeInput age={props.age} min={scale.now + 1} max={scale.horizon} label={`${props.name} starts at age`}
+              onChange={(age) => { props.onMove(age); props.onDone(); }} /></span>
         : <span className="tl-divider-age">{scale.label(props.age)}</span>}
     </span>
   );
@@ -210,7 +260,9 @@ function Divider(props: { age: number; name: string; kind: string; onMove: (age:
 
 /** Phases side by side, with a line to drag between each two. */
 export function PhaseBar(props: {
-  phases: { key: string; name: string; start: number; end: number; kind: string; sub?: React.ReactNode }[];
+  phases: { key: string; name: string; start: number; end: number; kind: string; sub?: React.ReactNode;
+    /** Controls under the name. */
+    body?: React.ReactNode }[];
   selected?: string;
   onSelect?: (key: string) => void;
   /** Move the start of a phase. Absent phases keep theirs. */
@@ -226,6 +278,13 @@ export function PhaseBar(props: {
         const inside = <><span className="tl-phase-name">{p.name}</span>{p.sub && <span className="tl-phase-sub">{p.sub}</span>}</>;
         const style = { left: `${left}%`, width: `${at(scale, p.end + 1) - left}%` };
         const title = `${p.name}, ${scale.label(p.start)}–${scale.label(p.end)}`;
+        if (p.body && props.onSelect) return (
+          <div key={p.key} className={`tl-phase has-body is-${p.kind}`} style={style} aria-current={props.selected === p.key || undefined}>
+            <button type="button" className="tl-phase-open" title={title} aria-expanded={props.selected === p.key}
+              onClick={() => props.onSelect!(p.key)}>{inside}</button>
+            {p.body}
+          </div>
+        );
         return props.onSelect
           ? <button type="button" key={p.key} className={`tl-phase is-${p.kind}`} style={style} title={title}
               aria-pressed={props.selected === p.key} onClick={() => props.onSelect!(p.key)}>{inside}</button>
@@ -239,48 +298,19 @@ export function PhaseBar(props: {
   );
 }
 
-/** Ages, or years, along the track. */
-export function Axis() {
+/** Ages, or years, along the track, at round numbers. Those that would run into an age in
+ *  `beside`, which is shown some other way, are left out. */
+export function Axis({ beside = [] }: { beside?: number[] }) {
   const scale = useScale();
   const step = scale.horizon - scale.now > 45 ? 10 : 5;
   const ticks = [];
-  for (let age = Math.ceil((scale.now + 1) / step) * step; age <= scale.horizon; age += step) ticks.push(age);
+  for (let age = scale.now + 1; age <= scale.horizon; age++) {
+    if (Number(scale.label(age)) % step === 0
+      && beside.every((other) => Math.abs(at(scale, age) - at(scale, other)) >= scale.label(age).length)) ticks.push(age);
+  }
   return <>{ticks.map((age) => (
     <span key={age} className="tl-tick" style={{ left: `${at(scale, age)}%` }}>{scale.label(age)}</span>
   ))}</>;
-}
-
-/** Yearly amounts drawn on the timeline's own scale: money in as a line, spending as an area. */
-export function MoneyShape(props: { income: number[]; spending: number[]; money: (v: number) => string }) {
-  const scale = useScale();
-  const [hover, setHover] = useState<number | null>(null);
-  const years = props.spending.length;
-  const top = Math.max(...props.income, ...props.spending, 1) * 1.08;
-  const steps = (values: number[]) => values.map((v, i) => {
-    const y = 100 - (v / top) * 100;
-    return `${i === 0 ? "M" : "L"}${(i / years) * 100},${y} L${((i + 1) / years) * 100},${y}`;
-  }).join(" ");
-  const i = hover == null ? null : Math.min(Math.max(hover - scale.now, 0), years - 1);
-  return (
-    <div className="tl-shape" data-track
-      onPointerMove={(e) => {
-        const box = e.currentTarget.getBoundingClientRect();
-        setHover(scale.now + Math.floor(((e.clientX - box.left) / box.width) * years));
-      }}
-      onPointerLeave={() => setHover(null)}>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <path className="tl-spending" d={`${steps(props.spending)} L100,100 L0,100 Z`} />
-        <path className="tl-income" d={steps(props.income)} vectorEffect="non-scaling-stroke" />
-      </svg>
-      {i != null && (
-        <span className={`tl-readout${i > years * 0.6 ? " is-left" : ""}`} style={{ left: `${((i + 0.5) / years) * 100}%` }}>
-          <strong>{scale.label(scale.now + i)}</strong>
-          <span className="is-in">In {props.money(props.income[i])}</span>
-          <span className="is-out">Out {props.money(props.spending[i])}</span>
-        </span>
-      )}
-    </div>
-  );
 }
 
 /** When something starts or ends, in words: today, retirement, or an exact age. */
@@ -306,9 +336,9 @@ export function AgePoint(props: {
         else set(age ?? (edge === "start" ? Math.min(life.now + 5, props.range.end_age ?? life.horizon)
           : Math.max(middle, props.range.start_age ?? life.now)));
       }}>
-        <option value="open">{edge === "start" ? "Now" : "For Life"}</option>
-        {(canTie || kind === "retirement") && <option value="retirement">{edge === "start" ? "At Retirement" : "Until Retirement"}</option>}
-        <option value="age">{edge === "start" ? "At Age" : "Through Age"}</option>
+        <option value="open">{edge === "start" ? "Now" : "For life"}</option>
+        {(canTie || kind === "retirement") && <option value="retirement">{edge === "start" ? "At retirement" : "Until retirement"}</option>}
+        <option value="age">{edge === "start" ? "At age" : "Through age"}</option>
       </select>
       {kind === "age" && (
         <NumberInput className="is-age" lazy value={age!} step={1} label={edge === "start" ? "Start age" : "Last age"}

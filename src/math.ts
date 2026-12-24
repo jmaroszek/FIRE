@@ -32,21 +32,3 @@ export function niceStep(raw: number): number {
   const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
   return nice * pow;
 }
-
-/** Estimate which percentile of outcomes a dollar value sits at, by linear
- *  interpolation between the fan's percentile curves at one time step. */
-export function percentileAt(fan: Record<string, number[]>, i: number, y: number): string | null {
-  const levels: [number, number][] = [5, 25, 50, 75, 95].map(
-    (p) => [p, fan[`p${p}`][i]] as [number, number]);
-  if (y < levels[0][1]) return "below 5th percentile";
-  if (y > levels[levels.length - 1][1]) return "above 95th percentile";
-  for (let k = 0; k < levels.length - 1; k++) {
-    const [pLo, vLo] = levels[k];
-    const [pHi, vHi] = levels[k + 1];
-    if (y >= vLo && y <= vHi) {
-      const frac = vHi > vLo ? (y - vLo) / (vHi - vLo) : 0;
-      return `≈ ${Math.round(pLo + frac * (pHi - pLo))}th percentile`;
-    }
-  }
-  return null;
-}

@@ -7,6 +7,7 @@ import Matters from "./freedom/Matters";
 import Risks from "./freedom/Risks";
 import Room from "./freedom/Room";
 import Verdict from "./freedom/Verdict";
+import "../styles/freedom.css";
 
 type View = "verdict" | "matters" | "risks" | "bridge" | "room";
 
@@ -20,16 +21,16 @@ function FreedomOf({ scenario }: { scenario: Scenario }) {
   const retired = isRetired(scenario);
   const chosen = useStore((s) => s.views.freedom);
   const views: { id: View; label: string }[] = [
-    { id: "verdict", label: retired ? "Will It Last?" : "When Can I Retire?" },
-    { id: "matters", label: "What Matters Most" },
-    { id: "risks", label: "What Could Go Wrong" },
+    { id: "verdict", label: retired ? "Will it last?" : "When can I retire?" },
+    { id: "matters", label: "What matters most" },
+    { id: "risks", label: "What could go wrong" },
     // kept while a change is worked out, so the open view does not jump away
     ...(result?.bridge?.has_bridge || (!result && chosen === "bridge") ? [{ id: "bridge" as const, label: "Before 59½" }] : []),
-    { id: "room", label: retired ? "Room To Spend" : "Working Too Long?" },
+    { id: "room", label: retired ? "Room to spend" : "Working too long?" },
   ];
   const view = useView("freedom", views);
   return (
-    <div className="stack">
+    <div className="stack freedom">
       <PageHead title="Freedom" views={views} view={view} />
       {view === "verdict" && <Verdict scenario={scenario} />}
       {view === "matters" && <Matters scenario={scenario} />}

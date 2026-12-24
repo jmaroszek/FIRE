@@ -32,53 +32,53 @@ const rmdBomb = {
 const SHOTS = {
   Overview: [["overview-00", null, "window"]],
   Freedom: [
-    ["freedom-01-when", "When Can I Retire?", "window"],
-    ["freedom-02-matters", "What Matters Most"],
-    ["freedom-03-shortfall", "What Could Go Wrong", "figures", "Share Of Futures Still Funded", "When The Money Runs Out"],
-    ["freedom-04-history", "What Could Go Wrong", "If You Had Started In"],
-    ["freedom-05-flexible-spending", "What Could Go Wrong", "How Far Flexible Spending Moves"],
-    ["freedom-06-bridge", "Before 59½", "figures", "Money You Can Reach Without A Penalty"],
-    ["freedom-07-crash", "Before 59½", "If Markets Crash As You Retire"],
-    ["freedom-08-another-year", "Working Too Long?", "figures", "What Another Year Of Work Buys"],
-    ["freedom-09-left-over", "Working Too Long?", "What Is Left At 90"],
-    ["freedom-10-enjoyment", "Working Too Long?", "Spending While You Can Enjoy It"],
+    ["freedom-01-when", "When can I retire?", "window"],
+    ["freedom-02-matters", "What matters most"],
+    ["freedom-03-shortfall", "What could go wrong", "figures", "Will the money outlast you?", "When plans fall short"],
+    ["freedom-04-history", "What could go wrong", "If you had retired in"],
+    ["freedom-05-flexible-spending", "What could go wrong", "How far flexible spending moves"],
+    ["freedom-06-bridge", "Before 59½", "figures", "Money you can reach without a penalty"],
+    ["freedom-07-crash", "Before 59½", "If markets crash as you retire"],
+    ["freedom-08-another-year", "Working too long?", "What another year of work buys"],
+    ["freedom-09-left-over", "Working too long?", "What is left at 90"],
+    ["freedom-10-enjoyment", "Working too long?", "Extras while you can enjoy them"],
   ],
   Assumptions: [
     ["assumptions-01-you", "You"],
     ["assumptions-02-markets", "Markets"],
     ["assumptions-03-summary", "Summary"],
   ],
-  "Cash Flow": [
+  "Cash flow": [
     ["cashflow-01-timeline", "Timeline", "window"],
     ["cashflow-02-social-security", "Social Security"],
-    ["cashflow-03-retirement-spending", "Retirement Spending"],
-    ["cashflow-04-pay-stops", "If Pay Stops"],
+    ["cashflow-03-retirement-spending", "Retirement spending"],
+    ["cashflow-04-pay-stops", "If pay stops"],
   ],
   Accounts: [
     ["accounts-01-balances", "Balances"],
     ["accounts-02-saving", "Saving"],
     ["accounts-03-investments", "Investments"],
     ["accounts-04-withdrawals", "Withdrawals"],
-    ["accounts-05-conversions", "Roth Conversions"],
+    ["accounts-05-conversions", "Roth conversions"],
   ],
   Housing: [
-    ["housing-01-home", "Your Home"],
-    ["housing-02-equity", "Equity"],
-    ["housing-03-loans", "Compare Loans"],
-    ["housing-04-rent-or-buy", "Rent Or Buy"],
+    ["housing-01-home", "Your home"],
+    ["housing-02-loans", "Compare loans"],
+    ["housing-03-rent-or-buy", "Rent or buy"],
   ],
   Healthcare: [["healthcare-01-overview", null]],
   Taxes: [
     ["taxes-01-overview", "Overview"],
-    ["taxes-02-required", "Required Withdrawals", "figures", "Required Against Spending"],
-    ["taxes-04-law", "If The Law Changes"],
+    ["taxes-05-without", "Overview", "Tax each year"],
+    ["taxes-02-required", "Required withdrawals", "figures", "Required withdrawals and your spending"],
+    ["taxes-04-law", "If taxes rise"],
   ],
   Compare: [
-    ["compare-01-runs", "Side By Side", "Saved Runs"],
-    ["compare-02-side-by-side", "Side By Side", "What Is Different"],
-    ["compare-03-charts", "Charts", "Success At Each Retirement Age", "Share Of Futures Still Funded", "Net Worth", "What Is Left At The End"],
-    ["compare-04-before-59", "Charts", "Before 59½"],
-    ["compare-05-enjoyment", "Charts", "Spending While You Can Enjoy It"],
+    ["compare-01-runs", null, "Plans"],
+    ["compare-02-side-by-side", null, "What is different"],
+    ["compare-03-charts", "When you could retire", "Charts"],
+    ["compare-04-before-59", "Before 59½", "Charts"],
+    ["compare-05-enjoyment", "Enjoyment", "Charts"],
   ],
 };
 
@@ -93,7 +93,7 @@ const put = async (scenario) => {
 const settle = async (page) => {
   await pause(700);
   await page.waitForFunction(() => !document.querySelector("main .spinner")
-    && !/Working/.test(document.querySelector(".verdict-advice, .answer-headline")?.innerText ?? "")
+    && !/Working/.test(document.querySelector(".fr-ways, .answer-headline")?.innerText ?? "")
     && ![...document.querySelectorAll("main .figures dd")].some((d) => d.textContent === "…"), { timeout: 120_000 });
   await pause(1200);
 };
@@ -114,6 +114,7 @@ const press = (page, selector, text) => page.evaluate((sel, t) => {
 const frame = (page, parts) => page.evaluate((wanted) => {
   const find = (part) => (part === "figures" ? document.querySelector("main .figures")
     : [...document.querySelectorAll("main .card")].find((card) => {
+      if (card.getAttribute("aria-label") === part) return true;
       const title = card.querySelector("h3")?.cloneNode(true);
       title?.querySelectorAll("*").forEach((n) => n.remove());
       return title?.textContent.trim() === part;
@@ -153,11 +154,11 @@ async function tab(page, label, shots) {
       open = view;
       await page.setViewport(VIEW);
       await press(page, ".navitem", label);
-      if (view && await page.$(".view-link")) await press(page, ".view-link", view);
+      if (view && await page.$(".view-link, .compare-views")) await press(page, ".view-link, .compare-views .seg button", view);
       await settle(page);
     }
-    if (name.includes("crash")) {
-      await press(page, "main button", "Run The Test");
+    if (name.includes("without")) {
+      await press(page, ".seg button", "Without conversions");
       await settle(page);
     }
     if (first !== "window") {
@@ -197,7 +198,7 @@ try {
   if ("taxes-03-rmd-bomb".includes(only)) {
     const bomb = await browser.newPage();
     await open(bomb, "RMD Bomb");
-    await tab(bomb, "Taxes", [["taxes-03-rmd-bomb", "Required Withdrawals", "figures", "Required Against Spending"]]);
+    await tab(bomb, "Taxes", [["taxes-03-rmd-bomb", "Required withdrawals", "figures", "Required withdrawals and your spending"]]);
     await bomb.close();
   }
 
@@ -207,8 +208,8 @@ try {
     for (const p of PLANS) {
       if (saved.some((run) => run.name === p.name)) continue;
       await open(page, p.name);
-      await press(page, ".overflow button", "⋯");
-      await press(page, ".overflow-menu button", "Save Run");
+      await page.click("[aria-label=\"More plan actions\"]");
+      await press(page, ".overflow-menu button", "Save run");
       await page.waitForSelector(".save-run-modal");
       await page.$eval(".save-run-modal input", (input) => input.select());
       await page.type(".save-run-modal input", p.name);
@@ -217,22 +218,19 @@ try {
         await (await page.$(".save-run-modal")).screenshot({ path: path.join(OUT, "compare-save-run-prompt.png") });
         console.log("compare-save-run-prompt");
       }
-      await press(page, ".modal-actions button", "Save Run");
+      await press(page, ".modal-actions button", "Save run");
       await page.waitForFunction(() => !document.querySelector(".save-run-modal"), { timeout: 120_000 });
     }
     // Oldest first, so the Demo gets the first color.
     const runs = await (await fetch(`${ENGINE}/compare-runs`)).json();
+    for (const [i, run] of runs.entries()) {
+      await fetch(`${ENGINE}/compare-runs/${encodeURIComponent(run.id)}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: true, color: `var(--series-${i + 1})` }),
+      });
+    }
     await open(page, "Demo");
     await press(page, ".navitem", "Compare");
-    for (const run of runs.filter((r) => !r.active)) {
-      await page.waitForSelector(".saved-run");
-      await page.evaluate((name) => {
-        const row = [...document.querySelectorAll(".saved-run")]
-          .find((r) => r.querySelector(".saved-run-title").textContent.includes(name));
-        row.querySelector(".run-check").click();
-      }, run.name);
-      await pause(1500);
-    }
     for (let runs = [{}]; runs.some((r) => !r.sweep || r.mcNumber == null); await pause(1000))
       runs = await (await fetch(`${ENGINE}/compare-runs`)).json();
     await tab(page, "Compare", SHOTS.Compare);

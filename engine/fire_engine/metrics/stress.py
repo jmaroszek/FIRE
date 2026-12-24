@@ -125,15 +125,18 @@ def tax_regime_stress(scenario: Scenario, sunset_age: int, bracket_rate_mult: fl
                            std_deduction_mult=std_deduction_mult)
     stressed = run(scenario, paths=base_paths, tax_regime=shock)
 
-    def life_tax(r) -> float:
-        return float(np.median((r.taxes_paid / _flow_deflator(r)).sum(axis=1)))
+    base_tax = base.taxes_paid / _flow_deflator(base)
+    stressed_tax = stressed.taxes_paid / _flow_deflator(stressed)
 
     return {
         "base_success": base.success_rate,
         "stressed_success": stressed.success_rate,
         "delta": stressed.success_rate - base.success_rate,
-        "base_lifetime_tax_real": life_tax(base),
-        "stressed_lifetime_tax_real": life_tax(stressed),
+        "base_lifetime_tax_real": float(np.median(base_tax.sum(axis=1))),
+        "stressed_lifetime_tax_real": float(np.median(stressed_tax.sum(axis=1))),
+        # the middle outcome of each year, so the two can be drawn side by side
+        "base_by_year_real": np.median(base_tax, axis=0).tolist(),
+        "stressed_by_year_real": np.median(stressed_tax, axis=0).tolist(),
         "sunset_age": sunset_age,
         "bracket_rate_mult": bracket_rate_mult,
         "std_deduction_mult": std_deduction_mult,
@@ -148,16 +151,19 @@ def ladder_tax_savings(scenario: Scenario, n_paths: int = 1000) -> dict:
     bridge years instead of facing RMDs at a higher rate later)."""
     paths = sample_paths(scenario, n_paths=n_paths)
 
-    def life_tax(s: Scenario) -> float:
+    def tax(s: Scenario) -> tuple[float, list[float]]:
         r = run(s, paths=paths)
-        return float(np.median((r.taxes_paid / _flow_deflator(r)).sum(axis=1)))
+        real = r.taxes_paid / _flow_deflator(r)
+        return float(np.median(real.sum(axis=1))), np.median(real, axis=0).tolist()
 
-    with_ladder = life_tax(scenario)
+    with_ladder, with_by_year = tax(scenario)
     s0 = scenario.model_copy(deep=True)
     s0.conversion_rule.kind = "none"
-    without_ladder = life_tax(s0)
+    without_ladder, without_by_year = tax(s0)
     return {
         "with_ladder_real": with_ladder,
         "without_ladder_real": without_ladder,
         "saved_real": without_ladder - with_ladder,
+        "with_by_year_real": with_by_year,
+        "without_by_year_real": without_by_year,
     }

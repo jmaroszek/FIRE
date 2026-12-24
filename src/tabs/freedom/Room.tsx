@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { A } from "../../assumptions";
-import { FrontierChart, FulfillmentChart, HistogramChart, discretionaryPlanSeries } from "../../components/charts";
+import { FulfillmentChart, HistogramChart, discretionaryPlanSeries, enjoymentFactor } from "../../components/charts";
 import { Field, Figures, NumberInput, PercentInput, Section, Working, fmtAbout, fmtMoney, fmtPct } from "../../components/ui";
 import { useFresh } from "../../components/useFresh";
+import { fmtChance, fmtShort } from "../../format";
 import { niceStep, percentile } from "../../math";
 import { isRetired } from "../../stage";
 import { freedomKey, sweepKey, useStore } from "../../store";
-import type { Scenario, SimulateResult } from "../../types";
+import type { Scenario, SimulateResult, SweepResult } from "../../types";
 
 export default function Room({ scenario: s, result }: { scenario: Scenario; result: SimulateResult }) {
   const st = useStore(useShallow((x) => ({
@@ -17,36 +18,73 @@ export default function Room({ scenario: s, result }: { scenario: Scenario; resu
   const retired = isRetired(s);
   const sweep = useFresh(retired ? null : sweepKey(s), st.sweepKey, st.sweep, st.runSweep);
   const freedom = useFresh(freedomKey(s), st.freedomKey, st.freedom, st.runFreedom);
+  const legacy = s.sim.legacy_target;
   const typical = result.fan.real.p50;
-  const left = typical[typical.length - 1] ?? 0;
-  // the balances begin one year before the first projected year
-  const at = result.ages.findIndex((a) => a >= s.retirement_age);
-  const start = at >= 0 ? typical[at + 1] ?? 0 : 0;
+  const left = Math.max(0, (typical[typical.length - 1] ?? 0) - legacy);
   const yearly = freedom?.annual_retirement_expenses ?? 0;
-  const marker = retired ? null : st.axisMode === "age" ? s.retirement_age : s.profile.birth_year + s.retirement_age;
+  const years = yearly > 0 ? Math.round(left / yearly) : null;
   const ending = result.ending_balance.real;
-  const top = Math.max(percentile(ending, 99), 1);
-  const size = niceStep(top / 35);
+  // the richest tenth of futures share one bar, or they would squeeze the rest together
+  const top = Math.max(percentile(ending, 90), 1);
+  const size = niceStep(top / 24);
   return (
     <>
-      <Figures items={[
-        { label: "Left Over At The End", value: fmtAbout(Math.max(0, left - s.sim.legacy_target)), sub: s.sim.legacy_target > 0 ? `beyond the ${fmtMoney(s.sim.legacy_target)} you want to leave` : "in a typical future", info: A.estateAboveLegacy },
-        ...(yearly > 0 ? [{ label: "That Would Pay For", value: `${Math.round(left / yearly)} years`, sub: "of spending you never did", info: A.estateYears }] : []),
-        ...(start > 0 ? [{ label: "Growth In Retirement", value: `${(left / start).toFixed(1)}×`, sub: left > start ? "you spent less than it earned" : "you used it, as planned", info: A.growthMultiple }] : []),
-      ]} />
-      {!retired && <Section title="What Another Year Of Work Buys" info={A.frontier}>
-        {sweep ? <FrontierChart sweep={sweep} axisMode={st.axisMode} birthYear={s.profile.birth_year} retirementMarker={marker}
-          annualExpenses={freedom?.annual_retirement_expenses} /> : <Working />}
+      <p className="fr-headline">
+        {left <= 0 ? "In a typical future you use everything you saved." : <>
+          In a typical future, <strong>{fmtAbout(left)}</strong> is left at {s.profile.horizon_age}
+          {legacy > 0 && `, beyond the ${fmtMoney(legacy)} you want to leave`}
+          {years != null && years > 0 && `. That is ${years.toLocaleString()} more ${years === 1 ? "year" : "years"} of spending`}.
+        </>}
+      </p>
+      {!retired && <Section title="What another year of work buys" info={A.frontier}>
+        {sweep ? <WorkYears sweep={sweep} scenario={s} yearly={yearly} offset={st.axisMode === "age" ? 0 : s.profile.birth_year} /> : <Working />}
       </Section>}
       <div className="columns">
-      <Section title={`What Is Left At ${s.profile.horizon_age}`} info={A.endingBalance}>
-        <HistogramChart values={ending} unit="money" uirevision="ending-real" title="" clampOverflow
-          bins={{ start: Math.min(0, Math.floor(percentile(ending, 1) / size) * size), size, end: Math.ceil(top / size) * size }}
-          markers={[{ value: percentile(ending, 50), label: `Middle ${fmtAbout(percentile(ending, 50))}` }]} xTitle="Net worth, in today's dollars" />
-      </Section>
-      <WhileActive scenario={s} result={result} />
+        <Section title={`What is left at ${s.profile.horizon_age}`} info={A.endingBalance}>
+          <HistogramChart values={ending} unit="money" uirevision="ending-real" clampOverflow
+            bins={{ start: Math.min(0, Math.floor(percentile(ending, 1) / size) * size), size, end: Math.ceil(top / size) * size }}
+            markers={[{ value: percentile(ending, 50), label: `Middle ${fmtAbout(percentile(ending, 50))}` }]} />
+        </Section>
+        <WhileActive scenario={s} result={result} />
       </div>
     </>
+  );
+}
+
+/** The years around the planned one, side by side: how safe each is, and what goes unspent. */
+function WorkYears({ sweep, scenario: s, yearly, offset }: { sweep: SweepResult; scenario: Scenario; yearly: number; offset: number }) {
+  const tried = Object.keys(sweep.sweep).map(Number).sort((a, b) => a - b);
+  const plan = s.retirement_age;
+  const now = s.sim.start_year - s.profile.birth_year;
+  const from = Math.max(Math.min(plan - 2, tried[tried.length - 1] - 6), now + 1);
+  const ages = tried.filter((a) => a >= from && a < from + 7);
+  const left = (age: number) => Math.max(sweep.estate_p50?.[String(age)] ?? 0, 0);
+  const most = Math.max(...ages.map(left), 1);
+  return (
+    <div className="table-scroll">
+      <table className="table fr-years">
+        <thead><tr><th>Retire</th><th colSpan={2}>Success</th>
+          {sweep.estate_p50 && <><th colSpan={2}>Left at {s.profile.horizon_age}</th><th className="is-number">Years unspent</th></>}</tr></thead>
+        <tbody>
+          {ages.map((age) => {
+            const rate = sweep.sweep[String(age)];
+            return (
+              <tr key={age} className={age === plan ? "is-plan" : undefined}>
+                <td>{age + offset}{age === plan && <small>Your plan</small>}</td>
+                <td className="is-number">{fmtChance(rate)}</td>
+                <td><span className={rate >= sweep.threshold ? "fr-meter is-full" : "fr-meter is-short"} aria-hidden="true">
+                  <i style={{ width: `${rate * 100}%` }} /></span></td>
+                {sweep.estate_p50 && <>
+                  <td className="is-number">{fmtShort(left(age))}</td>
+                  <td><span className="fr-meter is-left" aria-hidden="true"><i style={{ width: `${(left(age) / most) * 100}%` }} /></span></td>
+                  <td className="is-number">{yearly > 0 ? Math.round(left(age) / yearly).toLocaleString() : "–"}</td>
+                </>}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -59,23 +97,23 @@ function WhileActive({ scenario: s, result }: { scenario: Scenario; result: Simu
   const chosen = discretionaryPlanSeries(s, result.ages).map((v, i) => v * (result.spending_mult_median?.[i] ?? 1));
   const total = chosen.reduce((a, b) => a + b, 0);
   const active = chosen.reduce((a, v, i) => a + (result.ages[i] <= until ? v : 0), 0);
+  const enjoyed = chosen.map((v, i) => v * enjoymentFactor(result.ages[i], until, later));
   return (
-    <Section title="Spending While You Can Enjoy It" info={A.fulfillment}>
+    <Section title="Extras while you can enjoy them" info={A.fulfillment}>
       {total <= 0 ? <p className="hint">Every cost in this plan is marked essential. Switch Essential off for travel, dining out and other extras on Cash Flow to use this.</p> : <>
         <div className="fields">
-          <Field label="Active Until Age">
+          <Field label="Active until age">
             <NumberInput className="is-age" lazy value={until} step={1} min={Math.max(s.retirement_age, now)} max={90} onChange={(v) => setUntil(Math.round(v))} />
           </Field>
-          <Field label="A Dollar At 90 Is Worth" info="How much you enjoy a dollar at 90, against one in your active years.">
+          <Field label="A dollar at 90 is worth" info="How much you enjoy a dollar at 90, against one in your active years.">
             <PercentInput value={later} step={5} min={0} max={100} onChange={setLater} />
           </Field>
         </div>
         <Figures items={[
-          { label: `Spent By ${until}`, value: fmtPct(active / total, 0), sub: "of what you spend on extras" },
-          { label: "Spent Later", value: fmtPct(1 - active / total, 0) },
+          { label: `Spent by ${until}`, value: fmtPct(active / total, 0), sub: "of your extras" },
+          { label: "Worth to you", value: `${Math.round((enjoyed.reduce((a, b) => a + b, 0) / total) * 100)}¢`, sub: "of each dollar" },
         ]} />
-        <FulfillmentChart result={result} axisMode={axisMode} retirementAge={s.retirement_age} birthYear={s.profile.birth_year}
-          goGoEnd={until} floor={later} discretionarySpend={chosen} />
+        <FulfillmentChart x={axisMode === "age" ? result.ages : result.years} planned={chosen} enjoyed={enjoyed} />
       </>}
     </Section>
   );

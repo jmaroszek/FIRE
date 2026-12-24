@@ -172,7 +172,7 @@ export function splitAge(r: Ranged, life: Life): number | null {
 
 // ---- phases of life
 
-const LATER_YEARS: LifePhase = { name: "Later Years", start_age: 75 };
+const LATER_YEARS: LifePhase = { name: "Later years", start_age: 75 };
 
 export interface Phase extends Life {
   name: string;
@@ -235,7 +235,7 @@ export function addPhase(s: Scenario): Scenario {
   const longest = phasesOf(s).reduce((a, b) => (b.end - b.start > a.end - a.start ? b : a));
   if (longest.end <= longest.start) return s;
   return { ...s, life_phases: [...ownPhases(s),
-    { name: "New Phase", start_age: Math.ceil((longest.start + longest.end) / 2) }] };
+    { name: "New phase", start_age: Math.ceil((longest.start + longest.end) / 2) }] };
 }
 
 const totalAt = (streams: ExpenseStream[], age: number) =>
@@ -262,7 +262,7 @@ export function setSpending(s: Scenario, from: number, to: number, target: numbe
   const now = averageSpending(s, from, to);
   if (now <= 0) {
     if (target <= 0) return s;
-    const stream: ExpenseStream = { id: makeUiId("expense", s.expense_streams.map((e) => e.id)), name: "Living Costs",
+    const stream: ExpenseStream = { id: makeUiId("expense", s.expense_streams.map((e) => e.id)), name: "Living costs",
       annual: target, inflates: true, extra_inflation: 0, is_medical: false, essential: true,
       section_id: s.expense_sections?.[0]?.id ?? null };
     return { ...s, expense_streams: [...s.expense_streams, endAt(startAt(stream, from, life), to, life)] };

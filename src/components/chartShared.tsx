@@ -1,10 +1,10 @@
-// Shared chart infrastructure: the Plotly wrapper, dark theme, the semantic
-// color system, axis/format helpers, and life-stage markers. The single source
+// Shared chart infrastructure: the Plotly wrapper and its key, the shared look, the
+// color of each account, axis/format helpers, and life-stage markers. The single source
 // of truth for how every chart looks, so a theming or palette change lands once.
 
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Config, Data, Layout, PlotlyHTMLElement, Shape } from "plotly.js";
-import { onLight, useTheme } from "../theme";
+import { pageColors, resolveColors, useTheme } from "../theme";
 import type { SimulateResult } from "../types";
 
 // The Cartesian build has every chart type used here and is a third of the full size. It
@@ -15,6 +15,28 @@ const plotly = import("plotly.js-cartesian-dist-min").then((module) => module.de
  *  lands in the shared `baseLayout`, and later charts lose the range they ask for. */
 const ownAxes = (layout: Partial<Layout>): Partial<Layout> => Object.fromEntries(
   Object.entries(layout).map(([key, part]) => [key, /^[xy]axis/.test(key) ? { ...(part as object) } : part]));
+
+interface KeyItem { id: string; name: string; color: string; shape: string }
+
+/** What the key says: each named trace once, drawn as it looks on the chart. */
+export function keyOf(data: Data[], reversed = false): KeyItem[] {
+  const items: KeyItem[] = [];
+  for (const [i, trace] of (data as any[]).entries()) {
+    if (trace.showlegend === false || !trace.name || trace.type === "heatmap") continue;
+    const id = trace.legendgroup ?? `${i}`;
+    if (items.some((item) => item.id === id)) continue;
+    const marker = Array.isArray(trace.marker?.color) ? undefined : trace.marker?.color;
+    const filled = trace.type === "bar" || trace.type === "histogram" || (trace.fill && trace.fill !== "none" && !trace.line?.width) || trace.stackgroup;
+    items.push({
+      id, name: trace.name,
+      color: trace.type === "bar" ? marker : trace.mode === "markers" ? marker : filled ? trace.fillcolor ?? trace.line?.color : trace.line?.color ?? marker,
+      shape: filled ? "" : trace.mode === "markers" ? "is-point" : trace.line?.dash && trace.line.dash !== "solid" ? "is-line is-dashed" : "is-line",
+    });
+  }
+  return reversed ? items.reverse() : items;
+}
+
+const KEY_ROOM = 28;
 
 /** Draws a Plotly chart, redraws it when its props change, and makes sure that it chart reliably resizes to its CONTAINER, whatever
  * triggers the change. Plotly's own `responsive: true` only fires synchronously on
@@ -30,17 +52,30 @@ const ownAxes = (layout: Partial<Layout>): Partial<Layout> => Object.fromEntries
  * scheduler that defers the actual resize across two animation frames — long enough
  * for the browser to finish the grid relayout, so we always measure the SETTLED
  * container width rather than an intermediate one. `onDraw` hands callers (e.g.
- * FanChart's hover) the drawn element. */
-export function Plot({ data: darkData, layout: darkLayout, config: options, style, onDraw }: {
+ * FanChart's hover) the drawn element.
+ *
+ * Colors arrive by name ("var(--series-1)") and are given their values here. The key is
+ * the page's own, above the chart; pressing a name hides that series. */
+export function Plot({ data: named, layout: namedLayout, config: options, style, onDraw }: {
   data: Data[];
   layout: Partial<Layout>;
   config?: Partial<Config>;
   style?: React.CSSProperties;
   onDraw?: (gd: PlotlyHTMLElement) => void;
 }) {
-  const light = useTheme((t) => t.theme === "light");
-  const data = useMemo(() => (light ? onLight(darkData) : darkData), [light, darkData]);
-  const layout = useMemo(() => (light ? onLight(darkLayout) : ownAxes(darkLayout)), [light, darkLayout]);
+  const theme = useTheme((t) => t.theme);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const key = useMemo(() => (namedLayout.showlegend === false ? []
+    : keyOf(named, namedLayout.legend?.traceorder === "reversed")), [named, namedLayout]);
+  const keyed = key.length > 1;
+  // a change of theme changes what the names stand for, so it draws again
+  const colors = useMemo(() => pageColors(theme), [theme]);
+  const data = useMemo(() => resolveColors(named.map((trace: any, i) => (
+    hidden.includes(trace.legendgroup ?? `${i}`) ? { ...trace, visible: false } : trace)), colors), [colors, named, hidden]);
+  const layout = useMemo(() => ownAxes(resolveColors({
+    ...namedLayout, showlegend: false,
+    ...(keyed && namedLayout.height ? { height: namedLayout.height - KEY_ROOM } : {}),
+  }, colors)), [colors, namedLayout, keyed]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const drawnRef = useRef(false);
@@ -111,37 +146,42 @@ export function Plot({ data: darkData, layout: darkLayout, config: options, styl
     };
   }, []);
   return (
-    <div ref={wrapRef} style={{ width: "100%" }}>
+    <div ref={wrapRef} className="chart" style={{ width: "100%" }}>
+      {keyed && (
+        <div className="chart-key">
+          {key.map((item) => (
+            <button type="button" key={item.id} aria-pressed={!hidden.includes(item.id)} title={hidden.includes(item.id) ? "Show it" : "Hide it"}
+              onClick={() => setHidden(hidden.includes(item.id) ? hidden.filter((id) => id !== item.id) : [...hidden, item.id])}>
+              <i className={item.shape} style={{ "--key": item.color } as React.CSSProperties} />{item.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div ref={plotRef} style={style ?? { position: "relative", display: "inline-block" }} />
     </div>
   );
 }
 
-const FG = "#c9d1d9";
-const GRID = "#2d333b";
-export const ACCENT = "#58a6ff";
+export const ACCENT = "var(--series-1)";
 
+/** The look every chart starts from: one quiet set of level lines, words in the page's
+ *  own type, and no line that carries no number. */
 export const baseLayout: Partial<Layout> = {
   paper_bgcolor: "transparent",
   plot_bgcolor: "transparent",
-  font: { color: FG, size: 12, family: "Inter, system-ui, sans-serif" },
-  margin: { l: 60, r: 16, t: 24, b: 62 },
-  // themed hover spikeline (was an off-theme white/red default under x-unified hover).
-  // showspikes + spikemode are required — without them Plotly's unified-hover line
-  // falls back to its default white/red styling and ignores spikecolor. Snap to the
-  // hovered point and keep it a dim, dotted slate guide so it reads as part of the
-  // theme rather than a bright crosshair.
+  font: { color: "var(--mark-words)", size: 12.5, family: "Lato, Segoe UI, sans-serif" },
+  margin: { l: 52, r: 14, t: 26, b: 34 },
+  bargap: 0.22,
   xaxis: {
-    gridcolor: GRID, zeroline: false, showspikes: true, spikemode: "across",
-    spikesnap: "hovered data", spikecolor: "#6e7681", spikethickness: 1, spikedash: "dot",
+    showgrid: false, zeroline: false, automargin: true, title: { standoff: 10 },
+    // a thin guide that finds the nearest year under the pointer
+    showspikes: true, spikemode: "across", spikesnap: "hovered data",
+    spikecolor: "var(--mark)", spikethickness: 1, spikedash: "dot",
   },
-  yaxis: { gridcolor: GRID, zeroline: false },
-  showlegend: true,
-  // held to the bottom edge, so it never meets an axis title however tall the chart is
-  legend: { orientation: "h", yref: "container", y: 0, yanchor: "bottom", x: 0 },
+  yaxis: { gridcolor: "var(--grid)", zeroline: true, zerolinecolor: "var(--axis)", zerolinewidth: 1, nticks: 6 },
   hoverlabel: {
-    bgcolor: "#1c2128", bordercolor: "#2d333b",
-    font: { color: FG, size: 12 },
+    bgcolor: "var(--panel-2)", bordercolor: "var(--border-strong)",
+    font: { color: "var(--fg)", size: 13 },
   },
 };
 
@@ -151,35 +191,25 @@ export const config: Partial<Config> = { displayModeBar: false, responsive: fals
 
 export function xValues(result: SimulateResult, axisMode: "age" | "year", extraPoint = true): number[] {
   const base = axisMode === "age" ? result.ages : result.years;
-  // fan series have T+1 points ([0] = today); ages/years have T
-  return extraPoint ? [base[0] - 1, ...base] : [...base];
+  // a balance series has one more point than there are years: the first is today, at your age
+  // now, and the last is the end of the final year
+  return extraPoint ? [...base, base[base.length - 1] + 1] : [...base];
 }
 
-/** App-wide semantic palette — the single source of truth for flow/account colors.
- * One hue family per tax bucket, so a given concept keeps the SAME color on every
- * chart, and semantically-related flows share a family but stay distinguishable by
- * shade:
- *   • Traditional / pre-tax → gold   (Traditional, Employer Match)
- *   • Roth                  → green  (contributions → conversions → earnings, dark→light)
- *   • Taxable / Brokerage   → blue
- *   • HSA                   → purple
- *   • Cash                  → gray
- * Income flows (not accounts) sit off the account hues so they never read as a draw:
- *   • Active Income (work)  → teal
- *   • Social Security       → magenta
- */
+/** The color of each account and income, the same on every chart. The values are in
+ *  styles/tokens.css. Kinds of Roth money share one hue in three steps. */
 export const FLOW_COLORS: Record<string, string> = {
-  wages: "#39c5cf",                    // active income — teal
-  ss: "#f778ba",                       // social security — magenta
-  cash: "#8b949e",                     // gray
-  taxable: "#58a6ff",                  // blue
-  trad: "#d29922",                     // traditional / pre-tax — gold
-  match: "#e3b341",                    // employer match (pre-tax) — light gold
-  roth: "#3fb950",                     // roth contributions / basis — green
-  roth_basis: "#3fb950",
-  roth_matured_conversions: "#1a7f37", // matured conversions — dark green
-  roth_earnings: "#7ee787",            // roth earnings — light green
-  hsa: "#bc8cff",                      // purple
+  wages: "var(--pay)",
+  ss: "var(--benefit)",
+  cash: "var(--cash)",
+  taxable: "var(--brokerage)",
+  trad: "var(--traditional)",
+  match: "var(--match)",
+  roth: "var(--roth)",
+  roth_basis: "var(--roth)",
+  roth_matured_conversions: "var(--roth-conversions)",
+  roth_earnings: "var(--roth-earnings)",
+  hsa: "var(--hsa)",
 };
 
 export const SOURCE_COLORS: Record<string, string> = {
@@ -201,7 +231,7 @@ export const POOL_ORDER = ["taxable", "trad", "roth", "hsa", "cash"];
 // Contribution-flow labels/colors (employer match + the destination pools);
 // shared by the account-flows and annual-tax charts.
 export const CONTRIB_LABELS: Record<string, string> = {
-  match: "Employer Match", trad: "Traditional", roth: "Roth", hsa: "HSA",
+  match: "Employer match", trad: "Traditional", roth: "Roth", hsa: "HSA",
   taxable: "Brokerage", cash: "Cash",
 };
 export const CONTRIB_COLORS: Record<string, string> = {
@@ -213,26 +243,29 @@ export type YFmt = "money" | "percent" | "multiplier";
 export const yTick = (f: YFmt) => (f === "money" ? "$.3~s" : f === "percent" ? ".0%" : ".2f");
 export const yHover = (f: YFmt) => (f === "money" ? "%{y:$,.0f}" : f === "percent" ? "%{y:.1%}" : "%{y:.2f}×");
 
-export interface LifeMark { age: number; label: string; color?: string }
+export interface LifeMark { age: number; label: string }
 
-/** Dashed vertical guides at life-stage ages (retire / 59½ / 65 / 75 / SS), so
- * every time-axis chart marks the same milestones consistently instead of each
- * reinventing them. Converts age→x for the active axis mode. */
+/** Thin upright lines at the ages that matter (retire, 59½, 65, 75), drawn the same on
+ * every chart with time along the foot. Converts age to x for the axis in use. */
 export function lifeStageMarkers(axisMode: "age" | "year", birthYear: number | undefined,
                                  marks: LifeMark[], firstAge = -Infinity): { shapes: Partial<Shape>[]; annotations: any[] } {
-  const shapes: Partial<Shape>[] = [];
-  const annotations: any[] = [];
-  for (const m of marks) {
-    if (m.age <= firstAge) continue; // today or behind you: nothing to mark
-    const xv = axisMode === "age" ? m.age : m.age + (birthYear ?? 0);
-    shapes.push({
-      type: "line", x0: xv, x1: xv, y0: 0, y1: 1, yref: "paper",
-      line: { color: m.color ?? "#8b949e", width: 1.5, dash: "dash" },
-    });
-    annotations.push({
-      x: xv, y: 1, yref: "paper", yanchor: "bottom", showarrow: false,
-      text: m.label, font: { color: m.color ?? "#8b949e", size: 10 },
-    });
-  }
-  return { shapes, annotations };
+  const seen = marks.filter((m) => m.age > firstAge); // today or behind you: nothing to mark
+  const drawn = seen.map((m) => ageMark(axisMode === "age" ? m.age : m.age + (birthYear ?? 0), m.label));
+  return { shapes: drawn.map((d) => d.shape), annotations: drawn.map((d) => d.annotation) };
+}
+
+/** One upright line and the word over it. */
+export function ageMark(x: number, text: string): { shape: Partial<Shape>; annotation: any } {
+  return {
+    shape: { type: "line", x0: x, x1: x, y0: 0, y1: 1, yref: "paper", line: { color: "var(--mark)", width: 1 } },
+    annotation: { x, y: 1, yref: "paper", yanchor: "bottom", showarrow: false, text, font: { color: "var(--mark-words)", size: 12 } },
+  };
+}
+
+/** One level line, such as a target, and the word on it. */
+export function levelMark(y: number, text: string): { shape: Partial<Shape>; annotation: any } {
+  return {
+    shape: { type: "line", xref: "paper", x0: 0, x1: 1, y0: y, y1: y, line: { color: "var(--mark)", width: 1, dash: "dot" } },
+    annotation: { xref: "paper", x: 0, y, xanchor: "left", yanchor: "bottom", showarrow: false, text, font: { color: "var(--mark-words)", size: 12 } },
+  };
 }

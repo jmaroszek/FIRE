@@ -1,9 +1,10 @@
 // The whole of life on one scale: phases on top, then money in, money out and one-time
 // events, each a row whose ages are dragged and whose amount is typed.
 
+import Icon from "../../components/Icon";
 import React, { useMemo, useState } from "react";
 import { A } from "../../assumptions";
-import { Axis, Bar, MoneyShape, PhaseBar, Point, Row, Timeline, type Scale } from "../../components/Timeline";
+import { Axis, Bar, PhaseBar, Point, Row, Timeline, type Scale } from "../../components/Timeline";
 import { Field, InfoTip, NameInput, NumberInput, PercentInput, Switch, fmtMoney } from "../../components/ui";
 import { RowName, StreamRow, type Edit } from "../../components/StreamRow";
 import { useDraft } from "../../components/useDraft";
@@ -24,10 +25,12 @@ import {
   addPhase, averageSpending, copyStream, endOf, lanesOf, lifeOf, movePhase, ownPhases, phasesOf, retireAt, setSectionTotal,
   setSpending, startOf, type Lane, type Phase,
 } from "../../timeline";
+import AddMenu from "./AddMenu";
 import { ChildRow, CollegeFundRow, MoveRow, newMove } from "./FamilyRows";
+import MoneyChart from "./MoneyChart";
 import type { AccountType, ExpenseStream, FireEvent, IncomeStream, Partner, Scenario, SimulateResult } from "../../types";
 
-const COLORS = { pay: "#39c5cf", income: "#3fb950", benefit: "#f778ba", cost: "#58a6ff", elsewhere: "#6e7a8a" };
+const COLORS = { pay: "var(--pay)", income: "var(--pay)", benefit: "var(--benefit)", cost: "var(--series-1)", elsewhere: "var(--series-other)" };
 
 /** A drag of the retirement line stops before the phase that comes after it. */
 const latestRetirement = (s: Scenario) =>
@@ -44,66 +47,58 @@ function PhaseRows({ edit, scale }: { edit: Edit; scale: Scale }) {
   };
   const chosen = phases.find((p) => key(p) === open);
   const own = ownPhases(s);
+  const costs = (p: Phase) => (
+    <NumberInput money lazy value={Math.round(averageSpending(s, p.start, p.end))} step={1000} min={0}
+      label={`Living costs a year, ${p.name}`} onChange={(v) => edit.save(setSpending(s, p.start, p.end, v))} />
+  );
   return (
-    <div className="tl-top">
-      <Row className="tl-phases" open={chosen != null}
-        name={<span className="tl-heading">Phases of Life
-          <InfoTip text="Drag a line to change when a phase begins. The line into Retired is your retirement age, and anything set to start or end at retirement moves with it. Press a phase to rename it or change what you spend in it." /></span>}
-        amount={<button type="button" className="ghost add" onClick={() => {
-          const next = addPhase(s);
-          edit.save(next);
-          setOpen(`phase-${(next.life_phases ?? []).length - 1}`);
-        }}>+ Phase</button>}
-        detail={chosen && (
-          <div className="detail-parts">
-            <div className="detail-part">
-              {chosen.index != null
-                ? <NameInput value={chosen.name} label="Phase name" autoFocus={chosen.name === "New Phase"} onChange={(name) =>
-                    edit.save({ ...s, life_phases: own.map((p, i) => (i === chosen.index ? { ...p, name } : p)) })} />
-                : <strong>{chosen.name}</strong>}
-              {chosen.start > scale.now && <>
-                <span className="detail-word">from age</span>
-                <NumberInput className="is-age" lazy value={chosen.start} step={1} min={scale.now + 1} max={scale.horizon} label="Starts at age"
-                  onChange={(v) => { move(key(chosen), Math.round(v)); edit.commit(); }} />
-              </>}
-              <span className="detail-word">living costs</span>
-              <NumberInput money lazy value={Math.round(averageSpending(s, chosen.start, chosen.end))} step={1000} min={0}
-                label="Living costs a year in this phase"
-                onChange={(v) => edit.save(setSpending(s, chosen.start, chosen.end, v))} />
-              <span className="detail-word">a year</span>
-              {chosen.index != null && <button type="button" className="ghost danger" onClick={() => {
-                setOpen(null);
-                edit.save({ ...s, life_phases: own.filter((_, i) => i !== chosen.index) });
-              }}>Delete</button>}
-            </div>
-          </div>
-        )}>
-        <PhaseBar phases={phases.map((p) => ({ ...p, key: key(p) }))} selected={open ?? undefined}
-          onSelect={(k) => setOpen(open === k ? null : k)} onMove={move} onDone={edit.commit} />
-      </Row>
-      <Row className="tl-phase-costs" name={<span className="tl-quiet">Living costs in each<InfoTip text="Average living costs a year in that phase. Typing a new total scales every cost in the phase to match. Health, home, loan and child costs are not included. After a move, prices there are counted." /></span>}>
-        {phases.map((p) => (
-          <span key={p.start} className="tl-phase-cost" style={{
-            left: `${((p.start - scale.now) / (scale.horizon + 1 - scale.now)) * 100}%`,
-            width: `${((p.end + 1 - p.start) / (scale.horizon + 1 - scale.now)) * 100}%` }}>
-            <NumberInput money lazy value={Math.round(averageSpending(s, p.start, p.end))} step={1000} min={0}
-              label={`Living costs a year, ${p.name}`} onChange={(v) => edit.save(setSpending(s, p.start, p.end, v))} />
-          </span>
-        ))}
-      </Row>
-    </div>
+    <Row className="tl-phases" covers open={chosen != null}
+      name={<span className="tl-heading">Phases of life
+        <InfoTip text="Each phase shows its living costs a year. Type a new total and every cost in the phase scales to match. Health, home, loan and child costs are not included. Drag the line between two phases, or press its age, to move it. The line into Retired is your retirement age, and anything set to start or end at retirement moves with it." /></span>}
+      amount={<AddMenu to="phases" items={[{ label: "Phase", add: () => {
+        const next = addPhase(s);
+        edit.save(next);
+        setOpen(`phase-${(next.life_phases ?? []).length - 1}`);
+      } }]} />}
+      detail={chosen && (
+        <div className="detail-part">
+          {chosen.index != null
+            ? <NameInput value={chosen.name} label="Phase name" autoFocus={chosen.name === "New phase"} onChange={(name) =>
+                edit.save({ ...s, life_phases: own.map((p, i) => (i === chosen.index ? { ...p, name } : p)) })} />
+            : <strong>{chosen.name}</strong>}
+          {chosen.start > scale.now && <>
+            <span className="detail-word">from age</span>
+            <NumberInput className="is-age" lazy value={chosen.start} step={1} min={scale.now + 1} max={scale.horizon} label="Starts at age"
+              onChange={(v) => { move(key(chosen), Math.round(v)); edit.commit(); }} />
+          </>}
+          <span className="detail-word">living on</span>
+          {costs(chosen)}
+          <span className="detail-word">a year</span>
+          {chosen.index != null && <button type="button" className="ghost danger is-last" onClick={() => {
+            setOpen(null);
+            edit.save({ ...s, life_phases: own.filter((_, i) => i !== chosen.index) });
+          }}>Delete</button>}
+        </div>
+      )}>
+      <PhaseBar phases={phases.map((p) => ({ ...p, key: key(p), body: <span className="tl-phase-cost">{costs(p)}</span> }))} selected={open ?? undefined}
+        onSelect={(k) => setOpen(open === k ? null : k)} onMove={move} onDone={edit.commit} />
+    </Row>
   );
 }
 
-function GroupHead(props: { title: React.ReactNode; total?: React.ReactNode; children?: React.ReactNode }) {
+function GroupHead(props: { title: React.ReactNode; amount?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="tl-group">
       <div className="tl-name">{props.title}</div>
-      <div className="tl-amount">{props.total}</div>
+      <div className="tl-amount">{props.amount}</div>
       <div className="tl-group-actions">{props.children}</div>
     </div>
   );
 }
+
+/** A new salary on top of the ones already planned. */
+const addSalary = (s: Scenario, scale: Scale): Scenario => ({ ...s, events: [...s.events,
+  newEventOf("salary", Math.max(Math.min(scale.now + 5, scale.retire - 1), scale.now), s)] });
 
 /** Your job: the salary, what comes with it, and any new salaries along the way. */
 function PayRow({ edit, scale }: { edit: Edit; scale: Scale }) {
@@ -113,23 +108,28 @@ function PayRow({ edit, scale }: { edit: Edit; scale: Scale }) {
   const raises = s.events.map((ev, index) => ({ ev, index })).filter(({ ev }) => displayKindOf(ev) === "salary");
   const patchEvent = (index: number, patch: Partial<FireEvent>) =>
     ({ ...s, events: s.events.map((e, i) => (i === index ? { ...e, ...patch } : e)) });
-  const nextChange = (age: number) =>
-    Math.min(s.retirement_age, scale.horizon + 1, ...raises.map(({ ev }) => eventAge(s, ev)).filter((a) => a > age));
+  // One bar for each salary, up to the next one or retirement.
+  const stops = Math.min(scale.retire, scale.horizon + 1);
+  const later = raises.map(({ ev, index }) => ({ ev, index, start: eventAge(s, ev) }))
+    .filter(({ start }) => start > scale.now && start < stops).sort((a, b) => a.start - b.start);
+  const salaries = [{ ev: null, index: -1, start: scale.now }, ...later]
+    .map((part, i, all) => ({ ...part, end: (all[i + 1]?.start ?? stops) - 1, before: all[i - 1]?.start ?? scale.now }));
+  const toggle = () => edit.setOpen(edit.open === "pay" ? null : "pay");
   return (
     <Row open={edit.open === "pay"} name={<RowName id="pay" edit={edit}>Salary</RowName>}
       amount={<NumberInput money value={inc.gross_salary} step={1000} min={0} label="Salary, a year" onChange={(v) => up({ gross_salary: v })} />}
       detail={<>
         <div className="fields">
-          <Field label="Yearly Raise" info="Before inflation is taken out, as on a review letter.">
+          <Field label="Yearly raise" info="Before inflation is taken out, as on a review letter.">
             <PercentInput value={inc.real_growth} step={0.25} onChange={(v) => up({ real_growth: v, growth_mode: "nominal" })} />
           </Field>
-          <Field label="Employer Match" info="As a share of salary. Extra pay from a bonus is not matched.">
+          <Field label="Employer match" info="As a share of salary. Extra pay from a bonus is not matched.">
             <PercentInput value={inc.employer_match_pct} step={0.5} min={0} onChange={(v) => up({ employer_match_pct: v })} />
           </Field>
           <Field label="Bonus" info="A typical year, in today's dollars. It grows with your raises.">
             <NumberInput money value={inc.bonus ?? 0} step={1000} min={0} onChange={(v) => up({ bonus: v })} />
           </Field>
-          {(inc.bonus ?? 0) > 0 && <Field label="Bonus Swing" info="How much the bonus varies from year to year. 0 keeps it steady.">
+          {(inc.bonus ?? 0) > 0 && <Field label="Bonus swing" info="How much the bonus varies from year to year. 0 keeps it steady.">
             <PercentInput value={inc.bonus_vol ?? 0} step={5} min={0} onChange={(v) => up({ bonus_vol: v })} />
           </Field>}
         </div>
@@ -148,25 +148,30 @@ function PayRow({ edit, scale }: { edit: Edit; scale: Scale }) {
                 onChange={(v) => edit.save(patchEvent(index, { overrides: { ...ev.overrides, salary_real_growth: v } }))} />
               <span className="detail-word">a year</span>
               <button type="button" className="ghost icon" aria-label={`Remove ${ev.name}`} title="Remove"
-                onClick={() => edit.save({ ...s, events: s.events.filter((_, i) => i !== index) })}>✕</button>
+                onClick={() => edit.save({ ...s, events: s.events.filter((_, i) => i !== index) })}><Icon name="x-lg" size={14} /></button>
             </div>
           ))}
         </div>}
         <div className="detail-actions">
-          <button type="button" onClick={() => edit.save({ ...s, events: [...s.events,
-            newEventOf("salary", Math.min(scale.now + 5, scale.retire - 1), s)] })}>Add A New Salary</button>
+          <button type="button" onClick={() => edit.save(addSalary(s, scale))}>Add a new salary</button>
         </div>
       </>}>
-      <Bar start={scale.now} end={scale.retire - 1} color={COLORS.pay} title={`Salary: ${fmtMoney(inc.gross_salary)} a year`}
-        only="end" onDone={edit.commit}
-        onDrag={(_, age) => edit.preview(retireAt(s, Math.min(Math.max(age + 1, scale.now + 1), latestRetirement(s))))}
-        selected={edit.open === "pay"} onClick={() => edit.setOpen(edit.open === "pay" ? null : "pay")} />
-      {raises.map(({ ev, index }) => (
-        <Point key={index} age={eventAge(s, ev)} color={COLORS.pay} label={fmtShort(ev.overrides?.gross_salary ?? 0)} until={nextChange(eventAge(s, ev))}
-          title={`${ev.name}: ${fmtMoney(ev.overrides?.gross_salary ?? 0)} a year`}
-          onMove={(age) => edit.preview(patchEvent(index, { age, year: null }))} onDone={edit.commit}
-          onClick={() => edit.setOpen("pay")} />
-      ))}
+      {salaries.map(({ ev, index, start, end, before }, i) => {
+        const amount = ev?.overrides?.gross_salary ?? inc.gross_salary;
+        const many = salaries.length > 1;
+        const last = i === salaries.length - 1;
+        return (
+          <Bar key={index} start={start} end={end} color={COLORS.pay} title={`${ev?.name ?? "Salary"}: ${fmtMoney(amount)} a year`}
+            label={many ? fmtShort(amount) : undefined}
+            amount={many ? { value: amount, step: ev ? 5000 : 1000, label: `Salary, a year from ${start}`,
+              onChange: (v) => (ev ? edit.save(patchEvent(index, { overrides: { ...ev.overrides, gross_salary: v } })) : up({ gross_salary: v })) } : undefined}
+            joined={{ start: i > 0, end: !last }} only={ev ? last ? undefined : "start" : "end"} onDone={edit.commit}
+            onDrag={ev || last ? (edge, age) => edit.preview(edge === "start"
+              ? patchEvent(index, { age: Math.min(Math.max(age, before + 1), end), year: null })
+              : retireAt(s, Math.min(Math.max(age + 1, start + 1), latestRetirement(s)))) : undefined}
+            selected={edit.open === "pay"} onClick={toggle} />
+        );
+      })}
     </Row>
   );
 }
@@ -182,23 +187,23 @@ function PartnerPayRow({ edit, scale }: { edit: Edit; scale: Scale }) {
   const pay = (patch: Partial<Partner["income"]>) => up({ income: { ...inc, ...patch } });
   const toggle = () => edit.setOpen(edit.open === "partner-pay" ? null : "partner-pay");
   return (
-    <Row open={edit.open === "partner-pay"} name={<RowName id="partner-pay" edit={edit}>Partner's Salary</RowName>}
+    <Row open={edit.open === "partner-pay"} name={<RowName id="partner-pay" edit={edit}>Partner's salary</RowName>}
       amount={<NumberInput money value={inc.gross_salary} step={1000} min={0} label="Partner's salary, a year" onChange={(v) => pay({ gross_salary: v })} />}
       detail={<>
         <div className="fields">
-          <Field label="Yearly Raise" info="Before inflation is taken out.">
+          <Field label="Yearly raise" info="Before inflation is taken out.">
             <PercentInput value={inc.real_growth} step={0.25} onChange={(v) => pay({ real_growth: v, growth_mode: "nominal" })} />
           </Field>
-          <Field label="Employer Match"><PercentInput value={inc.employer_match_pct} step={0.5} min={0} onChange={(v) => pay({ employer_match_pct: v })} /></Field>
+          <Field label="Employer match"><PercentInput value={inc.employer_match_pct} step={0.5} min={0} onChange={(v) => pay({ employer_match_pct: v })} /></Field>
           <Field label="Bonus"><NumberInput money value={inc.bonus ?? 0} step={1000} min={0} onChange={(v) => pay({ bonus: v })} /></Field>
-          <Field label="Stops Work At Their Age">
+          <Field label="Stops work at their age">
             <NumberInput className="is-age" lazy value={retires - offset} step={1} min={scale.now + 1 - offset} max={scale.horizon - offset}
               onChange={(v) => up({ retirement_age: Math.round(v) })} />
           </Field>
         </div>
         <div className="detail-actions">
-          {partner.retirement_age != null && <button type="button" onClick={() => up({ retirement_age: null })}>Stop When I Do</button>}
-          <button type="button" className="ghost" onClick={() => setTab("assumptions", "partner")}>More About Your Partner</button>
+          {partner.retirement_age != null && <button type="button" onClick={() => up({ retirement_age: null })}>Stop when I do</button>}
+          <button type="button" className="ghost" onClick={() => setTab("assumptions", "partner")}>More about your partner</button>
         </div>
       </>}>
       <Bar start={scale.now} end={retires - 1} color={COLORS.pay} title={`Partner's salary: ${fmtMoney(inc.gross_salary)} a year`}
@@ -225,17 +230,17 @@ function BenefitRow({ edit, scale, who, amount }: { edit: Edit; scale: Scale; wh
   const claimed = theirAge >= ss.claiming_age;
   const estimated = ss.benefit_mode === "estimated";
   return (
-    <Row open={edit.open === id} name={<RowName id={id} edit={edit}>{mine ? "Social Security" : "Partner's Benefit"}</RowName>}
+    <Row open={edit.open === id} name={<RowName id={id} edit={edit}>{mine ? "Social Security" : "Partner's benefit"}</RowName>}
       amount={<span className="tl-fixed" title="Follows from the benefit at 67 and the claiming age">{fmtMoney(amount)}</span>}
       detail={<div className="fields">
-        {!estimated && <Field label="Monthly At 67" info="On the ssa.gov statement, at full retirement age.">
+        {!estimated && <Field label="Monthly at 67" info="On the ssa.gov statement, at full retirement age.">
           <NumberInput money value={ss.monthly_at_fra} step={100} min={0} onChange={(v) => edit.save(withSS({ monthly_at_fra: v }))} />
         </Field>}
-        <Field label={claimed ? "Claimed At Age" : "Claim At Age"} info="From 62 to 70. Waiting raises it for life.">
+        <Field label={claimed ? "Claimed at age" : "Claim at age"} info="From 62 to 70. Waiting raises it for life.">
           <NumberInput className="is-age" lazy value={ss.claiming_age} step={1} min={62} max={70} onChange={(v) => edit.save(withSS({ claiming_age: Math.round(v) }))} />
         </Field>
         <button type="button" className="ghost" onClick={() => (mine ? setTab("cashflow", "social") : setTab("assumptions", "partner"))}>
-          {estimated ? "See How It Is Estimated" : "See All Options"}</button>
+          {estimated ? "See how it is estimated" : "See all options"}</button>
       </div>}>
       <Bar start={ss.claiming_age + offset} end={scale.horizon} color={COLORS.benefit} title={`Social Security: ${fmtMoney(amount)} a year`}
         selected={edit.open === id} onClick={() => edit.setOpen(edit.open === id ? null : id)} onDone={edit.commit}
@@ -280,13 +285,13 @@ function IncomeRows({ edit, scale, result, added }: { edit: Edit; scale: Scale; 
           <StreamRow key={id} id={id} edit={edit} lane={lane} items={streams} color={COLORS.income} put={put} isNew={added === id}
             copy={(x) => ({ ...x })} remove={() => edit.save(put(streams.filter((_, i) => !mine.has(i))))}
             extra={<>
-              <Field label="Yearly Raise" info="Before inflation is taken out.">
+              <Field label="Yearly raise" info="Before inflation is taken out.">
                 <PercentInput value={first.item.real_growth} step={0.25} onChange={(v) => all({ real_growth: v, growth_mode: "nominal" })} />
               </Field>
-              <Field label="Yearly Swing" info="How much it varies from year to year. 0 keeps it steady.">
+              <Field label="Yearly swing" info="How much it varies from year to year. 0 keeps it steady.">
                 <PercentInput value={first.item.vol} step={5} min={0} onChange={(v) => all({ vol: v })} />
               </Field>
-              <Switch label="You Work For It" checked={first.item.ss_covered ?? false} onChange={(v) => all({ ss_covered: v })}
+              <Switch label="You work for it" checked={first.item.ss_covered ?? false} onChange={(v) => all({ ss_covered: v })}
                 info="On for part-time work or your own business: it pays payroll tax, counts toward Social Security and lets you fund retirement accounts. Off for rent and pensions." />
             </>} />
         );
@@ -325,7 +330,7 @@ function CostGroup({ edit, scale, group, sections, added, onAdd }: {
   const head = (
     <button type="button" className="tl-open" aria-expanded={!collapsed} disabled={!group.manual}
       title={collapsed ? "Show" : "Hide"} onClick={() => { if (!collapsed) edit.setOpen(null); setFolded(!collapsed); }}>
-      <span className="chev" aria-hidden="true">▸</span><span className="tl-text">{group.name}</span>
+      <span className="chev"><Icon name="chevron-right" size={12} /></span><span className="tl-text">{group.name}</span>
     </button>
   );
   const amount = total > 0
@@ -339,19 +344,19 @@ function CostGroup({ edit, scale, group, sections, added, onAdd }: {
           {lanes.length > 0 && <Bar start={Math.min(...group.streams.map((e) => startOf(e, scale)))} end={Math.max(...group.streams.map((e) => endOf(e, scale)))}
             color={COLORS.cost} soft={group.streams.every((e) => !e.essential)} title={`${group.name}: ${lanes.length} costs`} onClick={() => setFolded(false)} />}
         </Row>
-      ) : <GroupHead title={head} total={amount}>
-        <button type="button" className="ghost add" onClick={onAdd}>+ Cost</button>
+      ) : <GroupHead title={head} amount={amount}>
+        <button type="button" className="ghost add" onClick={onAdd}><Icon name="plus" size={14} />Cost</button>
         {group.manual && <button type="button" className="ghost icon" aria-label={`Edit ${group.name}`} title="Rename, move or remove" aria-expanded={editing}
-          onClick={() => edit.setOpen(editing ? null : `section-${group.id}`)}>⋯</button>}
+          onClick={() => edit.setOpen(editing ? null : `section-${group.id}`)}><Icon name="three-dots" /></button>}
       </GroupHead>}
       {editing && (
         <div className="tl-detail">
           <div className="detail-part">
             <NameInput value={group.name} label="Section name" autoFocus onChange={(name) => patchSection({ name })} />
-            <button type="button" disabled={at === 0} onClick={() => edit.save(moveExpenseSection(s, group.id!, -1))}>Move Up</button>
-            <button type="button" disabled={at === sections - 1} onClick={() => edit.save(moveExpenseSection(s, group.id!, 1))}>Move Down</button>
+            <button type="button" disabled={at === 0} onClick={() => edit.save(moveExpenseSection(s, group.id!, -1))}>Move up</button>
+            <button type="button" disabled={at === sections - 1} onClick={() => edit.save(moveExpenseSection(s, group.id!, 1))}>Move down</button>
             {sections > 1 && <button type="button" className="ghost danger" title="Its costs stay in the plan"
-              onClick={() => { edit.setOpen(null); edit.save(removeExpenseSection(s, group.id!)); }}>Remove Section</button>}
+              onClick={() => { edit.setOpen(null); edit.save(removeExpenseSection(s, group.id!)); }}>Remove section</button>}
           </div>
         </div>
       )}
@@ -372,10 +377,10 @@ function CostGroup({ edit, scale, group, sections, added, onAdd }: {
                 </select>
               </Field>}
               <Switch label="Essential" checked={first.essential} onChange={(essential) => all({ essential })}
-                info="Essential costs are never cut. Flexible ones can be trimmed after a bad market, as set under Retirement Spending." />
+                info="Essential costs are never cut. Flexible ones can be trimmed after a bad market, as set under Retirement spending." />
               <span className="pair">
-                <button type="button" className="ghost icon" disabled={i === 0} aria-label="Move up" title="Move up" onClick={() => moveLane(i, -1)}>↑</button>
-                <button type="button" className="ghost icon" disabled={i === lanes.length - 1} aria-label="Move down" title="Move down" onClick={() => moveLane(i, 1)}>↓</button>
+                <button type="button" className="ghost icon" disabled={i === 0} aria-label="Move up" title="Move up" onClick={() => moveLane(i, -1)}><Icon name="arrow-up" /></button>
+                <button type="button" className="ghost icon" disabled={i === lanes.length - 1} aria-label="Move down" title="Move down" onClick={() => moveLane(i, 1)}><Icon name="arrow-down" /></button>
               </span>
             </>} />
         );
@@ -399,54 +404,59 @@ function ElsewhereRows({ edit, scale }: { edit: Edit; scale: Scale }) {
   const to = (tab: Tab, view?: string) => () => setTab(tab, view);
   const home = s.housing ? housingDerived(s.housing, scale.now, scale.horizon) : null;
   const running = home?.expenses ?? [];
-  const loans = (s.liabilities ?? []).filter((l) => l.balance > 0);
   const care = s.ltc?.enabled ? s.ltc : null;
-  const medical = lanesOf(s.medical_streams ?? [], scale);
-  const names = [...medical.map((lane) => lane.name), ...(care ? ["Long-Term Care"] : []), ...(running.length || (home?.mortgage.loanToday ?? 0) > 0 ? ["Home"] : []),
-    ...loans.map((l) => l.name)];
-  const [folded, setFolded] = useFold(`${s.name}/elsewhere`, names.length > 1);
-  if (!names.length) return null;
   const paidOff = (l: Scenario["liabilities"][number]) => {
     let age = Math.max(l.start_age ?? scale.now, scale.now);
     for (let owed = l.balance; owed > 0.5 && age <= scale.horizon; age++) owed = owed * (1 + l.interest_rate) - l.annual_payment;
     return age - 1;
   };
+  const rows: (Omit<React.ComponentProps<typeof LinkRow>, "to"> & { to: () => void })[] = [
+    ...lanesOf(s.medical_streams ?? [], scale).map((lane) => {
+      const items = lane.parts.map((p) => p.item);
+      return { name: lane.name, where: "Healthcare", amount: items[0].annual, to: to("healthcare"),
+        start: startOf(items[0], scale), end: endOf(items[items.length - 1], scale) };
+    }),
+    ...(care ? [{ name: "Long-term care", where: "Healthcare", amount: care.annual_cost, to: to("healthcare"),
+      start: care.onset_age, end: care.onset_age + care.duration_years - 1 }] : []),
+    ...(running.length ? [{ name: "Home running costs", where: "Housing", amount: running.reduce((a, e) => a + e.annualToday, 0),
+      to: to("housing", "home"), start: running[0].startAge, end: running[0].endAge }] : []),
+    ...(home && home.mortgage.loanToday > 0 ? [{ name: "Mortgage", where: "Housing", amount: home.mortgage.annualPaymentToday,
+      to: to("housing", "home"), start: home.mortgage.startAge,
+      end: Math.min(home.mortgage.payoffAge, s.housing!.sale_age ?? Infinity, scale.horizon) }] : []),
+    ...(s.liabilities ?? []).filter((l) => l.balance > 0).map((l) => ({ name: l.name, where: "Accounts", amount: l.annual_payment,
+      to: to("accounts", "balances"), start: Math.max(l.start_age ?? scale.now, scale.now), end: paidOff(l) })),
+  ];
+  const [folded, setFolded] = useFold(`${s.name}/elsewhere`, rows.length > 1);
+  if (!rows.length) return null;
+  const head = (
+    <button type="button" className="tl-open" aria-expanded={!folded} title={folded ? "Show" : "Hide"} onClick={() => setFolded(!folded)}>
+      <span className="chev"><Icon name="chevron-right" size={12} /></span><span className="tl-text">Health, home and loans</span>
+    </button>
+  );
+  const today = rows.reduce((sum, r) => sum + (r.start <= scale.now && scale.now <= r.end ? r.amount : 0), 0);
+  const total = <span className="tl-fixed">{fmtMoney(today)}</span>;
   return (
     <div className="tl-section">
-      <GroupHead title={
-        <button type="button" className="tl-open" aria-expanded={!folded} title={folded ? "Show" : "Hide"} onClick={() => setFolded(!folded)}>
-          <span className="chev" aria-hidden="true">▸</span><span className="tl-text">Set On Other Tabs</span>
-        </button>}>
-        {folded && <span className="tl-names">{names.join(", ")}</span>}
-      </GroupHead>
-      {!folded && <>
-      {medical.map((lane) => {
-        const items = lane.parts.map((p) => p.item);
-        return <LinkRow key={lane.name} name={lane.name} where="Healthcare" amount={items[0].annual} to={to("healthcare")}
-          start={startOf(items[0], scale)} end={endOf(items[items.length - 1], scale)} />;
-      })}
-      {care && <LinkRow name="Long-Term Care" where="Healthcare" amount={care.annual_cost} to={to("healthcare")}
-        start={care.onset_age} end={care.onset_age + care.duration_years - 1} />}
-      {running.length > 0 && <LinkRow name="Home Running Costs" where="Housing" amount={running.reduce((a, e) => a + e.annualToday, 0)}
-        start={running[0].startAge} end={running[0].endAge} to={to("housing", "home")} />}
-      {home && home.mortgage.loanToday > 0 && <LinkRow name="Mortgage" where="Housing" amount={home.mortgage.annualPaymentToday}
-        start={home.mortgage.startAge} end={Math.min(home.mortgage.payoffAge, s.housing!.sale_age ?? Infinity, scale.horizon)} to={to("housing", "home")} />}
-      {loans.map((l, i) => <LinkRow key={`${l.name}-${i}`} name={l.name} where="Accounts" amount={l.annual_payment} to={to("accounts", "balances")}
-        start={Math.max(l.start_age ?? scale.now, scale.now)} end={paidOff(l)} />)}
-      </>}
+      {folded
+        ? <Row className="tl-folded" name={head} amount={total}>
+            <span className="tl-names"><span>{[...new Set(rows.map((r) => r.name))].join(" · ")}</span></span>
+          </Row>
+        : <GroupHead title={head} amount={total} />}
+      {!folded && rows.map((r, i) => <LinkRow key={`${r.name}-${i}`} {...r} />)}
     </div>
   );
 }
 
 const ADDABLE: { kind: DisplayKind; label: string }[] = [
-  { kind: "expense", label: "One-Time Cost" }, { kind: "recurring", label: "Repeating Cost" }, { kind: "income", label: "One-Time Income" },
+  { kind: "expense", label: "One-time cost" }, { kind: "recurring", label: "Repeating cost" }, { kind: "income", label: "One-time income" },
 ];
 
 function EventRow({ edit, scale, ev, index, isNew }: { edit: Edit; scale: Scale; ev: FireEvent; index: number; isNew: boolean }) {
   const { s } = edit;
   const id = `event-${index}`;
   const kind = displayKindOf(ev);
-  const { color, label } = KIND_META[kind];
+  const { label } = KIND_META[kind];
+  const color = kind === "income" ? COLORS.income : kind === "expense" || kind === "recurring" ? COLORS.cost : KIND_META[kind].color;
   const age = eventAge(s, ev);
   const patched = (patch: Partial<FireEvent>) => ({ ...s, events: s.events.map((e, i) => (i === index ? { ...e, ...patch } : e)) });
   const up = (patch: Partial<FireEvent>) => edit.save(patched(patch));
@@ -462,21 +472,21 @@ function EventRow({ edit, scale, ev, index, isNew }: { edit: Edit; scale: Scale;
       detail={<>
         <div className="detail-name">
           <Field label="Name"><NameInput value={ev.name} autoFocus={isNew} onChange={(name) => up({ name })} /></Field>
-          <Field label={kind === "recurring" ? "First At Age" : "At Age"}>
+          <Field label={kind === "recurring" ? "First at age" : "At age"}>
             <NumberInput className="is-age" lazy value={age} step={1} min={scale.now} max={scale.horizon} onChange={(v) => up({ age: Math.round(v), year: null })} />
           </Field>
           {kind === "recurring" && <>
             <Field label="Every">
               <NumberInput value={ev.interval_years ?? 3} step={1} min={1} suffix="years" onChange={(v) => up({ interval_years: Math.max(1, Math.round(v)) })} />
             </Field>
-            <Field label="Last At Age">
+            <Field label="Last at age">
               <NumberInput className="is-age" lazy value={ev.end_age ?? scale.horizon} step={1} min={age} max={scale.horizon} onChange={(v) => up({ end_age: Math.round(v) })} />
             </Field>
           </>}
-          {flows && <Field label={income ? "Paid Into" : "Paid From"} info={income ? undefined
+          {flows && <Field label={income ? "Paid into" : "Paid from"} info={income ? undefined
             : "Your Withdrawal Order uses whichever account comes next. Retirement accounts are offered once the event is late enough to avoid a penalty."}>
             <select value={ev.account ?? ""} onChange={(e) => up({ account: (e.target.value || null) as AccountType | null })}>
-              <option value="">{income ? "Brokerage (Default)" : "Withdrawal Order"}</option>
+              <option value="">{income ? "Brokerage (default)" : "Withdrawal order"}</option>
               <option value="cash">Cash</option>
               <option value="taxable">Brokerage</option>
               <option value="roth_ira">{income ? "Roth IRA" : "Roth"}</option>
@@ -488,16 +498,14 @@ function EventRow({ edit, scale, ev, index, isNew }: { edit: Edit; scale: Scale;
             </select>
           </Field>}
           {kind === "crash" && <>
-            <Field label="Stock Return"><PercentInput value={ev.stock_return ?? -0.35} step={5} onChange={(v) => up({ stock_return: v })} /></Field>
-            <Field label="Bond Return"><PercentInput value={ev.bond_return ?? 0} step={1} onChange={(v) => up({ bond_return: v })} /></Field>
+            <Field label="Stock return"><PercentInput value={ev.stock_return ?? -0.35} step={5} onChange={(v) => up({ stock_return: v })} /></Field>
+            <Field label="Bond return"><PercentInput value={ev.bond_return ?? 0} step={1} onChange={(v) => up({ bond_return: v })} /></Field>
           </>}
           {kind === "allocation" && <Field label="Stocks" info="The rest goes to bonds.">
             <PercentInput value={ev.overrides?.allocation?.stocks ?? s.allocation.stocks} step={5} min={0} max={100}
               onChange={(v) => up({ overrides: { allocation: { stocks: v, bonds: Math.max(0, 1 - v), cash: 0 } } })} />
           </Field>}
-        </div>
-        <div className="detail-actions">
-          <button type="button" className="ghost danger" onClick={() => { edit.setOpen(null); edit.save({ ...s, events: s.events.filter((_, i) => i !== index) }); }}>Delete</button>
+          <button type="button" className="ghost danger is-last" onClick={() => { edit.setOpen(null); edit.save({ ...s, events: s.events.filter((_, i) => i !== index) }); }}>Delete</button>
         </div>
       </>}>
       {occurrences(s, ev).map((when, i) => (
@@ -533,13 +541,13 @@ export default function TimelineView({ scenario }: { scenario: Scenario }) {
   const addIncome = () => {
     const at = (s.income_streams ?? []).length;
     setScenario({ ...s, income_streams: [...(s.income_streams ?? []),
-      { name: at ? `Income ${at + 1}` : "Other Income", annual: 10_000, real_growth: s.inflation.mean, growth_mode: "nominal", vol: 0 }] });
+      { name: at ? `Income ${at + 1}` : "Other income", annual: 10_000, real_growth: s.inflation.mean, growth_mode: "nominal", vol: 0 }] });
     show(`income-${at}`);
   };
   const addCost = (section: string | null) => {
     const names = new Set(s.expense_streams.map((e) => e.name));
-    let name = "New Cost";
-    for (let n = 2; names.has(name); n++) name = `New Cost ${n}`;
+    let name = "New cost";
+    for (let n = 2; names.has(name); n++) name = `New cost ${n}`;
     const stream = { ...newExpenseStream(section, s.expense_streams), name, annual: 1_000 };
     setScenario({ ...s, expense_streams: [...s.expense_streams, stream] });
     show(`cost-${stream.id}`);
@@ -550,60 +558,56 @@ export default function TimelineView({ scenario }: { scenario: Scenario }) {
   const home = s.housing ? housingDerived(s.housing, life.now, life.horizon) : null;
   const events = s.events.map((ev, index) => ({ ev, index })).filter(({ ev }) => displayKindOf(ev) !== "salary");
 
+  const addSection = () => {
+    const section = newExpenseSection(s.expense_sections ?? []);
+    setScenario({ ...s, expense_sections: [...(s.expense_sections ?? []), section] });
+    show(`section-${section.id}`);
+  };
+  const addEvent = (kind: DisplayKind) => {
+    setScenario({ ...s, events: [...s.events, newEventOf(kind, Math.min(life.now + 5, life.horizon), s)] });
+    show(`event-${s.events.length}`);
+  };
+  const addChild = () => {
+    setScenario({ ...s, children: [...children, newChild(s)] });
+    show(`child-${children.length}`);
+  };
+  const addMove = () => {
+    const moves = s.relocations ?? [];
+    setScenario({ ...s, relocations: [...moves, newMove(s)] });
+    show(`move-${moves.length}`);
+  };
+
   return (
-    <Timeline scale={scale} onEscape={() => edit.setOpen(null)}>
+    <Timeline scale={scale} wholeLines onEscape={() => edit.setOpen(null)}>
+      <MoneyChart income={shape.income} spending={shape.spending} result={known} updating={!result} startYear={s.sim.start_year} />
       <div className="tl-sticky">
         <PhaseRows edit={edit} scale={scale} />
-        <Row className="tl-axis" name={null}><Axis /></Row>
-        <Row className="tl-shape-row" name={
-          <span className="tl-key">
-            <span className="is-in">Money In</span><span className="is-out">Money Out
-            <InfoTip text="Each year of the plan in today's dollars, before tax. It moves as you drag. Where money out is higher, savings make up the difference." /></span>
-          </span>}>
-          <MoneyShape income={shape.income} spending={shape.spending} money={fmtShort} />
-        </Row>
+        <Row className="tl-axis" covers name={null}><Axis beside={scale.phases.slice(1).map((p) => p.start)} /></Row>
       </div>
 
-      <GroupHead title={<span className="tl-heading">Income</span>}>
-        <button type="button" className="ghost add" onClick={addIncome}>+ Income</button>
-      </GroupHead>
+      <GroupHead title={<span className="tl-heading">Income</span>} amount={<AddMenu to="income" items={[
+        { label: "Yearly income", add: addIncome },
+        ...(life.retire > life.now + 1 ? [{ label: "New salary", add: () => { setScenario(addSalary(s, scale)); edit.setOpen("pay"); } }] : []),
+      ]} />} />
       <IncomeRows edit={edit} scale={scale} result={known} added={added} />
 
-      <GroupHead title={<span className="tl-heading">Living Costs<InfoTip text="Everyday costs in today's dollars. Drag a bar to change its ages; press a name for everything else. Solid bars are essential, lighter ones are flexible. Health costs, a home and loans have their own tabs." /></span>}>
-        <button type="button" className="ghost add" onClick={() => {
-          const section = newExpenseSection(s.expense_sections ?? []);
-          setScenario({ ...s, expense_sections: [...(s.expense_sections ?? []), section] });
-          show(`section-${section.id}`);
-        }}>+ Section</button>
-        {groups.length === 0 && <button type="button" className="ghost add" onClick={() => addCost(null)}>+ Cost</button>}
-      </GroupHead>
+      <GroupHead title={<span className="tl-heading">Living costs<InfoTip text="Everyday costs in today's dollars. Drag a bar to change its ages, or press a name for everything else. Solid bars are essential, lighter ones are flexible." /></span>}
+        amount={<AddMenu to="living costs" items={[
+          { label: "Cost", add: () => addCost(groups[0]?.id ?? null) }, { label: "Section", add: addSection },
+        ]} />} />
       {groups.map((group) => (
         <CostGroup key={group.id ?? "none"} edit={edit} scale={scale} group={group} sections={sections} added={added}
           onAdd={() => addCost(group.id)} />
       ))}
       <ElsewhereRows edit={edit} scale={scale} />
-      <GroupHead title={<span className="tl-heading">Children<InfoTip text="What a child adds to the budget. It ends by itself when they are grown. The child tax credit and other tax savings are included. Drag a child who is not born yet." /></span>}>
-        <button type="button" className="ghost add" onClick={() => {
-          setScenario({ ...s, children: [...children, newChild(s)] });
-          show(`child-${children.length}`);
-        }}>+ Child</button>
-      </GroupHead>
+
+      <GroupHead title={<span className="tl-heading">Life events<InfoTip text={A.events} /></span>}
+        amount={<AddMenu to="life events" items={[
+          ...ADDABLE.map(({ kind, label }) => ({ label, add: () => addEvent(kind) })),
+          { label: "Child", add: addChild }, { label: "Move", add: addMove },
+        ]} />} />
       {children.map((_, i) => <ChildRow key={i} edit={edit} scale={scale} index={i} isNew={added === `child-${i}`} />)}
       <CollegeFundRow edit={edit} scale={scale} result={known} />
-
-      <GroupHead title={<span className="tl-heading">Life Events<InfoTip text={A.events} /></span>}>
-        {ADDABLE.map(({ kind, label }) => (
-          <button key={kind} type="button" className="ghost add" onClick={() => {
-            setScenario({ ...s, events: [...s.events, newEventOf(kind, Math.min(life.now + 5, life.horizon), s)] });
-            show(`event-${s.events.length}`);
-          }}>+ {label}</button>
-        ))}
-        <button type="button" className="ghost add" onClick={() => {
-          const at = (s.relocations ?? []).length;
-          setScenario({ ...s, relocations: [...(s.relocations ?? []), newMove(s)] });
-          show(`move-${at}`);
-        }}>+ Move</button>
-      </GroupHead>
       {(home?.events ?? []).map((e) => (
         <Row key={e.name} className="is-elsewhere"
           name={<button type="button" className="tl-open" onClick={() => setTab("housing", "home")} title="Change on Housing">
