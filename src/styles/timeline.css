@@ -153,9 +153,6 @@ button.tl-edge { cursor: text; }
 .timeline.is-plain .tl-row { column-gap: 0; }
 .tl-phase.is-setting { background: var(--wash); border-right: 1px solid var(--panel); }
 .tl-phase.is-setting[aria-pressed="true"] { background: var(--phase-work); }
-.timeline.is-short { padding-block: 10px 14px; }
-.timeline.is-short { --name: 110px; --amount: 0px; }
-.tl-empty { padding: 14px 6px 0; }
 @media (max-width: 860px) {
   .timeline { --name: 140px; --amount: 88px; --gap: 8px; --edge-left: 6px; --edge-right: 12px; --out: 5px; }
   .tl-group-actions { flex-wrap: wrap; }
