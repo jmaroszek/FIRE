@@ -92,10 +92,3 @@
   .end-row { grid-template-columns: minmax(90px, 130px) 78px minmax(0, 1fr) 66px 84px; column-gap: 10px; }
   .end-key { visibility: hidden; }
 }
-
-/* One decision compared every way, and the cover a paycheck needs */
-.choice-answer { margin: 0 0 12px; font-size: 16px; }
-.choice-answer span { color: var(--muted); }
-.table tr.is-best td:first-child { color: var(--good); }
-.protect + .protect { margin-top: 20px; }
-.protect h4 { margin: 0 0 8px; }
