@@ -98,6 +98,7 @@
 .fr-years { min-width: 560px; }
 .fr-years td:first-child { width: 150px; }
 .fr-years td:first-child small { margin-left: 10px; color: var(--accent); font-size: var(--size-small); }
+.freedom .table .is-number { text-align: right; font-variant-numeric: tabular-nums; }
 .fr-years td.is-number { width: 78px; }
 .fr-years .is-plan td { font-weight: 700; }
 .fr-years .is-plan { background: var(--accent-soft); }

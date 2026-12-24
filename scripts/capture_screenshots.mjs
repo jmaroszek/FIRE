@@ -149,7 +149,7 @@ async function shoot(page, [name, , ...parts]) {
 async function tab(page, label, shots) {
   let open;
   for (const shot of shots.filter(([name]) => name.includes(only))) {
-    const [, view, first] = shot;
+    const [name, view, first] = shot;
     if (open !== view) {
       open = view;
       await page.setViewport(VIEW);
