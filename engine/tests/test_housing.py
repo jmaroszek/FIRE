@@ -88,6 +88,12 @@ def test_price_loan_and_equity_at_purchase():
     assert equity == pytest.approx(0.20 * price, rel=1e-9)
 
 
+def test_a_point_costs_one_percent_of_the_loan():
+    plain = _housing_schedule(_with_house(_afford()), 60)
+    pointed = _housing_schedule(_with_house(_afford(), points=1), 60)
+    assert pointed.down_outflow - plain.down_outflow == pytest.approx(0.01 * plain.mortgage_balance.max())
+
+
 def test_home_absent_before_purchase():
     s = _with_house(_afford(), purchase_age=35)
     sched = _housing_schedule(s, s.n_years)
