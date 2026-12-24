@@ -1,4 +1,4 @@
-/* The Accounts tab. Colors and sizes come from the tokens in styles.css. */
+/* The Accounts tab, and the mix editor. */
 
 /* What you set on the left, what it does on the right. */
 .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: stretch; }
@@ -19,80 +19,83 @@
 .ledger li { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto 30px; align-items: center; gap: 0 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
 .ledger.is-loans li { grid-template-columns: minmax(0, 1fr) auto 30px; }
 .ledger li:last-child { border-bottom: none; }
-.ledger li > .ledger-name { font-size: 15px; }
+.ledger li > .ledger-name { font-size: var(--size-heading); }
 .ledger li > .row-remove { justify-self: end; margin-right: -8px; }
 .ledger li > .numwrap { width: 132px; }
-.ledger li > .numwrap input { text-align: right; font-weight: 600; }
+.ledger li > .numwrap input { text-align: right; font-weight: 700; }
 .is-ahead > :is(.ledger-name, .ledger-fixed) { color: var(--muted); }
-.ledger-fixed { padding-right: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.ledger-more { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; color: var(--muted); font-size: 13px; }
+.ledger-fixed { color: var(--strong); padding-right: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ledger-more { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; color: var(--muted); font-size: 13.6px; }
 .ledger.is-loans .ledger-more { grid-column: 1 / -1; }
 .ledger-more > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .ledger-more .infotip { margin-left: 0; }
 
 /* A number inside a line of text: underlined until it is pointed at. */
 .ledger-more .numwrap:is(*, .is-age, :has(.suffix)) { width: auto; height: 26px; padding: 0 1px; border: none; border-bottom: 1px dashed var(--border-strong); border-radius: 0; background: none; }
-.ledger-more .numwrap input { flex: 0 1 auto; width: auto; min-width: 2ch; field-sizing: content; font-size: 13px; }
+.ledger-more .numwrap input { flex: 0 1 auto; width: auto; min-width: 2ch; field-sizing: content; font-size: 13.6px; }
 .ledger-more .numwrap :is(.prefix, .suffix) { margin: 0 1px; color: var(--fg); }
 .ledger-more .numwrap:is(:hover, :focus-within) { border-bottom: 1px solid var(--accent); outline: none; }
 .ledger-more .numwrap .nudge { display: none; }
-.ledger-more select { height: 26px; padding: 0 2px; border: none; border-bottom: 1px dashed var(--border-strong); border-radius: 0; background-color: transparent; font-size: 13px; }
+.ledger-more select { height: 26px; padding: 0 18px 0 2px; background-position: right 2px center; border: none; border-bottom: 1px dashed var(--border-strong); border-radius: 0; background-color: transparent; font-size: 13.6px; }
 input.ledger-name { width: 100%; padding-inline: 0; border-color: transparent; background: none; text-overflow: ellipsis; }
 input.ledger-name:is(:hover, :focus) { border-bottom-color: var(--border-strong); border-radius: 0; outline: none; }
-.add-one { width: auto; height: 30px; padding: 3px 8px; border-color: transparent; background: none; color: var(--accent); font-size: 13px; cursor: pointer; field-sizing: content; appearance: none; }
-.add-one option { background: var(--panel-2); color: var(--fg); }
+.add-one { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: var(--pill); color: var(--accent); }
+.add-one:hover { background: var(--hover); }
+.add-one:focus-within { outline: 2px solid var(--accent-ring); }
+.add-one select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 
 /* A list whose order matters, dragged by the grip. */
 .order { list-style: none; margin: 0; padding: 0; }
 .order li { display: flex; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--border); background: var(--panel); }
 .order li:last-child { border-bottom: none; }
 .order.is-sorting li:not(.is-dragged) { transition: transform 140ms ease; }
-.order li.is-dragged { position: relative; z-index: 2; border-color: transparent; border-radius: 8px; box-shadow: 0 6px 20px var(--shadow); }
+.order li.is-dragged { position: relative; z-index: 2; border-color: transparent; border-radius: 8px; box-shadow: var(--shadow-menu); }
 .order-grip { flex: none; display: grid; place-items: center; width: 24px; height: 32px; margin: 0 -6px 0 -6px; padding: 0; border: none; background: none; color: var(--muted); opacity: 0.55; cursor: grab; touch-action: none; }
 :is(li:hover > .order-grip, .order-grip:focus-visible) { opacity: 1; }
 .is-dragged .order-grip { cursor: grabbing; }
-.order-place { width: 1ch; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.order-place { width: 1ch; color: var(--muted); font-size: 13.6px; font-variant-numeric: tabular-nums; }
 .order-name { flex: 1; }
 .step-parts { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 5px 0; }
-.step-parts select { flex: 0 1 auto; min-width: 0; padding: 3px 6px; border-color: transparent; background-color: transparent; field-sizing: content; }
+.step-parts select { flex: 0 1 auto; min-width: 0; padding: 3px 26px 3px 6px; background-position: right 8px center; border-color: transparent; background-color: transparent; field-sizing: content; }
 .step-parts select:hover { border-color: var(--border-strong); }
 .step-parts .step-kind { color: var(--muted); }
 .step-parts .step-kind option { color: var(--fg); }
 .step-parts .numwrap { width: 104px; }
 
-/* Settings, one to a line. */
-.order + .settings { margin-top: 4px; border-top: 1px solid var(--border); }
-.setting { display: flex; align-items: center; justify-content: space-between; gap: 6px 16px; min-height: 50px; padding: 8px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
-.settings .setting:last-child { border-bottom: none; }
-.setting-name { min-width: 0; }
-@media (hover: hover) { .setting:hover .infotip { opacity: 0.85; } }
+/* Settings that share a card with something else: lines without a card of their own. */
+.settings .row { padding-inline: 0; }
+.order + .settings { border-top: 1px solid var(--border); }
 
-/* The mix of stocks, bonds and cash: shades of one color, since hues name accounts here. */
-.split .mix { max-width: none; }
-.mix .mix-bar { height: 16px; }
-.mix .mix-bar > span:not(.mix-grip) { padding: 0; }
-.mix .mix-bar > span:nth-last-child(1 of :not(.mix-grip)) { border-radius: 0 8px 8px 0; }
-.mix .mix-bar > span:only-of-type { border-radius: 8px; }
-.mix .mix-grip { top: -6px; bottom: -6px; }
-.mix .mix-grip:focus-visible { outline: 2px solid var(--accent); border-radius: 6px; }
-.mix .is-stocks { background: var(--accent); }
-.mix .is-bonds { background: color-mix(in srgb, var(--accent) 45%, var(--panel)); }
-.mix .is-cash { background: color-mix(in srgb, var(--muted) 45%, var(--panel)); }
-.mix .mix-shares { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; margin-top: 18px; }
-.mix .mix-shares label { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; }
-.mix .mix-shares i { border-radius: 50%; }
-.mix .mix-shares .numwrap { grid-column: 1 / -1; width: 100%; max-width: 110px; }
+/* The mix of stocks, bonds and cash: steps of one color, since hues name accounts here. */
+.mix-bar { position: relative; display: flex; height: 14px; user-select: none; }
+.mix-bar > span:first-child { border-radius: 7px 0 0 7px; }
+.mix-bar > span:nth-last-child(1 of :not(.mix-grip)) { border-radius: 0 7px 7px 0; }
+.mix-bar > span:not(.mix-grip):only-of-type { border-radius: 7px; }
+.mix-grip { position: absolute; top: -6px; bottom: -6px; width: 20px; margin-left: -10px; border-radius: var(--radius-small); cursor: ew-resize; touch-action: none; }
+.mix-grip::after { content: ""; position: absolute; left: 7px; width: 6px; top: 0; bottom: 0; border-radius: 3px; background: var(--strong); box-shadow: 0 0 0 2px var(--panel); }
+.mix-grip:focus-visible { outline: 2px solid var(--accent-ring); }
+.is-stocks { background: var(--ramp-3); } .is-bonds { background: var(--ramp-1); } .is-cash { background: var(--series-other); }
+.mix-shares { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; margin-top: 18px; }
+.mix-shares label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 8px; color: var(--muted); font-size: 13.6px; }
+.mix-shares i { width: 9px; height: 9px; border-radius: 50%; }
+.mix-shares .numwrap { grid-column: 1 / -1; width: 100%; max-width: 110px; }
+.account-mixes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 14px 40px; }
+.account-mixes .mix { margin: 10px 0 6px; }
 .split > .card > .figures:not(:first-child) { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
 .own-mix-name { display: flex; align-items: center; gap: 12px; min-height: 40px; cursor: pointer; }
-.own-mix-name .detail-word { font-size: 13px; }
+.own-mix-name .detail-word { font-size: 13.6px; }
 
 /* Charts of layers over the years, with the year pointed at written out above. */
 .layers-reading { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 6px; min-height: 46px; }
-.layers-reading dt { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.layers-reading dt { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--size-small); white-space: nowrap; }
 .layers-reading dt i { width: 8px; height: 8px; border-radius: 50%; }
-.layers-reading dd { margin: 0; min-width: 5ch; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.layers-reading dd { color: var(--strong); margin: 0; min-width: 5ch; font-size: var(--size-heading); font-weight: 700; font-variant-numeric: tabular-nums; }
 .layers-reading dd.is-none { color: var(--muted); font-weight: 400; }
 .layers-plot { position: relative; border-radius: 6px; touch-action: pan-y; }
 .layers-plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.layers-cursor { position: absolute; top: 22px; bottom: 28px; pointer-events: none; background: var(--muted); opacity: 0.6; }
-.layers-cursor.is-bars { background: var(--fg); opacity: 0.09; }
+.layers-cursor { position: absolute; top: 22px; bottom: 28px; pointer-events: none; background: var(--accent-line); }
+.layers-cursor.is-bars { background: var(--hover); border-radius: 4px; }
+
+.record-date { white-space: nowrap; }
+.record { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; }
+.record h4 { margin: 6px 0 -4px; }

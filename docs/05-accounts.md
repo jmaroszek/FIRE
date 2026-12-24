@@ -20,7 +20,7 @@ If you plan with a spouse, say whose each retirement account is. When you can re
 
 Loans have a balance, a rate, and a yearly payment, and the app works out when each one ends. A mortgage comes from [Housing](06-housing.md) and is only shown here, so it is never counted twice.
 
-**Yearly Records** are at the bottom. Record your balances and what you spent about once a year. From the second record on, charts show how your net worth and spending have moved.
+**Yearly records** are at the bottom. Record your balances and what you spent about once a year. From the second record on, charts show how your net worth and spending have moved.
 
 ## Saving
 
@@ -30,7 +30,7 @@ The steps are filled in order, from top to bottom, every year you work. Drag a s
 
 The chart shows what goes into each account in each working year. Point at a year to read its amounts. A year in which you take money out while you still work, such as the Demo's down payment at 35, is drawn below the line.
 
-**Roth Or Traditional** tries your 401(k) both ways on the same futures and says which is better, or that the difference is too small to matter. Roth Conversions and Social Security have the same comparison for how much to convert and when to claim.
+**Roth or traditional** tries your 401(k) both ways on the same futures and says which is better, or that the difference is too small to matter. Roth Conversions and Social Security have the same comparison for how much to convert and when to claim.
 
 ## Investments
 
@@ -38,7 +38,7 @@ The chart shows what goes into each account in each working year. Point at a yea
 
 Set one mix of stocks, bonds and cash. Moving to a different mix at a later age is a common way to calm the ride around retirement, and the app charges the capital-gains tax when a change means selling holdings that have grown. Single accounts can also have a mix of their own, such as bonds in the brokerage account for the years before 59½ and all stocks in the Roth.
 
-**Worst Fall To Expect** is the gut check. The Demo's investments typically lose 43% from their peak at some point. A plan can recover from that and still succeed, so this is not a failure rate. It is a preview of the ride, so you can decide honestly whether you could sit through it without selling at the bottom. Open How Deep Falls Could Go for the full picture.
+**Worst fall to expect** is the gut check. The Demo's investments typically lose 43% from their peak at some point. A plan can recover from that and still succeed, so this is not a failure rate. It is a preview of the ride, so you can decide honestly whether you could sit through it without selling at the bottom. Open How deep falls could go for the full picture.
 
 ## Withdrawals
 

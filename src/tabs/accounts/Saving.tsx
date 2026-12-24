@@ -1,3 +1,4 @@
+import Icon from "../../components/Icon";
 import { useState } from "react";
 import { A } from "../../assumptions";
 import { ContributionsChart } from "../../components/charts";
@@ -27,14 +28,14 @@ function Steps({ steps, onChange }: { steps: WaterfallStep[]; onChange: (steps: 
             {Object.entries(ACCOUNT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <select className="step-kind" aria-label="How much" value={w.kind} onChange={(e) => change(i, { kind: e.target.value as WaterfallStep["kind"] })}>
-            {w.account.endsWith("401k") && <option value="to_match">Up To The Match</option>}
-            <option value="max">{overflow(w.account) ? "Everything Left" : "Up To The Limit"}</option>
-            <option value="fixed">A Set Amount</option>
+            {w.account.endsWith("401k") && <option value="to_match">Up to the match</option>}
+            <option value="max">{overflow(w.account) ? "Everything left" : "Up to the limit"}</option>
+            <option value="fixed">A set amount</option>
           </select>
           {w.kind === "fixed" && <NumberInput money label="Amount a year" value={w.amount ?? 0} step={500} min={0} onChange={(v) => change(i, { amount: v })} />}
         </span>
         <button type="button" className="ghost icon row-remove" aria-label={`Remove step ${i + 1}, ${ACCOUNT_LABELS[w.account]}`} title="Remove"
-          onClick={() => onChange(steps.filter((_, j) => j !== i))}>✕</button>
+          onClick={() => onChange(steps.filter((_, j) => j !== i))}><Icon name="x-lg" size={14} /></button>
       </>}
     </OrderedList>
   );
@@ -61,15 +62,15 @@ export default function Saving({ scenario: s }: { scenario: Scenario }) {
   return (
     <>
       <div className="split">
-        <Section title="Where Savings Go" info={A.waterfall}>
+        <Section title="Where savings go" info={A.waterfall}>
           <SettingPhases scenario={s} segments={segments} selected={selected} onSelect={setChosen} onChange={setSegments} tie={false} until={until} />
           {steps.length > 0 ? <Steps steps={steps} onChange={setSteps} /> : <p className="hint">Nothing is saved yet. Add the first account to fill.</p>}
           <div className="row-actions">
-            <button type="button" className="ghost add" onClick={() => setSteps([...steps, { account: "taxable", kind: "max" }])}>+ Step</button>
-            <button type="button" className="ghost add" onClick={add}>+ Change At An Age</button>
+            <button type="button" className="ghost add" onClick={() => setSteps([...steps, { account: "taxable", kind: "max" }])}><Icon name="plus" />Step</button>
+            <button type="button" className="ghost add" onClick={add}><Icon name="plus" />Change at an age</button>
           </div>
         </Section>
-        <Section title="Saved Each Year" info={A.contributions}>
+        <Section title="Saved each year" info={A.contributions}>
           {result ? <ContributionsChart result={result} axisMode={axisMode} birthYear={s.profile.birth_year} retirementAge={s.retirement_age}
             at={segments[selected]?.start_age ?? life.now} /> : <Working />}
         </Section>

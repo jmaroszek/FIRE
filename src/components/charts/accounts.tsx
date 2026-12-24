@@ -5,7 +5,7 @@ import type { Data, Layout, PlotlyHTMLElement } from "plotly.js";
 import { fmtPct, fmtShort } from "../../format";
 import { POOL_LABELS, SOURCE_LABELS } from "../../labels";
 import { rmdStartAge } from "../../math";
-import { onLight, useTheme } from "../../theme";
+import { tint } from "../../theme";
 import type { SimulateResult } from "../../types";
 import {
   CONTRIB_COLORS, CONTRIB_LABELS, FLOW_COLORS, POOL_COLORS, POOL_ORDER, Plot, SOURCE_COLORS,
@@ -38,7 +38,6 @@ interface LayersProps {
 const amount = (v: number) => (Math.abs(v) < 1 ? "–" : `${v < 0 ? "−" : ""}${fmtShort(Math.abs(v))}`);
 
 function LayersChart({ ages, axisMode, birthYear, layers, shape, marks, at, total = "Total", totals, reading, label, height = 320 }: LayersProps) {
-  const light = useTheme((t) => t.theme === "light");
   const drawn = useRef<PlotlyHTMLElement | null>(null);
   const [pointed, setPointed] = useState<{ i: number; left: number; width: number } | null>(null);
   const offset = axisMode === "age" ? 0 : birthYear;
@@ -48,7 +47,7 @@ function LayersChart({ ages, axisMode, birthYear, layers, shape, marks, at, tota
     ? { x: ages.map((a) => a + offset), y: l.values, type: "bar", name: l.label, hoverinfo: "skip",
         marker: { color: l.color, line: { width: 0 } } }
     : { x: ages.map((a) => a + offset), y: l.values, type: "scatter", mode: "lines", stackgroup: "one", name: l.label,
-        hoverinfo: "skip", line: { width: 1, color: l.color }, fillcolor: `${l.color}80` }) as Data), [layers, ages, offset, shape]);
+        hoverinfo: "skip", line: { width: 1, color: l.color }, fillcolor: tint(l.color, 50) }) as Data), [layers, ages, offset, shape]);
   const layout = useMemo<Partial<Layout>>(() => {
     const guides = lifeStageMarkers(axisMode, birthYear, marks ?? [], first);
     const years = ages.length;
@@ -57,10 +56,9 @@ function LayersChart({ ages, axisMode, birthYear, layers, shape, marks, at, tota
     return {
       ...baseLayout, ...guides, height, showlegend: false, hovermode: false, dragmode: false,
       barmode: "relative", bargap: 0.28, barcornerradius: 3, margin: { l: 46, r: 14, t: 22, b: 28 },
-      xaxis: { ...baseLayout.xaxis, showgrid: false, fixedrange: true, ...(years < 9 ? { dtick: 1, tick0: ages[0] + offset } : { nticks: 7 }),
+      xaxis: { ...baseLayout.xaxis, showspikes: false, fixedrange: true, ...(years < 9 ? { dtick: 1, tick0: ages[0] + offset } : { nticks: 7 }),
         range: [ages[0] + offset - room, ages[years - 1] + offset + room] },
-      yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", fixedrange: true, nticks: 5, rangemode: "tozero",
-        zeroline: shape === "bars", zerolinecolor: "#6e7681", zerolinewidth: 1 },
+      yaxis: { ...baseLayout.yaxis, tickformat: "$.3~s", fixedrange: true, nticks: 5, rangemode: "tozero" },
     } as Partial<Layout>;
   }, [ages, axisMode, birthYear, first, height, marks, offset, shape]);
 
@@ -90,7 +88,7 @@ function LayersChart({ ages, axisMode, birthYear, layers, shape, marks, at, tota
         <div className="layers-when"><dt>{axisMode === "age" ? "Age" : "Year"}</dt><dd>{ages[i] + offset}</dd></div>
         {readings.map((r) => (
           <div key={r.label}>
-            <dt>{r.color && <i style={{ background: light ? onLight(r.color) : r.color }} />}{r.label}</dt>
+            <dt>{r.color && <i style={{ background: r.color }} />}{r.label}</dt>
             <dd className={r.value === "–" ? "is-none" : undefined}>{r.value}</dd>
           </div>
         ))}
@@ -137,7 +135,7 @@ export const ContributionsChart = React.memo(function ContributionsChart({ resul
     const out = sumOf(Object.values(result.withdrawals_real ?? {}), end).map((v, i) => (result.ages[i] < retirementAge ? -v : 0));
     return { ages: result.ages.slice(0, end), ...stacked([
       ...IN_ORDER.map((k) => ({ key: k, label: k === "match" ? "Match" : CONTRIB_LABELS[k], color: CONTRIB_COLORS[k], values: (flows[k] ?? []).slice(0, end) })),
-      { key: "out", label: "Taken Out", color: "#6e7681", values: out },
+      { key: "out", label: "Taken out", color: "var(--faint)", values: out },
     ]) };
   }, [result, retirementAge]);
   if (!layers.length) return <p className="hint">Nothing is saved in the typical outcome. Spending and taxes use up the pay.</p>;
@@ -167,7 +165,7 @@ export const WithdrawalsChart = React.memo(function WithdrawalsChart({ result, a
     };
   }, [result, retirementAge, birthYear]);
   if (!layers.length) return <p className="hint">Nothing is taken out in the typical outcome. Your income covers what you spend.</p>;
-  return <LayersChart label="Taken out each year" total="Taken Out" shape="bars" {...{ ages, layers, totals, marks, axisMode, birthYear, at }} />;
+  return <LayersChart label="Taken out each year" total="Taken out" shape="bars" {...{ ages, layers, totals, marks, axisMode, birthYear, at }} />;
 });
 
 /** What each kind of account holds, from today to the end of the plan. */
@@ -213,7 +211,7 @@ export const ConversionsChart = React.memo(function ConversionsChart({ rows, axi
     const found = new Map(rows.map((r) => [r.age, r]));
     return { ages: years, byAge: found, layers: [
       { key: "converted", label: "Converted", color: FLOW_COLORS.roth, values: years.map((a) => found.get(a)?.amount_real ?? 0) },
-      { key: "tax", label: "Tax", color: "#f0883e", values: years.map((a) => -(found.get(a)?.conversion_tax_real ?? 0)) },
+      { key: "tax", label: "Tax", color: "var(--series-7)", values: years.map((a) => -(found.get(a)?.conversion_tax_real ?? 0)) },
     ] };
   }, [rows]);
   const reading = (i: number): Reading[] => {
@@ -221,8 +219,8 @@ export const ConversionsChart = React.memo(function ConversionsChart({ rows, axi
     return [
       { label: "Converted", color: layers[0].color, value: amount(r?.amount_real ?? 0) },
       { label: "Tax", color: layers[1].color, value: amount(r?.conversion_tax_real ?? 0) },
-      { label: "Next Dollar Taxed At", value: r ? fmtPct(r.marginal_rate, 0) : "–" },
-      { label: "Traditional Left", value: amount(r?.trad_remaining_real ?? 0) },
+      { label: "Next dollar taxed at", value: r ? fmtPct(r.marginal_rate, 0) : "–" },
+      { label: "Traditional left", value: amount(r?.trad_remaining_real ?? 0) },
     ];
   };
   return <LayersChart label="Converted each year, and the tax on it" shape="bars" {...{ ages, layers, axisMode, birthYear, reading }} />;

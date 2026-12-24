@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { PercentInput } from "./ui";
+import "../styles/accounts.css";
 
 export interface Mix { stocks: number; bonds: number; cash: number }
 

@@ -1,4 +1,3 @@
-import "./accounts/accounts.css";
 import { PageHead, useView } from "../components/ui";
 import { isRetired } from "../stage";
 import { useStore } from "../store";
@@ -8,6 +7,7 @@ import Conversions from "./accounts/Conversions";
 import Investments from "./accounts/Investments";
 import Saving from "./accounts/Saving";
 import Withdrawals from "./accounts/Withdrawals";
+import "../styles/accounts.css";
 
 type View = "balances" | "saving" | "investments" | "withdrawals" | "conversions";
 
@@ -22,7 +22,7 @@ function AccountsOf({ scenario }: { scenario: Scenario }) {
     ...(isRetired(scenario) ? [] : [{ id: "saving" as const, label: "Saving" }]),
     { id: "investments", label: "Investments" },
     { id: "withdrawals", label: "Withdrawals" },
-    { id: "conversions", label: "Roth Conversions" },
+    { id: "conversions", label: "Roth conversions" },
   ];
   const view = useView("accounts", views);
   return (

@@ -1,3 +1,4 @@
+import Icon from "../../components/Icon";
 import { A } from "../../assumptions";
 import { Figures, NameInput, InfoTip, NumberInput, PercentInput, Section, fmtMoney, fmtPct } from "../../components/ui";
 import { housingDerived, yearsToRepay } from "../../housing";
@@ -6,7 +7,7 @@ import { netWorth, owed } from "../../stage";
 import History from "./History";
 import { useStore } from "../../store";
 import type { Account, AccountType, Liability, Scenario } from "../../types";
-import { POOLS, PoolDot, poolBalances, poolOf, usePoolColor } from "./pools";
+import { POOLS, PoolDot, poolBalances, poolColor, poolOf } from "./pools";
 
 export default function Balances({ scenario: s }: { scenario: Scenario }) {
   const worth = netWorth(s);
@@ -15,9 +16,9 @@ export default function Balances({ scenario: s }: { scenario: Scenario }) {
   return (
     <>
       <Figures items={[
-        { label: "Net Worth", value: fmtMoney(worth.total) },
+        { label: "Net worth", value: fmtMoney(worth.total) },
         ...(debt > 0 || worth.equity != null ? [{ label: "Accounts", value: fmtMoney(assets) }] : []),
-        ...(worth.equity != null ? [{ label: "Home Equity", value: fmtMoney(worth.equity) }] : []),
+        ...(worth.equity != null ? [{ label: "Home equity", value: fmtMoney(worth.equity) }] : []),
         ...(debt > 0 ? [{ label: "Loans", value: fmtMoney(debt) }] : []),
       ]} />
       <div className="split is-even">
@@ -31,7 +32,6 @@ export default function Balances({ scenario: s }: { scenario: Scenario }) {
 
 function Accounts({ scenario: s }: { scenario: Scenario }) {
   const setScenario = useStore((st) => st.setScenario);
-  const color = usePoolColor();
   const pools = poolBalances(s.accounts);
   const assets = Object.values(pools).reduce((a, b) => a + b, 0);
   const couple = s.partner?.enabled ?? false;
@@ -42,7 +42,7 @@ function Accounts({ scenario: s }: { scenario: Scenario }) {
       {assets > 0 && (
         <div className="shares" aria-hidden="true">
           {POOLS.filter((p) => pools[p] > 0).map((p) => (
-            <span key={p} style={{ flexGrow: pools[p] / assets, background: color(p) }}
+            <span key={p} style={{ flexGrow: pools[p] / assets, background: poolColor(p) }}
               title={`${POOL_LABELS[p]}: ${fmtMoney(pools[p])}, ${fmtPct(pools[p] / assets, 0)}`} />
           ))}
         </div>
@@ -59,7 +59,7 @@ function Accounts({ scenario: s }: { scenario: Scenario }) {
                 <span className="ledger-name">{name}</span>
                 <NumberInput money label={`${name} balance`} value={a.balance} step={1000} min={0} onChange={(v) => up(i, { balance: v })} />
                 <button type="button" className="ghost icon row-remove" aria-label={`Remove ${name}`} title="Remove"
-                  onClick={() => setScenario({ ...s, accounts: s.accounts.filter((_, j) => j !== i) })}>✕</button>
+                  onClick={() => setScenario({ ...s, accounts: s.accounts.filter((_, j) => j !== i) })}><Icon name="x-lg" size={14} /></button>
                 {(owned || roth || a.type === "taxable") && <span className="ledger-more">
                   {owned && <span>
                     <select aria-label={`Owner of ${name}`} value={a.owner ?? "you"} onChange={(e) => up(i, { owner: e.target.value as Account["owner"] })}>
@@ -80,12 +80,12 @@ function Accounts({ scenario: s }: { scenario: Scenario }) {
         </ul>
       ) : <p className="hint">No accounts yet. Add each one you have, cash included.</p>}
       <div className="row-actions">
-        <select className="add-one" value="" aria-label="Add an account" onChange={(e) => {
+        <span className="add-one"><Icon name="plus" />Account<select value="" aria-label="Add an account" onChange={(e) => {
           if (e.target.value) setScenario({ ...s, accounts: [...s.accounts, { type: e.target.value as AccountType, balance: 0 }] });
         }}>
-          <option value="">+ Account</option>
+          <option value="">Add an account</option>
           {Object.entries(ACCOUNT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
+        </select></span>
       </div>
     </Section>
   );
@@ -125,7 +125,7 @@ function Loans({ scenario: s }: { scenario: Scenario }) {
               <NameInput className="ledger-name" label="Loan name" value={l.name} onChange={(name) => up(i, { name })} />
               <NumberInput money label={`${l.name} balance`} value={l.balance} step={1000} min={0} onChange={(v) => up(i, { balance: v })} />
               <button type="button" className="ghost icon row-remove" aria-label={`Remove ${l.name}`} title="Remove"
-                onClick={() => setLoans(loans.filter((_, j) => j !== i))}>✕</button>
+                onClick={() => setLoans(loans.filter((_, j) => j !== i))}><Icon name="x-lg" size={14} /></button>
               <span className="ledger-more">
                 <span><PercentInput label="Interest rate" value={l.interest_rate} step={0.25} min={0} onChange={(v) => up(i, { interest_rate: v })} />interest</span>
                 <span><NumberInput money label="Paid a year" value={l.annual_payment} step={500} min={0} onChange={(v) => up(i, { annual_payment: v })} />a year</span>
@@ -140,7 +140,7 @@ function Loans({ scenario: s }: { scenario: Scenario }) {
       ) : <p className="hint">No loans. A mortgage goes on Housing.</p>}
       <div className="row-actions">
         <button type="button" className="ghost add" onClick={() =>
-          setLoans([...loans, { name: "New Loan", balance: 0, interest_rate: 0.05, annual_payment: 0 }])}>+ Loan</button>
+          setLoans([...loans, { name: "New Loan", balance: 0, interest_rate: 0.05, annual_payment: 0 }])}><Icon name="plus" />Loan</button>
       </div>
     </Section>
   );

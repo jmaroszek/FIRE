@@ -1,5 +1,4 @@
 import { POOL_COLORS } from "../../components/chartShared";
-import { onLight, useTheme } from "../../theme";
 import type { AccountType, WithdrawalSource } from "../../types";
 
 export const POOLS = ["taxable", "trad", "roth", "hsa", "cash"] as const;
@@ -15,12 +14,8 @@ export function poolBalances(accounts: { type: AccountType; balance: number }[])
   return out;
 }
 
-/** The color a kind of account has in every chart, for the page around the charts. */
-export function usePoolColor(): (pool: Pool) => string {
-  const light = useTheme((t) => t.theme === "light");
-  return (pool) => (light ? onLight(POOL_COLORS[pool]) : POOL_COLORS[pool]);
-}
+export const poolColor = (pool: Pool): string => POOL_COLORS[pool];
 
 export function PoolDot({ pool }: { pool: Pool }) {
-  return <i className="pool-dot" style={{ background: usePoolColor()(pool) }} aria-hidden="true" />;
+  return <i className="pool-dot" style={{ background: poolColor(pool) }} aria-hidden="true" />;
 }

@@ -1,11 +1,12 @@
 // What can be reached without a penalty before 59½, as a range of outcomes.
+import { tint } from "../../theme";
 import React from "react";
 import type { Data, Layout, Shape } from "plotly.js";
 import type {
   SimulateResult,
 } from "../../types";
 import { PENALTY_FREE_AGE } from "../../constants";
-import { Plot, baseLayout, config } from "../chartShared";
+import { Plot, ageMark, baseLayout, config } from "../chartShared";
 
 
 export const AccessibilityFanChart = React.memo(function AccessibilityFanChart(props: {
@@ -64,13 +65,13 @@ export const AccessibilityFanChart = React.memo(function AccessibilityFanChart(p
   // Order matters: Plotly lists x-unified hover entries in REVERSE trace order
   // (last trace on top), so add low→high to get 90th at the top, 10th at bottom.
   const data: Data[] = [
-    ...band("p10", "p90", "rgba(63,185,80,0.10)", "10–90%"),
-    ...band("p25", "p75", "rgba(63,185,80,0.22)", "25–75%"),
+    ...band("p10", "p90", tint("var(--series-1)", 10), "10–90%"),
+    ...band("p25", "p75", tint("var(--series-1)", 22), "25–75%"),
     { x, y: fan.p10, type: "scatter", mode: "lines", name: "Worst 10%",
-      line: { color: "#ff7b72", width: 1.5, dash: "dot" }, hovertemplate: "%{y:$,.0f}" },
+      line: { color: "var(--bad)", width: 1.5, dash: "dot" }, hovertemplate: "%{y:$,.0f}" },
     hoverOnly("p25", "25th"),
     { x, y: fan.p50, type: "scatter", mode: "lines", name: "Typical",
-      line: { color: "#3fb950", width: 2.5 }, hovertemplate: "%{y:$,.0f}" },
+      line: { color: "var(--series-1)", width: 2.5 }, hovertemplate: "%{y:$,.0f}" },
     hoverOnly("p75", "75th"),
     hoverOnly("p90", "90th"),
   ];
@@ -80,11 +81,9 @@ export const AccessibilityFanChart = React.memo(function AccessibilityFanChart(p
   // The x-axis already ends at 59½ (data is clipped before 60), so a dashed
   // guide there would just sit on the edge — omit it.
   if (props.retirementMarker != null) {
-    shapes.push({ type: "line", x0: props.retirementMarker, x1: props.retirementMarker,
-      y0: 0, y1: 1, yref: "paper", line: { color: "#8b949e", width: 1.5, dash: "dash" } });
-    annotations.push({ x: props.retirementMarker, y: 1, yref: "paper",
-      text: `Retire ${props.retirementMarker}`, showarrow: false,
-      yanchor: "bottom", font: { color: "#8b949e", size: 11 } });
+    const retire = ageMark(props.retirementMarker, "Retire");
+    shapes.push(retire.shape);
+    annotations.push(retire.annotation);
   }
   return (
     <Plot

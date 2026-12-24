@@ -1,4 +1,5 @@
 // Tax-strategy charts: traditional overfunding and the annual tax-rate view.
+import { tint } from "../../theme";
 import React from "react";
 import type { Data, Layout } from "plotly.js";
 import type {
@@ -38,10 +39,10 @@ export const TradOverfundingChart = React.memo(function TradOverfundingChart(pro
       line: { color: ACCENT, width: 2 },
       hovertemplate: "Spending %{y:$,.0f}<extra></extra>" },
     { x, y: withinSpend, type: "bar", name: "Covers Spending",
-      marker: { color: "rgba(210,153,34,0.55)" },
+      marker: { color: "var(--traditional)" },
       hovertemplate: "Within spending %{y:$,.0f}<extra></extra>" },
     { x, y: surplus, type: "bar", name: "More Than You Spend",
-      marker: { color: "rgba(248,81,73,0.75)" },
+      marker: { color: "var(--bad)" },
       hovertemplate: "Forced surplus %{y:$,.0f}<extra></extra>" },
   ];
   return (
@@ -66,19 +67,19 @@ export const AnnualTaxRateChart = React.memo(function AnnualTaxRateChart(props: 
   const x = props.axisMode === "age" ? [...props.result.ages] : [...props.result.years];
   const rmdAge = props.birthYear != null ? rmdStartAge(props.birthYear) : 75;
   const marks: LifeMark[] = [
-    { age: props.retirementAge, label: "Retire", color: "#d29922" },
-    { age: rmdAge, label: `Required ${rmdAge}`, color: "#8b949e" },
+    { age: props.retirementAge, label: "Retire" },
+    { age: rmdAge, label: `Required ${rmdAge}` },
   ];
-  if (props.claimingAge) marks.push({ age: props.claimingAge, label: "Social Security", color: "#56d364" });
+  if (props.claimingAge) marks.push({ age: props.claimingAge, label: "Social Security" });
   const lsm = lifeStageMarkers(props.axisMode, props.birthYear, marks, props.result.ages[0]);
   const data: Data[] = [
     { x, y: props.result.taxes_median_real, type: "bar", name: "Tax", yaxis: "y1",
-      marker: { color: "rgba(88,166,255,0.45)" }, hovertemplate: "Tax %{y:$,.0f}<extra></extra>" },
+      marker: { color: tint("var(--series-1)", 45) }, hovertemplate: "Tax %{y:$,.0f}<extra></extra>" },
     { x, y: props.result.marginal_rate_median ?? [], type: "scatter", mode: "lines",
-      name: "Rate On The Next Dollar", yaxis: "y2", line: { color: "#f0883e", width: 2 },
+      name: "Rate On The Next Dollar", yaxis: "y2", line: { color: "var(--series-2)", width: 2 },
       hovertemplate: "Next dollar %{y:.1%}<extra></extra>" },
     { x, y: props.result.effective_rate_median ?? [], type: "scatter", mode: "lines",
-      name: "Share Of Income", yaxis: "y2", line: { color: "#3fb950", width: 2 },
+      name: "Share Of Income", yaxis: "y2", line: { color: "var(--series-1)", width: 2 },
       hovertemplate: "Share of income %{y:.1%}<extra></extra>" },
   ];
   return (

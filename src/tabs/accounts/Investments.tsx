@@ -1,3 +1,4 @@
+import Icon from "../../components/Icon";
 import { useState, type ReactNode } from "react";
 import { A } from "../../assumptions";
 import { HistogramChart, WealthFlowsChart } from "../../components/charts";
@@ -25,23 +26,23 @@ export default function Investments({ scenario: s }: { scenario: Scenario }) {
       <div className="split">
         <OverallMix scenario={s}>
           <Figures items={[
-            { label: "Typical Growth", value: growth != null ? fmtPct(growth) : "…", sub: "a year, after inflation" },
-            { label: "Worst Fall To Expect", value: result ? `−${fmtPct(fall, 0)}` : "…",
+            { label: "Typical growth", value: growth != null ? fmtPct(growth) : "…", sub: "a year, after inflation" },
+            { label: "Worst fall to expect", value: result ? `−${fmtPct(fall, 0)}` : "…",
               sub: assets > 0 ? `−${fmtAbout(fall * assets)} on what you have now` : undefined, info: A.drawdown },
           ]} />
         </OverallMix>
-        <Section title="Balance By Kind Of Account" info="The middle outcome of each kind on its own, in today's dollars, so the sum can differ a little from your typical net worth.">
+        <Section title="Balance by kind of account" info="The middle outcome of each kind on its own, in today's dollars, so the sum can differ a little from your typical net worth.">
           {result ? <WealthFlowsChart result={result} axisMode={axisMode} birthYear={s.profile.birth_year} retirementAge={s.retirement_age} /> : <Working />}
         </Section>
       </div>
       <AccountMixes scenario={s} />
-      <Collapsible title="How Deep Falls Could Go" info={A.drawdown}>
+      <Collapsible title="How deep falls could go" info={A.drawdown}>
         {result ? <div className="split is-even">
-          <Figures items={([["Typical", 50], ["1 In 4", 75], ["1 In 10", 90], ["1 In 20", 95]] as const).map(([label, p]) => {
+          <Figures items={([["Typical", 50], ["1 in 4", 75], ["1 in 10", 90], ["1 in 20", 95]] as const).map(([label, p]) => {
             const drop = percentile(result.max_drawdown, p);
             return { label, value: `−${fmtPct(drop, 0)}`, sub: `−${fmtAbout(drop * assets)} today` };
           })} />
-          <HistogramChart values={result.max_drawdown} unit="percent" color="rgba(210,153,34,0.55)" title="" xTitle="Deepest fall, after inflation" />
+          <HistogramChart values={result.max_drawdown} unit="percent" title="" xTitle="Deepest fall, after inflation" />
         </div> : <Working />}
       </Collapsible>
     </>
@@ -61,12 +62,12 @@ function OverallMix({ scenario: s, children }: { scenario: Scenario; children: R
     if (made) { setScenario({ ...s, allocation_schedule: made.segments }); setChosen(made.at); }
   };
   return (
-    <Section title="Investment Mix"
+    <Section title="Investment mix"
       info="Used for every account that has no mix of its own. It can change at an age, for example to hold more bonds when you retire. Selling brokerage holdings to change the mix is taxed.">
       <SettingPhases scenario={s} segments={segments} selected={selected} onSelect={setChosen} tie
         onChange={(allocation_schedule) => setScenario({ ...s, allocation_schedule })} sub={(i) => mixLabel(mixAt(i))} />
       <MixEditor mix={mixAt(selected)} onChange={setMix} />
-      <div className="row-actions"><button type="button" className="ghost add" onClick={add}>+ Change At An Age</button></div>
+      <div className="row-actions"><button type="button" className="ghost add" onClick={add}><Icon name="plus" />Change at an age</button></div>
       {children}
     </Section>
   );
@@ -87,7 +88,7 @@ function AccountMixes({ scenario: s }: { scenario: Scenario }) {
     if (made) { setScenario({ ...s, pool_allocation_schedule: made.segments }); setChosen(made.at); }
   };
   return (
-    <Collapsible title="A Different Mix For Some Accounts" defaultOpen={used}
+    <Collapsible title="A different mix for some accounts" defaultOpen={used}
       info="For example bonds in the brokerage account, for the years before 59½, and stocks in the Roth. A change at an age replaces all four at once.">
       <SettingPhases scenario={s} segments={segments} selected={selected} onSelect={setChosen} tie
         onChange={(pool_allocation_schedule) => setScenario({ ...s, pool_allocation_schedule })} />
@@ -102,7 +103,7 @@ function AccountMixes({ scenario: s }: { scenario: Scenario }) {
           </div>
         ))}
       </div>
-      {used && <div className="row-actions"><button type="button" className="ghost add" onClick={add}>+ Change At An Age</button></div>}
+      {used && <div className="row-actions"><button type="button" className="ghost add" onClick={add}><Icon name="plus" />Change at an age</button></div>}
     </Collapsible>
   );
 }

@@ -7,6 +7,7 @@ import Matters from "./freedom/Matters";
 import Risks from "./freedom/Risks";
 import Room from "./freedom/Room";
 import Verdict from "./freedom/Verdict";
+import "../styles/freedom.css";
 
 type View = "verdict" | "matters" | "risks" | "bridge" | "room";
 

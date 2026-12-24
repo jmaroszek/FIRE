@@ -5,6 +5,9 @@ Each entry below is its own commit, so any one of them can be reverted alone
 
 ## Unreleased
 
+- **The worst fall is about markets again.** It was measured on net worth, so buying a home, a
+  mortgage or spending in retirement counted as a fall, and many plans were told to expect a
+  loss of 100%. It now follows the investments alone. Accounts and Compare show smaller falls.
 - **Plans for couples.** A plan can include a spouse: joint tax brackets and limits, two
   paychecks and retirement dates, two Social Security benefits with the spousal top-up, and
   Medicare at each age. It can also plan for the years after the first death, when the
