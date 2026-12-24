@@ -1,3 +1,4 @@
+import "../../styles/choice.css";
 import { useShallow } from "zustand/react/shallow";
 import { protectionKey } from "../../analyses";
 import { useFresh } from "../../components/useFresh";
