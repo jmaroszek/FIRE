@@ -62,10 +62,9 @@ const SHOTS = {
     ["accounts-05-conversions", "Roth conversions"],
   ],
   Housing: [
-    ["housing-01-home", "Your Home"],
-    ["housing-02-equity", "Equity"],
-    ["housing-03-loans", "Compare Loans"],
-    ["housing-04-rent-or-buy", "Rent Or Buy"],
+    ["housing-01-home", "Your home"],
+    ["housing-02-loans", "Compare loans"],
+    ["housing-03-rent-or-buy", "Rent or buy"],
   ],
   Healthcare: [["healthcare-01-overview", null]],
   Taxes: [
