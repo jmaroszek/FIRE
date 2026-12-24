@@ -220,6 +220,16 @@ describe("saved compare runs", () => {
     expect(useStore.getState().compare).toHaveLength(0);
   });
 
+  it("adds a plan without opening it, and only once", async () => {
+    useStore.setState({ scenario: { ...scenario(), name: "Open", retirement_age: 60 }, compareRuns: [], compare: [], snapshots: [],
+      schemaVersion: 10, resultCacheVersion: 2 });
+    expect(await useStore.getState().addToCompare(scenario(), "Retire at 50", "Baseline")).toBe(true);
+    expect(useStore.getState().compare).toHaveLength(1);
+    expect(useStore.getState().scenario?.name).toBe("Open");
+    expect(await useStore.getState().addToCompare({ ...scenario(), name: "Another name" }, "Again", "Baseline")).toBe(false);
+    expect(useStore.getState().compareRuns).toHaveLength(1);
+  });
+
   it("restores matching-version run inputs and result into Workspace state", async () => {
     vi.useFakeTimers();
     const saved = run({ active: true });
