@@ -137,8 +137,8 @@ select { appearance: none; padding-right: 32px; cursor: pointer; background-imag
   option:checked { color: var(--strong); background: var(--accent-soft); }
   option::checkmark { display: none; }
 }
-.scenario-switch, .is-quiet { background-color: transparent; border-color: transparent; }
-:is(.scenario-switch, .is-quiet):hover { background-color: var(--hover); border-color: transparent; }
+.scenario-switch { background-color: transparent; border-color: transparent; }
+.scenario-switch:hover { background-color: var(--hover); border-color: transparent; }
 
 /* The box holds the dollar or percent sign and the up and down buttons too. */
 .numwrap { position: relative; display: inline-flex; align-items: center; width: 128px; padding: 0 11px; }
@@ -232,7 +232,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent-line); ou
 .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 
 .figures { display: flex; flex-wrap: wrap; gap: 18px 48px; margin: 0; }
-.figures dt, .stat-label, .stat-sub { color: var(--muted); font-size: 13.6px; white-space: nowrap; }
+.figures dt, .stat-label { color: var(--muted); font-size: 13.6px; white-space: nowrap; }
 .figures dd { margin: 0; font-size: var(--size-figure); font-weight: 700; line-height: 1.4; color: var(--strong); font-variant-numeric: tabular-nums; }
 .figures dd.figure-sub { color: var(--dim); font-size: var(--size-small); font-weight: 400; max-width: 32ch; }
 .stat-value { font-size: var(--size-figure); font-weight: 700; color: var(--strong); font-variant-numeric: tabular-nums; }
@@ -243,9 +243,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent-line); ou
 .table th { text-align: left; color: var(--dim); font-size: var(--size-small); font-weight: 400; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .table td { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--border); }
 .table tr:last-child td { border-bottom: none; }
-.table .is-number { text-align: right; font-variant-numeric: tabular-nums; }
 .table.is-figures :is(td, th) { font-variant-numeric: tabular-nums; padding-right: 24px; }
-.is-current td { font-weight: 700; color: var(--strong); }
 .table-scroll { overflow-x: auto; }
 .name-input { width: 190px; }
 
@@ -278,11 +276,6 @@ line.spikeline:not([stroke-dasharray]) { display: none !important; }
 
 /* ── Lists in an order ──────────────────────────────────────────────── */
 h4 { margin: 0 0 10px; font-size: var(--size-body); }
-.steps { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.steps li { display: flex; align-items: center; gap: 10px; }
-.steps.is-tight { margin: 0; gap: 2px; max-width: 340px; }
-.step-number { width: 24px; flex: none; text-align: center; color: var(--dim); font-variant-numeric: tabular-nums; }
-.step-name { flex: 1; }
 
 /* ── Notices ────────────────────────────────────────────────────────── */
 .maintenance-banner {
@@ -306,7 +299,7 @@ h4 { margin: 0 0 10px; font-size: var(--size-body); }
 .modal-head h3 { margin: 0; font-size: 18px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .save-run-modal .field { margin-bottom: 14px; }
-.run-summary, .run-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 13.6px; }
+.run-summary { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 13.6px; }
 .run-summary strong { color: var(--fg); }
 
 .offline { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; gap: 12px; }
