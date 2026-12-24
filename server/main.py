@@ -32,7 +32,7 @@ from pydantic import BaseModel, Field
 
 from fire_engine import SCHEMA_VERSION, Scenario, example_scenario, run
 from fire_engine import metrics as m
-from fire_engine.sampling import historical_meta
+from fire_engine.sampling import historical_meta, load_historical
 from fire_engine.taxes import load_tax_tables
 
 import analyses
@@ -250,6 +250,14 @@ def health() -> dict:
         "dataset_end_year": _HIST_META["end_year"],
         "tax_base_year": _TAX_BASE_YEAR,
     }
+
+
+@app.get("/market-history")
+def market_history() -> dict:
+    """Every year of the bundled history, after inflation, for the picture on Assumptions."""
+    first = _HIST_META["start_year"]
+    series = {name: values.tolist() for name, values in load_historical().items()}
+    return {"years": [first + i for i in range(len(series["inflation"]))], **series}
 
 
 @app.get("/defaults")

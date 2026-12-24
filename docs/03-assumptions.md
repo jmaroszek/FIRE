@@ -6,23 +6,25 @@ The [Freedom](01-freedom.md) tab gave you a verdict, and [Compare](02-compare.md
 
 ![Your life, and what counts as success](img/assumptions-01-you.png)
 
+The line at the top is your life from today: the years of work, the years after, and where the plan ends. Drag either end, or type the ages below it.
+
 | Input | What it sets |
 |-------|--------------|
-| Birth Year, Plan Until Age | The years the app simulates. |
-| Retirement Age | The year your salary stops. The top bar changes the same number. If you have already retired, enter the age you stopped and every tab adapts. |
+| Birth Year, Plan Until | The years the app simulates. |
+| Retire At | The year your salary stops. The top bar changes the same number. If you have already retired, enter the age you stopped and every tab adapts. |
 | State Income Tax | One flat rate. Federal tax is worked out in full detail. |
-| Success Rate To Aim For | The share of futures in which the money has to last before the app calls a plan safe. |
+| Aim For | The share of futures in which the money has to last before the app calls a plan safe. The bar shows how close your plan is. |
 | Leave Behind At Least | What must be left at the end, in today's dollars, for a future to count as a success. Zero means spending it all is fine. |
 
-At the bottom you can see how the success rate changes if the money had to last longer. Pick a plan length you would be comfortable outliving.
+**How Long Should The Money Last?** shows the chance that your plan works to 85, 90, 95 and 100. Pick an age you would be comfortable outliving, and the plan runs until then.
 
 ## Partner
 
-Turn on Plan With A Spouse if you are married and file taxes together. The plan then uses joint brackets and limits, and follows two people: two paychecks, two retirement dates, two Social Security benefits, and Medicare when each of you reaches 65. Enter spending, balances and insurance prices for the household.
+Turn on Plan With A Spouse under You if you are married and file taxes together, and the Partner view appears. The line now has two lives on it, and you can drag both. The plan then uses joint brackets and limits, and follows two people: two paychecks, two retirement dates, two Social Security benefits, and Medicare when each of you reaches 65. Enter spending, balances and insurance prices for the household.
 
 | Input | What it sets |
 |-------|--------------|
-| Their Work | Their pay, raises and match. It can fund their own 401(k) and an IRA for each of you. |
+| Their Pay | Their pay, raises and match. It can fund their own 401(k) and an IRA for each of you. |
 | Stops Work | The same year as you, or at an age of their own. If one of you works longer, buying your own insurance waits until you have both stopped. |
 | Their Social Security | Their own statement, or an estimate from their pay. Once you have both claimed, the lower earner gets at least half of the other's full benefit. |
 | After The First Death | Who dies first and at what age. The survivor keeps the larger benefit, files as single, and spends the share you set. |
@@ -35,13 +37,17 @@ Each 401(k), IRA and Roth account belongs to one of you, and rules that depend o
 
 ![Where returns come from](img/assumptions-02-markets.png)
 
-**Real History** is the default. It replays stretches of real years of stocks, bonds and inflation from Shiller's data, going back to 1871. It tests your plan against things that actually happened, including the years when stocks, bonds and inflation all moved against a retiree at once. If you think the future will be less generous, switch on Use History's Ups And Downs With My Averages. It keeps the swings and moves the long-run average to the one you enter.
+There are three choices:
 
-**My Own Averages** draws every year at random around the returns and swings you enter. That gives up the real sequences for direct control over every number. The two usually agree when the averages and swings do.
+- **Real History** is the default. It replays stretches of real years of stocks, bonds and inflation from Shiller's data, going back to 1871. It tests your plan against things that actually happened, including the years when stocks, bonds and inflation all moved against a retiree at once.
+- **History, My Averages** is for when you think the future will be less generous. It keeps the real swings and moves the long-run average to the one you enter.
+- **My Averages Only** draws every year at random around the returns and swings you enter. That gives up the real sequences for direct control over every number. The two usually agree when the averages and swings do.
 
-Returns can be typed before or after inflation. The table keeps the two in step.
+The curves show what one year can bring under your choice. Two years in three fall in the darker part, and the line marks the average. Each mark below a curve is a real year, so you can point at the worst one and see that it was 1931. Everything on the page follows as you change it.
 
-Inflation is not a flat line either. Hot years tend to follow hot years, as they did from 2021 to 2023, and the simulation does the same. With Real History, it comes from the same years as the returns.
+Returns can be shown before or after inflation, and typed either way.
+
+Inflation is not a flat line either. Hot years tend to follow hot years, as they did from 2021 to 2023, and the simulation does the same. With history, it comes from the same years as the returns. Raises and home prices are set ahead of time, so they use the one rate you enter for them.
 
 ## Advanced
 
@@ -51,7 +57,7 @@ Most plans never need these: how many futures to try, the random seed, the age t
 
 ![Every assumption in one place](img/assumptions-03-summary.png)
 
-The other tabs each add a piece to the plan. This view shows all of it in one place. Read it before you trust a result.
+The other tabs each add a piece to the plan. This view shows all of it in one place, and pressing a line opens the place where you change it. Read it before you trust a result.
 
 ### Keeping an Old Plan Current
 

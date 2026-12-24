@@ -1,6 +1,6 @@
 import type {
   BridgeCrashResult, ChoiceResult, ProtectionResult, Question, CompareRunCreate, CompareRunPatch, FreedomResult,
-  HorizonsResult, LadderSavingsResult, LeversResult, MaxSpendResult, SavedCompareRun, Scenario,
+  HorizonsResult, LadderSavingsResult, LeversResult, MarketHistory, MaxSpendResult, SavedCompareRun, Scenario,
   SensitivityResult, SimulateResult, Snapshot, StressEarliestResult, StressResult,
   SurfaceResult, SweepResult, TaxRegimeResult,
 } from "./types";
@@ -88,6 +88,8 @@ export const api = {
     dataset_version?: number;
     dataset_start_year?: number; dataset_end_year?: number; tax_base_year?: number;
   }>("/health"),
+  /** Every year of the market history behind the simulations, after inflation. */
+  marketHistory: () => req<MarketHistory>("/market-history"),
   defaults: () => req<Scenario>("/defaults"),
   /** A plan with nothing filled in, starting this year. */
   blank: () => req<Scenario>("/blank"),
