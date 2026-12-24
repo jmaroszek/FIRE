@@ -30,6 +30,8 @@ interface LayersProps {
   total?: string; totals?: number[];
   /** What to write above the chart in place of the sum and every layer. */
   reading?: (i: number) => Reading[];
+  /** The last point is the end of the final year, as a balance has it. */
+  closes?: boolean;
   label: string;
   height?: number;
 }
@@ -37,7 +39,7 @@ interface LayersProps {
 /** A short amount, and a dash for none. */
 const amount = (v: number) => (Math.abs(v) < 1 ? "–" : `${v < 0 ? "−" : ""}${fmtShort(Math.abs(v))}`);
 
-function LayersChart({ ages, axisMode, birthYear, layers, shape, marks, at, total = "Total", totals, reading, label, height = 320 }: LayersProps) {
+function LayersChart({ ages, axisMode, birthYear, layers, shape, marks, at, total = "Total", totals, reading, closes, label, height = 320 }: LayersProps) {
   const drawn = useRef<PlotlyHTMLElement | null>(null);
   const [pointed, setPointed] = useState<{ i: number; left: number; width: number } | null>(null);
   const offset = axisMode === "age" ? 0 : birthYear;
@@ -85,7 +87,7 @@ function LayersChart({ ages, axisMode, birthYear, layers, shape, marks, at, tota
   return (
     <div className="layers">
       <dl className="layers-reading">
-        <div className="layers-when"><dt>{axisMode === "age" ? "Age" : "Year"}</dt><dd>{ages[i] + offset}</dd></div>
+        <div className="layers-when"><dt>{closes && i === ages.length - 1 ? "End of" : axisMode === "age" ? "Age" : "Year"}</dt><dd>{ages[i] + offset - (closes && i === ages.length - 1 ? 1 : 0)}</dd></div>
         {readings.map((r) => (
           <div key={r.label}>
             <dt>{r.color && <i style={{ background: r.color }} />}{r.label}</dt>
@@ -177,7 +179,7 @@ export const WealthFlowsChart = React.memo(function WealthFlowsChart({ result, a
     marks: retirementAge > result.ages[0] ? [{ age: retirementAge, label: "Retire" }] : [],
   }), [result, retirementAge]);
   if (!layers.length) return <p className="hint">Nothing is held in the typical outcome.</p>;
-  return <LayersChart label="Balance of each kind of account" shape="areas" at={ages[totals[totals.length - 1] > 1 ? totals.length - 2 : 0]}
+  return <LayersChart label="Balance of each kind of account" shape="areas" closes at={ages[totals[totals.length - 1] > 1 ? totals.length - 1 : 0]}
     {...{ ages, layers, totals, marks, axisMode, birthYear }} />;
 });
 

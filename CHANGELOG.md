@@ -53,6 +53,25 @@ Each entry below is its own commit, so any one of them can be reverted alone
   dropped the children, moves and account owners. This version first copies plans saved by an
   older one to a `backup-schema` folder beside them.
 
+### A new look, and every tab made simpler
+
+- **One quiet design.** Neutral greys, one muted blue-grey, the Lato typeface, line icons and
+  rounded switches, in dark and light. Names are in sentence case. The rules are in
+  `docs/design.md`.
+- **Overview** shows your money over time with the milestones under the years they fall in. Drag
+  the retirement line, or press Try it on a move that would help, and undo it as easily.
+- **Freedom** opens each view with one sentence. Drag your retirement age along the success
+  curve, or a point on a chart of age against spending, and apply the smallest fix in one press.
+- **Compare** is one page. Add a what-if or another plan in one press, then read one chart at a
+  time with its answer above it.
+- **Accounts** puts each setting beside the chart it changes. Orders are changed by dragging.
+- **Housing** shows what is yours and what is owed on one chart, with the ages you buy and sell on
+  it. Loans can be compared at their own rates, and buying against renting for any length of stay.
+- **Healthcare** is one timeline of every medical cost, with a chart of each year above it.
+- **Assumptions** draws your life as a line to drag, and the range of returns each market has had.
+- **Ages or calendar years** is now a choice in Settings, and it is remembered.
+- **Balances sit at the right age.** Some charts drew today a year before your current age.
+
 ### A reworked interface
 
 - **One money chart leads Cash flow.** It shows income, spending with tax, and what comes from

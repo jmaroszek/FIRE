@@ -20,7 +20,7 @@ export function RecordedSpendingChart(props: { years: number[]; spending: number
         shapes: props.planned > 0 ? [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: props.planned, y1: props.planned,
           line: { color: "var(--mark-words)", width: 1.5, dash: "dash" } }] : [],
         annotations: props.planned > 0 ? [{ xref: "paper", x: 1, y: props.planned, xanchor: "right", yanchor: "bottom",
-          showarrow: false, text: "In Your Plan Now", font: { color: "var(--mark-words)", size: 11 } }] as Layout["annotations"] : [],
+          showarrow: false, text: "In your plan now", font: { color: "var(--mark-words)", size: 11 } }] as Layout["annotations"] : [],
       }}
       config={config}
       style={{ width: "100%" }}

@@ -48,11 +48,11 @@ const SHOTS = {
     ["assumptions-02-markets", "Markets"],
     ["assumptions-03-summary", "Summary"],
   ],
-  "Cash Flow": [
+  "Cash flow": [
     ["cashflow-01-timeline", "Timeline", "window"],
     ["cashflow-02-social-security", "Social Security"],
-    ["cashflow-03-retirement-spending", "Retirement Spending"],
-    ["cashflow-04-pay-stops", "If Pay Stops"],
+    ["cashflow-03-retirement-spending", "Retirement spending"],
+    ["cashflow-04-pay-stops", "If pay stops"],
   ],
   Accounts: [
     ["accounts-01-balances", "Balances"],

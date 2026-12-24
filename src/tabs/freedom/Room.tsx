@@ -41,9 +41,9 @@ export default function Room({ scenario: s, result }: { scenario: Scenario; resu
       </Section>}
       <div className="columns">
         <Section title={`What is left at ${s.profile.horizon_age}`} info={A.endingBalance}>
-          <HistogramChart values={ending} unit="money" uirevision="ending-real" title="" clampOverflow
+          <HistogramChart values={ending} unit="money" uirevision="ending-real" clampOverflow
             bins={{ start: Math.min(0, Math.floor(percentile(ending, 1) / size) * size), size, end: Math.ceil(top / size) * size }}
-            markers={[{ value: percentile(ending, 50), label: `Middle ${fmtAbout(percentile(ending, 50))}` }]} xTitle="" />
+            markers={[{ value: percentile(ending, 50), label: `Middle ${fmtAbout(percentile(ending, 50))}` }]} />
         </Section>
         <WhileActive scenario={s} result={result} />
       </div>

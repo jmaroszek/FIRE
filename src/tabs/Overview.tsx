@@ -136,7 +136,7 @@ export default function Overview() {
           <div className={result ? "" : "is-updating"}>
             <MoneyChart fan={worthFan(run.result)} now={now} until={longCareer && span === "career" ? planned + 2 : end}
               label={(age) => String(inYears ? s.profile.birth_year + age : age)}
-              fullLabel={(age) => (inYears ? `${s.profile.birth_year + age}, age ${age}` : `Age ${age}, ${s.profile.birth_year + age}`)}
+              fullLabel={(age) => (age > s.profile.horizon_age ? `The end of age ${s.profile.horizon_age}` : inYears ? `${s.profile.birth_year + age}, age ${age}` : `Age ${age}, ${s.profile.birth_year + age}`)}
               retireAt={planned} retireRange={[now + 1, Math.max(MAX_RETIREMENT_AGE, s.retirement_age)]}
               onRetireAt={retire}
               milestones={upcoming} before={undoable?.before} recorded={recorded} />

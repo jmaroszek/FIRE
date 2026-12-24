@@ -21,7 +21,7 @@ futures, and here's what the other 10% look like."
 
 ![The Overview tab: when you could retire, and what would help most](docs/img/overview-00.png)
 
-*The Overview tab: the answer first, then the milestones on the way there.*
+*The Overview tab: the answer first, then your money over time with the milestones under it.*
 
 Notably, you can create many scenarios, each with a distinct retirement strategy — modeling
 different account-contribution strategies, asset allocations, spending rules, and much
@@ -73,9 +73,10 @@ Overview is written for where you are now:
   you picked is safe.
 - **Already retired:** how much you can spend each year and still meet your target.
 
-Below that, **What Would Help Most** tries common moves on your own plan, such as earning
+Below that, **What would help most** tries common moves on your own plan, such as earning
 more, spending less, or claiming Social Security later, and ranks them by how many years
-sooner you could retire. **Milestones** lists what is ahead in order. The other tabs are there when you want to know why, or to change
+sooner you could retire. **Try it** puts a move into your plan, and Undo takes it out again.
+The other tabs are there when you want to know why, or to change
 something the setup did not ask about.
 
 ## How the App Is Organized
@@ -85,12 +86,12 @@ The answer comes first, then the plan behind it, then the tools for deciding:
 | Group | Tabs | The question it answers |
 |-------|------|-------------------------|
 | **Overview** | Overview | Where do I stand, and what would help most? |
-| **Your Plan** | Cash Flow · Accounts · Housing · Healthcare · Taxes · Assumptions | Where does the money come from, where does it live, what does it cost, and what must I take as given? |
+| **Your plan** | Cash flow · Accounts · Housing · Healthcare · Taxes · Assumptions | Where does the money come from, where does it live, what does it cost, and what must I take as given? |
 | **Decide** | Freedom · Compare | How solid is this plan, and how does it compare to the alternatives? |
 
 A defining design choice: **inputs live next to the charts they drive.** Your salary
-sits right under your savings rate, and the Roth conversion settings sit above the schedule they produce. There's no giant settings form. Every tab is a
-workbench focused on one concept, split into short views that each answer one question. On Cash Flow,
+sits under a chart of the money it brings, and the Roth conversion settings sit beside the amounts they convert. There's no giant settings form. Every tab is a
+workbench focused on one concept, split into short views that each answer one question. On Cash flow,
 your whole life is a single timeline, and you change it by dragging. The Decide tabs go a step further,
 letting you split-test your assumptions to see how much each variable actually moves your
 odds.

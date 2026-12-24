@@ -5,7 +5,7 @@ import type { Data, Layout, Shape } from "plotly.js";
 import type { SimulateResult } from "../../types";
 import { median } from "../../math";
 import {
-  ACCENT, Plot, baseLayout, config, lifeStageMarkers,
+  Plot, ageMark, baseLayout, config, lifeStageMarkers,
 } from "../chartShared";
 
 
@@ -16,11 +16,12 @@ const histTickFormat = (u: HistUnit): string | undefined =>
 
 export const HistogramChart = React.memo(function HistogramChart(props: {
   values: number[];
-  title: string;
-  xTitle: string;
+  title?: string;
+  /** Only where the card's own title does not say what is measured. */
+  xTitle?: string;
   unit?: HistUnit;
   color?: string;
-  markers?: { value: number; label: string; color?: string }[];
+  markers?: { value: number; label: string }[];
   uirevision?: string;
   height?: number;
   // Fixed binning instead of auto (e.g. 50k buckets to 500k). When set with
@@ -35,20 +36,13 @@ export const HistogramChart = React.memo(function HistogramChart(props: {
   const values = bins && props.clampOverflow
     ? props.values.map((v) => Math.min(v, bins.end - bins.size / 2))
     : props.values;
-  const markers = props.markers ?? [{ value: median(props.values), label: "Median", color: ACCENT }];
+  const markers = props.markers ?? [{ value: median(props.values), label: "Middle" }];
   const hoverX = unit === "money" ? "%{x:$,.0f}" : unit === "percent" ? "%{x:.0%}" : "%{x:,.0f}";
-  const shapes: Partial<Shape>[] = markers
+  const drawn = markers
     .filter((mk) => !bins || (mk.value >= bins.start && mk.value <= bins.end))
-    .map((mk) => ({
-      type: "line", x0: mk.value, x1: mk.value, y0: 0, y1: 1, yref: "paper",
-      line: { color: mk.color ?? ACCENT, width: 1.5, dash: "dash" },
-    }));
-  const annotations = markers
-    .filter((mk) => !bins || (mk.value >= bins.start && mk.value <= bins.end))
-    .map((mk) => ({
-      x: mk.value, y: 1, yref: "paper" as const, yanchor: "bottom" as const,
-      text: mk.label, showarrow: false, font: { color: mk.color ?? ACCENT, size: 11 },
-    })) as any[];
+    .map((mk) => ageMark(mk.value, mk.label));
+  const shapes: Partial<Shape>[] = drawn.map((d) => d.shape);
+  const annotations = drawn.map((d) => d.annotation);
   // Label the clamped overflow bin so the final bar reads as "everything ≥ end",
   // not as a literal value at `end` (the histogram's silent-truncation trap).
   if (bins && props.clampOverflow) {
@@ -58,7 +52,7 @@ export const HistogramChart = React.memo(function HistogramChart(props: {
     annotations.push({
       x: bins.end - bins.size / 2, y: 1, yref: "paper" as const, yanchor: "bottom" as const,
       xanchor: "center" as const, text: `${compact}+`, showarrow: false,
-      font: { color: "var(--mark-words)", size: 10 },
+      font: { color: "var(--mark-words)", size: 12 },
     });
   }
   return (
@@ -68,20 +62,19 @@ export const HistogramChart = React.memo(function HistogramChart(props: {
         ...(bins
           ? { xbins: { start: bins.start, end: bins.end, size: bins.size }, autobinx: false }
           : { nbinsx: 40 }),
-        marker: { color, line: { color: "var(--panel-2)", width: 0.5 } },
+        marker: { color, cornerradius: 2 } as any,
         hovertemplate: `${hoverX}<br>%{y} futures<extra></extra>`,
       } as Data]}
       layout={{
-        ...baseLayout, height: props.height ?? 300, showlegend: false, bargap: 0.02,
+        ...baseLayout, height: props.height ?? 300, showlegend: false, bargap: 0.14,
         hovermode: "x", uirevision: props.uirevision ?? props.title,
         shapes, annotations: annotations as Layout["annotations"],
         xaxis: {
           ...baseLayout.xaxis, tickformat: histTickFormat(unit),
-          title: { text: props.xTitle },
+          ...(props.xTitle ? { title: { text: props.xTitle } } : {}),
           ...(bins ? { range: [bins.start, bins.end] } : {}),
         },
-        yaxis: { ...baseLayout.yaxis, title: { text: "Futures" } },
-        title: { text: props.title, font: { size: 14 } },
+        yaxis: baseLayout.yaxis,
       }}
       config={config}
       style={{ width: "100%" }}
