@@ -282,10 +282,10 @@ export const hasErrors = (issues: ValidationIssue[]): boolean =>
 export interface Place { tab: string; view: string; label: string }
 
 const PLACES: [prefix: string, tab: string, view: string, label: string][] = [
-  ["profile", "assumptions", "you", "Your Life"],
-  ["sim", "assumptions", "you", "What Counts As Success"],
+  ["profile", "assumptions", "you", "Your life"],
+  ["sim", "assumptions", "you", "What counts as success"],
   ["sim.n_paths", "assumptions", "advanced", "Simulation"],
-  ["partner", "assumptions", "partner", "Your Partner"],
+  ["partner", "assumptions", "partner", "Your partner"],
   ["income", "cashflow", "timeline", "Pay"],
   ["income_streams", "cashflow", "timeline", "Income"],
   ["expense_streams", "cashflow", "timeline", "Spending"],

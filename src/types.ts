@@ -598,6 +598,11 @@ export interface SweepResult {
   horizon_age?: number;
 }
 
+/** What stocks, bonds and prices did in each year on record. Returns are after inflation. */
+export interface MarketHistory {
+  years: number[]; stock_real: number[]; bond_real: number[]; inflation: number[];
+}
+
 /** Success probability at several horizon cutoffs — how much work the
  *  fixed-horizon choice is doing (assumption #19 made visible). */
 export interface HorizonsResult {
